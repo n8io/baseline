@@ -83,17 +83,17 @@ Looked at and kept in round 2:
 
 ## Round 3 task pool
 
-| #   | Task                                                                                                                       | Status                          |
-| --- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| 23  | Template tests: seven child-process spawns each spell `{ ...process.env, __VARLOCK_ENV: undefined }`; two had forgotten it | queued                          |
-| 24  | readme-svg generators each spell the moving-dot `<circle><animateMotion>` markup and keyTimes math (10 files)              | queued                          |
-| 25  | feature-flags.md says A34 reads flag names; A33 does                                                                       | queued (batch 14)               |
-| 26  | feature-flags tests copy one OTel log-provider stub three times                                                            | held until the #654 splits land |
-| 27  | authn and live `index.test.ts` copy the import-scan helper and say "keep the two in step"                                  | held until the #654 splits land |
-| 28  | root tests copy `sourcesRead`, `repoRoot` (10 files) and `testOnlyIs`                                                      | queued (batch 14)               |
-| 29  | cache and live tests copy `depsCreate` (fake clock plus warn capture)                                                      | queued (batch 13)               |
-| 30  | cli tests copy `cliRun`, the temp config dir and the unreachable URL                                                       | queued (batch 13)               |
-| 31  | `api-smoke.ts` spells `/api/v1/openapi.json` three times                                                                   | queued (batch 14)               |
+| #   | Task                                                                                                                       | Status                         |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| 23  | Template tests: seven child-process spawns each spell `{ ...process.env, __VARLOCK_ENV: undefined }`; two had forgotten it | queued                         |
+| 24  | readme-svg generators each spell the moving-dot `<circle><animateMotion>` markup and keyTimes math (10 files)              | queued                         |
+| 25  | feature-flags.md says A34 reads flag names; A33 does                                                                       | queued (batch 14)              |
+| 26  | feature-flags tests copy one OTel log-provider stub three times                                                            | after #741 and the #654 splits |
+| 27  | authn and live `index.test.ts` copy the import-scan helper and say "keep the two in step"                                  | after #741 and the #654 splits |
+| 28  | root tests copy `sourcesRead`, `repoRoot` (10 files) and `testOnlyIs`                                                      | queued (batch 14)              |
+| 29  | cache and live tests copy `depsCreate` (fake clock plus warn capture)                                                      | queued (batch 13)              |
+| 30  | cli tests copy `cliRun`, the temp config dir and the unreachable URL                                                       | queued (batch 13)              |
+| 31  | `api-smoke.ts` spells `/api/v1/openapi.json` three times                                                                   | queued (batch 14)              |
 
 ## Pending confirmation (needs Nate)
 
