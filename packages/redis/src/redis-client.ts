@@ -98,7 +98,8 @@ const redisUrlAssert = (url: string): void => {
 		caller: "redisClientCreate",
 		name: "url",
 		schemes: ["redis", "rediss"],
-		value: url,
+		// new URL ignores the whitespace around a URL, so the scheme check does too.
+		value: url.trim(),
 	});
 };
 

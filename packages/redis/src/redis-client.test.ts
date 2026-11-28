@@ -86,6 +86,17 @@ describe("redisClientCreate", () => {
 		}
 	});
 
+	it("takes a url with whitespace around it, as new URL does", async () => {
+		const fake = await redisFake();
+		const redisClient = await redisClientCreate({ url: ` ${fake.url} ` });
+		try {
+			expect(nodeStateOf(redisClient).isReady).toBe(true);
+		} finally {
+			redisClient.destroy();
+			await fake.close();
+		}
+	});
+
 	it("rejects a url with another scheme, without echoing the url", async () => {
 		await expect(
 			redisClientCreate({ url: "http://user:secret@127.0.0.1:1" }),

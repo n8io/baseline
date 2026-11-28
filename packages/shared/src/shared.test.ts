@@ -320,6 +320,12 @@ describe("sharedConnectionSchemeAssert", () => {
 		).not.toThrow();
 	});
 
+	it("names the scheme found in lower case", () => {
+		expect(() =>
+			sharedConnectionSchemeAssert({ ...redis, value: "HTTP://u:secret@h" }),
+		).toThrow(/found "http:\/\/"/);
+	});
+
 	it("names the option and the scheme found, never the value", () => {
 		expect(() =>
 			sharedConnectionSchemeAssert({ ...redis, value: "http://u:secret@h" }),
