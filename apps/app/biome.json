@@ -818,6 +818,10 @@
 			"plugins": ["./lint-plugins/feature-flags-vendor-imports.grit"]
 		},
 		{
+			"includes": ["**", "!scripts/args.ts"],
+			"plugins": ["./lint-plugins/args-parse.grit"]
+		},
+		{
 			"includes": ["clients/sdk/sdk.ts"],
 			"linter": {
 				"enabled": false

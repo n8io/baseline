@@ -1,0 +1,13 @@
+// A script reads its command line with argsParse (scripts/args.ts), never with node:util's parseArgs:
+// argsParse is strict and adds -h/--help, a usage and exit code 1. Only args.ts imports parseArgs.
+language js
+
+or {
+	JsNamedImportSpecifier(),
+	JsShorthandNamedImportSpecifier()
+} as $specifier where {
+	$specifier <: r"(?:type\s+)?parseArgs(?:\s+as\s+\w+)?",
+	$specifier <: within `import $_ from $source`,
+	$source <: r"[\"'](?:node:)?util[\"']",
+	register_diagnostic(span=$specifier, message="Read the command line with argsParse from scripts/args.ts, not node:util parseArgs: argsParse is strict, adds --help and prints a usage on a bad argument", severity="error")
+}

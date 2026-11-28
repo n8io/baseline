@@ -2,7 +2,7 @@
 // Prints the kickoff for a ticket thread, so the standing text is never retyped.
 // Usage: node scripts/kickoff.ts <issue number> --title <title> [--repo owner/name] [--context <path>]
 //   [--owns <files>] [--gates <text>] [--size <lines>]
-import { parseArgs } from "node:util";
+import { argsParse, argsUsageFail } from "../apps/app/scripts/args.ts";
 
 export type KickoffInput = {
 	context: string | null;
@@ -31,8 +31,10 @@ export const kickoffWrite = (input: KickoffInput): string =>
 		.filter((line): line is string => line !== null)
 		.join("\n");
 
+const usage = `Usage: pnpm kickoff <issue number> --title <title> [--repo owner/name] [--context <path>] [--owns <files>] [--gates <text>] [--size <lines>]`;
+
 if (import.meta.main) {
-	const { positionals, values } = parseArgs({
+	const parsed = argsParse({
 		allowPositionals: true,
 		options: {
 			context: { type: "string" },
@@ -45,14 +47,14 @@ if (import.meta.main) {
 			size: { default: "1500", type: "string" },
 			title: { type: "string" },
 		},
+		usage,
 	});
-	const issue = Number(positionals[0]);
-	if (!Number.isInteger(issue) || !values.title) {
-		console.error(
-			"Usage: node scripts/kickoff.ts <issue number> --title <title> [--repo owner/name] [--context <path>] [--owns <files>] [--gates <text>] [--size <lines>]",
-		);
-		process.exitCode = 1;
-	} else {
+	// argsParse has already said why when it returns undefined: --help, or an argument it refuses.
+	const issue = Number(parsed?.positionals[0]);
+	const values = parsed?.values;
+	if (values !== undefined && (!Number.isInteger(issue) || !values.title)) {
+		argsUsageFail(usage);
+	} else if (values?.title) {
 		console.log(
 			kickoffWrite({
 				context: values.context ?? null,

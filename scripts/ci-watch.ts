@@ -4,7 +4,7 @@
 // Usage: node scripts/ci-watch.ts <pull request number> [--repo owner/name] [--every <seconds>]
 // Needs GITHUB_TOKEN, or `gh auth token` to work. Exit code 0: all green, 1: red, 2: gave up waiting.
 import { execFileSync } from "node:child_process";
-import { parseArgs } from "node:util";
+import { argsParse, argsUsageFail } from "../apps/app/scripts/args.ts";
 
 export type CiWatchCheck = {
 	conclusion: string | null;
@@ -133,21 +133,23 @@ export const ciWatch = async ({
 	return 2;
 };
 
+const usage = `Usage: pnpm ci:watch <pull request number> [--repo owner/name] [--every <seconds>]`;
+
 if (import.meta.main) {
-	const { positionals, values } = parseArgs({
+	const parsed = argsParse({
 		allowPositionals: true,
 		options: {
 			every: { default: "60", type: "string" },
 			repo: { default: "n8io/baseline", type: "string" },
 		},
+		usage,
 	});
-	const pull = Number(positionals[0]);
-	if (!Number.isInteger(pull)) {
-		console.error(
-			"Usage: node scripts/ci-watch.ts <pull request number> [--repo owner/name] [--every <seconds>]",
-		);
-		process.exitCode = 1;
-	} else {
+	// argsParse has already said why when it returns undefined: --help, or an argument it refuses.
+	const pull = Number(parsed?.positionals[0]);
+	const values = parsed?.values;
+	if (values !== undefined && !Number.isInteger(pull)) {
+		argsUsageFail(usage);
+	} else if (values !== undefined) {
 		// biome-ignore lint/suspicious/noUndeclaredEnvVars: a script run by hand, outside any Turborepo task.
 		const fromEnv = process.env["GITHUB_TOKEN"];
 		const token =

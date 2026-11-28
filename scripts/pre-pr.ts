@@ -3,7 +3,7 @@
 // worth running. Usage: node scripts/pre-pr.ts [--base origin/main]
 // Exit code 0: nothing failed (read the lines for warnings), 1: a check failed.
 import { execFileSync } from "node:child_process";
-import { parseArgs } from "node:util";
+import { argsParse } from "../apps/app/scripts/args.ts";
 
 export type PrPreFile = { added: number; deleted: number; path: string };
 
@@ -71,10 +71,14 @@ const filesRead = (base: string): PrPreFile[] =>
 		});
 
 if (import.meta.main) {
-	const { values } = parseArgs({
+	const parsed = argsParse({
 		options: { base: { default: "origin/main", type: "string" } },
+		usage:
+			"Usage: pnpm pre-pr [--base <ref>]\n\n  --base <ref>  compare against this ref (default origin/main)",
 	});
-	const lines = prPreCheck(filesRead(values.base));
-	for (const { level, text } of lines) console.log(`${level}: ${text}`);
-	process.exitCode = lines.some((l) => l.level === "fail") ? 1 : 0;
+	if (parsed !== undefined) {
+		const lines = prPreCheck(filesRead(parsed.values.base));
+		for (const { level, text } of lines) console.log(`${level}: ${text}`);
+		process.exitCode = lines.some((l) => l.level === "fail") ? 1 : 0;
+	}
 }

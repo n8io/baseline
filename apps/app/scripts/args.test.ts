@@ -37,6 +37,17 @@ describe("argsParse", () => {
 		expect(parsed?.values.loud).toBe(true);
 	});
 
+	it("reads --no-<name> for a boolean with a default when allowNegative is on", () => {
+		const parsed = argsParse({
+			allowNegative: true,
+			args: ["--no-github"],
+			options: { github: { default: true, type: "boolean" } },
+			usage,
+		});
+
+		expect(parsed?.values.github).toBe(false);
+	});
+
 	it("returns no positionals when none are given", () => {
 		const child = demoRun(["--loud"]);
 

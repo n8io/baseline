@@ -24,6 +24,10 @@
 			"plugins": ["./apps/app/lint-plugins/feature-flags-vendor-imports.grit"]
 		},
 		{
+			"includes": ["**", "!apps/app/scripts/args.ts"],
+			"plugins": ["./apps/app/lint-plugins/args-parse.grit"]
+		},
+		{
 			"includes": ["**/*.test.ts", "**/*.test.tsx", "**/*-test-*.ts"],
 			"linter": {
 				"rules": {
