@@ -100,9 +100,6 @@ Round 3 kept: task 29's two `depsCreate` helpers return different shapes (cache 
 ## Pending confirmation (needs Nate)
 
 - Package splits or renames (authn, feature-flags) are breaking, held for the next major (#654).
-- Metric names mix singular and plural (`baseline.queue.blocked_key_age`, `baseline.queue.blocked_keys`) and meter scopes are literals. Renaming a metric breaks dashboards and alerts that read it, so it waits for a decision.
-- Foo create needs no scope while bar create needs `foo:update` or ownership. Whether creating a Foo should need a scope is a product decision.
-- `http-server-keep-alive.ts` re-exports `sharedKeepAlive` as a public `http` export, so removing it is breaking. Held for the next major.
 
 ## Log
 
@@ -114,3 +111,4 @@ Round 3 kept: task 29's two `depsCreate` helpers return different shapes (cache 
 - 2026-11-28: batches 9 (0fa4f9d), 10 (80c39f5) and 11 (7fc3ac1) reviewed and pushed. Batch 9 found a real stale read: the stale-archive Schedule left the cached Foo showing no archive date; `archiveStale` now returns ids and the Use case clears them. The piece-marker budget went from 96 to 97 for that one cache block. Its integration run then exposed two spawning tests that reused the worker's resolved env (ebd8192), which became task 23.
 - 2026-11-28: batches 12 (child-env helper and a Grit rule against `__VARLOCK_ENV` elsewhere), 13 (cli test helper; `depsCreate` kept) and 14 (root test helpers, the A33 doc fix, one `openapiPath` in api-smoke) reviewed and pushed. CI caught a type error the batch 9 fix caused in generated contexts: `ok()` carries no error type, so the stale-archive transaction now names its types (fe2772f). Tasks 26 and 27 wait for #741 and the #654 splits.
 - 2026-11-28: batch 15 (3bb5e81) pushed; CI green at 1b11313 (47 passed, 3 skipped). Round 3 found only test-helper and diagram copies, so the high-value pool has converged. Left: tasks 26 and 27 (after #741 and the #654 splits) and the pending items above, which need Nate.
+- 2026-11-28: Nate decided the three pending items: queue metrics renamed to OpenTelemetry names with one `<package>-scope.ts` meter scope per Package (breaking, queue major); Foo create stays open with no scope (documented in the foo CONTEXT.md entry for Bar); `httpServerKeepAlive` deprecated in favour of `sharedKeepAlive`, still exported until the next major.

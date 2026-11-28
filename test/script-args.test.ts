@@ -19,7 +19,11 @@ const run = (file: string, args: string[]) =>
 		{ encoding: "utf8" },
 	);
 
-describe("root scripts' command line", () => {
+// Each case starts a cold Node process, which can take seconds on a busy CI runner where every
+// Package's tests run at once; the default 5 s budget is for in-process tests.
+const spawnTimeoutMs = 30_000;
+
+describe("root scripts' command line", { timeout: spawnTimeoutMs }, () => {
 	it.each(scripts)(
 		"$command prints its usage for --help",
 		({ command, file }) => {

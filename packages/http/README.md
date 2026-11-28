@@ -53,7 +53,7 @@ app.route("/api/v1/foos", fooRoutesCreate(useCases.fooUseCases));
 app.all("/api/*", httpNotFoundHandle);
 ```
 
-Add `app.use(httpRouteName)` to name spans after routes. On the `node:http` server, call `httpServerKeepAlive(server)` once, and `await httpServerClose(server)` on shutdown.
+Add `app.use(httpRouteName)` to name spans after routes. On the `node:http` server, call `sharedKeepAlive(server)` from `@n8io/baseline-shared` once, and `await httpServerClose(server)` on shutdown.
 
 A route maps each business error to a status once, and its docs and answers both read that map: see "A whole route".
 
@@ -77,7 +77,7 @@ Test a route with Hono's `app.request()`: the problem body comes back as JSON, w
 | `httpCsrf`                                                                        | Hono's `csrf()` for cookie-authenticated routes. A form, multipart or text POST answers 403 unless `Sec-Fetch-Site` is `same-origin` or `Origin` is the Server's public origin, which is https when `x-forwarded-proto` says so.                                                                                                                                                        |
 | `httpSecureHeadersCreate({ connectSrc? })`, `HttpSecureHeadersOptions`            | Hono's secure headers plus an enforced CSP (`default-src 'self'`, `connect-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`) whose `script-src` takes a fresh nonce per request: `c.get("secureHeadersNonce")`. `connectSrc` adds origins the page's own scripts may reach (an API, a stream); `httpSecureHeadersCreate()` with no `connectSrc` adds none. |
 | `httpServerClose(server)`                                                         | Stops accepting connections, closes idle keep-alive sockets every 100 ms, and resolves once every open request finishes. It never cuts a running request off.                                                                                                                                                                                                                           |
-| `httpServerKeepAlive(server)`                                                     | Keeps idle connections open for 65 s (headers timeout 66 s), so a load balancer with the usual 60 s idle timeout never reuses a connection the server has closed (a 502). Keep the balancer's idle timeout under 65 s.                                                                                                                                                                  |
+| `httpServerKeepAlive(server)`                                                     | Deprecated: use `sharedKeepAlive` from `@n8io/baseline-shared`; removed in the next major.                                                                                                                                                                                                                                                                                              |
 
 </details>
 

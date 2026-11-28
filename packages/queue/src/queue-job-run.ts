@@ -1,6 +1,7 @@
 import type { Result } from "@n8io/baseline-result";
 import { type Counter, metrics, trace } from "@opentelemetry/api";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
+import { queueScope } from "./queue-scope.ts";
 import { queueRetryLimit } from "./queue-with-dead-letter.ts";
 
 let deadLetters: Counter | undefined;
@@ -8,7 +9,7 @@ let deadLetters: Counter | undefined;
 // Taken on first use, after the telemetry preload has registered the meter provider.
 const deadLettersCounter = (): Counter => {
 	deadLetters ??= metrics
-		.getMeter("@n8io/baseline-queue")
+		.getMeter(queueScope)
 		.createCounter("baseline.queue.dead_letters", {
 			description: "Jobs moved to a dead-letter queue after their last attempt",
 			unit: "{job}",

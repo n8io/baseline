@@ -65,6 +65,7 @@
 		"@n8io/baseline-queue": "workspace:^",
 		"@n8io/baseline-redis": "workspace:^",
 		"@n8io/baseline-result": "workspace:^",
+		"@n8io/baseline-shared": "workspace:^",
 		"@n8io/baseline-shutdown": "workspace:^",
 		"@n8io/baseline-telemetry": "workspace:^",
 		"@openfeature/core": "^1.12.0",

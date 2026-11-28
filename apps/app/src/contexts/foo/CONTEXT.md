@@ -9,4 +9,4 @@ The Template's example bounded context, `foo`, and its Model: a named record tha
 _Avoid_: widget, example model, sample model
 
 **Bar**:
-The Template's second example Model in `foo`: a short note on one Foo, deleted with its Foo in the same transaction. It shows a context holding several Models and a transaction across two under an invariant. Neither command copies it.
+The Template's second example Model in `foo`: a short note on one Foo, deleted with its Foo in the same transaction. It shows a context holding several Models and a transaction across two under an invariant. Neither command copies it. Creating a Bar needs `foo:update` or ownership of its Foo, because it changes an existing Foo; creating a Foo needs no scope, because it changes nobody else's data.

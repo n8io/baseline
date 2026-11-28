@@ -7,6 +7,7 @@ import {
 import { type Counter, metrics } from "@opentelemetry/api";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { cacheLoggerDefault as logger } from "./cache-logger-default.ts";
+import { cacheScope } from "./cache-scope.ts";
 
 /**
  * A typed cache for one kind of value, keyed by id. Unless it was made with
@@ -67,12 +68,10 @@ const cacheWarnIntervalMs = 30_000;
 // Taken on first use, after the telemetry preload has registered the meter provider.
 const cacheStoreErrorsCounter = sharedLazy(
 	(): Counter =>
-		metrics
-			.getMeter("@n8io/baseline-cache")
-			.createCounter("baseline.cache.store_errors", {
-				description: "Cache store calls that failed and were not rethrown",
-				unit: "{call}",
-			}),
+		metrics.getMeter(cacheScope).createCounter("baseline.cache.store_errors", {
+			description: "Cache store calls that failed and were not rethrown",
+			unit: "{call}",
+		}),
 );
 
 const cacheJsonParse = (json: string): unknown => {

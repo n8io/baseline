@@ -2,6 +2,7 @@ import { type Counter, type Gauge, metrics } from "@opentelemetry/api";
 import type { PgBoss } from "pg-boss";
 import type { QueueBlockedKey } from "./queue.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
+import { queueScope } from "./queue-scope.ts";
 
 /**
  * A Consumer's jobs wait in the queue `<queueName>.ordered`, which hands out the jobs of one key
@@ -147,25 +148,28 @@ let instruments: QueueOrderedInstruments | undefined;
 // Taken on first use, after the telemetry preload has registered the meter provider.
 const queueOrderedInstrumentsGet = (): QueueOrderedInstruments => {
 	if (instruments === undefined) {
-		const meter = metrics.getMeter("@n8io/baseline-queue");
+		const meter = metrics.getMeter(queueScope);
 		instruments = {
-			age: meter.createGauge("baseline.queue.blocked_key_age", {
+			age: meter.createGauge("baseline.queue.blocked_key.age", {
 				description: "Age of the oldest blocked Event key",
 				unit: "s",
 			}),
-			expired: meter.createCounter("baseline.queue.blocked_keys_expired", {
+			expired: meter.createCounter("baseline.queue.blocked_key.expirations", {
 				description:
 					"Blocked Event keys the queue let go by deleting their failed Event unreleased",
-				unit: "{key}",
+				unit: "{expiration}",
 			}),
-			keys: meter.createGauge("baseline.queue.blocked_keys", {
+			keys: meter.createGauge("baseline.queue.blocked_key.count", {
 				description: "Event keys held back by an Event that failed for good",
 				unit: "{key}",
 			}),
-			waiting: meter.createGauge("baseline.queue.blocked_key_waiting", {
-				description: "Events waiting behind blocked Event keys",
-				unit: "{event}",
-			}),
+			waiting: meter.createGauge(
+				"baseline.queue.blocked_key.waiting_event.count",
+				{
+					description: "Events waiting behind blocked Event keys",
+					unit: "{event}",
+				},
+			),
 		};
 	}
 	return instruments;
