@@ -30,21 +30,22 @@ Open items already decided by Nate, not to re-open:
 
 Ordered by value over risk. Batches land as commits on PR #741.
 
-| #   | Task                                                                                                                                                 | Status                            |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| 1   | One argument parser for every script, lint ban, `processRun` copy drift test                                                                         | done (batch 1)                    |
-| 2   | Packages: throttled warn and counter in cache and live into `shared`, Redis on the shared URL and vendor-key checks, one queue stop-options constant | in progress (batch 2)             |
-| 3   | Template: UI error-type literals tied to the domain by type, one list-limit definition, typed UI paths, CSP nonce contexts                           | in progress (batch 3)             |
-| 4   | Toolchain: one Stryker base, one mutation vitest helper, mutation matrix drift test, stale config                                                    | in progress (batch 4)             |
-| 5   | Packages: four copies of a test logger recorder (redis, postgres, live, queue) into one `@n8io/baseline-logger/testing` helper                       | queued                            |
-| 6   | Packages: two ways of closing an HTTP server (http polls idle connections, health closes all once); pick one, likely in `shared`                     | queued, check the semantics first |
-| 7   | Packages: one `AbortSignal.timeout` constant and a bounded-close helper (analytics, error-tracking, feature-flags)                                   | queued, low value                 |
-| 8   | Template: one error-to-status path (the `foo-error-status` map, `httpErrorHandle`, the hard-coded 404 in `server.ts`)                                | queued                            |
-| 9   | Template: route and doc paths (`/api/v1/openapi.json`, `/api/v1/docs`) written in more than one file                                                 | queued                            |
-| 10  | Template: logger created at module scope in five entry files; boot-failure exit repeated in server and worker                                        | queued                            |
-| 11  | Template: memory-database refusal in four places (env, connections, migrate, seed)                                                                   | queued                            |
-| 12  | Toolchain: one workflow setup (checkout, pnpm, Node) repeated about 10 times; a composite action or anchors as in `app-ci.yml`                       | queued                            |
-| 13  | Toolchain: Postgres and Redis versions in `compose.yaml` without digests, outside `service-images-bump.ts`                                           | queued                            |
+| #   | Task                                                                                                                                                           | Status                            |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 1   | One argument parser for every script, lint ban, `processRun` copy drift test                                                                                   | done (batch 1)                    |
+| 2   | Packages: throttled warn and counter in cache and live into `shared`, Redis on the shared URL and vendor-key checks, one queue stop-options constant           | in progress (batch 2)             |
+| 3   | Template: UI error-type literals tied to the domain by type, one list-limit definition, typed UI paths, CSP nonce contexts                                     | in progress (batch 3)             |
+| 4   | Toolchain: one Stryker base, one mutation vitest helper, mutation matrix drift test, stale config                                                              | in progress (batch 4)             |
+| 5   | Packages: four copies of a test logger recorder (redis, postgres, live, queue) into one `@n8io/baseline-logger/testing` helper                                 | queued                            |
+| 6   | Packages: two ways of closing an HTTP server (http polls idle connections, health closes all once); pick one, likely in `shared`                               | queued, check the semantics first |
+| 7   | Packages: one `AbortSignal.timeout` constant and a bounded-close helper (analytics, error-tracking, feature-flags)                                             | queued, low value                 |
+| 8   | Template: one error-to-status path (the `foo-error-status` map, `httpErrorHandle`, the hard-coded 404 in `server.ts`)                                          | queued                            |
+| 9   | Template: route and doc paths (`/api/v1/openapi.json`, `/api/v1/docs`) written in more than one file                                                           | queued                            |
+| 10  | Template: logger created at module scope in five entry files; boot-failure exit repeated in server and worker                                                  | queued                            |
+| 11  | Template: memory-database refusal in four places (env, connections, migrate, seed)                                                                             | queued                            |
+| 12  | Toolchain: one workflow setup (checkout, pnpm, Node) repeated about 10 times; a composite action or anchors as in `app-ci.yml`                                 | queued                            |
+| 13  | Toolchain: Postgres and Redis versions in `compose.yaml` without digests, outside `service-images-bump.ts`                                                     | queued                            |
+| 14  | Packages: nine internal one-line `*-logger-default.ts` files that each call `loggerDefaultCreate()`; check why each package needs its own, then inline or keep | queued                            |
 
 Looked at and kept, with the reason:
 
@@ -58,7 +59,7 @@ Looked at and kept, with the reason:
 ## Pending confirmation (needs Nate)
 
 - Package splits or renames (authn, feature-flags) are breaking, held for the next major (#654).
-- The nine one-line `*-logger-default.ts` files and `http-server-keep-alive.ts` are public exports, so removing them is breaking. Held for the next major.
+- `http-server-keep-alive.ts` re-exports `sharedKeepAlive` as a public `http` export, so removing it is breaking. Held for the next major.
 
 ## Log
 
