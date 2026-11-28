@@ -56,10 +56,12 @@ It handles everything due as of now, not a fixed batch: one run must catch up on
 
 ```ts
 // src/contexts/baz/application/baz-stale-archive.ts
-const archived = await ports.bazTransaction(async ({ bazRepository }) => {
-	const now = ports.bazClock.now();
-	return ok(await bazRepository.archiveStale(bazStaleBefore(now), now));
-});
+const archived = await ports.bazTransaction<Id<"baz">[], never>(
+	async ({ bazRepository }) => {
+		const now = ports.bazClock.now();
+		return ok(await bazRepository.archiveStale(bazStaleBefore(now), now));
+	},
+);
 ```
 
 After the commit, outside the callback, the Use case clears the cache entry of each id `archiveStale` returned: a cached baz would otherwise keep showing no archive date. A Schedule that changes what a cached read returns clears it like `bazUpdate` does.
