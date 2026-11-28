@@ -31,6 +31,7 @@ export const loggerTestRecord = ({
 }: LoggerTestRecordOptions): LoggerTestRecord => {
 	const calls: LoggerTestCall[] = [];
 	const original = logger[method];
+	// mutates: the swap on the caller's logger is the helper's whole job
 	logger[method] = ((...args: LoggerTestCall) => {
 		calls.push(args);
 		if (callThrough) {
@@ -40,6 +41,7 @@ export const loggerTestRecord = ({
 	return {
 		calls,
 		[Symbol.dispose]: () => {
+			// mutates: puts the caller's real method back when the block ends
 			logger[method] = original;
 		},
 	};
