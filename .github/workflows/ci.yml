@@ -239,7 +239,7 @@ jobs:
           echo "api-only cases: $RESULT"
           [ "$RESULT" = success ] || [ "$RESULT" = skipped ]
 
-  # Each Package's Stryker floor (break 90 in its stryker.config.json), one case per Package, side by side.
+  # Each Package's Stryker floor (break 90 in stryker.shared.mjs), one case per Package, side by side.
   # The changes job has no per-Package output, so a pull request runs every floor. Blocking: no continue-on-error.
   mutation:
     needs: changes

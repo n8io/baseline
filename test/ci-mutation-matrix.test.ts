@@ -16,7 +16,8 @@ const matrixRead = (): string[] => {
 	return list
 		.split(",")
 		.map((name) => name.trim())
-		.filter((name) => name !== "");
+		.filter((name) => name !== "")
+		.sort();
 };
 
 describe("ci.yml's mutation matrix", () => {

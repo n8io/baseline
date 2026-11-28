@@ -47,7 +47,7 @@ await sharedTimeLimit({
 
 <details><summary><b>Mutation score</b></summary>
 
-`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/shared-*.ts` with the Package's tests and fails below a **floor of 90%**. The score today is 100% (88 killed, 3 timed out, 0 survived of 91 mutants; one more mutant did not compile and is not scored). Raise the floor as tests allow; never lower it to pass. It is not in CI yet.
+`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/shared-*.ts` with the Package's tests and fails below a **floor of 90%**. The score today is 100% (88 killed, 3 timed out, 0 survived of 91 mutants; one more mutant did not compile and is not scored). Raise the floor as tests allow; never lower it to pass. CI runs it for every Package.
 
 </details>
 
