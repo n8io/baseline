@@ -4,11 +4,12 @@
 // subscriber connection returns, each stream sends `ready` and the pages catch up. The resting
 // frame is the first half's end.
 import {
-	keyframePercent,
+	keyframePercentFor,
 	readmeSvgThemes,
 	svgBox,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 } from "./kit.ts";
 
@@ -16,7 +17,7 @@ const theme = readmeSvgThemes.blueprint;
 const width = 880;
 const height = 330;
 const period = 13;
-const at = (seconds: number): string => keyframePercent(seconds, period);
+const at = keyframePercentFor(period);
 
 const sendBox = { height: 56, width: 190, x: 30, y: 140 };
 const redisBox = { height: 56, width: 170, x: 300, y: 140 };
@@ -58,7 +59,16 @@ const dot = ({
 	until: number;
 }): { css: string; svg: string } => ({
 	css: `@keyframes ${name}{0%,${at(from - 0.05)}{opacity:0}${at(from)},${at(until)}{opacity:1}${at(until + 0.1)},100%{opacity:0}}.${name}{animation:${name} ${period}s linear infinite}`,
-	svg: `<circle class="moving ${name}" r="6" fill="${theme.accent}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1" keyTimes="0;${(from / period).toFixed(3)};${(until / period).toFixed(3)};1" calcMode="linear"/></circle>`,
+	svg: svgMovingDot({
+		className: name,
+		color: theme.accent,
+		end: until / period,
+		path,
+		period,
+		radius: 6,
+		start: from / period,
+		timesPrecision: 3,
+	}),
 });
 
 const rowMiddle = (top: number): number => top + rowHeight / 2;

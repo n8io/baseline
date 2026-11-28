@@ -86,7 +86,7 @@ Looked at and kept in round 2:
 | #   | Task                                                                                                                       | Status                         |
 | --- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
 | 23  | Template tests: seven child-process spawns each spell `{ ...process.env, __VARLOCK_ENV: undefined }`; two had forgotten it | done (batch 12)                |
-| 24  | readme-svg generators each spell the moving-dot `<circle><animateMotion>` markup and keyTimes math (10 files)              | queued                         |
+| 24  | readme-svg generators each spell the moving-dot `<circle><animateMotion>` markup and keyTimes math (10 files)              | done (batch 15)                |
 | 25  | feature-flags.md says A34 reads flag names; A33 does                                                                       | done (batch 14)                |
 | 26  | feature-flags tests copy one OTel log-provider stub three times                                                            | after #741 and the #654 splits |
 | 27  | authn and live `index.test.ts` copy the import-scan helper and say "keep the two in step"                                  | after #741 and the #654 splits |

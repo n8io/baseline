@@ -2,7 +2,7 @@
 // at a time; order_2's second Event fails once, waits for its retry while #3 holds behind it, then
 // succeeds, and #3 follows. Every Event ends handled, in order. The resting frame is that end.
 import {
-	keyframePercent,
+	keyframePercentFor,
 	readmeSvgThemes,
 	svgDocument,
 	svgGrid,
@@ -32,7 +32,7 @@ const keys = [
 	{ name: "order_3", start: 0.9 },
 ];
 
-const at = (seconds: number): string => keyframePercent(seconds, period);
+const at = keyframePercentFor(period);
 
 const css: string[] = [
 	`.chip{fill:${theme.background}}`,

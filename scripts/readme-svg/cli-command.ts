@@ -6,6 +6,7 @@ import {
 	svgBox,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 	svgTypedText,
 } from "./kit.ts";
@@ -57,7 +58,14 @@ export default svgDocument({
 		}),
 		`<path d="${path}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`,
 		// Drawn under the boxes, so the dot shows in the gaps and each box lights up as it passes.
-		`<circle class="moving" r="7" fill="${theme.accent}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1" keyTimes="0;${moveFrom / period};${moveUntil / period};1" calcMode="linear"/></circle>`,
+		svgMovingDot({
+			color: theme.accent,
+			end: moveUntil / period,
+			path,
+			period,
+			radius: 7,
+			start: moveFrom / period,
+		}),
 		...steps.map(({ label, sublabel }, index) =>
 			svgBox({
 				className: `glow${index}`,

@@ -7,6 +7,7 @@ import {
 	svgBox,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 } from "./kit.ts";
 
@@ -151,8 +152,22 @@ export default svgDocument({
 			name: "reportLine",
 			top: reportY,
 		}),
-		`<circle class="moving" r="6" fill="${theme.accent}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${toLog}" keyPoints="0;0;1;1" keyTimes="0;0.17;0.3;1" calcMode="linear"/></circle>`,
-		`<circle class="moving" r="6" fill="${theme.accent}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${toReport}" keyPoints="0;0;1;1" keyTimes="0;0.33;0.5;1" calcMode="linear"/></circle>`,
+		svgMovingDot({
+			color: theme.accent,
+			end: 0.3,
+			path: toLog,
+			period,
+			radius: 6,
+			start: 0.17,
+		}),
+		svgMovingDot({
+			color: theme.accent,
+			end: 0.5,
+			path: toReport,
+			period,
+			radius: 6,
+			start: 0.33,
+		}),
 		svgText({
 			className: "mono dim",
 			fontSize: 12,

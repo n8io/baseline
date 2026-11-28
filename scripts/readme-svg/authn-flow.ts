@@ -6,6 +6,7 @@ import {
 	svgBox,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 } from "./kit.ts";
 
@@ -129,7 +130,15 @@ const laneDrawing = (lane: Lane, laneIndex: number) => {
 					y: lane.top + boxHeight + 20,
 				})
 			: "",
-		`<circle class="moving" r="7" fill="${theme.accent}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1" keyTimes="0;${start.toFixed(3)};${end.toFixed(3)};1" calcMode="linear"/></circle>`,
+		svgMovingDot({
+			color: theme.accent,
+			end,
+			path,
+			period,
+			radius: 7,
+			start,
+			timesPrecision: 3,
+		}),
 	].join("\n");
 };
 

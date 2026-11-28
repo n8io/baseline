@@ -6,6 +6,7 @@ import {
 	svgBox,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 } from "./kit.ts";
 
@@ -82,8 +83,16 @@ const motionCss = [
 const dot = (read: Read): string => {
 	const start = read.from / period;
 	const end = read.until / period;
-	const hide = Math.min(end + 0.04, 0.99);
-	return `<circle class="moving" r="7" fill="${read.color}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${read.path}" keyPoints="0;0;1;1" keyTimes="0;${start.toFixed(3)};${end.toFixed(3)};1" calcMode="linear"/><animate attributeName="opacity" dur="${period}s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;${Math.max(start - 0.01, 0.001).toFixed(3)};${start.toFixed(3)};${end.toFixed(3)};${hide.toFixed(3)};1"/></circle>`;
+	return svgMovingDot({
+		color: read.color,
+		end,
+		hideAfter: 0.04,
+		path: read.path,
+		period,
+		radius: 7,
+		start,
+		timesPrecision: 3,
+	});
 };
 
 const outcome = ({

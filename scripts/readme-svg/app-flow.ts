@@ -8,6 +8,7 @@ import {
 	svgBox,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 } from "./kit.ts";
 
@@ -140,7 +141,14 @@ export default svgDocument({
 			x: 30,
 			y: height - 18,
 		}),
-		`<circle class="moving" r="7" fill="${theme.accent}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1" keyTimes="0;${lead};${travel};1" calcMode="linear"/></circle>`,
+		svgMovingDot({
+			color: theme.accent,
+			end: travel,
+			path,
+			period,
+			radius: 7,
+			start: lead,
+		}),
 	].join("\n"),
 	height,
 	motionCss: [...topGlows, ...bottomGlows, commit].join("\n"),
