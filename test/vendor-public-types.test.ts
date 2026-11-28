@@ -7,12 +7,15 @@ import { repoRoot } from "./repo-root.ts";
 // change vendor without changing callers. This test reads what `src/index.ts` of the Packages in
 // `packagesChecked` exports, on every subpath of the Package, and fails when an exported signature
 // names a type imported from the vendor's module (`pg`, `pg-boss`, `redis`, `@sentry/*`, `@launchdarkly/*`,
-// `@openfeature/*`, `mixpanel`, `pino`, `drizzle-orm`), or when an index exports a `*VendorOptions` type: the `vendor`
+// `@openfeature/*`, `mixpanel`, `pino`, `drizzle-orm`, `jose`, `openid-client`), or when an index exports a `*VendorOptions` type: the `vendor`
 // option's type stays inside the Package, and a Project writes the object inline in its `*-open.ts`
 // or `connections.ts`.
 
 const packagesChecked = [
 	"analytics",
+	"authn",
+	"authn-client",
+	"authn-server",
 	"error-tracking",
 	"feature-flags",
 	"feature-flags-browser",
@@ -23,7 +26,7 @@ const packagesChecked = [
 	"redis",
 ] as const;
 const vendorModule =
-	/^(?:pg|pg-boss|redis|mixpanel|pino|drizzle-orm(?:\/.+)?|@redis\/.+|@sentry\/.+|@launchdarkly\/.+|@openfeature\/.+)$/;
+	/^(?:pg|pg-boss|redis|mixpanel|pino|jose|openid-client|drizzle-orm(?:\/.+)?|@redis\/.+|@sentry\/.+|@launchdarkly\/.+|@openfeature\/.+)$/;
 
 // Exports that still name a vendor, each with the reason and the change that removes it. The test
 // fails on a new one, and on an entry that no longer names a vendor, so the list only shrinks.
@@ -151,17 +154,23 @@ describe("vendor-neutral public types", () => {
 		const source = [
 			'import pg from "pg";',
 			'import { type RedisClientType, createClient } from "redis";',
+			'import { type JWTPayload, jwtVerify } from "jose";',
+			'import { type Configuration, discovery } from "openid-client";',
 			"export type A = pg.Pool & AsyncDisposable;",
 			"export type B = RedisClientType;",
 			"export type C = { close(): Promise<void> };",
 			"export const d = (p: pg.Pool): number => 1;",
 			'// export type E = pg.Pool; "RedisClientType"',
+			"export type F = { claims: JWTPayload };",
+			"export type G = { config: Configuration };",
 		].join("\n");
 		expect(leaksOf(source, "A")).toEqual(["pg"]);
 		expect(leaksOf(source, "B")).toEqual(["RedisClientType"]);
 		expect(leaksOf(source, "C")).toEqual([]);
 		expect(leaksOf(source, "d")).toEqual(["pg"]);
 		expect(leaksOf(source, "E")).toEqual([]);
+		expect(leaksOf(source, "F")).toEqual(["JWTPayload"]);
+		expect(leaksOf(source, "G")).toEqual(["Configuration"]);
 	});
 
 	it("reads an `export type { }` list as well", () => {
