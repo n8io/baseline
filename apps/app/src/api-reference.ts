@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { httpRouterCreate } from "@n8io/baseline-http";
 import type { Context } from "hono";
 import { z } from "zod";
+import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
 
 const packageManifestSchema = z.object({ version: z.string() });
 
@@ -29,7 +30,7 @@ export const apiReferenceRoutesCreate = () => {
 	);
 	const script = assetBody({ directory, name: "swagger-ui-bundle.js" });
 	const style = assetBody({ directory, name: "swagger-ui.css" });
-	const base = `/api/v1/docs/${version}`;
+	const base = `${apiPathsDocs}/${version}`;
 	const immutable = "public, max-age=31536000, immutable";
 
 	const router = httpRouterCreate();
@@ -48,7 +49,7 @@ export const apiReferenceRoutesCreate = () => {
 <body>
 <div id="swagger-ui"></div>
 <script src="${base}/swagger-ui-bundle.js" nonce="${nonce}"></script>
-<script nonce="${nonce}">SwaggerUIBundle({ dom_id: "#swagger-ui", url: "/api/v1/openapi.json", validatorUrl: null });</script>
+<script nonce="${nonce}">SwaggerUIBundle({ dom_id: "#swagger-ui", url: "${apiPathsOpenapi}", validatorUrl: null });</script>
 </body>
 </html>
 `);

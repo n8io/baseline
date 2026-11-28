@@ -40,8 +40,9 @@ import { uiLoadContextCreate } from "#ui/context.ts";
 import { featureFlagsClientSideIdContext } from "#ui/feature-flags-client-config.ts";
 import { serverDevCloseCreate } from "#ui/server-dev-close.ts";
 import packageJson from "../package.json" with { type: "json" };
+import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
 import { apiReferenceRoutesCreate } from "./api-reference.ts";
-import { connectionsOpen } from "./connections.ts";
+import { connectionsBootOpen } from "./connections.ts";
 import { type ContextMounts, contextsCreate } from "./contexts.ts";
 import { seedsRun } from "./seed.ts";
 
@@ -105,7 +106,7 @@ const appCreate = ({
 	app.use(
 		"/api/v1/*",
 		except(
-			["/api/v1/openapi.json", "/api/v1/docs", "/api/v1/docs/*"],
+			[apiPathsOpenapi, apiPathsDocs, `${apiPathsDocs}/*`],
 			async (c, next) => {
 				authnActorRequire(c);
 				await next();
@@ -118,7 +119,7 @@ const appCreate = ({
 	}
 	// piece-start: api-reference
 	// Public like openapi.json (the guard above exempts /api/v1/docs); without this Piece it is a 404.
-	app.route("/api/v1/docs", apiReferenceRoutesCreate());
+	app.route(apiPathsDocs, apiReferenceRoutesCreate());
 	// piece-end: api-reference
 	// Every operation needs a bearer token, which the API reference page's Authorize button takes.
 	app.openAPIRegistry.registerComponent("securitySchemes", "bearer", {
@@ -126,7 +127,7 @@ const appCreate = ({
 		scheme: "bearer",
 		type: "http",
 	});
-	app.doc31("/api/v1/openapi.json", {
+	app.doc31(apiPathsOpenapi, {
 		info: { title: packageJson.name, version: "1" },
 		openapi: "3.1.0",
 		security: [{ bearer: [] }],
@@ -149,12 +150,7 @@ const serverCreate = async () => {
 	const shutdownRef: { current?: ShutdownHandle } = {};
 	// The startup check: connectionsOpen throws while Postgres is unreachable, so the health port
 	// opens only after it and /livez never answers for a Server that cannot start.
-	const connections = await connectionsOpen({ role: "publisher" }).catch(
-		(error) => {
-			logger.fatal({ err: error }, "Boot failed: a connection did not open");
-			process.exit(1);
-		},
-	);
+	const connections = await connectionsBootOpen({ role: "publisher" });
 	const health = healthServerCreate({
 		isAlive: () => true,
 		isShuttingDown: () => shutdownRef.current?.isShuttingDown() ?? false,
