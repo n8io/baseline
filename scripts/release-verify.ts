@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
+import { argsParse } from "../apps/app/scripts/args.ts";
 
 export type ReleaseVerifyPackage = { name: string; version: string };
 
@@ -77,13 +77,19 @@ export const releaseVerifyPackageCheck = async ({
 	}
 };
 
-if (import.meta.main) {
-	const { values } = parseArgs({
-		options: {
-			retries: { default: "5", type: "string" },
-			wait: { default: "60", type: "string" },
-		},
-	});
+const parsed = import.meta.main
+	? argsParse({
+			options: {
+				retries: { default: "5", type: "string" },
+				wait: { default: "60", type: "string" },
+			},
+			usage:
+				"Usage: pnpm release:verify [--retries <n>] [--wait <seconds>]\n\n  --retries <n>      retries for a version npmjs does not serve yet (default 5)\n  --wait <seconds>   seconds between retries (default 60)",
+		})
+	: undefined;
+
+if (parsed !== undefined) {
+	const { values } = parsed;
 	const root = process.cwd();
 	const app = JSON.parse(
 		readFileSync(join(root, "apps/app/package.json"), "utf8"),

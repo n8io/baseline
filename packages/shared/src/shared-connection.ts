@@ -1,6 +1,33 @@
 const urlSslParams = ["ssl", "sslcert", "sslkey", "sslmode", "sslrootcert"];
 
 /**
+ * Throws unless `value` starts with `<scheme>://` for one of `schemes` (given in lower case),
+ * whatever the case of the value's scheme, as RFC 3986 makes schemes case-insensitive. The
+ * message names the scheme found, in lower case, but never the value, which may hold a password.
+ * `caller` is the public function that was handed it and `name` its option.
+ */
+export const sharedConnectionSchemeAssert = ({
+	caller,
+	name,
+	schemes,
+	value,
+}: {
+	caller: string;
+	name: string;
+	schemes: readonly string[];
+	value: string;
+}): void => {
+	const lower = value.toLowerCase();
+	if (schemes.some((scheme) => lower.startsWith(`${scheme}://`))) return;
+	const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value)?.[1];
+	const found = scheme ? `"${scheme.toLowerCase()}://"` : "no scheme";
+	const expected = schemes.map((allowed) => `${allowed}://`).join(" or ");
+	throw new TypeError(
+		`${caller}: ${name} must start with ${expected}, found ${found}`,
+	);
+};
+
+/**
  * Throws unless `databaseUrl` is a Postgres URL. The message names the scheme but never the URL,
  * which may hold a password. `caller` is the public function that was handed the URL.
  */
@@ -8,12 +35,12 @@ export const sharedConnectionUrlAssert = (
 	databaseUrl: string,
 	caller: string,
 ): void => {
-	if (/^postgres(ql)?:\/\//.test(databaseUrl)) return;
-	const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(databaseUrl)?.[1];
-	const found = scheme ? `"${scheme}://"` : "no scheme";
-	throw new TypeError(
-		`${caller}: databaseUrl must start with postgres:// or postgresql://, found ${found}`,
-	);
+	sharedConnectionSchemeAssert({
+		caller,
+		name: "databaseUrl",
+		schemes: ["postgres", "postgresql"],
+		value: databaseUrl,
+	});
 };
 
 /**

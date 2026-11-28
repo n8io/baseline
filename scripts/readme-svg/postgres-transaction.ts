@@ -6,6 +6,7 @@ import {
 	svgBox,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 } from "./kit.ts";
 
@@ -71,8 +72,16 @@ const motionCss = [
 const dot = (run: (typeof runs)[number]): string => {
 	const start = run.from / period;
 	const end = run.until / period;
-	const hide = Math.min(end + 0.06, 0.99);
-	return `<circle class="moving" r="7" fill="${run.glow}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${runPath(run.endY)}" keyPoints="0;0;1;1" keyTimes="0;${start.toFixed(3)};${end.toFixed(3)};1" calcMode="linear"/><animate attributeName="opacity" dur="${period}s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;${(start - 0.01).toFixed(3)};${start.toFixed(3)};${end.toFixed(3)};${hide.toFixed(3)};1"/></circle>`;
+	return svgMovingDot({
+		color: run.glow,
+		end,
+		hideAfter: 0.06,
+		path: runPath(run.endY),
+		period,
+		radius: 7,
+		start,
+		timesPrecision: 3,
+	});
 };
 
 const dashed = (path: string): string =>

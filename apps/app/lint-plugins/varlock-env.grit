@@ -1,0 +1,13 @@
+// A child process gets its env from childEnvCreate (scripts/child-env.ts), which clears __VARLOCK_ENV
+// so the child loads its own varlock env instead of reusing the one of its parent. No other file spells it.
+// Grit matches code, not comments: a property key, a string or a bare name.
+language js
+
+or {
+	JsLiteralMemberName(),
+	JsStringLiteralExpression(),
+	JsReferenceIdentifier()
+} as $name where {
+	$name <: r"__VARLOCK_ENV",
+	register_diagnostic(span=$name, message="Build a child process env with childEnvCreate from scripts/child-env.ts: it alone clears __VARLOCK_ENV, so the child loads its own varlock env instead of reusing the one of its parent", severity="error")
+}

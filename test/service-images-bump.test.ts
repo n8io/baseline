@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+	serviceImageFiles,
 	serviceImagesRead,
 	serviceImagesRewrite,
 } from "../scripts/service-images-bump.ts";
@@ -40,5 +43,49 @@ describe("service image bump", () => {
 
 	it("keeps an image the registry was not asked about", () => {
 		expect(serviceImagesRewrite(workflow, new Map())).toBe(workflow);
+	});
+
+	it("reads a compose image behind the registry prefix and a quoted image in a setup", () => {
+		const text = `image: \${IMAGE_REGISTRY:-}postgres:18@sha256:${oldDigest}
+		"redis:8@sha256:${oldDigest}",
+		container: semgrep/semgrep:1.2@sha256:${oldDigest}`;
+		expect(serviceImagesRead(text)).toEqual([
+			{ digest: oldDigest, name: "postgres", tag: "18" },
+			{ digest: oldDigest, name: "redis", tag: "8" },
+		]);
+	});
+
+	// One moving pin: every place that names a service image carries the same digest, so the weekly
+	// bump (which rewrites all of serviceImageFiles) cannot leave one behind.
+	it("pins each service image to one digest across every file the bump rewrites", () => {
+		const root = resolve(import.meta.dirname, "..");
+		const digests = new Map<string, Map<string, string[]>>();
+		for (const file of serviceImageFiles) {
+			for (const image of serviceImagesRead(
+				readFileSync(join(root, file), "utf8"),
+			)) {
+				const key = `${image.name}:${image.tag}`;
+				const byDigest = digests.get(key) ?? new Map<string, string[]>();
+				byDigest.set(image.digest, [
+					...(byDigest.get(image.digest) ?? []),
+					file,
+				]);
+				digests.set(key, byDigest);
+			}
+		}
+		expect([...digests.keys()].sort()).toEqual(["postgres:18", "redis:8"]);
+		const split = [...digests].filter(([, byDigest]) => byDigest.size > 1);
+		expect(
+			split.map(
+				([key, byDigest]) => `${key}: ${JSON.stringify([...byDigest])}`,
+			),
+		).toEqual([]);
+		for (const file of serviceImageFiles) {
+			const text = readFileSync(join(root, file), "utf8");
+			expect(
+				serviceImagesRead(text).length,
+				`${file} pins an image`,
+			).toBeGreaterThan(0);
+		}
 	});
 });

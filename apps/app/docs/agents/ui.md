@@ -20,7 +20,7 @@ export const loader = async (args: Route.LoaderArgs) => {
 		.get(bazUseCasesContext)
 		.bazList(actor, input);
 	if (!result.ok) {
-		throw result.error;
+		return bazErrorThrow(result.error);
 	}
 	return { items: result.value.items, nextCursor: result.value.nextCursor };
 };
@@ -54,7 +54,7 @@ An action calls exactly one write Use case. A page with several forms tells them
 
 - Parse the form with the context's input type. On failure return `data({ errors: z.flattenError(parsed.error).fieldErrors, values }, { status: 400 })`, so the form shows each field's errors and keeps what was typed.
 - On success, `redirect` to the changed model, or return `{ ok: true }` to stay.
-- A refused change the user can fix is a message on the page, not an error page: return `data({ errors, values }, { status: bazErrorStatus.BazNameTaken })` and render it beside the form. Throw the rest with `bazErrorThrow`; the `ErrorBoundary` shows them.
+- A refused change the user can fix is a message on the page, not an error page: return `data({ errors, values }, { status: bazErrorStatus.BazNameTaken })` and render it beside the form. Throw the rest with `bazErrorThrow`, defined in each page that needs it as above: `pnpm model-create` copies a Model's pages, and a shared file named for the Model would not come with them. The `ErrorBoundary` shows them.
 - Words for a refused change: `error.message`, or, when users need other words, a `Record<BazError["type"], string>` in `src/ui/lib/<context>-error-message.ts`, so a new error fails to compile until it has words.
 - Pending state comes from `useNavigation()`: disable the form's buttons while it submits.
 
@@ -72,6 +72,7 @@ useLiveUpdates({ channel: "baz", id: baz.id });
 
 ## Forms
 
+- A page's shell and heading are `Page` and `PageTitle` (`components/page.tsx`), and a field's message under its input is `FieldError` (`components/field-error.tsx`), given the `id` the input's `aria-describedby` names. Never repeat their classes in a route.
 - Use React Router's `<Form method="post">` with the shadcn `Input`, `Label` and `Button`, so every form posts without JavaScript.
 - A choice in a form that must work without JavaScript is a native `<select name="...">`. Use the shadcn `Select` (`pnpm exec shadcn add select`) only where the page needs JavaScript anyway.
 - `<input type="datetime-local">` sends `YYYY-MM-DDTHH:mm` with no zone. Read it as UTC: check the pattern, then ``new Date(`${value}:00Z`)``, and let the context's input type refuse the Invalid Date. Say "(UTC)" in the label.

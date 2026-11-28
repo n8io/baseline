@@ -1,42 +1,14 @@
 import { execFile } from "node:child_process";
-import {
-	mkdir,
-	mkdtemp,
-	readFile,
-	rm,
-	stat,
-	writeFile,
-} from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { cliTestProcessRun } from "./cli-test-process.ts";
+import { cliTestRunCreate, cliTestUrl } from "./cli-test-run.ts";
 
 const app = join(import.meta.dirname, "cli-test-app.ts");
-const url = "http://127.0.0.1:1";
-let config: string;
-
-const cliRun = (
-	args: string[],
-	env: Record<string, string> = {},
-	stdin?: string,
-) =>
-	cliTestProcessRun({
-		args,
-		config,
-		env,
-		...(stdin === undefined ? {} : { stdin }),
-	});
-
-beforeAll(async () => {
-	config = await mkdtemp(join(tmpdir(), "cli-test-"));
-});
-
-afterAll(async () => {
-	await rm(config, { force: true, recursive: true });
-});
+const url = cliTestUrl;
+const cli = cliTestRunCreate();
 
 describe("login", () => {
 	const requests: { body: string; origin: string | undefined }[] = [];
@@ -73,9 +45,11 @@ describe("login", () => {
 	});
 
 	it("stores a token with mode 600, and a later command sends it", async () => {
-		const login = await cliRun(["login", "--client-id", "ci"], {
-			ACME_APP_CLIENT_SECRET: "s3cret",
-			ACME_APP_URL: base,
+		const login = await cli.run(["login", "--client-id", "ci"], {
+			env: {
+				ACME_APP_CLIENT_SECRET: "s3cret",
+				ACME_APP_URL: base,
+			},
 		});
 		expect(login.code).toBe(0);
 		expect(
@@ -86,14 +60,16 @@ describe("login", () => {
 			grant_type: "client_credentials",
 		});
 		expect(requests.at(-1)?.origin).toBe(base);
-		const file = join(config, "acme-app", "login.json");
+		const file = join(cli.config, "acme-app", "login.json");
 		expect((await stat(file)).mode & 0o777).toBe(0o600);
 		expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({
 			[base]: { token: "stored" },
 		});
 
-		const get = await cliRun(["foo", "get", "--id", "1"], {
-			ACME_APP_URL: base,
+		const get = await cli.run(["foo", "get", "--id", "1"], {
+			env: {
+				ACME_APP_URL: base,
+			},
 		});
 		expect(JSON.parse(get.stdout).args).toEqual([
 			"1",
@@ -102,29 +78,43 @@ describe("login", () => {
 	});
 
 	it("lets <NAME>_TOKEN and --token win over the stored login, and keeps it to its URL", async () => {
-		await cliRun(["login", "--client-id", "ci"], { ACME_APP_URL: base });
-		const fromEnv = await cliRun(["foo", "get", "--id", "1"], {
-			ACME_APP_TOKEN: "env",
-			ACME_APP_URL: base,
+		await cli.run(["login", "--client-id", "ci"], {
+			env: { ACME_APP_URL: base },
+		});
+		const fromEnv = await cli.run(["foo", "get", "--id", "1"], {
+			env: {
+				ACME_APP_TOKEN: "env",
+				ACME_APP_URL: base,
+			},
 		});
 		expect(JSON.parse(fromEnv.stdout).args[1]).toEqual({
 			baseUrl: base,
 			token: "env",
 		});
-		const fromFlag = await cliRun(["foo", "get", "--id", "1", "--token", "f"], {
-			ACME_APP_TOKEN: "env",
-			ACME_APP_URL: base,
-		});
+		const fromFlag = await cli.run(
+			["foo", "get", "--id", "1", "--token", "f"],
+			{
+				env: {
+					ACME_APP_TOKEN: "env",
+					ACME_APP_URL: base,
+				},
+			},
+		);
 		expect(JSON.parse(fromFlag.stdout).args[1].token).toBe("f");
-		const elsewhere = await cliRun(["foo", "get", "--id", "1"], {
-			ACME_APP_URL: url,
+		const elsewhere = await cli.run(["foo", "get", "--id", "1"], {
+			env: {
+				ACME_APP_URL: url,
+			},
 		});
 		expect(JSON.parse(elsewhere.stdout).args[1]).toEqual({ baseUrl: url });
 	});
 
 	it("reads the client secret from a shell pipe, and never waits on an open stdin", async () => {
 		// cliRun's stdin is a socket the parent holds: login must not read it.
-		await cliRun(["login", "--client-id", "ci"], { ACME_APP_URL: base }, "x");
+		await cli.run(["login", "--client-id", "ci"], {
+			env: { ACME_APP_URL: base },
+			stdin: "x",
+		});
 		expect(
 			new URLSearchParams(requests.at(-1)?.body).has("client_secret"),
 		).toBe(false);
@@ -136,7 +126,7 @@ describe("login", () => {
 				process.execPath,
 				app,
 			],
-			{ env: { ACME_APP_URL: base, XDG_CONFIG_HOME: config } },
+			{ env: { ACME_APP_URL: base, XDG_CONFIG_HOME: cli.config } },
 		);
 		expect(
 			new URLSearchParams(requests.at(-1)?.body).get("client_secret"),
@@ -144,7 +134,7 @@ describe("login", () => {
 	});
 
 	it("sends no expired token, and logs in only over https or to this machine", async () => {
-		const home = join(config, "expired");
+		const home = join(cli.config, "expired");
 		const file = join(home, "acme-app", "login.json");
 		await mkdir(join(file, ".."), { recursive: true });
 		await writeFile(
@@ -153,13 +143,17 @@ describe("login", () => {
 				[url]: { expiresAt: "2020-01-01T00:00:00Z", token: "old" },
 			}),
 		);
-		const get = await cliRun(["foo", "get", "--id", "1"], {
-			ACME_APP_URL: url,
-			XDG_CONFIG_HOME: home,
+		const get = await cli.run(["foo", "get", "--id", "1"], {
+			env: {
+				ACME_APP_URL: url,
+				XDG_CONFIG_HOME: home,
+			},
 		});
 		expect(JSON.parse(get.stdout).args[1]).toEqual({ baseUrl: url });
-		const plain = await cliRun(["login", "--client-id", "ci"], {
-			ACME_APP_URL: "http://example.com",
+		const plain = await cli.run(["login", "--client-id", "ci"], {
+			env: {
+				ACME_APP_URL: "http://example.com",
+			},
 		});
 		expect(plain).toMatchObject({
 			code: 1,
@@ -169,20 +163,22 @@ describe("login", () => {
 	});
 
 	it("logs in over a login.json it cannot read", async () => {
-		const home = join(config, "corrupt");
+		const home = join(cli.config, "corrupt");
 		const file = join(home, "acme-app", "login.json");
 		await mkdir(join(file, ".."), { recursive: true });
 		await writeFile(file, "{bad");
-		const login = await cliRun(["login", "--client-id", "ci"], {
-			ACME_APP_URL: base,
-			XDG_CONFIG_HOME: home,
+		const login = await cli.run(["login", "--client-id", "ci"], {
+			env: {
+				ACME_APP_URL: base,
+				XDG_CONFIG_HOME: home,
+			},
 		});
 		expect(login.code).toBe(0);
 		expect(JSON.parse(await readFile(file, "utf8"))[base].token).toBe("stored");
 	});
 
 	it("keeps a login per environment, and drops an older file's single login", async () => {
-		const home = join(config, "environments");
+		const home = join(cli.config, "environments");
 		const file = join(home, "acme-app", "login.json");
 		await mkdir(join(file, ".."), { recursive: true });
 		const expiresAt = new Date(Date.now() + 60_000).toISOString();
@@ -196,15 +192,17 @@ describe("login", () => {
 			]),
 			XDG_CONFIG_HOME: home,
 		};
-		const old = await cliRun(["foo", "get", "--id", "1"], {
-			...env,
-			ACME_APP_URL: url,
+		const old = await cli.run(["foo", "get", "--id", "1"], {
+			env: {
+				...env,
+				ACME_APP_URL: url,
+			},
 		});
 		expect(JSON.parse(old.stdout).args[1]).toEqual({ baseUrl: url });
 		for (const name of ["development", "staging"]) {
-			const login = await cliRun(
+			const login = await cli.run(
 				["login", "--env", name, "--client-id", "ci"],
-				env,
+				{ env: env },
 			);
 			expect(login.code).toBe(0);
 		}
@@ -212,9 +210,9 @@ describe("login", () => {
 		expect(
 			Object.keys(JSON.parse(await readFile(file, "utf8"))).sort(),
 		).toEqual([base, local]);
-		const staging = await cliRun(
+		const staging = await cli.run(
 			["foo", "get", "--id", "1", "--env", "staging"],
-			env,
+			{ env: env },
 		);
 		expect(JSON.parse(staging.stdout).args[1]).toEqual({
 			baseUrl: local,
@@ -223,15 +221,17 @@ describe("login", () => {
 	});
 
 	it("exits 1 and stores nothing new when the app refuses the client", async () => {
-		const { code, stderr } = await cliRun(["login", "--client-id", "nope"], {
-			ACME_APP_URL: base,
-			XDG_CONFIG_HOME: join(config, "refused"),
+		const { code, stderr } = await cli.run(["login", "--client-id", "nope"], {
+			env: {
+				ACME_APP_URL: base,
+				XDG_CONFIG_HOME: join(cli.config, "refused"),
+			},
 		});
 		expect(code).toBe(1);
 		expect(stderr).toBe(
 			`login failed: POST ${base}/auth/token answered 401 invalid_client\n`,
 		);
-		await expect(stat(join(config, "refused"))).rejects.toThrow("ENOENT");
+		await expect(stat(join(cli.config, "refused"))).rejects.toThrow("ENOENT");
 	});
 });
 
@@ -261,8 +261,10 @@ describe("login without an answer", () => {
 		const address = closed.address();
 		const port = typeof address === "object" && address ? address.port : 0;
 		await new Promise((resolve) => closed.close(resolve));
-		const { code, stderr } = await cliRun(["login", "--client-id", "ci"], {
-			ACME_APP_URL: `http://127.0.0.1:${port}`,
+		const { code, stderr } = await cli.run(["login", "--client-id", "ci"], {
+			env: {
+				ACME_APP_URL: `http://127.0.0.1:${port}`,
+			},
 		});
 		expect(code).toBe(1);
 		expect(stderr).toMatch(
@@ -276,8 +278,10 @@ describe("login without an answer", () => {
 		silent.on("request", () => {
 			received += 1;
 		});
-		const { code, stderr } = await cliRun(["login", "--client-id", "ci"], {
-			ACME_APP_URL: base,
+		const { code, stderr } = await cli.run(["login", "--client-id", "ci"], {
+			env: {
+				ACME_APP_URL: base,
+			},
 		});
 		expect(code).toBe(1);
 		expect(stderr).toBe(

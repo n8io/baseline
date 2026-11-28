@@ -1,23 +1,16 @@
-import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { fileIsTestOnly } from "./file-is-test-only.ts";
+import { sourcesRead } from "./sources-read.ts";
 
 // docs/agents/packages.md "Test exports": what a Package ships never loads a test runner, and its main
 // entry never loads a test helper. Test helpers reach callers only through src/testing.ts.
 type Source = { path: string; source: string };
 
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
-
 const runnerIs = (specifier: string): boolean =>
 	/^(vitest|@vitest\/[^/]+|node:test)(\/|$)/.test(specifier);
 const testingEntryIs = (p: string): boolean =>
 	/^packages\/[^/]+\/src\/testing\.ts$/.test(p);
-// Tests, contract tests, Vitest global setups and `<package>-test-*` helpers.
-const testOnlyIs = (p: string): boolean =>
-	/\.test\.tsx?$|\.contract\.ts$|-global-setup\.ts$|(^|\/)[^/]*-test-[^/]*(\/|$)/.test(
-		p,
-	);
 
 // Statements that start a line, so an import shown in a comment is not one; plus `import()`.
 const importsOf = ({ path: from, source }: Source) =>
@@ -46,13 +39,13 @@ const packageTestingCheck = (files: Source[]): string[] => {
 	for (const f of files) if (testingEntryIs(f.path)) shippedAdd(f.path);
 
 	return files.flatMap((f) => {
-		const production = !testOnlyIs(f.path) && !testingEntryIs(f.path);
+		const production = !fileIsTestOnly(f.path) && !testingEntryIs(f.path);
 		if (!production && !shipped.has(f.path)) return [];
 		return importsOf(f).flatMap((imp) => {
 			const reason = runnerIs(imp.specifier)
 				? "nothing a Package exports imports a test runner; take what the helper needs as an argument"
 				: production &&
-						(testOnlyIs(imp.target) ||
+						(fileIsTestOnly(imp.target) ||
 							testingEntryIs(imp.target) ||
 							/^@n8io\/baseline-[^/]+\/testing$/.test(imp.specifier))
 					? "production code never imports a test helper; export it from src/testing.ts and import it from tests"
@@ -62,22 +55,11 @@ const packageTestingCheck = (files: Source[]): string[] => {
 	});
 };
 
-const sourcesRead = (): Source[] =>
-	readdirSync(path.join(repoRoot, "packages"), { recursive: true })
-		.map((name) => `packages/${String(name).split(path.sep).join("/")}`)
-		.filter(
-			(name) =>
-				/^packages\/[^/]+\/src\/.*\.tsx?$/.test(name) &&
-				!name.endsWith(".d.ts"),
-		)
-		.map((name) => ({
-			path: name,
-			source: readFileSync(path.join(repoRoot, name), "utf8"),
-		}));
-
 describe("package testing", () => {
 	it("keeps test runners and test helpers out of what every Package ships", () => {
-		const files = sourcesRead();
+		const files = sourcesRead(["packages"], {
+			include: /^packages\/[^/]+\/src\/.*\.tsx?$/,
+		});
 		expect(files.length).toBeGreaterThan(100);
 		expect(packageTestingCheck(files)).toEqual([]);
 	});

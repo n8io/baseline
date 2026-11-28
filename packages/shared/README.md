@@ -31,23 +31,26 @@ await sharedTimeLimit({
 
 <details><summary><b>Exports</b></summary>
 
-| Export                                                       | Does                                                                                                                                       |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sharedTimeLimit({ message, ms, work })`                     | Settles like `work`, or rejects with a `DOMException` named `TimeoutError` once `ms` passes first.                                         |
-| `sharedTimeRace({ ms, value, work })`                        | Settles like `work`, or resolves `value` once `ms` passes first, however long `ms` is.                                                     |
-| `sharedTimeTimer({ ms, value, ref? })`, `SharedTimeTimer`    | Resolves `value` after `ms`, however long: a wait over the cap runs as several timers. `clear()` stops it. `unref`ed unless `ref` is true. |
-| `sharedTimerMaxMs`                                           | 2147483647, the longest wait a timer takes.                                                                                                |
-| `sharedIntegerAssert({ caller, max, min, name, value })`     | Throws a `TypeError` unless `value` is a whole number from `min` to `max`.                                                                 |
-| `sharedKeepAlive(server)`                                    | Sets a server's keep-alive timeout to 65 s and its headers timeout above it.                                                               |
-| `sharedConnectionUrlAssert(databaseUrl, caller)`             | Throws unless the URL starts with `postgres://` or `postgresql://`.                                                                        |
-| `sharedConnectionSslAssert({ caller, databaseUrl, vendor })` | Throws on `vendor.ssl` beside an `ssl*` URL parameter, or on a URL that does not parse.                                                    |
-| `sharedVendorKeyRefused({ allowed, vendor })`                | Returns the first key of `vendor` that `allowed` does not list, or undefined when all are listed. The caller words the error.              |
+| Export                                                           | Does                                                                                                                                       |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sharedTimeLimit({ message, ms, work })`                         | Settles like `work`, or rejects with a `DOMException` named `TimeoutError` once `ms` passes first.                                         |
+| `sharedTimeRace({ ms, value, work })`                            | Settles like `work`, or resolves `value` once `ms` passes first, however long `ms` is.                                                     |
+| `sharedTimeTimer({ ms, value, ref? })`, `SharedTimeTimer`        | Resolves `value` after `ms`, however long: a wait over the cap runs as several timers. `clear()` stops it. `unref`ed unless `ref` is true. |
+| `sharedTimerMaxMs`                                               | 2147483647, the longest wait a timer takes.                                                                                                |
+| `sharedIntegerAssert({ caller, max, min, name, value })`         | Throws a `TypeError` unless `value` is a whole number from `min` to `max`.                                                                 |
+| `sharedKeepAlive(server)`                                        | Sets a server's keep-alive timeout to 65 s and its headers timeout above it.                                                               |
+| `sharedConnectionUrlAssert(databaseUrl, caller)`                 | Throws unless the URL starts with `postgres://` or `postgresql://`.                                                                        |
+| `sharedConnectionSslAssert({ caller, databaseUrl, vendor })`     | Throws on `vendor.ssl` beside an `ssl*` URL parameter, or on a URL that does not parse.                                                    |
+| `sharedConnectionSchemeAssert({ caller, name, schemes, value })` | Throws unless `value` starts with `<scheme>://` for one of `schemes`; names the scheme found, never the value.                             |
+| `sharedVendorKeyRefused({ allowed, vendor })`                    | Returns the first key of `vendor` that `allowed` does not list, or undefined when all are listed. The caller words the error.              |
+| `sharedWarnThrottle({ intervalMs, now })`                        | Returns a function that runs a warning at most once per `intervalMs` and hands it how many calls were swallowed since the last one.        |
+| `sharedLazy(create)`                                             | Returns a function that runs `create` on its first call and returns that value ever after.                                                 |
 
 </details>
 
 <details><summary><b>Mutation score</b></summary>
 
-`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/shared-*.ts` with the Package's tests and fails below a **floor of 90%**. The score today is 100% (88 killed, 3 timed out, 0 survived of 91 mutants; one more mutant did not compile and is not scored). Raise the floor as tests allow; never lower it to pass. It is not in CI yet.
+`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/shared-*.ts` with the Package's tests and fails below a **floor of 90%**. The score today is 100% (88 killed, 3 timed out, 0 survived of 91 mutants; one more mutant did not compile and is not scored). Raise the floor as tests allow; never lower it to pass. CI runs it for every Package.
 
 </details>
 

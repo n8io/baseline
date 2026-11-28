@@ -24,8 +24,9 @@ export type FooRepository = FooReadRepository & {
 	update(foo: Foo): Promise<Result<Foo, FooRepositoryUpdateError>>;
 	delete(id: Id<"foo">): Promise<Result<void, FooRepositoryDeleteError>>;
 	// model-create-start: schedule
-	// Archives every foo with updatedAt < before and archivedAt null; returns how many.
-	archiveStale(before: Date, now: Date): Promise<number>;
+	// Archives every foo with updatedAt < before and archivedAt null; returns their ids, so the
+	// caller can clear what it cached of them.
+	archiveStale(before: Date, now: Date): Promise<Id<"foo">[]>;
 	// model-create-end: schedule
 };
 // wiring: repositories

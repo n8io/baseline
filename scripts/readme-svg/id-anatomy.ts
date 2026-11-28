@@ -5,6 +5,7 @@ import {
 	readmeSvgThemes,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 	svgTypedText,
 } from "./kit.ts";
@@ -43,7 +44,16 @@ const pulse = ({
 	const [y1, y2] = down ? [idY + 50, uuidY - 34] : [uuidY - 34, idY + 50];
 	const start = from / period;
 	const end = (from + 0.6) / period;
-	return `<circle class="moving" r="5" fill="${theme.accent}"><animateMotion dur="${period}s" repeatCount="indefinite" path="M${x} ${y1} V${y2}" keyPoints="0;0;1;1" keyTimes="0;${start.toFixed(3)};${end.toFixed(3)};1" calcMode="linear"/><animate attributeName="opacity" dur="${period}s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;${(start - 0.01).toFixed(3)};${start.toFixed(3)};${end.toFixed(3)};${(end + 0.02).toFixed(3)};1"/></circle>`;
+	return svgMovingDot({
+		color: theme.accent,
+		end,
+		hideAfter: 0.02,
+		path: `M${x} ${y1} V${y2}`,
+		period,
+		radius: 5,
+		start,
+		timesPrecision: 3,
+	});
 };
 
 export default svgDocument({

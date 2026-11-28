@@ -1,0 +1,6 @@
+// args-parse: a script reads its command line with argsParse, not node:util parseArgs
+// expect: Read the command line with argsParse from scripts/args.ts
+// @file scripts/demo.ts
+import { parseArgs } from "node:util";
+
+export const demoArgs = parseArgs({ options: { loud: { type: "boolean" } } });

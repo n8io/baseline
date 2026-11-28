@@ -1,15 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { modelOptions } from "../apps/app/scripts/model-create.ts";
+import { repoRoot } from "./repo-root.ts";
 
 // Foo marks the lines of a model-create option (`--schedule`, `--seed`) that sit inside shared files
 // with `model-create-start: <option>` / `model-create-end: <option>`. Like piece blocks, each is code a
 // reader skips past, so they have a budget, beside the piece markers' in piece-markers.test.ts.
 // Raise it only on purpose: 9 since the stale cut-off moved into domain/foo.ts (#468).
 const blocksMax = 9;
-
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
 // [path, kind, option] for every marker line, in file order.
 const markersRead = (): [path: string, kind: string, option: string][] =>

@@ -3,7 +3,7 @@
 // on. Someone gives the Event up (or 7 days pass), the key moves on and #3 is handled. The resting
 // frame is that end: #2's copy in .dead, every other Event handled.
 import {
-	keyframePercent,
+	keyframePercentFor,
 	readmeSvgThemes,
 	svgDocument,
 	svgGrid,
@@ -26,7 +26,7 @@ const runSeconds = 0.8;
 const attempts = 5;
 const attemptSeconds = 0.9;
 
-const at = (seconds: number): string => keyframePercent(seconds, period);
+const at = keyframePercentFor(period);
 
 // order_2: #1 is handled, #2 fails five times and goes to .dead, #3 waits until the key is released.
 const failArrived = 0.3 + moveSeconds + runSeconds + moveSeconds + moveSeconds;

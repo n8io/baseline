@@ -1,6 +1,5 @@
 // Entry point for Event handlers and Schedules; it never serves pages or the API.
 import { healthServerCreate } from "@n8io/baseline-health";
-import { loggerCreate } from "@n8io/baseline-logger";
 import { queueSchedulesStart } from "@n8io/baseline-queue";
 import {
 	type ShutdownHandle,
@@ -8,23 +7,18 @@ import {
 } from "@n8io/baseline-shutdown";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
 import { ENV } from "#env";
-import { connectionsOpen } from "./connections.ts";
+import { connectionsBootOpen } from "./connections.ts";
 import { type ContextMounts, contextsCreate } from "./contexts.ts";
 
-const logger = loggerCreate();
-
 let shutdown: ShutdownHandle | undefined;
-const connections = await connectionsOpen({ role: "worker" }).catch((error) => {
-	logger.fatal({ err: error }, "Boot failed: a connection did not open");
-	process.exit(1);
-});
+const connections = await connectionsBootOpen({ role: "worker" });
 const { events, queue } = connections;
 // connectionsOpen refuses a memory database here, so the queue and Events are real.
 if (queue === "memory" || events === "memory") {
 	throw new Error("The Worker needs a real queue");
 }
 // Liveness is this process only: false when its own poll loops are stuck, which a restart fixes.
-// A Postgres outage never fails it, so the Workers running ride a failover out. connectionsOpen
+// A Postgres outage never fails it, so the Workers running ride a failover out. connectionsBootOpen
 // above is the startup check: it throws while Postgres is unreachable, so a new pod never gets ready.
 const health = healthServerCreate({
 	isAlive: () => queue.isAlive() && events.isAlive(),

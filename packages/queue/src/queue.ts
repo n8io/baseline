@@ -10,6 +10,7 @@ import {
 	queueOrderedBlockedKeysWatch,
 } from "./queue-ordered.ts";
 import type { QueueSql } from "./queue-sql.ts";
+import { queueStopOptions } from "./queue-stop-options.ts";
 
 /** The key an Event failed on for good, as `Queue.blockedKeyRetry` and `blockedKeyGiveUp` take it. */
 export type QueueBlockedKey = {
@@ -322,7 +323,7 @@ const queueStarted = async (boss: PgBoss, worker: boolean): Promise<Queue> => {
 	let blockedKeysWatchStop = (): void => undefined;
 	const close = (): Promise<void> => {
 		blockedKeysWatchStop();
-		return boss.stop({ graceful: true, timeout: 15_000 });
+		return boss.stop(queueStopOptions);
 	};
 	const queue: Queue = {
 		blockedKeyGiveUp: (blocked) => queueOrderedBlockedKeyGiveUp(boss, blocked),

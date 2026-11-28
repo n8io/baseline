@@ -6,6 +6,7 @@ import { queueInboxTableSql } from "./queue-inbox.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
 import { queueMigrateIndexesWait } from "./queue-migrate-indexes-wait.ts";
 import { queueOrderedName } from "./queue-ordered.ts";
+import { queueStopOptions } from "./queue-stop-options.ts";
 
 /**
  * Settings for the connection pg-boss opens to migrate or sync Schedules, passed through as they
@@ -88,6 +89,6 @@ export const queueMigrate = async (
 		}
 		await boss.getDb().executeSql(queueInboxTableSql);
 	} finally {
-		await boss.stop({ graceful: true, timeout: 15_000 });
+		await boss.stop(queueStopOptions);
 	}
 };

@@ -325,7 +325,7 @@ export const fooRepositoryContract = (
 			await ports.fooTransaction(async ({ fooRepository }) =>
 				ok(await fooRepository.archiveStale(before, now)),
 			),
-		).toEqual(ok(1));
+		).toEqual(ok([stale.id]));
 		expect(await ports.fooReadRepository.findById(stale.id)).toEqual({
 			...stale,
 			archivedAt: now,

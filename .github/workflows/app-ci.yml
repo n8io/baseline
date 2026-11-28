@@ -180,7 +180,7 @@ jobs:
   # Semgrep CE fails on any finding. A suppression is `// nosemgrep: <rule-id> -- <reason>`.
   # The rules are baseline's pinned snapshot of p/typescript, p/nodejs, p/react and p/secrets
   # (.github/semgrep/rules.txt at this workflow's own commit), never fetched live from semgrep.dev.
-  # Moving the pin: docs/agents/dependency-updates.md in the Template.
+  # Moving the pin: docs/agents/dependency-updates.md (apps/app/docs/agents/dependency-updates.md in baseline).
   sast:
     if: ${{ !inputs.skip }}
     runs-on: ubuntu-latest

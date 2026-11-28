@@ -1,12 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { repoRoot } from "./repo-root.ts";
 
 // A file that outgrows its limit is split into modules, one per concern, with the entry point
 // keeping its name. Source files hold to 400 lines; scripts, which read top to bottom as a
 // command's steps, to 300. Tests, declaration files, node_modules and dist are not counted.
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const sourceLimit = 400;
 const scriptLimit = 300;
 

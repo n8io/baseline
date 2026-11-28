@@ -1,5 +1,6 @@
 import { createServer, connect as netConnect, type Socket } from "node:net";
 import { setTimeout } from "node:timers/promises";
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { type PostgresPool, postgresPoolCreate } from "@n8io/baseline-postgres";
 import { ok } from "@n8io/baseline-result";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -13,7 +14,7 @@ import {
 	queueMigrate,
 } from "./index.ts";
 import { queueBossGet } from "./queue.ts";
-import { queueLoggerTestRecord } from "./queue-logger-test-record.ts";
+import { queueLoggerDefault } from "./queue-logger-default.ts";
 import { queueWaitFor } from "./queue-wait-for.ts";
 
 // The tests are the caller here.
@@ -99,7 +100,10 @@ describe("a Postgres failover longer than the liveness window", () => {
 	it("keeps the worker alive while its polls fail, and Events flow again after it with no restart", {
 		timeout: 150_000,
 	}, async () => {
-		using _error = queueLoggerTestRecord("error");
+		using _error = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
 		const boss = bossGet(queue);
 		const handled: string[] = [];
 		await queueEventsCreate(queue).consumersStart([

@@ -15,6 +15,7 @@ import {
 import type { Route } from "./+types/root.ts";
 import appCss from "./app.css?url";
 import { assetReloadListen } from "./asset-reload-listen.ts";
+import { PageTitle } from "./components/page.tsx";
 import { CspNonce } from "./csp-nonce.ts";
 import {
 	featureFlagsClientConfigGet,
@@ -85,7 +86,7 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
 		import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
 	return (
 		<main className="mx-auto max-w-2xl p-6">
-			<h1 className="font-semibold text-2xl">{title}</h1>
+			<PageTitle>{title}</PageTitle>
 			<p className="mt-2 text-muted-foreground">{message}</p>
 			{stack && (
 				<pre className="mt-4 overflow-x-auto rounded-md bg-muted p-4 text-sm">

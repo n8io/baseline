@@ -14,7 +14,8 @@
 	},
 	"exports": {
 		".": "./src/index.ts",
-		"./err-serialize": "./src/logger-err-serialize.ts"
+		"./err-serialize": "./src/logger-err-serialize.ts",
+		"./testing": "./src/testing.ts"
 	},
 	"files": [
 		"dist",
@@ -30,6 +31,10 @@
 			"./err-serialize": {
 				"types": "./dist/logger-err-serialize.d.ts",
 				"default": "./dist/logger-err-serialize.js"
+			},
+			"./testing": {
+				"types": "./dist/testing.d.ts",
+				"default": "./dist/testing.js"
 			}
 		},
 		"registry": "https://registry.npmjs.org"

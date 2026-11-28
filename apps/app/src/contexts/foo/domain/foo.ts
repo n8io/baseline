@@ -33,8 +33,16 @@ export type FooUpdateInput = Readonly<z.infer<typeof FooUpdateInput>>;
 export const FooDeleteInput = z.object({ fooId: idSchemaCreate("foo") });
 export type FooDeleteInput = Readonly<z.infer<typeof FooDeleteInput>>;
 
+// The page size bounds. The API's query schema reuses them: it coerces text, so it cannot reuse the schema.
+export const fooListLimit = { default: 50, max: 100, min: 1 } as const;
+
 export const FooListInput = z.object({
-	limit: z.number().int().min(1).max(100).default(50),
+	limit: z
+		.number()
+		.int()
+		.min(fooListLimit.min)
+		.max(fooListLimit.max)
+		.default(fooListLimit.default),
 	cursor: z.string().optional(),
 	count: z.boolean().default(false),
 	// Named filter: false lists foos still in use, true lists archived ones.
@@ -74,13 +82,17 @@ export const fooNew = ({
 	archivedAt: null,
 });
 
+// Scopes an Actor may hold to change other people's foos: the one place their strings are spelled.
+export const fooScope = { delete: "foo:delete", update: "foo:update" } as const;
+export const fooScopes = [fooScope.update, fooScope.delete] as const;
+
 // The owner or a holder of foo:update may change a foo.
 export const fooCanUpdate = (foo: Foo, actor: Actor): boolean =>
-	actor.scopes.includes("foo:update") || foo.createdBy === actor.id;
+	actor.scopes.includes(fooScope.update) || foo.createdBy === actor.id;
 
 // The owner or a holder of foo:delete may delete a foo.
 export const fooCanDelete = (foo: Foo, actor: Actor): boolean =>
-	actor.scopes.includes("foo:delete") || foo.createdBy === actor.id;
+	actor.scopes.includes(fooScope.delete) || foo.createdBy === actor.id;
 
 export const fooRename = (
 	foo: Foo,

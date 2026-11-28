@@ -158,10 +158,35 @@ const exportWatch = <
 	return exporter;
 };
 
+// The SDK's simple processors stop their exporter at shutdown without waiting for the exports
+// still pending, and an export waits while the resource's async attributes resolve. Spans and logs
+// that ended just before shutdown, as in a short script, were lost. These flush first.
+class SimpleSpanProcessorFlushed extends SimpleSpanProcessor {
+	override async shutdown(): Promise<void> {
+		try {
+			await this.forceFlush();
+		} finally {
+			await super.shutdown();
+		}
+	}
+}
+
+class SimpleLogRecordProcessorFlushed extends SimpleLogRecordProcessor {
+	override async shutdown(): Promise<void> {
+		try {
+			await this.forceFlush();
+		} finally {
+			await super.shutdown();
+		}
+	}
+}
+
 const spanProcessorsFromEnv = (): SpanProcessor[] =>
 	exportersNamed("TRACES").flatMap((name): SpanProcessor[] => {
 		if (name === "console") {
-			return [new SimpleSpanProcessor({ exporter: new ConsoleSpanExporter() })];
+			return [
+				new SimpleSpanProcessorFlushed({ exporter: new ConsoleSpanExporter() }),
+			];
 		}
 		if (name !== "otlp") {
 			return [];
@@ -178,7 +203,7 @@ const logRecordProcessorsFromEnv = (): LogRecordProcessor[] =>
 	exportersNamed("LOGS").flatMap((name): LogRecordProcessor[] => {
 		if (name === "console") {
 			return [
-				new SimpleLogRecordProcessor({
+				new SimpleLogRecordProcessorFlushed({
 					exporter: new ConsoleLogRecordExporter(),
 				}),
 			];

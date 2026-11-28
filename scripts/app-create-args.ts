@@ -1,5 +1,5 @@
 // The flags app-create reads: --name --description --owner --without --no-github --github-only.
-import { parseArgs } from "node:util";
+import { argsParse } from "../apps/app/scripts/args.ts";
 import { pieceIsKnown, pieceNames } from "../apps/app/scripts/pieces.ts";
 
 export type AppCreateArgs = {
@@ -12,8 +12,20 @@ export type AppCreateArgs = {
 	without: string[];
 };
 
-export const appCreateArgsRead = (args: string[]): AppCreateArgs => {
-	const { values } = parseArgs({
+const usage = `Usage: pnpm app-create [--name <name>] [--description <text>] [--owner <owner>] [--without <pieces>] [--no-github] [--github-only]
+
+  --name <name>         the Project's name
+  --description <text>  what the Project is for
+  --owner <owner>       the GitHub owner
+  --without <pieces>    comma-separated Pieces to remove at create time
+  --no-github           render only, no GitHub half
+  --github-only         the GitHub half only, inside an existing render`;
+
+// Returns undefined when argsParse has already said everything: --help, or a flag it refuses.
+export const appCreateArgsRead = (
+	args: string[],
+): AppCreateArgs | undefined => {
+	const parsed = argsParse({
 		allowNegative: true,
 		args,
 		options: {
@@ -24,7 +36,10 @@ export const appCreateArgsRead = (args: string[]): AppCreateArgs => {
 			owner: { type: "string" },
 			without: { type: "string" },
 		},
+		usage,
 	});
+	if (parsed === undefined) return undefined;
+	const { values } = parsed;
 	const without = [
 		...new Set(
 			(values.without ?? "")

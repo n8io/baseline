@@ -1,5 +1,6 @@
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { describe, expect, it } from "vitest";
-import { queueLoggerTestRecord } from "./queue-logger-test-record.ts";
+import { queueLoggerDefault } from "./queue-logger-default.ts";
 import {
 	type QueueMigrateIndexesBoss,
 	queueMigrateIndexesDeadlineMsDefault,
@@ -121,7 +122,10 @@ describe("queueMigrateIndexesWait", () => {
 	});
 
 	it("warns with the count of failed builds, and goes on", async () => {
-		using warn = queueLoggerTestRecord("warn");
+		using warn = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "warn",
+		});
 		const boss: QueueMigrateIndexesBoss = {
 			getBamStatus: async () => [
 				{ count: 1, lastCreatedOn: new Date(0), status: "completed" },
@@ -141,7 +145,10 @@ describe("queueMigrateIndexesWait", () => {
 	});
 
 	it("does not warn when no build failed", async () => {
-		using warn = queueLoggerTestRecord("warn");
+		using warn = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "warn",
+		});
 
 		await queueMigrateIndexesWait({
 			boss: bossCreate(["completed"]),

@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { describe, expect, it } from "vitest";
+import { childEnvCreate } from "../scripts/child-env.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(["./**/*.ts", "../.env.*"], { query: "?raw" });
@@ -11,8 +12,7 @@ const seedRun = async (env: Record<string, string | undefined>) => {
 		"node",
 		["--import", "varlock/auto-load", "src/seed.ts"],
 		{
-			// Without __VARLOCK_ENV, the child loads its own env instead of reusing this worker's.
-			env: { ...process.env, __VARLOCK_ENV: undefined, ...env },
+			env: childEnvCreate(env),
 			stdio: ["ignore", "pipe", "pipe"],
 		},
 	);

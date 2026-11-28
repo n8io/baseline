@@ -1,5 +1,7 @@
 import type { Actor } from "@n8io/baseline-authn";
+import { err } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
+import { FooForbiddenError } from "#contexts/foo/index.ts";
 import { fooUseCasesContext } from "#ui/context.ts";
 import { action, loader } from "#ui/routes/foo-list.tsx";
 import { connectionsOpen } from "../../connections.ts";
@@ -19,6 +21,21 @@ const setup = (actor: Actor | null = owner) => {
 		[fooUseCasesContext, useCases],
 	]);
 	return { context, useCases };
+};
+
+// Use cases that refuse every call, for the errors the real ones never return to this page.
+const refusingContextCreate = () => {
+	const useCases = contextsCreate(connections).fooContext.useCases;
+	return routerTestContextCreate(owner, [
+		[
+			fooUseCasesContext,
+			{
+				...useCases,
+				fooCreate: async () => err(new FooForbiddenError()),
+				fooList: async () => err(new FooForbiddenError()),
+			},
+		],
+	]);
 };
 
 const listArgs = (
@@ -74,7 +91,27 @@ describe("foo list loader", () => {
 	});
 });
 
+describe("foo list loader errors", () => {
+	it("throws a data response with the error's status", async () => {
+		const error = await thrown(() => loader(listArgs(refusingContextCreate())));
+		expect(error).toMatchObject({
+			data: { type: "FooForbidden" },
+			init: { status: 403 },
+		});
+	});
+});
+
 describe("foo list action", () => {
+	it("throws a data response with the error's status for an unhandled error", async () => {
+		const error = await thrown(() =>
+			action(postArgs(refusingContextCreate(), { name: "x" })),
+		);
+		expect(error).toMatchObject({
+			data: { type: "FooForbidden" },
+			init: { status: 403 },
+		});
+	});
+
 	it("redirects to sign-in without an actor", async () => {
 		const { context } = setup(null);
 		const error = await thrown(() => action(postArgs(context, { name: "x" })));

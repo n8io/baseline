@@ -7,6 +7,7 @@ import {
 	svgBox,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 } from "./kit.ts";
 
@@ -35,7 +36,16 @@ const startups = [
 const dot = (run: (typeof startups)[number]): string => {
 	const start = run.from / period;
 	const end = run.until / period;
-	return `<circle class="moving" r="7" fill="${run.color}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${run.path}" keyPoints="0;0;1;1" keyTimes="0;${start.toFixed(3)};${end.toFixed(3)};1" calcMode="linear"/><animate attributeName="opacity" dur="${period}s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;${(start - 0.01).toFixed(3)};${start.toFixed(3)};${end.toFixed(3)};${(end + 0.05).toFixed(3)};1"/></circle>`;
+	return svgMovingDot({
+		color: run.color,
+		end,
+		hideAfter: 0.05,
+		path: run.path,
+		period,
+		radius: 7,
+		start,
+		timesPrecision: 3,
+	});
 };
 
 // After a drop: the wait before each reconnect, one bar per retry, capped at 2 s.

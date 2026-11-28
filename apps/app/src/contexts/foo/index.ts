@@ -71,11 +71,9 @@ export {
 	FooUpdateInput,
 	fooCanDelete,
 	fooCanUpdate,
+	fooScopes,
 } from "./domain/foo.ts";
 export { fooErrorStatus } from "./foo-error-status.ts";
-
-// Scopes an Actor may hold to change other people's foos.
-export const fooScopes = ["foo:update", "foo:delete"] as const;
 // wiring: exports
 
 // piece-start: queue

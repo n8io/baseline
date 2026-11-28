@@ -1,4 +1,7 @@
-import { sharedTimeLimit } from "@n8io/baseline-shared";
+import {
+	sharedConnectionSchemeAssert,
+	sharedTimeLimit,
+} from "@n8io/baseline-shared";
 import {
 	createClient,
 	type RedisClientOptions as NodeRedisClientOptions,
@@ -86,17 +89,18 @@ export type RedisClientOptions = {
 // Throws on a url that is not a Redis URL. The message names the scheme but never the URL, which
 // may hold a password.
 const redisUrlAssert = (url: string): void => {
-	let protocol: string;
 	try {
-		protocol = new URL(url).protocol;
+		new URL(url);
 	} catch {
 		throw new TypeError("redisClientCreate: url is not a valid URL");
 	}
-	if (protocol !== "redis:" && protocol !== "rediss:") {
-		throw new TypeError(
-			`redisClientCreate: url must start with redis:// or rediss://, found "${protocol}//"`,
-		);
-	}
+	sharedConnectionSchemeAssert({
+		caller: "redisClientCreate",
+		name: "url",
+		schemes: ["redis", "rediss"],
+		// new URL ignores the whitespace around a URL, so the scheme check does too.
+		value: url.trim(),
+	});
 };
 
 // Throws on a vendor setting that the URL or this Package already decides.

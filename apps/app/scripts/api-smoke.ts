@@ -8,9 +8,11 @@ import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
 import { argsParse } from "./args.ts";
 
+const openapiPath = "/api/v1/openapi.json";
+
 const usage = `Usage: pnpm api-smoke [--url <origin>] [--wait <seconds>]
 
-Calls GET /api/v1/openapi.json and every other GET route of the API that takes no path
+Calls GET ${openapiPath} and every other GET route of the API that takes no path
 parameter, with the dev client's token, and exits 1 when any call does not answer 2xx.
 The app must run with the memory issuer (AUTHN_ISSUER_URL=memory://).
 
@@ -45,7 +47,7 @@ const documentWait = async (
 	let last = "no answer";
 	for (;;) {
 		try {
-			const res = await fetch(`${url}/api/v1/openapi.json`, {
+			const res = await fetch(`${url}${openapiPath}`, {
 				signal: AbortSignal.timeout(5_000),
 			});
 			if (res.ok) return await res.json();
@@ -57,7 +59,7 @@ const documentWait = async (
 		}
 		if (Date.now() >= deadline) {
 			throw new Error(
-				`${url}/api/v1/openapi.json did not answer in time (last: ${last})`,
+				`${url}${openapiPath} did not answer in time (last: ${last})`,
 			);
 		}
 		await setTimeout(500);
@@ -90,7 +92,7 @@ const main = async (): Promise<number | undefined> => {
 		clientId: "dev-client",
 	});
 	// The document's paths start at /api/v1.
-	const calls = ["/api/v1/openapi.json", ...apiSmokeRoutesFind(document)];
+	const calls = [openapiPath, ...apiSmokeRoutesFind(document)];
 
 	let failed = 0;
 	for (const path of calls) {

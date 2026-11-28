@@ -8,7 +8,9 @@ import type {
 } from "./postgres-pool.ts";
 
 // A client that throws on any use once its transaction has ended, so a callback that leaks it
-// (a stray promise, a closure kept for later) fails loudly instead of running outside it.
+// (a stray promise, a closure kept for later) fails loudly instead of running outside it. This
+// guards the raw client only; an app's own wrapper over its ports (the Template's
+// transactionPortsGuard) covers the memory adapters and the clearer port-level message.
 const clientGuard = (
 	pgClient: PostgresTransactionRunConnection,
 	isOpen: () => boolean,

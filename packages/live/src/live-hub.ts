@@ -1,4 +1,5 @@
 import type { Logger } from "@n8io/baseline-logger";
+import { sharedLazy, sharedWarnThrottle } from "@n8io/baseline-shared";
 import { type Counter, metrics } from "@opentelemetry/api";
 import { liveLoggerDefault as logger } from "./live-logger-default.ts";
 
@@ -52,18 +53,16 @@ export type LiveTransport = {
 
 const liveWarnIntervalMs = 30_000;
 
-let sendsFailed: Counter | undefined;
-
 // Taken on first use, after the telemetry preload has registered the meter provider.
-const liveSendsFailedCounter = (): Counter => {
-	sendsFailed ??= metrics
-		.getMeter("@n8io/baseline-live")
-		.createCounter("baseline.live.sends_failed", {
-			description: "Live updates the transport could not send",
-			unit: "{update}",
-		});
-	return sendsFailed;
-};
+const liveSendsFailedCounter = sharedLazy(
+	(): Counter =>
+		metrics
+			.getMeter("@n8io/baseline-live")
+			.createCounter("baseline.live.sends_failed", {
+				description: "Live updates the transport could not send",
+				unit: "{update}",
+			}),
+);
 
 const liveHubStreamsByHub = new WeakMap<LiveHub, LiveHubStreams>();
 
@@ -110,24 +109,21 @@ export const liveHubCreate = (
 	const ends = new Set<() => Promise<void>>();
 	const resyncs = new Set<() => void>();
 	let closed = false;
-	let warnedAt = Number.NEGATIVE_INFINITY;
-	let unlogged = 0;
+	const warnThrottled = sharedWarnThrottle({
+		intervalMs: liveWarnIntervalMs,
+		now,
+	});
 
 	transport.resyncListen?.(() => {
 		for (const resync of resyncs) resync();
 	});
 
 	// Counts every failure and warns once per 30 s, so an outage is not one line per send.
-	// Copied from packages/cache/src/cache.ts (`storeFailed`); keep the two in step.
 	const sendFailed = (channel: string, err: unknown): void => {
 		liveSendsFailedCounter().add(1, { "baseline.live.channel": channel });
-		if (now() - warnedAt < liveWarnIntervalMs) {
-			unlogged += 1;
-			return;
-		}
-		log.warn({ channel, err, unlogged }, "Live update not sent");
-		warnedAt = now();
-		unlogged = 0;
+		warnThrottled((unlogged) => {
+			log.warn({ channel, err, unlogged }, "Live update not sent");
+		});
 	};
 
 	const key = (channel: string, id: string): string =>

@@ -1,0 +1,11 @@
+// args-parse: argsParse itself imports parseArgs, and other node:util imports are allowed
+// expect:
+// @file scripts/args.ts
+import { parseArgs } from "node:util";
+
+export const argsParse = parseArgs;
+// @file scripts/demo.ts
+import { inspect } from "node:util";
+import { argsParse } from "./args.ts";
+
+export const demo = [argsParse, inspect];

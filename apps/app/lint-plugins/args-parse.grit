@@ -1,0 +1,21 @@
+// A script reads its command line with argsParse (scripts/args.ts), never with node:util's parseArgs:
+// argsParse is strict and adds -h/--help, a usage and exit code 1. Only args.ts uses parseArgs.
+// Two arms: a named import of parseArgs from node:util (or util), and any `<name>.parseArgs` member
+// access, which is how a namespace (`import * as u`) or default (`import u`) import reaches it. Grit
+// cannot follow a binding back to its import, so the second arm is by name: it also flags an unrelated
+// object's parseArgs member, which a script renames or silences with a biome-ignore naming why.
+language js
+
+or {
+	or {
+		JsNamedImportSpecifier(),
+		JsShorthandNamedImportSpecifier()
+	} as $specifier where {
+		$specifier <: r"(?:type\s+)?parseArgs(?:\s+as\s+\w+)?",
+		$specifier <: within `import $_ from $source`,
+		$source <: r"[\"'](?:node:)?util[\"']"
+	},
+	`$_.parseArgs` as $specifier
+} where {
+	register_diagnostic(span=$specifier, message="Read the command line with argsParse from scripts/args.ts, not node:util parseArgs: argsParse is strict, adds --help and prints a usage on a bad argument", severity="error")
+}

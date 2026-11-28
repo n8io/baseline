@@ -6,7 +6,7 @@ const app = join(import.meta.dirname, "cli-test-app.ts");
 
 /** What `cliTestProcessRun` takes. */
 type CliTestProcessRunOptions = {
-	args: string[];
+	args: readonly string[];
 	/** The config directory this run gets as XDG_CONFIG_HOME. */
 	config: string;
 	env?: Record<string, string>;
@@ -14,7 +14,11 @@ type CliTestProcessRunOptions = {
 };
 
 /** What a fixture CLI run printed and exited with. */
-type CliTestProcessRunResult = { code: number; stderr: string; stdout: string };
+export type CliTestProcessRunResult = {
+	code: number;
+	stderr: string;
+	stdout: string;
+};
 
 /** Runs the fixture CLI as its own process, with a config directory of its own. */
 export const cliTestProcessRun = async ({

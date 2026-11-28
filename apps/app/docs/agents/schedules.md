@@ -56,17 +56,15 @@ It handles everything due as of now, not a fixed batch: one run must catch up on
 
 ```ts
 // src/contexts/baz/application/baz-stale-archive.ts
-export const bazStaleArchive =
-	({
-		bazClock,
-		bazTransaction,
-	}: Pick<BazPorts, "bazClock" | "bazTransaction">) =>
-	(_actor: Actor): Promise<Result<number, never>> =>
-		bazTransaction(async ({ bazRepository }) => {
-			const now = bazClock.now();
-			return ok(await bazRepository.archiveStale(bazStaleBefore(now), now));
-		});
+const archived = await ports.bazTransaction<Id<"baz">[], never>(
+	async ({ bazRepository }) => {
+		const now = ports.bazClock.now();
+		return ok(await bazRepository.archiveStale(bazStaleBefore(now), now));
+	},
+);
 ```
+
+After the commit, outside the callback, the Use case clears the cache entry of each id `archiveStale` returned: a cached baz would otherwise keep showing no archive date. A Schedule that changes what a cached read returns clears it like `bazUpdate` does.
 
 ## "Due" work is a repository method
 
@@ -80,7 +78,7 @@ archiveStale: async (before, now) => {
 		.set({ archivedAt: now })
 		.where(and(isNull(baz.archivedAt), lt(baz.updatedAt, before)))
 		.returning({ id: baz.id });
-	return archived.length;
+	return archived.map((row) => row.id);
 },
 ```
 
@@ -93,11 +91,11 @@ archiveStale: async (before, now) => {
 	for (const baz of stale) {
 		state.bazs.set(baz.id, { ...baz, archivedAt: new Date(now) });
 	}
-	return stale.length;
+	return stale.map((baz) => baz.id);
 },
 ```
 
-When each changed row needs an Event, return the rows (`.returning()`) instead of a count and publish one Event per row in the same transaction, keyed by its id.
+When each changed row needs an Event, return the rows (`.returning()`) instead of the ids and publish one Event per row in the same transaction, keyed by its id.
 
 ## Tests
 

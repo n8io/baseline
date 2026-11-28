@@ -412,6 +412,14 @@
 			"plugins": ["./lint-plugins/feature-flags-vendor-imports.grit"]
 		},
 		{
+			"includes": ["**", "!scripts/args.ts"],
+			"plugins": ["./lint-plugins/args-parse.grit"]
+		},
+		{
+			"includes": ["**", "!scripts/child-env.ts"],
+			"plugins": ["./lint-plugins/varlock-env.grit"]
+		},
+		{
 			"includes": ["clients/sdk/sdk.ts"],
 			"linter": {
 				"enabled": false

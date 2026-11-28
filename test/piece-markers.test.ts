@@ -1,19 +1,18 @@
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { repoRoot } from "./repo-root.ts";
 
 // Every `piece-start:` block is code a reader has to skip past, so the Template keeps few of them:
 // a piece prefers whole files, and the count has a budget. Raise a limit only on purpose.
-// 96: deploy/kubernetes.yaml holds the Worker as one queue block.
-const markersMax = 96;
+// 97: deploy/kubernetes.yaml holds the Worker as one queue block; foo-stale-archive.ts clears the
+// cache after commit, one more block.
+const markersMax = 97;
 const markersPerFileMax = 6;
 // It opens every piece, one block each.
 const markersPerFileAllowed: Record<string, number> = {
 	"apps/app/src/connections.ts": 12,
 	"apps/app/src/server.ts": 7,
 };
-
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
 // The marker line that scripts/pieces.ts deletes from; Markdown only describes markers.
 const markerCounts = (): [path: string, count: number][] =>

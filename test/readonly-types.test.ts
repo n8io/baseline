@@ -1,14 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { sourcesRead } from "./sources-read.ts";
 
 // A Package's public types promise callers that the Package never edits what they pass in and
 // that they cannot edit what it hands back, so an exported signature uses readonly arrays and
 // ReadonlyMap/ReadonlySet, never `T[]`, `Array<T>`, `Map<K, V>` or `Set<T>`. A signature that must
 // stay mutable (a third-party type it forwards) says why in a `// mutable: <why>` comment on the
 // line above the export or the property.
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
@@ -101,21 +98,6 @@ const mutableTypesFind = (file: string, source: string): string[] => {
 	});
 };
 
-const sourcesRead = () =>
-	readdirSync(path.join(repoRoot, "packages"), { recursive: true })
-		.map((name) => `packages/${String(name).split(path.sep).join("/")}`)
-		.filter(
-			(name) =>
-				/\/src\/.*\.ts$/.test(name) &&
-				!/\.(test|contract)\.ts$/.test(name) &&
-				!name.endsWith(".d.ts") &&
-				!/(^|\/)(node_modules|dist)\//.test(name),
-		)
-		.map((name) => ({
-			name,
-			source: readFileSync(path.join(repoRoot, name), "utf8"),
-		}));
-
 describe("readonly public types", () => {
 	it("flags a mutable array, Map or Set in an exported signature", () => {
 		const find = (source: string) => mutableTypesFind("x.ts", source);
@@ -154,9 +136,12 @@ describe("readonly public types", () => {
 	});
 
 	it("has none in the exported signatures of packages/*/src", () => {
-		const files = sourcesRead();
+		const files = sourcesRead(["packages"], {
+			include: /\/src\/.*\.ts$/,
+			exclude: /\.(test|contract)\.ts$/,
+		});
 		expect(files.length).toBeGreaterThan(50);
-		expect(files.flatMap((f) => mutableTypesFind(f.name, f.source))).toEqual(
+		expect(files.flatMap((f) => mutableTypesFind(f.path, f.source))).toEqual(
 			[],
 		);
 	});

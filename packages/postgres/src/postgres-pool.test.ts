@@ -1,6 +1,7 @@
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { describe, expect, it } from "vitest";
 import { type PostgresPool, postgresPoolCreate } from "./index.ts";
-import { postgresLoggerTestRecord } from "./postgres-logger-test-record.ts";
+import { postgresLoggerDefault } from "./postgres-logger-default.ts";
 import { postgresTestDriverRead } from "./postgres-test-driver-read.ts";
 
 // Option checks and defaults: no connection is made, so these run without Docker.
@@ -140,7 +141,10 @@ describe("postgresPoolCreate", () => {
 	});
 
 	it("logs idle client errors instead of crashing the process", async () => {
-		using loggerError = postgresLoggerTestRecord("error");
+		using loggerError = loggerTestRecord({
+			logger: postgresLoggerDefault(),
+			method: "error",
+		});
 		await using pgPool = postgresPoolCreate({
 			databaseUrl: "postgres://localhost/db",
 		});

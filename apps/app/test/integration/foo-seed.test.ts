@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import pg from "pg";
 import { describe, expect, it } from "vitest";
+import { childEnvCreate } from "../../scripts/child-env.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 
 // `pnpm seed`: native TS with varlock through the preload alone.
@@ -10,12 +11,11 @@ const seedRun = async (databaseUrl: string): Promise<number | null> => {
 		"node",
 		["--import", "varlock/auto-load", "src/seed.ts"],
 		{
-			env: {
-				...process.env,
+			env: childEnvCreate({
 				APP_ENV: "development",
 				CACHE_URL: "memory://",
 				DATABASE_URL: databaseUrl,
-			},
+			}),
 			stdio: ["ignore", "ignore", "inherit"],
 		},
 	);

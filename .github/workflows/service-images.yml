@@ -1,8 +1,9 @@
 name: service-images
 
-# Re-resolves the digests CI pins for its service images (postgres, redis) and opens a pull request
-# when one moved. The PR merges itself once the main ruleset's checks pass, so a service image's
-# security fix reaches CI within a week without a person.
+# Re-resolves the digests pinned for the service images (postgres, redis) in CI, the Template's
+# compose.yaml and the root test setups, and opens a pull request when one moved. The PR merges
+# itself once the main ruleset's checks pass, so a service image's security fix reaches CI within
+# a week without a person.
 on:
   schedule:
     - cron: "17 9 * * 1"
@@ -31,7 +32,7 @@ jobs:
       - run: node scripts/service-images-bump.ts
       - id: changed
         run: |
-          if git diff --quiet -- .github/workflows; then
+          if git diff --quiet; then
             echo "moved=false" >> "$GITHUB_OUTPUT"
           else
             echo "moved=true" >> "$GITHUB_OUTPUT"
@@ -53,10 +54,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add .github/workflows
-          git commit -m "🔒 Bump the CI service image digests"
+          if ! git diff --quiet -- apps/app/compose.yaml; then
+            printf '%s\n' '---' '"app": patch' '---' '' 'The Postgres and Redis images in `compose.yaml` moved to the current digest of their tag.' > ".changeset/service-images-${GITHUB_RUN_ID}.md"
+          fi
+          git add .github/workflows apps/app/compose.yaml test/postgres test/redis .changeset
+          git commit -m "🔒 Bump the service image digests"
           git push -u "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
           gh pr create --base main --head "$branch" \
-            --title "🔒 Bump the CI service image digests" \
-            --body "The weekly job re-resolved the postgres and redis digests CI pins. Merges when the checks pass."
+            --title "🔒 Bump the service image digests" \
+            --body "The weekly job re-resolved the postgres and redis digests that CI, compose.yaml and the test setups pin. Merges when the checks pass."
           gh pr merge --auto --squash "$branch"

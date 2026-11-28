@@ -2,6 +2,7 @@
 // analytics, error tracking and feature flags while the Project has those pieces, and the clock. Each context's adapters/outbound/index.ts picks its adapters
 // from them.
 // "memory" stands in for a connection whose URL is memory://.
+import { loggerCreate } from "@n8io/baseline-logger";
 import { postgresPoolCreate } from "@n8io/baseline-postgres";
 import type { ShutdownStep } from "@n8io/baseline-shutdown";
 import { ENV } from "#env";
@@ -150,6 +151,19 @@ export const connectionsOpen = async ({
 		resources: steps.resources,
 	};
 };
+
+// The entry points' startup check: connectionsOpen, and when it throws (Postgres unreachable, a
+// memory database in the Worker) the process logs why and exits 1 instead of booting half-open.
+export const connectionsBootOpen = (
+	options: Parameters<typeof connectionsOpen>[0],
+) =>
+	connectionsOpen(options).catch((error) => {
+		loggerCreate().fatal(
+			{ err: error },
+			"Boot failed: a connection did not open",
+		);
+		process.exit(1);
+	});
 
 export type Connections = Awaited<ReturnType<typeof connectionsOpen>>;
 

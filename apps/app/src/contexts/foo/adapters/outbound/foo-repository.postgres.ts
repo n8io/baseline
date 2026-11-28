@@ -33,7 +33,7 @@ export const fooRepositoryPostgresCreate = (
 			.set({ archivedAt: now })
 			.where(and(isNull(foo.archivedAt), lt(foo.updatedAt, before)))
 			.returning({ id: foo.id });
-		return archived.length;
+		return archived.map((row) => row.id);
 	},
 	// model-create-end: schedule
 	delete: async (id) => {

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { loggerErrorListen } from "@n8io/baseline-logger";
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import {
 	type PostgresPool,
 	postgresPoolCreate,
@@ -22,7 +23,7 @@ import {
 	queueMigrate,
 } from "./index.ts";
 import { queueBossGet } from "./queue.ts";
-import { queueLoggerTestRecord } from "./queue-logger-test-record.ts";
+import { queueLoggerDefault } from "./queue-logger-default.ts";
 import {
 	queueOrderedBlockedKeyGiveUp,
 	queueOrderedBlockedKeyRetry,
@@ -609,8 +610,16 @@ describe("concurrency", () => {
 describe("queueOrderedBlockedKeysWatch", () => {
 	it("reports each blocked key to error tracking, again after remindMs, warns before the deletion, and logs and counts a key the queue let go", async () => {
 		// A logger that records and still logs, so an err reaches loggerErrorListen as in production.
-		using error = queueLoggerTestRecord("error", { callThrough: true });
-		using warn = queueLoggerTestRecord("warn", { callThrough: true });
+		using error = loggerTestRecord({
+			callThrough: true,
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
+		using warn = loggerTestRecord({
+			callThrough: true,
+			logger: queueLoggerDefault(),
+			method: "warn",
+		});
 		const reported: unknown[] = [];
 		const listenStop = loggerErrorListen((err) => reported.push(err));
 		const boss = bossGet(publisher);

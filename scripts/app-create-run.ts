@@ -43,6 +43,7 @@ const nextSteps = (directory: string): string =>
 
 export const appCreateRun = async () => {
 	const args = appCreateArgsRead(process.argv.slice(2));
+	if (args === undefined) return;
 	if (args.mode === "github") {
 		const directory = directoryStart();
 		if (!existsSync(join(directory, ".template.json"))) {

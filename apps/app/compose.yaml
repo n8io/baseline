@@ -8,7 +8,7 @@ name: app
 
 services:
   postgres:
-    image: ${IMAGE_REGISTRY:-}postgres:18
+    image: ${IMAGE_REGISTRY:-}postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     environment:
       POSTGRES_DB: baseline
       POSTGRES_PASSWORD: baseline
@@ -22,7 +22,7 @@ services:
 
   # piece-start: redis
   redis:
-    image: ${IMAGE_REGISTRY:-}redis:8
+    image: ${IMAGE_REGISTRY:-}redis:8@sha256:ca1cb6df9313d0186b68f19b60fc2802e0c76e8542b2c05650b560e7bbb3cc8f
     ports:
       - "${REDIS_HOST_PORT:-6379}:6379"
     healthcheck:

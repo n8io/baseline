@@ -7,6 +7,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { childEnvCreate } from "./child-env.ts";
 
 const serverEntry = "build/server/index.js";
 const bootAttemptsMax = 3;
@@ -66,10 +67,7 @@ const uiServerBoot = async (timeoutMs: number): Promise<Boot> => {
 		process.execPath,
 		["--import", resolve("src/preload.ts"), serverEntry],
 		{
-			env: {
-				...process.env,
-				// The Vitest worker's serialized varlock env would win over every override below.
-				__VARLOCK_ENV: undefined,
+			env: childEnvCreate({
 				APP_ENV: "test",
 				CACHE_URL: "memory://",
 				DATABASE_URL: "memory://",
@@ -80,7 +78,7 @@ const uiServerBoot = async (timeoutMs: number): Promise<Boot> => {
 				OTEL_METRICS_EXPORTER: "none",
 				OTEL_TRACES_EXPORTER: "none",
 				PORT: String(port),
-			},
+			}),
 			stdio: ["ignore", "pipe", "pipe"],
 		},
 	);

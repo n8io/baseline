@@ -1,5 +1,6 @@
 import {
 	defineConfig,
+	mergeConfig,
 	type TestProjectInlineConfiguration,
 } from "vitest/config";
 
@@ -33,3 +34,16 @@ export const vitestProjectsCreate = (
 		},
 	},
 ];
+
+// A package's vitest.mutation.config.ts: Stryker runs the unit tests only. The `<service>` ones need
+// Docker and the mutated files are not theirs.
+export const vitestMutationConfigCreate = (service: string) =>
+	mergeConfig(
+		vitestShared,
+		defineConfig({
+			test: {
+				exclude: [`src/**/*.${service}.test.ts`],
+				include: ["src/**/*.test.ts"],
+			},
+		}),
+	);

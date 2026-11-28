@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
 	data,
 	Form,
+	href,
 	isRouteErrorResponse,
 	Link,
 	redirect,
@@ -34,14 +35,19 @@ import {
 	CardHeader,
 	CardTitle,
 } from "#ui/components/card.tsx";
+import { FieldError } from "#ui/components/field-error.tsx";
 import { Input } from "#ui/components/input.tsx";
 import { Label } from "#ui/components/label.tsx";
+import { Page, PageTitle } from "#ui/components/page.tsx";
 import { fooUseCasesContext } from "#ui/context.ts";
 import type { Route } from "./+types/foo-detail.ts";
 
 const notFound = () =>
 	data(
-		{ type: "FooNotFound", message: "Foo not found" },
+		{
+			type: "FooNotFound" satisfies FooError["type"],
+			message: "Foo not found",
+		},
 		{ status: fooErrorStatus.FooNotFound },
 	);
 
@@ -109,7 +115,7 @@ export const action = async (args: Route.ActionArgs) => {
 	if (intent === "delete") {
 		const result = await useCases.fooDelete(actor, { fooId });
 		if (result.ok) {
-			return redirect("/foos");
+			return redirect(href("/foos"));
 		}
 		return fooErrorThrow(result.error);
 	}
@@ -136,8 +142,8 @@ const FooDetail = ({ actionData, loaderData }: Route.ComponentProps) => {
 		actionData && "values" in actionData ? actionData.values : undefined;
 	const nameErrors = errors?.name;
 	return (
-		<main className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
-			<Link className="underline" to="/foos">
+		<Page>
+			<Link className="underline" to={href("/foos")}>
 				Back to foos
 			</Link>
 			<Card>
@@ -164,9 +170,9 @@ const FooDetail = ({ actionData, loaderData }: Route.ComponentProps) => {
 									required
 								/>
 								{nameErrors ? (
-									<p className="text-sm text-destructive" id="name-error">
+									<FieldError id="name-error">
 										{nameErrors.join(" ")}
-									</p>
+									</FieldError>
 								) : null}
 							</div>
 							<Button disabled={pendingIntent !== undefined} type="submit">
@@ -218,7 +224,7 @@ const FooDetail = ({ actionData, loaderData }: Route.ComponentProps) => {
 					</AlertDialogContent>
 				</AlertDialog>
 			) : null}
-		</main>
+		</Page>
 	);
 };
 
@@ -230,17 +236,17 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
 		? (error.data as { type?: FooError["type"] } | null)?.type
 		: undefined;
 	return (
-		<main className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
-			<h1 className="text-2xl font-semibold">
+		<Page>
+			<PageTitle>
 				{type === "FooNotFound"
 					? "This foo does not exist."
 					: type === "FooForbidden"
 						? "You can't change this foo."
 						: "Something went wrong."}
-			</h1>
-			<Link className="underline" to="/foos">
+			</PageTitle>
+			<Link className="underline" to={href("/foos")}>
 				Back to foos
 			</Link>
-		</main>
+		</Page>
 	);
 };

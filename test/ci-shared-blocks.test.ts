@@ -58,4 +58,19 @@ describe("blocks that ci.yml's reusable workflows and app-ci.yml both carry", ()
 			semgrepImageRead(read("app-ci.yml")),
 		);
 	});
+
+	it("compose.yaml pins the same Postgres and Redis images as the integration jobs", () => {
+		const imagesOf = (text: string) =>
+			[
+				...text.matchAll(
+					/image:\s*(?:\$\{IMAGE_REGISTRY:-\})?((?:postgres|redis):\S+)/g,
+				),
+			]
+				.map((m) => m[1])
+				.sort();
+		const compose = readFileSync(join(root, "apps/app/compose.yaml"), "utf8");
+		expect(imagesOf(compose)).toHaveLength(2);
+		expect(imagesOf(compose)).toEqual(imagesOf(read("integration.yml")));
+		expect(imagesOf(compose)).toEqual(imagesOf(read("app-ci.yml")));
+	});
 });

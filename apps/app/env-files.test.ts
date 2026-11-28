@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { describe, expect, it } from "vitest";
+import { childEnvCreate } from "./scripts/child-env.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(["./.env.*"], { query: "?raw" });
@@ -30,17 +31,14 @@ const varlockLoad = (
 		{
 			cwd: dir,
 			encoding: "utf8",
-			env: {
-				...process.env,
+			env: childEnvCreate({
 				...Object.fromEntries(
 					keys(".env.schema").map((key) => [key, undefined]),
 				),
-				// The Vitest worker's serialized varlock env would win over the files.
-				__VARLOCK_ENV: undefined,
 				APP_ENV: appEnv,
 				DO_NOT_TRACK: "1",
 				...set,
-			},
+			}),
 			timeout: 15_000,
 		},
 	);

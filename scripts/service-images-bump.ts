@@ -1,18 +1,25 @@
-// Re-resolves the digest of every service image the CI workflows pin (`image: name:tag@sha256:…`),
-// so a CVE fix in a service image reaches CI on the weekly bump. Writes the workflows in place and
-// prints the changed files; the workflow opens the pull request. Docker Hub official images only.
+// Re-resolves the digest of every service image pinned in the CI workflows, the Template's compose.yaml
+// and the root test services' global setups (`image: name:tag@sha256:…`, or the same in a string), so
+// a CVE fix in a service image reaches all of them on the weekly bump and they stay one pin. Writes
+// the files in place and prints the changed ones; the workflow opens the pull request. Docker Hub
+// official images only.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const serviceWorkflows = [
+export const serviceImageFiles = [
 	".github/workflows/integration.yml",
 	".github/workflows/app-ci.yml",
+	"apps/app/compose.yaml",
+	"test/postgres/postgres-global-setup.ts",
+	"test/redis/redis-global-setup.ts",
 ] as const;
 
 export type ServiceImage = { digest: string; name: string; tag: string };
 
-const pinnedImage = /image:\s*([a-z0-9.-]+):([\w.-]+)@sha256:([0-9a-f]{64})/g;
+// After `image:` (compose may put `${IMAGE_REGISTRY:-}` before the name) or an opening quote.
+const pinnedImage =
+	/(?<=\bimage:\s*(?:\$\{IMAGE_REGISTRY:-\})?|")([a-z0-9.-]+):([\w.-]+)@sha256:([0-9a-f]{64})/g;
 
 // Every pinned service image in one workflow's text.
 export const serviceImagesRead = (text: string): ServiceImage[] =>
@@ -29,11 +36,10 @@ export const serviceImagesRewrite = (
 	resolved: Map<string, string>,
 ): string =>
 	text.replace(pinnedImage, (whole: string) => {
-		const [, name = "", tag = "", digest = ""] =
-			new RegExp(pinnedImage.source).exec(whole) ?? [];
-		const current = resolved.get(`${name}:${tag}`);
-		if (current === undefined || current === `sha256:${digest}`) return whole;
-		return whole.replace(`@sha256:${digest}`, `@sha256:${current.slice(7)}`);
+		const [nameTag = "", digest = ""] = whole.split("@");
+		const current = resolved.get(nameTag);
+		if (current === undefined || current === digest) return whole;
+		return `${nameTag}@${current}`;
 	});
 
 // The digest the registry serves for `name:tag` (`sha256:…`), read from the manifest's
@@ -77,7 +83,7 @@ export const serviceDigestResolve = async ({
 const main = async (): Promise<void> => {
 	const root = resolve(import.meta.dirname, "..");
 	const images = new Map<string, ServiceImage>();
-	for (const file of serviceWorkflows) {
+	for (const file of serviceImageFiles) {
 		for (const image of serviceImagesRead(
 			readFileSync(join(root, file), "utf8"),
 		)) {
@@ -88,7 +94,7 @@ const main = async (): Promise<void> => {
 	for (const [key, image] of images) {
 		resolved.set(key, await serviceDigestResolve(image));
 	}
-	for (const file of serviceWorkflows) {
+	for (const file of serviceImageFiles) {
 		const path = join(root, file);
 		const before = readFileSync(path, "utf8");
 		const after = serviceImagesRewrite(before, resolved);

@@ -13,12 +13,15 @@ type Parsed<Options extends ParseArgsOptionsConfig> = {
 // `--help` prints the usage text (it starts "Usage:") to stdout and returns undefined. An argument
 // parseArgs refuses prints the error and the usage to stderr, sets process.exitCode to 1 and
 // returns undefined. A command that gets undefined has already said everything and returns.
+// `allowNegative` lets a boolean option with a default take `--no-<name>`.
 export const argsParse = <const Options extends ParseArgsOptionsConfig>({
+	allowNegative,
 	allowPositionals,
 	args,
 	options,
 	usage,
 }: {
+	allowNegative?: boolean | null;
 	allowPositionals?: boolean | null;
 	args?: string[] | null;
 	options: Options;
@@ -26,6 +29,7 @@ export const argsParse = <const Options extends ParseArgsOptionsConfig>({
 }): Parsed<Options> | undefined => {
 	try {
 		const parsed = parseArgs({
+			allowNegative: allowNegative ?? false,
 			allowPositionals: allowPositionals ?? false,
 			args: args ?? process.argv.slice(2),
 			options: { ...options, help: { short: "h", type: "boolean" } },

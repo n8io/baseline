@@ -134,7 +134,7 @@ Add feature flags back: `git revert` the "Remove feature-flags" commit.
 
 `pnpm piece-remove api-reference`
 
-The interactive API reference at `/api/v1/docs`: Swagger UI (`swagger-ui-dist`, named only in `src/api-reference.ts`) served from this app's own origin and reading `/api/v1/openapi.json`. Its Authorize button takes a bearer token, which the OpenAPI document declares in base code, so the document keeps its `bearer` scheme after the piece goes. The page and its two files answer without a token, in every environment, like the document; the exemption in `server.ts`'s "no Actor, no API" guard stays, so without the piece `/api/v1/docs` is the API's JSON 404. The command also drops the `@scarf/scarf` line from `pnpm-workspace.yaml`. Nothing else uses it, so it can go in any order.
+The interactive API reference at `/api/v1/docs`: Swagger UI (`swagger-ui-dist`, named only in `src/api-reference.ts`) served from this app's own origin and reading `/api/v1/openapi.json`. Its Authorize button takes a bearer token, which the OpenAPI document declares in base code, so the document keeps its `bearer` scheme after the piece goes. The page and its two files answer without a token, in every environment, like the document; the exemption in `server.ts`'s "no Actor, no API" guard stays (the two paths live in `src/api-paths.ts`, which stays too), so without the piece `/api/v1/docs` is the API's JSON 404. The command also drops the `@scarf/scarf` line from `pnpm-workspace.yaml`. Nothing else uses it, so it can go in any order.
 
 The page works under the Template's CSP unchanged: both script tags carry the request's nonce. Swagger UI's two `data:` icons stay blocked by `default-src`; do not loosen `img-src` for them.
 

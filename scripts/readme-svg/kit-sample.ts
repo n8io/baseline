@@ -6,6 +6,7 @@ import {
 	svgBox,
 	svgDocument,
 	svgGrid,
+	svgMovingDot,
 	svgText,
 	svgTypedText,
 } from "./kit.ts";
@@ -59,7 +60,14 @@ export default svgDocument({
 				y: boxTop,
 			}),
 		),
-		`<circle class="moving" r="7" fill="${theme.accent}"><animateMotion dur="${period}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1" keyTimes="0;${moveFrom / period};${moveUntil / period};1" calcMode="linear"/></circle>`,
+		svgMovingDot({
+			color: theme.accent,
+			end: moveUntil / period,
+			path,
+			period,
+			radius: 7,
+			start: moveFrom / period,
+		}),
 		svgTypedText({
 			id: "sample-command",
 			period,

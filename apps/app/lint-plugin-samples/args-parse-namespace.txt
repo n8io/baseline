@@ -1,0 +1,6 @@
+// args-parse: a namespace import's parseArgs is the same ban
+// expect: Read the command line with argsParse from scripts/args.ts
+// @file scripts/demo.ts
+import * as util from "node:util";
+
+export const demoArgs = util.parseArgs({ options: { loud: { type: "boolean" } } });

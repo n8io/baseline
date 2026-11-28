@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
 	type DisposableTempDir,
@@ -9,6 +10,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
 	answersWrite,
@@ -81,7 +83,7 @@ describe("app-create", () => {
 			owner: null,
 			without: [],
 		});
-		expect(appCreateArgsRead(["--without", "sdk, cli,sdk"]).without).toEqual([
+		expect(appCreateArgsRead(["--without", "sdk, cli,sdk"])?.without).toEqual([
 			"sdk",
 			"cli",
 		]);
@@ -97,7 +99,7 @@ describe("app-create", () => {
 		expect(() =>
 			appCreateArgsRead(["--github-only", "--without", "sdk"]),
 		).toThrow("has no effect");
-		expect(appCreateArgsRead(["--no-github"]).mode).toBe("render");
+		expect(appCreateArgsRead(["--no-github"])?.mode).toBe("render");
 		expect(
 			appCreateArgsRead(["--github-only", "--owner", "n8io"]),
 		).toMatchObject({
@@ -110,8 +112,26 @@ describe("app-create", () => {
 		expect(() =>
 			appCreateArgsRead(["--github-only", "--name", "golf"]),
 		).toThrow("reads the name and description from the render");
+	});
+
+	it("prints the usage for --help, and the error and usage with exit code 1 for a flag it does not know", () => {
+		const run = (args: string[]) =>
+			spawnSync(
+				process.execPath,
+				[
+					fileURLToPath(new URL("../scripts/app-create.ts", import.meta.url)),
+					...args,
+				],
+				{ encoding: "utf8" },
+			);
+		const help = run(["--help"]);
+		expect(help.status).toBe(0);
+		expect(help.stdout).toContain("Usage: pnpm app-create");
 		// The first bounded context is the first pull request's job now.
-		expect(() => appCreateArgsRead(["--domain", "golfer"])).toThrow("--domain");
+		const unknown = run(["--domain", "golfer"]);
+		expect(unknown.status).toBe(1);
+		expect(unknown.stderr).toContain("--domain");
+		expect(unknown.stderr).toContain("Usage: pnpm app-create");
 	});
 
 	it("warns when main holds changesets the newest release does not", () => {

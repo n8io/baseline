@@ -67,6 +67,19 @@ describe("foo cache", () => {
 		// One set: the second get parsed what the first stored instead of reading and storing again.
 		expect(counts.sets).toBe(1);
 	});
+
+	it("reads the archive date after the Schedule archives a foo that was already cached", async () => {
+		const clock = clockMemoryCreate(new Date("2020-01-01T00:00:00Z"));
+		const { foo, useCases } = await setup({ clock });
+		await useCases.fooGet(actor, { fooId: foo.id });
+		clock.set(new Date("2026-06-01T00:00:00Z"));
+		await useCases.fooStaleArchive(actor);
+
+		expect(await useCases.fooGet(actor, { fooId: foo.id })).toMatchObject({
+			ok: true,
+			value: { archivedAt: new Date("2026-06-01T00:00:00Z") },
+		});
+	});
 	// model-create-end: schedule
 
 	it("reads the change after an update and nothing after a delete", async () => {
