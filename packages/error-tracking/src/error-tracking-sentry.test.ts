@@ -255,7 +255,7 @@ describe("errorTrackingSentryCreate", () => {
 		expect(requests).toEqual([]);
 	});
 
-	// Waits out the real 2 s close timeout.
+	// Waits out the real 2 s close timeout: the bound this test checks, inside the default 5 s.
 	it("gives up at close when a send never finishes, and warns", async () => {
 		globalThis.fetch = (() => new Promise(() => undefined)) as typeof fetch;
 		const warn = warnRecord();
@@ -269,7 +269,7 @@ describe("errorTrackingSentryCreate", () => {
 		await errorTracking.close();
 
 		expect(warn.calls).toEqual([["Error reports still unsent at close"]]);
-	}, 10_000);
+	});
 
 	it.each(["https://example.com", "garbage"])(
 		"refuses dsn %j, which is not a Sentry DSN",

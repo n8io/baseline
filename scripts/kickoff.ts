@@ -33,9 +33,12 @@ export const kickoffWrite = (input: KickoffInput): string =>
 
 const usage = `Usage: pnpm kickoff <issue number> --title <title> [--repo owner/name] [--context <path>] [--owns <files>] [--gates <text>] [--size <lines>]`;
 
-if (import.meta.main) {
+// Reads the command line. Undefined when it has already said why it stopped: --help, an argument
+// argsParse refuses, or no issue number or title.
+export const kickoffArgsRead = (args: string[]): KickoffInput | undefined => {
 	const parsed = argsParse({
 		allowPositionals: true,
+		args,
 		options: {
 			context: { type: "string" },
 			gates: {
@@ -49,23 +52,27 @@ if (import.meta.main) {
 		},
 		usage,
 	});
-	// argsParse has already said why when it returns undefined: --help, or an argument it refuses.
-	const issue = Number(parsed?.positionals[0]);
-	const values = parsed?.values;
-	const title = values?.title;
-	if (values !== undefined && (!Number.isInteger(issue) || !title)) {
+	if (parsed === undefined) return undefined;
+	const issue = Number(parsed.positionals[0]);
+	const { values } = parsed;
+	if (!Number.isInteger(issue) || !values.title) {
 		argsUsageFail(usage);
-	} else if (values !== undefined && title) {
-		console.log(
-			kickoffWrite({
-				context: values.context ?? null,
-				gates: values.gates,
-				issue,
-				owns: values.owns ?? null,
-				repo: values.repo,
-				size: Number(values.size),
-				title,
-			}),
-		);
+		return undefined;
+	}
+	return {
+		context: values.context ?? null,
+		gates: values.gates,
+		issue,
+		owns: values.owns ?? null,
+		repo: values.repo,
+		size: Number(values.size),
+		title: values.title,
+	};
+};
+
+if (import.meta.main) {
+	const input = kickoffArgsRead(process.argv.slice(2));
+	if (input !== undefined) {
+		console.log(kickoffWrite(input));
 	}
 }

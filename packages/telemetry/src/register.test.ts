@@ -147,7 +147,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 			expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/foos\?name=REDACTED$/),
 		);
 		expect(JSON.stringify(started.spans)).not.toContain("canary");
-	}, 30_000);
+	});
 
 	it("makes a Redis span for a command inside a span, and none outside one", async () => {
 		const started = await receiverStart();
@@ -165,7 +165,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 		expect(commands.map((span) => attribute(span, "db.query.text"))).toEqual([
 			"GET inside",
 		]);
-	}, 30_000);
+	});
 
 	it("exports records from a logger the app creates after the preload", async () => {
 		const started = await receiverStart();
@@ -182,7 +182,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 		);
 		expect(code).toBe(0);
 		expect(started.logs.join("\n")).toContain("fixture record");
-	}, 30_000);
+	});
 
 	it("warns once and still exports http/protobuf when another protocol is set", async () => {
 		const started = await receiverStart();
@@ -199,7 +199,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 			"OTEL_EXPORTER_OTLP_PROTOCOL, OTEL_EXPORTER_OTLP_TRACES_PROTOCOL ignored",
 		);
 		expect(started.spans.length).toBeGreaterThan(0);
-	}, 30_000);
+	});
 
 	it("warns once, and nothing else, when no collector runs", async () => {
 		const { code, stderr } = await fixtureRun({
@@ -218,7 +218,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 		expect(lines).toEqual([
 			expect.stringMatching(/Warning: Telemetry: the final export to/),
 		]);
-	}, 30_000);
+	});
 
 	it("exports nothing, and shuts down at once, when no OTLP endpoint is set", async () => {
 		const { code, stdout } = await new Promise<{
@@ -245,7 +245,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 		expect(code).toBe(0);
 		expect(elapsed).toBeDefined();
 		expect(Number(elapsed)).toBeLessThan(500);
-	}, 30_000);
+	});
 
 	it("shuts down within the limit and warns once when the collector is unreachable", async () => {
 		// A collector that resets every connection, which the exporter fails the same way as a
@@ -269,7 +269,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 		expect(lingerMillis).toBeLessThan(3_000);
 		expect(stderr.match(/Telemetry: the final export to/g)).toHaveLength(1);
 		expect(stderr).toContain(endpoint);
-	}, 30_000);
+	});
 
 	it("resolves after one exporter timeout when a collector accepts the export and never answers", async () => {
 		const sockets = new Set<import("node:net").Socket>();
@@ -298,7 +298,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 			}
 			silent.close();
 		}
-	}, 30_000);
+	});
 
 	it("names no credentials from the endpoint in the warning", async () => {
 		const { stderr } = await fixtureRun(
@@ -310,5 +310,5 @@ describe("@n8io/baseline-telemetry/register", () => {
 		);
 		expect(stderr).toContain("http://127.0.0.1:9");
 		expect(stderr).not.toContain("secret");
-	}, 30_000);
+	});
 });

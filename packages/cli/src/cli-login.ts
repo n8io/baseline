@@ -81,11 +81,14 @@ export const cliLoginRun = async ({
 	clientId,
 	name,
 	scopes,
+	timeoutMs,
 	url,
 }: {
 	clientId: string;
 	name: string;
 	scopes?: readonly string[] | null;
+	/** How long the token request may take; the SDK's own timeout (10 s) when unset. */
+	timeoutMs?: number | null;
 	url: string;
 }): Promise<{ error: string } | { path: string }> => {
 	const { hostname, protocol } = new URL(url);
@@ -111,6 +114,7 @@ export const cliLoginRun = async ({
 			// The Project's CSRF check refuses a form post without its Origin.
 			headers: { origin: new URL(url).origin },
 			method: "POST",
+			timeoutMs: timeoutMs ?? null,
 		},
 	).catch((error: unknown) => ({ error }));
 	if ("error" in sent) {

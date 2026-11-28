@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
 	type DisposableTempDir,
@@ -10,7 +9,6 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
 	answersWrite,
@@ -30,6 +28,7 @@ import {
 	rulesetReconcile,
 	securityUpdatesCalls,
 } from "../scripts/app-create.ts";
+import { argsReadCapture } from "./args-read-capture.ts";
 
 const projectCreate = (): DisposableTempDir => {
 	const folder = mkdtempDisposableSync(join(tmpdir(), "app-create-test-"));
@@ -114,24 +113,16 @@ describe("app-create", () => {
 		).toThrow("reads the name and description from the render");
 	});
 
-	// Two cold Node processes in a row: seconds on a busy CI runner, past the default 5 s budget.
-	it("prints the usage for --help, and the error and usage with exit code 1 for a flag it does not know", {
-		timeout: 30_000,
-	}, () => {
-		const run = (args: string[]) =>
-			spawnSync(
-				process.execPath,
-				[
-					fileURLToPath(new URL("../scripts/app-create.ts", import.meta.url)),
-					...args,
-				],
-				{ encoding: "utf8" },
-			);
-		const help = run(["--help"]);
+	// In this process: appCreateArgsRead is what the script's main runs first, and it stops there
+	// for both. Two cold Node processes only added their boot, seconds on a busy CI runner.
+	it("prints the usage for --help, and the error and usage with exit code 1 for a flag it does not know", () => {
+		const help = argsReadCapture(() => appCreateArgsRead(["--help"]));
 		expect(help.status).toBe(0);
 		expect(help.stdout).toContain("Usage: pnpm app-create");
 		// The first bounded context is the first pull request's job now.
-		const unknown = run(["--domain", "golfer"]);
+		const unknown = argsReadCapture(() =>
+			appCreateArgsRead(["--domain", "golfer"]),
+		);
 		expect(unknown.status).toBe(1);
 		expect(unknown.stderr).toContain("--domain");
 		expect(unknown.stderr).toContain("Usage: pnpm app-create");
