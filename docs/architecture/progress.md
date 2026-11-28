@@ -23,13 +23,13 @@ Open items already decided by Nate, not to re-open:
 
 Ordered by value over risk. Nothing here has been started except where marked.
 
-| # | Task | Status |
-|---|------|--------|
-| 1 | Map the real callers of `apps/app/scripts/` (93 files) and find duplicate helpers | next |
-| 2 | Find `packages/shared` helpers used by one package only (move to owner or delete) | queued |
-| 3 | Look for shallow forwarding modules in `packages/*/src` (files that only re-export) | queued |
-| 4 | Check the dependency direction Packages to Template and Template to Packages with a lint rule | queued |
-| 5 | Config and env: confirm one reader per variable (varlock, `process.env` ban in lint) | queued |
+| #   | Task                                                                                          | Status |
+| --- | --------------------------------------------------------------------------------------------- | ------ |
+| 1   | Map the real callers of `apps/app/scripts/` (93 files) and find duplicate helpers             | next   |
+| 2   | Find `packages/shared` helpers used by one package only (move to owner or delete)             | queued |
+| 3   | Look for shallow forwarding modules in `packages/*/src` (files that only re-export)           | queued |
+| 4   | Check the dependency direction Packages to Template and Template to Packages with a lint rule | queued |
+| 5   | Config and env: confirm one reader per variable (varlock, `process.env` ban in lint)          | queued |
 
 ## Pending confirmation (needs Nate)
 
