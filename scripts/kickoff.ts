@@ -1,6 +1,6 @@
 // Maintainer script: part of baseline's own agent workflow, never rendered into a Project.
 // Prints the kickoff for a ticket thread, so the standing text is never retyped.
-// Usage: node scripts/kickoff.ts <issue number> --title <title> [--repo owner/name] [--context <path>]
+// Usage: pnpm kickoff <issue number> --title <title> [--repo owner/name] [--context <path>]
 //   [--owns <files>] [--gates <text>] [--size <lines>]
 import { argsParse, argsUsageFail } from "../apps/app/scripts/args.ts";
 
@@ -52,9 +52,10 @@ if (import.meta.main) {
 	// argsParse has already said why when it returns undefined: --help, or an argument it refuses.
 	const issue = Number(parsed?.positionals[0]);
 	const values = parsed?.values;
-	if (values !== undefined && (!Number.isInteger(issue) || !values.title)) {
+	const title = values?.title;
+	if (values !== undefined && (!Number.isInteger(issue) || !title)) {
 		argsUsageFail(usage);
-	} else if (values?.title) {
+	} else if (values !== undefined && title) {
 		console.log(
 			kickoffWrite({
 				context: values.context ?? null,
@@ -63,7 +64,7 @@ if (import.meta.main) {
 				owns: values.owns ?? null,
 				repo: values.repo,
 				size: Number(values.size),
-				title: values.title,
+				title,
 			}),
 		);
 	}

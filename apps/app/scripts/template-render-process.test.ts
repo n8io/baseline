@@ -6,25 +6,34 @@ import.meta.glob(["./process-run.ts", "./template-render-process.ts"], {
 	query: "?raw",
 });
 
-// The exported processRun declaration, from `export const processRun` to its closing `;`, with
-// whitespace collapsed so formatting alone never counts as a difference.
-const processRunRead = (file: string): string => {
+// What the two files must share: the execFileSync import line, and the exported processRun
+// declaration from `export const processRun` to the next blank line at column 0 or the end of the
+// file, with whitespace collapsed so formatting alone never counts as a difference.
+const sharedRead = (file: string): { declaration: string; import: string } => {
 	const text = readFileSync(new URL(file, import.meta.url), "utf8");
+	const importLine =
+		/^import \{ execFileSync \} from "node:child_process";$/m.exec(text)?.[0];
 	const start = text.indexOf("export const processRun");
-	const end = text.indexOf('?? "";', start);
-	if (start === -1 || end === -1) {
-		throw new Error(`${file} has no exported processRun declaration`);
-	}
-	return text
-		.slice(start, end + '?? "";'.length)
-		.replace(/\s+/g, " ")
-		.trim();
+	const rest = start === -1 ? "" : text.slice(start);
+	// The declaration ends at the first top-level statement end: a line that is exactly `;` closing it.
+	const declaration = /^[\s\S]*?\n[^\n]*;\n(?=\n|$)/.exec(rest)?.[0] ?? rest;
+	return {
+		declaration: declaration.replace(/\s+/g, " ").trim(),
+		import: importLine ?? "(no execFileSync import)",
+	};
 };
 
 describe("template-render-process", () => {
-	it("keeps the same processRun as process-run.ts", () => {
-		expect(processRunRead("./template-render-process.ts")).toBe(
-			processRunRead("./process-run.ts"),
+	it("keeps the same execFileSync import as process-run.ts", () => {
+		expect(sharedRead("./template-render-process.ts").import).toBe(
+			sharedRead("./process-run.ts").import,
 		);
+	});
+
+	it("keeps the same processRun as process-run.ts", () => {
+		const copy = sharedRead("./template-render-process.ts").declaration;
+
+		expect(copy).toContain("export const processRun");
+		expect(copy).toBe(sharedRead("./process-run.ts").declaration);
 	});
 });

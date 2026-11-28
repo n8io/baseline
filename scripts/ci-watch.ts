@@ -1,7 +1,7 @@
 // Maintainer script: part of baseline's own agent workflow, never rendered into a Project.
 // Waits on a pull request's checks and says what they are doing. A check that was cancelled (a job that
 // hit its time limit sends no event) counts as red; the first time it shows up, its run is re-run once.
-// Usage: node scripts/ci-watch.ts <pull request number> [--repo owner/name] [--every <seconds>]
+// Usage: pnpm ci:watch <pull request number> [--repo owner/name] [--every <seconds>]
 // Needs GITHUB_TOKEN, or `gh auth token` to work. Exit code 0: all green, 1: red, 2: gave up waiting.
 import { execFileSync } from "node:child_process";
 import { argsParse, argsUsageFail } from "../apps/app/scripts/args.ts";
