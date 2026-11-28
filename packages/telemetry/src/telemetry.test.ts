@@ -157,10 +157,13 @@ const silentStart = async (): Promise<string> => {
 	return `http://127.0.0.1:${port}`;
 };
 
-// A port that was free a moment ago and has nothing listening.
+// A collector no export reaches: it resets every connection, which the exporter fails (and
+// retries) the same way as a refused one. It keeps its port bound until the test ends: a port it
+// closed could be bound at once by another process's server (a busy CI runner runs every Package's
+// tests at once), and the export would succeed there.
 const closedUrl = async (): Promise<string> => {
 	const { port, server } = await serverStart(() => undefined);
-	await new Promise((resolve) => server.close(resolve));
+	server.on("connection", (socket) => socket.resetAndDestroy());
 	return `http://127.0.0.1:${port}`;
 };
 
@@ -983,5 +986,54 @@ describe("telemetryShutdown", () => {
 		);
 		expect(succeeded.warnings).toEqual([]);
 		expect(collector.paths).toEqual(["/v1/traces"]);
+	}, 15_000);
+
+	// The first start's processor gives up on an export its collector holds, so its shutdown
+	// resolves while the exporter still waits. That export fails during the second shutdown, which
+	// must not warn: it is not the second start's export.
+	it("warns of no failure an earlier start's exporter reports during a later shutdown", async () => {
+		const held: ServerResponse[] = [];
+		const { port: heldPort } = await serverStart((request, response) => {
+			request.resume();
+			held.push(response);
+		});
+		const failed = await telemetryRun(
+			{
+				...exporterNone("LOGS", "METRICS"),
+				OTEL_BSP_EXPORT_TIMEOUT: "100",
+				OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${heldPort}`,
+				OTEL_EXPORTER_OTLP_TIMEOUT: "20000",
+			},
+			await collectorStart(),
+			() => spansEnded(1),
+		);
+		expect(failed.warnings).toHaveLength(1);
+		await until(() => held.length === 1);
+		expect(held).toHaveLength(1);
+		const paths: string[] = [];
+		const { port } = await serverStart(async (request, response) => {
+			for await (const _chunk of request) {
+				// drained
+			}
+			paths.push(request.url ?? "");
+			// Fails the first start's export now, inside this shutdown, and gives its exporter time
+			// to report it before this export answers.
+			for (const answer of held.splice(0)) {
+				answer.writeHead(400).end();
+			}
+			await sleep(200);
+			response.writeHead(200).end();
+		});
+		const succeeded = await telemetryRun(
+			{
+				...exporterNone("LOGS", "METRICS"),
+				OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
+				OTEL_EXPORTER_OTLP_TIMEOUT: "20000",
+			},
+			await collectorStart(),
+			() => spansEnded(1),
+		);
+		expect(paths).toEqual(["/v1/traces"]);
+		expect(succeeded.warnings).toEqual([]);
 	}, 15_000);
 });
