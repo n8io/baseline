@@ -686,7 +686,10 @@ describe("queueOrderedBlockedKeysWatch", () => {
 		try {
 			await queueWaitFor(
 				() =>
-					expect(last("baseline.queue.blocked_keys")).toEqual([4, attributes]),
+					expect(last("baseline.queue.blocked_key.count")).toEqual([
+						4,
+						attributes,
+					]),
 				{ interval: 50, timeout: 10_000 },
 			);
 			// One report per key, under one error whose message names the Consumer but no key.
@@ -704,9 +707,9 @@ describe("queueOrderedBlockedKeysWatch", () => {
 				since: expect.any(Date),
 			});
 			expect(
-				last("baseline.queue.blocked_key_age")?.[0],
+				last("baseline.queue.blocked_key.age")?.[0],
 			).toBeGreaterThanOrEqual(10);
-			expect(last("baseline.queue.blocked_key_waiting")).toEqual([
+			expect(last("baseline.queue.blocked_key.waiting_event.count")).toEqual([
 				1,
 				attributes,
 			]);
@@ -748,7 +751,7 @@ describe("queueOrderedBlockedKeysWatch", () => {
 				{ interval: 50, timeout: 10_000 },
 			);
 			expect(
-				ofMetric("baseline.queue.blocked_keys_expired").map((entry) => [
+				ofMetric("baseline.queue.blocked_key.expirations").map((entry) => [
 					entry.value,
 					entry.attributes,
 				]),
@@ -767,15 +770,17 @@ describe("queueOrderedBlockedKeysWatch", () => {
 			await pgPool.query("DELETE FROM queue.job WHERE name = $1", [name]);
 			await queueWaitFor(
 				() => {
-					expect(last("baseline.queue.blocked_keys")).toEqual([0, attributes]);
-					expect(last("baseline.queue.blocked_key_age")).toEqual([
+					expect(last("baseline.queue.blocked_key.count")).toEqual([
 						0,
 						attributes,
 					]);
-					expect(last("baseline.queue.blocked_key_waiting")).toEqual([
+					expect(last("baseline.queue.blocked_key.age")).toEqual([
 						0,
 						attributes,
 					]);
+					expect(
+						last("baseline.queue.blocked_key.waiting_event.count"),
+					).toEqual([0, attributes]);
 				},
 				{ interval: 50, timeout: 10_000 },
 			);
@@ -787,8 +792,8 @@ describe("queueOrderedBlockedKeysWatch", () => {
 		}
 		// A check that was under way when the watch stopped may still report.
 		await sleep(300);
-		const calls = ofMetric("baseline.queue.blocked_keys").length;
+		const calls = ofMetric("baseline.queue.blocked_key.count").length;
 		await sleep(300);
-		expect(ofMetric("baseline.queue.blocked_keys")).toHaveLength(calls);
+		expect(ofMetric("baseline.queue.blocked_key.count")).toHaveLength(calls);
 	});
 });

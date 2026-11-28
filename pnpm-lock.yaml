@@ -259,6 +259,9 @@ importers:
       '@n8io/baseline-result':
         specifier: workspace:^
         version: link:../../packages/result
+      '@n8io/baseline-shared':
+        specifier: workspace:^
+        version: link:../../packages/shared
       '@n8io/baseline-shutdown':
         specifier: workspace:^
         version: link:../../packages/shutdown

@@ -17,9 +17,9 @@ import {
 	httpRouterCreate,
 	httpSecureHeadersCreate,
 	httpServerClose,
-	httpServerKeepAlive,
 } from "@n8io/baseline-http";
 import { loggerCreate } from "@n8io/baseline-logger";
+import { sharedKeepAlive } from "@n8io/baseline-shared";
 import {
 	type ShutdownHandle,
 	shutdownHandleCreate,
@@ -210,7 +210,7 @@ const serverCreate = async () => {
 		// Outlasts the load balancer's idle timeout and starts graceful shutdown on SIGTERM;
 		// serverListening reports ready.
 		serverServe: (server: Server) => {
-			httpServerKeepAlive(server);
+			sharedKeepAlive(server);
 			shutdownRef.current = shutdownHandleCreate({
 				drainDelayMs: ENV.SHUTDOWN_DRAIN_DELAY_MS ?? 5_000,
 				intakes: [

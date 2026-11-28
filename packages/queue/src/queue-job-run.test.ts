@@ -10,6 +10,7 @@ import {
 import { beforeEach, describe, expect, it } from "vitest";
 import { queueJobRun } from "./queue-job-run.ts";
 import { queueLoggerDefault } from "./queue-logger-default.ts";
+import { queueScope } from "./queue-scope.ts";
 
 // What the telemetry preload registers in every process: a context manager and a tracer provider
 // that keeps its spans, and a hand-written meter provider that records each counter increment.
@@ -117,7 +118,7 @@ describe("queueJobRun", () => {
 					},
 				],
 			],
-			meter: ["@n8io/baseline-queue"],
+			meter: [queueScope],
 		});
 	});
 

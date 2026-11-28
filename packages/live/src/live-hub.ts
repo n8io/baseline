@@ -2,6 +2,7 @@ import type { Logger } from "@n8io/baseline-logger";
 import { sharedLazy, sharedWarnThrottle } from "@n8io/baseline-shared";
 import { type Counter, metrics } from "@opentelemetry/api";
 import { liveLoggerDefault as logger } from "./live-logger-default.ts";
+import { liveScope } from "./live-scope.ts";
 
 /** What changed, never the data itself: the page reruns its loaders to read it. */
 export type LiveUpdate = { type: string; id: string };
@@ -56,12 +57,10 @@ const liveWarnIntervalMs = 30_000;
 // Taken on first use, after the telemetry preload has registered the meter provider.
 const liveSendsFailedCounter = sharedLazy(
 	(): Counter =>
-		metrics
-			.getMeter("@n8io/baseline-live")
-			.createCounter("baseline.live.sends_failed", {
-				description: "Live updates the transport could not send",
-				unit: "{update}",
-			}),
+		metrics.getMeter(liveScope).createCounter("baseline.live.sends_failed", {
+			description: "Live updates the transport could not send",
+			unit: "{update}",
+		}),
 );
 
 const liveHubStreamsByHub = new WeakMap<LiveHub, LiveHubStreams>();
