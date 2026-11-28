@@ -85,7 +85,7 @@ Looked at and kept in round 2:
 
 | #   | Task                                                                                                                       | Status                         |
 | --- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| 23  | Template tests: seven child-process spawns each spell `{ ...process.env, __VARLOCK_ENV: undefined }`; two had forgotten it | queued                         |
+| 23  | Template tests: seven child-process spawns each spell `{ ...process.env, __VARLOCK_ENV: undefined }`; two had forgotten it | done (batch 12)                |
 | 24  | readme-svg generators each spell the moving-dot `<circle><animateMotion>` markup and keyTimes math (10 files)              | queued                         |
 | 25  | feature-flags.md says A34 reads flag names; A33 does                                                                       | done (batch 14)                |
 | 26  | feature-flags tests copy one OTel log-provider stub three times                                                            | after #741 and the #654 splits |
@@ -112,3 +112,4 @@ Round 3 kept: task 29's two `depsCreate` helpers return different shapes (cache 
 - 2026-11-28: batches 5 (9bc8d0a, a9b903a) and 6 (aa21a6f, a916d50) reviewed and pushed. Batches 7 and 8 started.
 - 2026-11-28: batch 7 (38b79c5, 592c3d2) and batch 8 (b0e3aa4) reviewed and pushed. CI caught a missing A30 `// mutates:` note in batch 5 (fixed in cc151c7); since then every batch runs the whole root test folder before it is pushed. Round 2 scan started: authn and permissions, observability, errors and retries, data access and caching, UI.
 - 2026-11-28: batches 9 (0fa4f9d), 10 (80c39f5) and 11 (7fc3ac1) reviewed and pushed. Batch 9 found a real stale read: the stale-archive Schedule left the cached Foo showing no archive date; `archiveStale` now returns ids and the Use case clears them. The piece-marker budget went from 96 to 97 for that one cache block. Its integration run then exposed two spawning tests that reused the worker's resolved env (ebd8192), which became task 23.
+- 2026-11-28: batches 12 (child-env helper and a Grit rule against `__VARLOCK_ENV` elsewhere), 13 (cli test helper; `depsCreate` kept) and 14 (root test helpers, the A33 doc fix, one `openapiPath` in api-smoke) reviewed and pushed. CI caught a type error the batch 9 fix caused in generated contexts: `ok()` carries no error type, so the stale-archive transaction now names its types (fe2772f). Tasks 26 and 27 wait for #741 and the #654 splits.
