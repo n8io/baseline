@@ -11,7 +11,6 @@ import {
 	BatchLogRecordProcessor,
 	ConsoleLogRecordExporter,
 	type LogRecordProcessor,
-	SimpleLogRecordProcessor,
 } from "@opentelemetry/sdk-logs";
 import {
 	ConsoleMetricExporter,
@@ -22,13 +21,16 @@ import { NodeSDK } from "@opentelemetry/sdk-node";
 import {
 	BatchSpanProcessor,
 	ConsoleSpanExporter,
-	SimpleSpanProcessor,
 	type SpanProcessor,
 } from "@opentelemetry/sdk-trace";
 import {
 	telemetryCleanupLogRecordProcessorCreate,
 	telemetryCleanupSpanProcessorCreate,
 } from "./telemetry-cleanup.ts";
+import {
+	SimpleLogRecordProcessorFlushed,
+	SimpleSpanProcessorFlushed,
+} from "./telemetry-processors-flushed.ts";
 
 // Probes are never traced.
 const pathsHealth = new Set(["/livez", "/readyz"]);
@@ -157,29 +159,6 @@ const exportWatch = <
 	};
 	return exporter;
 };
-
-// The SDK's simple processors stop their exporter at shutdown without waiting for the exports
-// still pending, and an export waits while the resource's async attributes resolve. Spans and logs
-// that ended just before shutdown, as in a short script, were lost. These flush first.
-class SimpleSpanProcessorFlushed extends SimpleSpanProcessor {
-	override async shutdown(): Promise<void> {
-		try {
-			await this.forceFlush();
-		} finally {
-			await super.shutdown();
-		}
-	}
-}
-
-class SimpleLogRecordProcessorFlushed extends SimpleLogRecordProcessor {
-	override async shutdown(): Promise<void> {
-		try {
-			await this.forceFlush();
-		} finally {
-			await super.shutdown();
-		}
-	}
-}
 
 const spanProcessorsFromEnv = (): SpanProcessor[] =>
 	exportersNamed("TRACES").flatMap((name): SpanProcessor[] => {
