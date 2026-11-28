@@ -6,6 +6,9 @@ import { createServer } from "node:net";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
 import { telemetrySpanRun } from "@n8io/baseline-telemetry/span";
 import { createClient } from "redis";
+import { fixtureGoWait } from "./go.ts";
+
+await fixtureGoWait();
 
 // Answers every command with OK: one reply per RESP array a chunk holds.
 const server = createServer((socket) => {

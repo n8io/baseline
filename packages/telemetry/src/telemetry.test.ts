@@ -20,7 +20,7 @@ import {
 	trace,
 } from "@opentelemetry/api";
 import protobuf from "protobufjs";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
 
 type OtlpSpan = {
@@ -149,9 +149,9 @@ const silentStart = async (): Promise<string> => {
 };
 
 // A collector no export reaches: it resets every connection, which the exporter fails (and
-// retries) the same way as a refused one. It keeps its port bound until the test ends: a port it
-// closed could be bound at once by another process's server (a busy CI runner runs every Package's
-// tests at once), and the export would succeed there.
+// retries) the same way as a refused one. Its port stays bound until the file ends: a port it
+// closed could be bound at once by another server (a busy CI runner runs every Package's tests at
+// once), and the export would succeed there.
 const closedUrl = async (): Promise<string> => {
 	const { port, server } = await serverStart(() => undefined);
 	server.on("connection", (socket) => socket.resetAndDestroy());
@@ -244,14 +244,19 @@ afterEach(async () => {
 			process.env[name] = value;
 		}
 	}
+});
+
+// Every server stays bound, and every connection open, until the file ends. An exporter can
+// outlive its start: a processor gives up on an export its collector holds, and the exporter
+// still waits (up to OTEL_EXPORTER_OTLP_TIMEOUT, 20 s in some tests here). Closing that collector
+// after its test reset the connection, the exporter retried against the freed port, and a later
+// test's server that got the same port counted the retry as its own export.
+afterAll(async () => {
 	for (const socket of sockets) {
 		socket.destroy();
 	}
-	sockets.clear();
 	await Promise.all(
-		servers
-			.splice(0)
-			.map((server) => new Promise((resolve) => server.close(resolve))),
+		servers.map((server) => new Promise((resolve) => server.close(resolve))),
 	);
 });
 
