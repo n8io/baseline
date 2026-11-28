@@ -1,23 +1,11 @@
-import { type LogRecord, logs } from "@opentelemetry/api";
 import { beforeEach, describe, expect, it } from "vitest";
 import { featureFlagsServerLaunchDarklyEvaluationRecord } from "./feature-flags-server-launch-darkly-evaluation.ts";
+import { featureFlagsServerTestLogsCapture } from "./feature-flags-server-test-logs.ts";
 
-// A global logger provider that keeps every record, as the telemetry preload would export them.
-const records: LogRecord[] = [];
-const scopes: string[] = [];
-logs.setGlobalLoggerProvider({
-	getLogger: (scope: string) => {
-		scopes.push(scope);
-		return {
-			emit: (record: LogRecord) => records.push(record),
-			enabled: () => true,
-		};
-	},
-});
+const { clear, records, scopes } = featureFlagsServerTestLogsCapture();
 
 beforeEach(() => {
-	records.length = 0;
-	scopes.length = 0;
+	clear();
 });
 
 describe("featureFlagsServerLaunchDarklyEvaluationRecord", () => {

@@ -1,7 +1,7 @@
 import type { Actor, AuthnClaims, AuthnOptions } from "./index.ts";
 
 // Copied to packages/authn-server/src/authn-server-test-helpers.ts (the secret, the claims mapping and the
-// memory options); keep the two in step.
+// memory options); keep the two in step. test/copies-in-step.test.ts fails when they drift.
 
 export const authnTestOrigin: string = "https://app.test";
 export const authnTestSecret: string = Buffer.alloc(32, 7).toString(
