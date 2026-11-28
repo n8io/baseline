@@ -1,5 +1,16 @@
 # @n8io/baseline-redis
 
+## 1.2.2
+
+### Patch Changes
+
+- 18c2f4c: `redisClientCreate` checks the `url` scheme with `sharedConnectionSchemeAssert` from `@n8io/baseline-shared`. The `TypeError` text is unchanged, and a scheme in any case and whitespace around the URL are still accepted. A `url` such as `redis:x` or `redis:/h`, which `new URL` parsed, is now refused as one that does not start with `redis://` or `rediss://`, as a Postgres URL already was.
+- Updated dependencies [18c2f4c]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [6dca90d]
+  - @n8io/baseline-shared@0.1.3
+  - @n8io/baseline-logger@4.2.0
+
 ## 1.2.1
 
 ### Patch Changes

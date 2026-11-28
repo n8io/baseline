@@ -1,5 +1,16 @@
 # @n8io/baseline-http
 
+## 4.0.3
+
+### Patch Changes
+
+- 6dca90d: `httpServerKeepAlive` is deprecated. Call `sharedKeepAlive` from `@n8io/baseline-shared` instead; the export stays until the next major.
+- Updated dependencies [18c2f4c]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [6dca90d]
+  - @n8io/baseline-shared@0.1.3
+  - @n8io/baseline-logger@4.2.0
+
 ## 4.0.2
 
 ### Patch Changes

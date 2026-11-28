@@ -1,5 +1,14 @@
 # @n8io/baseline-telemetry
 
+## 2.1.2
+
+### Patch Changes
+
+- a2ac148: The README names `@n8io/baseline-feature-flags-server` as the Package that copies the flag evaluation record.
+- 18c2f4c: `telemetryShutdown` now waits for console span and log exports still pending. A span that ended just before shutdown, while the resource's attributes were still resolving (as in a short script), was printed after shutdown resolved, or never.
+- Updated dependencies [18c2f4c]
+  - @n8io/baseline-logger@4.2.0
+
 ## 2.1.1
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @n8io/baseline-cache
 
+## 6.4.3
+
+### Patch Changes
+
+- 18c2f4c: The once-per-30-s store failure warning and the lazy `baseline.cache.store_errors` counter now come from `sharedWarnThrottle` and `sharedLazy` in `@n8io/baseline-shared`, not a copy shared with live. Behaviour is unchanged.
+- Updated dependencies [18c2f4c]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [6dca90d]
+  - @n8io/baseline-shared@0.1.3
+  - @n8io/baseline-logger@4.2.0
+
 ## 6.4.2
 
 ### Patch Changes

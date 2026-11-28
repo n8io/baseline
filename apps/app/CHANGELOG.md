@@ -1,5 +1,59 @@
 # app
 
+## 20.0.0
+
+### Major Changes
+
+- 045c1ef: The Template moves to the split authn Packages (#654): `src/server.ts` and the foo context's inbound routes import `authnServerMiddlewareCreate`, `authnServerRoutesCreate` and `authnServerActorRequire` from `@n8io/baseline-authn-server`, and the UI imports `actorContext`, `authnExpiresAtContext` and `authnClientPageActorRequire` from `@n8io/baseline-authn-client` and `authnClientRefreshMiddleware` from `@n8io/baseline-authn-client/browser`. `Actor` and `authnCreate` still come from `@n8io/baseline-authn`.
+
+  To upgrade a Project: run `pnpm template-upgrade`; it merges the Template's package.json, which lists the two Packages. Then, in your own code, make the renames in the `@n8io/baseline-authn` changeset: `authnActorRequire` to `authnServerActorRequire` in every route, `authnPageActorRequire` to `authnClientPageActorRequire` in every loader and action, and the `@n8io/baseline-authn/react-router` and `/client` imports to `@n8io/baseline-authn-client` and `@n8io/baseline-authn-client/browser`.
+
+### Patch Changes
+
+- 18c2f4c: A script reads its command line only with `argsParse` from `scripts/args.ts`: a new Biome plugin (`lint-plugins/args-parse.grit`, wired in `biome.json`) fails an import of `parseArgs` from `node:util` anywhere else. `argsParse` takes `allowNegative` for `--no-<name>` flags. A test keeps `scripts/template-render-process.ts`'s `processRun` identical to `scripts/process-run.ts`.
+- 18c2f4c: The Template's tests and `scripts/ui-server.ts` build a child process's env with `childEnvCreate` from `scripts/child-env.ts`, the one place that clears `__VARLOCK_ENV`, and the `varlock-env` Biome plugin fails any other file that spells it.
+- 18c2f4c: `compose.yaml` pins `postgres` and `redis` by digest (`postgres:18@sha256:…`), the same images CI runs, and the weekly `service-images` job moves all of them together. Merge note: a Project that edited those two `image:` lines keeps its edit and resolves the upgrade conflict by taking the new digest.
+- 18c2f4c: Fix the feature-flags guide to name A33 as the rule that reads the flag names, quote the stale-archive transaction as the Template has it, and spell the OpenAPI path once in `api-smoke.ts`.
+- 18c2f4c: The API's two public paths (`/api/v1/openapi.json`, `/api/v1/docs`) are named once in `src/api-paths.ts`, and the Server's and the Worker's startup check (log fatal, exit 1 when `connectionsOpen` throws) is one `connectionsBootOpen` in `src/connections.ts`. No behaviour changes. Merge note: a Project that edited the `.catch` in `src/server.ts` or `src/worker.ts` resolves the upgrade conflict by moving its edit into `connectionsBootOpen`.
+- a2ac148: The feature-flags piece imports the split Packages: `@n8io/baseline-feature-flags-server` in `src/feature-flags-open.ts`, `@n8io/baseline-feature-flags-browser` in `src/ui/feature-flags-browser.tsx` and for the CSP in `src/server.ts`, and `@n8io/baseline-feature-flags-react` in `src/ui/feature-flags.ts`. `pnpm piece-remove feature-flags` removes all four Packages.
+- 18c2f4c: Fixed a stale cache read: `fooStaleArchive` archives foos but left their cached copies, so `fooGet` kept returning them with no archive date until the cache entry expired. It now clears each archived foo's entry after commit, as `fooUpdate` and `fooDelete` do (`archiveStale` returns the archived ids). The foo scope strings are defined once in `domain/foo.ts` (`fooScope`, `fooScopes`) and `index.ts` re-exports `fooScopes`. `docs/agents/authn.md` no longer says a Template predicate tests `actor.kind === "client"`.
+- 6dca90d: `src/contexts/foo/CONTEXT.md` says why creating a Foo needs no scope (it changes nobody else's data) while creating a Bar needs `foo:update` or ownership (it changes an existing Foo). `src/server.ts` calls `sharedKeepAlive` from `@n8io/baseline-shared` instead of the deprecated `httpServerKeepAlive`; a Project adds `@n8io/baseline-shared` to its dependencies and swaps the import on upgrade.
+- 18c2f4c: Gives three Template facts one source. The foo list page size bounds are `fooListLimit` in `domain/foo.ts`, read by both the Model's input schema and the API's query schema. The UI builds its paths with React Router's typed `href()`, so `routes.ts` is checked against every `/foos` link and redirect. The foo detail page's `FooNotFound` error type is checked against `FooError`. Behaviour is unchanged. On a Template upgrade, take the changes in `foo.ts`, `foo-routes.ts`, `home.tsx`, `foo-list.tsx` and `foo-detail.tsx`, and use `href()` for any path you add.
+- 18c2f4c: The UI routes share a `Page` and `PageTitle` for the page shell and heading and a `FieldError` for a field's message, and the foo list page throws its Use case errors as `data()` with the error's status, as the foo detail page does.
+- Updated dependencies [045c1ef]
+- Updated dependencies [045c1ef]
+- Updated dependencies [045c1ef]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [a2ac148]
+- Updated dependencies [a2ac148]
+- Updated dependencies [a2ac148]
+- Updated dependencies [a2ac148]
+- Updated dependencies [a2ac148]
+- Updated dependencies [6dca90d]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [6dca90d]
+- Updated dependencies [6dca90d]
+- Updated dependencies [18c2f4c]
+  - @n8io/baseline-authn-client@1.0.0
+  - @n8io/baseline-authn@8.0.0
+  - @n8io/baseline-authn-server@1.0.0
+  - @n8io/baseline-redis@1.2.2
+  - @n8io/baseline-queue@11.0.0
+  - @n8io/baseline-cache@6.4.3
+  - @n8io/baseline-live@7.4.3
+  - @n8io/baseline-shared@0.1.3
+  - @n8io/baseline-feature-flags-browser@1.0.0
+  - @n8io/baseline-feature-flags@3.0.0
+  - @n8io/baseline-feature-flags-react@1.0.0
+  - @n8io/baseline-feature-flags-server@1.0.0
+  - @n8io/baseline-telemetry@2.1.2
+  - @n8io/baseline-http@4.0.3
+  - @n8io/baseline-logger@4.2.0
+
 ## 19.0.0
 
 ### Major Changes
