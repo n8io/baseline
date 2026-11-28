@@ -4,7 +4,7 @@
 // only what the fixture does after the "go" line.
 import { createInterface } from "node:readline";
 
-export const fixtureGoWait = async (): Promise<void> => {
+export const telemetryFixtureGoWait = async (): Promise<void> => {
 	const lines = createInterface({ input: process.stdin });
 	console.log("ready");
 	await lines[Symbol.asyncIterator]().next();

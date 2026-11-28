@@ -1,6 +1,6 @@
 // Runs the CLI inside the test's own process, so Stryker sees which tests reach which lines of
-// cli.ts and cli-login.ts. (A command run as a child process, as cli.test.ts does, is invisible to
-// its coverage.) The tests read the output the CLI writes, its exit code and the files it stores.
+// cli.ts and cli-login.ts. (A command run as a child process, as cli-login.test.ts's stdin test
+// does, is invisible to its coverage.) The tests read the output the CLI writes, its exit code and the files it stores.
 import {
 	mkdir,
 	mkdtemp,

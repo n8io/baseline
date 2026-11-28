@@ -152,7 +152,7 @@ describe("cliCreate", () => {
 	});
 
 	it("exits 1 naming the environments without one, or with an unknown one", async () => {
-		// Five separate processes that share nothing, so they run at once.
+		// Five runs that share nothing.
 		const [none, unknown, fromEnvVar, unlisted, empty] = await Promise.all([
 			cli.run(["foo", "get", "--id", "1"]),
 			cli.run(["foo", "get", "--id", "1", "--env", "dev"], {

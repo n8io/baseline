@@ -3,9 +3,9 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
-import { fixtureGoWait } from "./go.ts";
+import { telemetryFixtureGoWait } from "./telemetry-fixture-go-wait.ts";
 
-await fixtureGoWait();
+await telemetryFixtureGoWait();
 
 const server = createServer((_request, response) => {
 	response.end("ok");
