@@ -248,18 +248,20 @@ describe("@n8io/baseline-telemetry/register", () => {
 	}, 30_000);
 
 	it("shuts down within the limit and warns once when the collector is unreachable", async () => {
-		// A port that was free a moment ago and has nothing listening.
+		// A collector that resets every connection, which the exporter fails the same way as a
+		// refused one. It keeps the port bound: a closed port could be taken at once by another
+		// process's server, and the export would succeed there.
 		const closed = createServer();
+		closed.on("connection", (socket) => socket.resetAndDestroy());
 		await new Promise<void>((resolve) =>
 			closed.listen(0, "127.0.0.1", resolve),
 		);
 		const { port } = closed.address() as AddressInfo;
-		await new Promise((resolve) => closed.close(resolve));
 		const endpoint = `http://127.0.0.1:${port}`;
 		const { code, lingerMillis, stderr, stdout } = await fixtureRun(
 			{ OTEL_EXPORTER_OTLP_ENDPOINT: endpoint, OTEL_LOGS_EXPORTER: "otlp" },
 			"src/telemetry-test-fixtures/shutdown-time.ts",
-		);
+		).finally(() => closed.close());
 		const [elapsed] = stdout.split("\n").filter((line) => /^\d+$/.test(line));
 		expect(code).toBe(0);
 		expect(Number(elapsed)).toBeLessThan(1_500);
