@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { repoRoot } from "./repo-root.ts";
 
 // A Package's public API names no vendor (docs/adr/0005-vendor-escape-hatch.md), so a Project can
 // change vendor without changing callers. This test reads what `src/index.ts` of the Packages in
@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 // `@openfeature/*`, `mixpanel`, `pino`, `drizzle-orm`), or when an index exports a `*VendorOptions` type: the `vendor`
 // option's type stays inside the Package, and a Project writes the object inline in its `*-open.ts`
 // or `connections.ts`.
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
 const packagesChecked = [
 	"analytics",

@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { fileIsTestOnly } from "./file-is-test-only.ts";
+import { repoRoot } from "./repo-root.ts";
 
 // Package dependency direction, docs/agents/packages.md "Dependencies" and "Shared helpers": Packages
 // form a DAG, what a Package's shipped source imports from another Package is declared as a runtime
@@ -16,7 +17,6 @@ type Manifest = Partial<
 	>
 > & { name: string };
 
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 const scope = "@n8io/baseline-";
 
 const packages = readdirSync(path.join(repoRoot, "packages"), {
@@ -85,13 +85,6 @@ const cycleFind = (
 	return undefined;
 };
 
-// Tests, contract tests, and `<package>-test-*` helpers may use dev dependencies (the same split as
-// test/package-testing.test.ts).
-const testOnlyIs = (p: string): boolean =>
-	/\.test\.tsx?$|\.contract\.ts$|-global-setup\.ts$|(^|\/)[^/]*-test-[^/]*(\/|$)/.test(
-		p,
-	);
-
 // Comments come out first, so a commented-out import is not one.
 const commentsStrip = (source: string): string =>
 	source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
@@ -121,7 +114,7 @@ const sourcesOf = (dir: string): string[] =>
 		.map(String)
 		.filter((file) => file.endsWith(".ts") || file.endsWith(".tsx"))
 		.map((file) => file.split(path.sep).join("/"))
-		.filter((file) => !testOnlyIs(file))
+		.filter((file) => !fileIsTestOnly(file))
 		.sort();
 
 const undeclaredOf = (list: typeof packages): string[] =>

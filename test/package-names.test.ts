@@ -1,27 +1,15 @@
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { sourcesRead } from "./sources-read.ts";
 
 // docs/agents/packages.md: a duration is milliseconds and its name ends in `Ms`; an exported
 // predicate names its subject first, then `Is`, `Has` or `Can`.
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+type Source = { path: string; source: string };
 
-type Source = { path: string; text: string };
-
-const sourcesRead = (): Source[] =>
-	readdirSync(path.join(repoRoot, "packages"), { recursive: true })
-		.map((name) => `packages/${String(name).split(path.sep).join("/")}`)
-		.filter(
-			(name) =>
-				/\/src\/[^/]+\.ts$/.test(name) &&
-				!/\.test\.ts$|\.d\.ts$|-test-|\.contract\.ts$/.test(name) &&
-				!name.includes("node_modules"),
-		)
-		.map((name) => ({
-			path: name,
-			text: readFileSync(path.join(repoRoot, name), "utf8"),
-		}));
+const packageSourcesRead = (): Source[] =>
+	sourcesRead(["packages"], {
+		include: /\/src\/[^/]+\.ts$/,
+		exclude: /\.test\.ts$|-test-|\.contract\.ts$/,
+	});
 
 // A duration-shaped property that is a number and does not end in `Ms`.
 const durationWord =
@@ -43,7 +31,7 @@ const vendorNames = new Set([
 ]);
 
 const durationMisses = (source: Source): string[] =>
-	[...source.text.matchAll(propertyPattern)]
+	[...source.source.matchAll(propertyPattern)]
 		.map((match) => match[1] ?? "")
 		.filter(
 			(name) =>
@@ -55,13 +43,13 @@ const durationMisses = (source: Source): string[] =>
 
 const predicateMisses = (source: Source): string[] =>
 	[
-		...source.text.matchAll(
+		...source.source.matchAll(
 			/^export (?:async )?(?:function|const) ((?:is|has|can)[A-Z]\w*)/gm,
 		),
 	].map((match) => `${source.path}: ${match[1] ?? ""}`);
 
 describe("Package names", () => {
-	const sources = sourcesRead();
+	const sources = packageSourcesRead();
 
 	it("reads the Packages' sources", () => {
 		expect(sources.length).toBeGreaterThan(100);
@@ -76,13 +64,19 @@ describe("Package names", () => {
 	});
 
 	it("catches a duration without the suffix", () => {
-		const source = { path: "x.ts", text: "type A = {\n\ttimeout: number;\n}" };
+		const source = {
+			path: "x.ts",
+			source: "type A = {\n\ttimeout: number;\n}",
+		};
 
 		expect(durationMisses(source)).toEqual(["x.ts: timeout"]);
 	});
 
 	it("catches a predicate that starts with is", () => {
-		const source = { path: "x.ts", text: "export const isAlive = () => true;" };
+		const source = {
+			path: "x.ts",
+			source: "export const isAlive = () => true;",
+		};
 
 		expect(predicateMisses(source)).toEqual(["x.ts: isAlive"]);
 	});

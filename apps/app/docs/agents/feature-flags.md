@@ -17,7 +17,7 @@ Read when you add, read, test or remove a feature flag, or add a flag kind (`cus
 
 ## Add a flag
 
-Add it to `flagDefs` in `src/flags.ts`, one tab deep as `name: { key: "...", fallback: ... }` (A34 reads the names from that shape), with a distinctive key. Create the flag with that key in LaunchDarkly: keys are the same in every environment.
+Add it to `flagDefs` in `src/flags.ts`, one tab deep as `name: { key: "...", fallback: ... }` (A33 reads the names from that shape), with a distinctive key. Create the flag with that key in LaunchDarkly: keys are the same in every environment.
 
 ## Add a kind (customer, worker)
 
