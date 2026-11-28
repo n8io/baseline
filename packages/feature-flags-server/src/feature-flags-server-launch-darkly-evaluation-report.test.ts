@@ -1,19 +1,12 @@
 import type { FeatureFlagFallbackReason } from "@n8io/baseline-feature-flags";
-import { type LogRecord, logs } from "@opentelemetry/api";
 import { beforeEach, describe, expect, it } from "vitest";
 import { featureFlagsServerLaunchDarklyEvaluationReport } from "./feature-flags-server-launch-darkly-evaluation-report.ts";
+import { featureFlagsServerTestLogsCapture } from "./feature-flags-server-test-logs.ts";
 
-// A global logger provider that keeps every record, as the telemetry preload would export them.
-const records: LogRecord[] = [];
-logs.setGlobalLoggerProvider({
-	getLogger: () => ({
-		emit: (record: LogRecord) => records.push(record),
-		enabled: () => true,
-	}),
-});
+const { clear, records } = featureFlagsServerTestLogsCapture();
 
 beforeEach(() => {
-	records.length = 0;
+	clear();
 });
 
 const evaluationOf = ({

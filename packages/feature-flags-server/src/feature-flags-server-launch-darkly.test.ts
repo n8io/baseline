@@ -9,10 +9,10 @@ import {
 	featureFlagsTestKinds,
 } from "@n8io/baseline-feature-flags/test-contracts";
 import { OpenFeature } from "@openfeature/server-sdk";
-import { type LogRecord, logs } from "@opentelemetry/api";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { featureFlagsServerLaunchDarklyCreate } from "./feature-flags-server-launch-darkly.ts";
+import { featureFlagsServerTestLogsCapture } from "./feature-flags-server-test-logs.ts";
 
 // LaunchDarkly's offline test data: the real SDK and provider, with no network.
 const testDataCreate = (
@@ -42,14 +42,7 @@ featureFlagsServerContractRun({
 
 const actor = { actor: { id: "a1" } } as const;
 
-// A global logger provider that keeps every record, as the telemetry preload would export them.
-const records: LogRecord[] = [];
-logs.setGlobalLoggerProvider({
-	getLogger: () => ({
-		emit: (record: LogRecord) => records.push(record),
-		enabled: () => true,
-	}),
-});
+const { clear, records } = featureFlagsServerTestLogsCapture();
 
 describe("featureFlagsServerLaunchDarklyCreate", () => {
 	it("targets by kind: each kind's id and attributes reach the rules", async () => {
@@ -249,7 +242,7 @@ await featureFlags.close();`,
 	});
 
 	it("records each read as a feature_flag.evaluation event, with no context in it", async () => {
-		records.length = 0;
+		clear();
 		const featureFlags = featureFlagsServerLaunchDarklyCreate({
 			flags: featureFlagsTestDefs,
 			kinds: featureFlagsTestKinds,

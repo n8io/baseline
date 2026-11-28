@@ -1,7 +1,7 @@
 import type { Actor, AuthnClaims, AuthnOptions } from "@n8io/baseline-authn";
 
 // Copied from packages/authn/src/authn-test-helpers.ts (the secret, the claims mapping and the
-// memory options); keep the two in step.
+// memory options); keep the two in step. test/copies-in-step.test.ts fails when they drift.
 
 export const authnServerTestOrigin: string = "https://app.test";
 export const authnServerTestSecret: string = Buffer.alloc(32, 7).toString(

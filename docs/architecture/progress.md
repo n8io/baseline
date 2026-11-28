@@ -83,23 +83,23 @@ Looked at and kept in round 2:
 
 ## Round 3 task pool
 
-| #   | Task                                                                                                                       | Status                         |
-| --- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| 23  | Template tests: seven child-process spawns each spell `{ ...process.env, __VARLOCK_ENV: undefined }`; two had forgotten it | done (batch 12)                |
-| 24  | readme-svg generators each spell the moving-dot `<circle><animateMotion>` markup and keyTimes math (10 files)              | done (batch 15)                |
-| 25  | feature-flags.md says A34 reads flag names; A33 does                                                                       | done (batch 14)                |
-| 26  | feature-flags tests copy one OTel log-provider stub three times                                                            | after #741 and the #654 splits |
-| 27  | authn and live `index.test.ts` copy the import-scan helper and say "keep the two in step"                                  | after #741 and the #654 splits |
-| 28  | root tests copy `sourcesRead`, `repoRoot` (10 files) and `testOnlyIs`                                                      | done (batch 14)                |
-| 29  | cache and live tests copy `depsCreate` (fake clock plus warn capture)                                                      | kept (batch 13)                |
-| 30  | cli tests copy `cliRun`, the temp config dir and the unreachable URL                                                       | done (batch 13)                |
-| 31  | `api-smoke.ts` spells `/api/v1/openapi.json` three times                                                                   | done (batch 14)                |
+| #   | Task                                                                                                                       | Status          |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 23  | Template tests: seven child-process spawns each spell `{ ...process.env, __VARLOCK_ENV: undefined }`; two had forgotten it | done (batch 12) |
+| 24  | readme-svg generators each spell the moving-dot `<circle><animateMotion>` markup and keyTimes math (10 files)              | done (batch 15) |
+| 25  | feature-flags.md says A34 reads flag names; A33 does                                                                       | done (batch 14) |
+| 26  | feature-flags tests copy one OTel log-provider stub three times                                                            | done (batch 16) |
+| 27  | authn and live `index.test.ts` copy the import-scan helper and say "keep the two in step"                                  | done (batch 16) |
+| 28  | root tests copy `sourcesRead`, `repoRoot` (10 files) and `testOnlyIs`                                                      | done (batch 14) |
+| 29  | cache and live tests copy `depsCreate` (fake clock plus warn capture)                                                      | kept (batch 13) |
+| 30  | cli tests copy `cliRun`, the temp config dir and the unreachable URL                                                       | done (batch 13) |
+| 31  | `api-smoke.ts` spells `/api/v1/openapi.json` three times                                                                   | done (batch 14) |
 
 Round 3 kept: task 29's two `depsCreate` helpers return different shapes (cache nests `deps`, live spreads `logger` and `now` flat) and fit two Packages with no shared test export; sharing them would need a new public export in a third Package for six lines, which adds more coupling than it removes.
 
 ## Pending confirmation (needs Nate)
 
-- Package splits or renames (authn, feature-flags) are breaking, held for the next major (#654).
+- None. The #654 splits shipped in the Version packages PR #743. `httpServerKeepAlive` stays deprecated until the next batched major, so http does not get a major of its own.
 
 ## Log
 
@@ -112,3 +112,4 @@ Round 3 kept: task 29's two `depsCreate` helpers return different shapes (cache 
 - 2026-11-28: batches 12 (child-env helper and a Grit rule against `__VARLOCK_ENV` elsewhere), 13 (cli test helper; `depsCreate` kept) and 14 (root test helpers, the A33 doc fix, one `openapiPath` in api-smoke) reviewed and pushed. CI caught a type error the batch 9 fix caused in generated contexts: `ok()` carries no error type, so the stale-archive transaction now names its types (fe2772f). Tasks 26 and 27 wait for #741 and the #654 splits.
 - 2026-11-28: batch 15 (3bb5e81) pushed; CI green at 1b11313 (47 passed, 3 skipped). Round 3 found only test-helper and diagram copies, so the high-value pool has converged. Left: tasks 26 and 27 (after #741 and the #654 splits) and the pending items above, which need Nate.
 - 2026-11-28: Nate decided the three pending items: queue metrics renamed to OpenTelemetry names with one `<package>-scope.ts` meter scope per Package (breaking, queue major); Foo create stays open with no scope (documented in the foo CONTEXT.md entry for Bar); `httpServerKeepAlive` deprecated in favour of `sharedKeepAlive`, still exported until the next major.
+- 2026-11-28: batch 16 after the #654 splits. feature-flags-server's three tests share `featureFlagsServerTestLogsCapture`, which also drops the provider in place before, so a second test file in one process records into its own lists. authn and live `index.test.ts` share `test/entry-imports-reach.ts`. The split added one more copy (authn-server's test helpers copy authn's secret and memory options), now held equal by `test/copies-in-step.test.ts`, which also fails on any new "keep the two in step" copy without a drift test.

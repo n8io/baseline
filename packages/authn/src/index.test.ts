@@ -1,28 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { entryImportsReach } from "../../../test/entry-imports-reach.ts";
 
 const srcDir = new URL("./", import.meta.url);
-// Copied from packages/live/src/index.test.ts; keep the two in step.
-// `from "x"`, a bare `import "x"` and a dynamic `import("x")`.
-const importPattern = /(?:\bfrom|\bimport)\s*\(?\s*"([^"]+)"/g;
-
-// Every specifier imported by index.ts and the files it reaches, keyed by file.
-const reachableImports = (entry: string): Map<string, string[]> => {
-	const seen = new Map<string, string[]>();
-	const pending = [entry];
-	for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
-		if (seen.has(file)) continue;
-		const source = readFileSync(new URL(file, srcDir), "utf8");
-		const specifiers = [...source.matchAll(importPattern)].map(
-			([, specifier]) => specifier ?? "",
-		);
-		seen.set(file, specifiers);
-		pending.push(
-			...specifiers.filter((specifier) => specifier.startsWith("./")),
-		);
-	}
-	return seen;
-};
+const reachableImports = (entry: string) => entryImportsReach(srcDir, entry);
 
 describe("the main entry", () => {
 	// The web framework and the UI are @n8io/baseline-authn-server's and @n8io/baseline-authn-client's.
