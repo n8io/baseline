@@ -1,4 +1,5 @@
 import { setTimeout } from "node:timers/promises";
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { ok } from "@n8io/baseline-result";
 import pg from "pg";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -13,7 +14,7 @@ import {
 } from "./index.ts";
 import { queueBossGet } from "./queue.ts";
 import { queueDateNowPin } from "./queue-date-now-pin.ts";
-import { queueLoggerTestRecord } from "./queue-logger-test-record.ts";
+import { queueLoggerDefault } from "./queue-logger-default.ts";
 import type { QueueSql } from "./queue-sql.ts";
 import { queueWaitFor } from "./queue-wait-for.ts";
 
@@ -163,7 +164,10 @@ describe("queueCreate", () => {
 		const boss = bossGet(queue);
 		const stamp = (key: "lastErrorOn" | "lastFetchedOn"): number =>
 			Math.max(...boss.getWipData().map((wip) => wip[key] ?? 0));
-		using _error = queueLoggerTestRecord("error");
+		using _error = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
 		await setTimeout(500);
 
 		// Postgres goes away: every query fails from here on. A poll already on its way may still land.
@@ -188,7 +192,10 @@ describe("queueCreate", () => {
 	it("a poll loop that hangs, with no attempt ending, is reported dead", async () => {
 		const { sql, state } = poolWrap(poolCreate());
 		const queue = await start(sql, "worker");
-		using _error = queueLoggerTestRecord("error");
+		using _error = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
 		await setTimeout(500);
 		expect(queue.isAlive()).toBe(true);
 
@@ -218,7 +225,10 @@ describe("queueCreate", () => {
 	});
 
 	it("logs a failure pg-boss reports as a plain object as an Error, with the object as its cause", async () => {
-		using error = queueLoggerTestRecord("error");
+		using error = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
 		const boss = bossGet(await start(poolCreate(), "worker"));
 		const reported = {
 			code: "ECONNREFUSED",
@@ -247,7 +257,10 @@ describe("queueCreate", () => {
 	});
 
 	it("logs one queue's failures once per 30 s, as an outage fails every poll", async () => {
-		using error = queueLoggerTestRecord("error");
+		using error = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
 		const boss = bossGet(await start(poolCreate(), "worker"));
 		const failed = (queue: string): Error =>
 			Object.assign(new Error("connect ECONNREFUSED"), { queue });
@@ -270,8 +283,14 @@ describe("queueCreate", () => {
 	});
 
 	it("a worker whose queue was removed stops polling it and says so once", async () => {
-		using warn = queueLoggerTestRecord("warn");
-		using error = queueLoggerTestRecord("error");
+		using warn = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "warn",
+		});
+		using error = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
 		const queue = await queueCreate({
 			pgPool: poolCreate(),
 			role: "worker",

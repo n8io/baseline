@@ -1,25 +1,8 @@
 import { setTimeout } from "node:timers/promises";
-import type { Logger } from "@n8io/baseline-logger";
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyticsLoggerDefault as logger } from "./analytics-logger-default.ts";
 import { analyticsMixpanelCreate } from "./analytics-mixpanel.ts";
-
-type LogCall = [fields: unknown, message?: string];
-
-const restores: (() => void)[] = [];
-
-// A hand-written recording double for one logger method, put back by afterEach.
-const loggerRecord = (method: "warn") => {
-	const calls: LogCall[] = [];
-	const original = logger()[method];
-	logger()[method] = ((...args: LogCall) => {
-		calls.push(args);
-	}) as Logger[typeof method];
-	restores.push(() => {
-		logger()[method] = original;
-	});
-	return calls;
-};
 
 const fetchOriginal = globalThis.fetch;
 
@@ -44,7 +27,6 @@ const requestsCatch = () => {
 
 afterEach(() => {
 	globalThis.fetch = fetchOriginal;
-	for (const restore of restores.splice(0)) restore();
 });
 
 describe("analyticsMixpanelCreate", () => {
@@ -200,14 +182,14 @@ describe("analyticsMixpanelCreate", () => {
 		["an error status", new Response("{}", { status: 400 })],
 	])("logs and drops the event on %s", async (_, answer) => {
 		const requests = requestsCatch();
-		const warn = loggerRecord("warn");
+		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
 		const analytics = analyticsMixpanelCreate({ token: "token" });
 
 		analytics.track({ actorId: "user-1", name: "foo.created" });
 		requests[0]?.answer(answer);
 		await analytics.close();
 
-		expect(warn).toEqual([
+		expect(warn.calls).toEqual([
 			[
 				{ err: expect.any(Error), event: "foo.created" },
 				"Dropped an analytics event",
@@ -217,14 +199,14 @@ describe("analyticsMixpanelCreate", () => {
 
 	it("carries the status of an error answer in the warning", async () => {
 		const requests = requestsCatch();
-		const warn = loggerRecord("warn");
+		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
 		const analytics = analyticsMixpanelCreate({ token: "token" });
 
 		analytics.track({ actorId: "user-1", name: "foo.created" });
 		requests[0]?.answer(new Response("{}", { status: 400 }));
 		await analytics.close();
 
-		expect(((warn[0]?.[0] ?? {}) as { err?: Error }).err?.message).toBe(
+		expect(((warn.calls[0]?.[0] ?? {}) as { err?: Error }).err?.message).toBe(
 			"Mixpanel answered 400",
 		);
 	});
@@ -234,13 +216,13 @@ describe("analyticsMixpanelCreate", () => {
 		["no body", new Response(null, { status: 204 })],
 	])("logs nothing when Mixpanel answers ok with %s", async (_, answer) => {
 		const requests = requestsCatch();
-		const warn = loggerRecord("warn");
+		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
 		const analytics = analyticsMixpanelCreate({ token: "token" });
 
 		analytics.track({ actorId: "user-1", name: "foo.created" });
 		requests[0]?.answer(answer);
 		await analytics.close();
 
-		expect(warn).toEqual([]);
+		expect(warn.calls).toEqual([]);
 	});
 });

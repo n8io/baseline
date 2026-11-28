@@ -1,3 +1,4 @@
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { ok } from "@n8io/baseline-result";
 import pg from "pg";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -11,7 +12,7 @@ import {
 	queueSchedulesSync,
 } from "./index.ts";
 import { queueBossGet } from "./queue.ts";
-import { queueLoggerTestRecord } from "./queue-logger-test-record.ts";
+import { queueLoggerDefault } from "./queue-logger-default.ts";
 
 // The tests are the caller here.
 const bossGet = (queue: Queue) => queueBossGet(queue, "test");
@@ -221,7 +222,10 @@ describe("queueSchedulesStart", () => {
 	});
 
 	it("warns about a schedule the database does not hold, and does not start it", async () => {
-		using warn = queueLoggerTestRecord("warn");
+		using warn = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "warn",
+		});
 		const queue = await worker();
 
 		await queueSchedulesStart({
@@ -241,7 +245,10 @@ describe("queueSchedulesStart", () => {
 	});
 
 	it("skips a schedule that is turned off, without a warning", async () => {
-		using warn = queueLoggerTestRecord("warn");
+		using warn = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "warn",
+		});
 		const queue = await worker();
 
 		await queueSchedulesStart({

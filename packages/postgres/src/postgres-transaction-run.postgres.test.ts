@@ -1,3 +1,4 @@
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { err, ok } from "@n8io/baseline-result";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -9,7 +10,7 @@ import {
 	postgresPoolCreate,
 	postgresTransactionRun,
 } from "./index.ts";
-import { postgresLoggerTestRecord } from "./postgres-logger-test-record.ts";
+import { postgresLoggerDefault } from "./postgres-logger-default.ts";
 import { postgresTestDriverRead } from "./postgres-test-driver-read.ts";
 
 let pgPool: PostgresPool;
@@ -145,7 +146,10 @@ describe("postgresTransactionRun", () => {
 	});
 
 	it("ends a transaction that runs past timeoutMs and discards the broken client", async () => {
-		using _loggerError = postgresLoggerTestRecord("error");
+		using _loggerError = loggerTestRecord({
+			logger: postgresLoggerDefault(),
+			method: "error",
+		});
 
 		await expect(
 			postgresTransactionRun({

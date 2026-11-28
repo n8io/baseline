@@ -1,10 +1,11 @@
 import { getEventListeners } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { type LiveHub, liveHubMemoryCreate } from "./index.ts";
 import { liveHubCreate, liveHubStreams } from "./live-hub.ts";
-import { liveLoggerTestRecord } from "./live-logger-test-record.ts";
+import { liveLoggerDefault } from "./live-logger-default.ts";
 import {
 	liveHeartbeatMs,
 	liveRetryMs,
@@ -253,7 +254,10 @@ describe("liveStreamCreate", () => {
 			.length;
 
 	it("logs a subscribe that failed, and ends with a retry", async () => {
-		using error = liveLoggerTestRecord("error");
+		using error = loggerTestRecord({
+			logger: liveLoggerDefault(),
+			method: "error",
+		});
 		const liveHub = liveHubMemoryCreate();
 		liveHubStreams(liveHub, "liveStreamCreate").listen = async () => {
 			throw new Error("subscribe failed");

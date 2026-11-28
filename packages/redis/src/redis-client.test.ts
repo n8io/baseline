@@ -1,8 +1,9 @@
 import { once } from "node:events";
 import { createServer, type Socket } from "node:net";
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { describe, expect, it } from "vitest";
 import { type RedisClient, redisClientCreate } from "./index.ts";
-import { redisLoggerTestRecord } from "./redis-logger-test-record.ts";
+import { redisLoggerDefault } from "./redis-logger-default.ts";
 
 // The state node-redis keeps, which the Package's RedisClient type leaves out on purpose.
 const nodeStateOf = (client: RedisClient) =>
@@ -216,7 +217,10 @@ describe("redisClientCreate", () => {
 	});
 
 	it("rejects at once with the socket error when nothing listens, instead of retrying", async () => {
-		using _errors = redisLoggerTestRecord("error");
+		using _errors = loggerTestRecord({
+			logger: redisLoggerDefault(),
+			method: "error",
+		});
 		const fake = await redisFake();
 		const { url } = fake;
 		await fake.close();
@@ -250,7 +254,10 @@ describe("redisClientCreate", () => {
 	});
 
 	it("logs a client error without the url, and reconnects after a drop", async () => {
-		using errors = redisLoggerTestRecord("error");
+		using errors = loggerTestRecord({
+			logger: redisLoggerDefault(),
+			method: "error",
+		});
 		const fake = await redisFake();
 		const redisClient = await redisClientCreate({ url: fake.url });
 		try {
@@ -266,7 +273,10 @@ describe("redisClientCreate", () => {
 	});
 
 	it("waits longer between each reconnect, up to the cap", async () => {
-		using _errors = redisLoggerTestRecord("error");
+		using _errors = loggerTestRecord({
+			logger: redisLoggerDefault(),
+			method: "error",
+		});
 		const fake = await redisFake({ closeAfterFirst: true });
 		const redisClient = await redisClientCreate({ url: fake.url });
 		try {
@@ -288,7 +298,10 @@ describe("redisClientCreate", () => {
 	});
 
 	it("rejects a command within 1 s while the connection is down", async () => {
-		using _errors = redisLoggerTestRecord("error");
+		using _errors = loggerTestRecord({
+			logger: redisLoggerDefault(),
+			method: "error",
+		});
 		const fake = await redisFake();
 		await using redisClient = await redisClientCreate({ url: fake.url });
 		await fake.close();
@@ -300,7 +313,10 @@ describe("redisClientCreate", () => {
 	});
 
 	it("accepts a rediss:// url", async () => {
-		using _errors = redisLoggerTestRecord("error");
+		using _errors = loggerTestRecord({
+			logger: redisLoggerDefault(),
+			method: "error",
+		});
 		const fake = await redisFake();
 		const { url } = fake;
 		await fake.close();

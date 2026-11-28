@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { err, ok } from "@n8io/baseline-result";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
@@ -7,7 +8,7 @@ import {
 	type PostgresPool,
 	postgresTransactionRun,
 } from "./index.ts";
-import { postgresLoggerTestRecord } from "./postgres-logger-test-record.ts";
+import { postgresLoggerDefault } from "./postgres-logger-default.ts";
 
 // A pool whose one client records its queries, for the paths a live server can't force.
 const fakePoolCreate = (
@@ -116,7 +117,10 @@ describe("postgresTransactionRun client handling", () => {
 	});
 
 	it("discards and logs a client that emitted an error", async () => {
-		using loggerError = postgresLoggerTestRecord("error");
+		using loggerError = loggerTestRecord({
+			logger: postgresLoggerDefault(),
+			method: "error",
+		});
 		const { pgClient, pgPool, releases } = fakePoolCreate();
 		const error = new Error("connection reset");
 

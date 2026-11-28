@@ -1,3 +1,4 @@
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { err, ok } from "@n8io/baseline-result";
 import { context, type Meter, metrics, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
@@ -8,7 +9,7 @@ import {
 } from "@opentelemetry/sdk-trace";
 import { beforeEach, describe, expect, it } from "vitest";
 import { queueJobRun } from "./queue-job-run.ts";
-import { queueLoggerTestRecord } from "./queue-logger-test-record.ts";
+import { queueLoggerDefault } from "./queue-logger-default.ts";
 
 // What the telemetry preload registers in every process: a context manager and a tracer provider
 // that keeps its spans, and a hand-written meter provider that records each counter increment.
@@ -75,7 +76,10 @@ describe("queueJobRun", () => {
 	});
 
 	it("rethrows, and counts a dead letter only on the last attempt", async () => {
-		using _error = queueLoggerTestRecord("error");
+		using _error = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
 		const boom = async (): Promise<never> => {
 			throw new Error("boom");
 		};
@@ -118,7 +122,10 @@ describe("queueJobRun", () => {
 	});
 
 	it("logs that the key is blocked when a Consumer's job fails for good", async () => {
-		using error = queueLoggerTestRecord("error");
+		using error = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
 		const boom = async (): Promise<never> => {
 			throw new Error("boom");
 		};
@@ -150,7 +157,10 @@ describe("queueJobRun", () => {
 	it.each([{}, { key: null }])(
 		"logs a plain dead letter for a job without a key: %o",
 		async (key) => {
-			using error = queueLoggerTestRecord("error");
+			using error = loggerTestRecord({
+				logger: queueLoggerDefault(),
+				method: "error",
+			});
 
 			await expect(
 				queueJobRun({
