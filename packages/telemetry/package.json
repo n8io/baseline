@@ -75,6 +75,7 @@
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"import-in-the-middle": "^3.6.0",
+		"pg": "^8.23.1",
 		"protobufjs": "^8.8.1",
 		"redis": "^6.3.1"
 	},
