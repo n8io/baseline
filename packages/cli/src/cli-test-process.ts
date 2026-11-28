@@ -14,7 +14,11 @@ type CliTestProcessRunOptions = {
 };
 
 /** What a fixture CLI run printed and exited with. */
-type CliTestProcessRunResult = { code: number; stderr: string; stdout: string };
+export type CliTestProcessRunResult = {
+	code: number;
+	stderr: string;
+	stdout: string;
+};
 
 /** Runs the fixture CLI as its own process, with a config directory of its own. */
 export const cliTestProcessRun = async ({
