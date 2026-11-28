@@ -1,4 +1,9 @@
 // @vitest-environment happy-dom
+
+import {
+	featureFlagsTestDefs,
+	featureFlagsTestKinds,
+} from "@n8io/baseline-feature-flags/test-contracts";
 import {
 	type FeatureFlagMemoryValues,
 	featureFlagsMemoryClientCreate,
@@ -14,10 +19,6 @@ import {
 	expectTypeOf,
 	it,
 } from "vitest";
-import {
-	featureFlagsTestDefs,
-	featureFlagsTestKinds,
-} from "../../feature-flags/src/core/feature-flags-test-fixtures.ts";
 import { featureFlagsReactCreate } from "./feature-flags-react-create.ts";
 
 const { FeatureFlagsProvider, useFeatureFlag } =

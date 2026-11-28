@@ -7,17 +7,17 @@ import {
 	featureFlagsContextFreeze,
 } from "@n8io/baseline-feature-flags/adapter";
 import {
+	featureFlagsClientContractRun,
+	featureFlagsTestDefs,
+	featureFlagsTestKinds,
+} from "@n8io/baseline-feature-flags/test-contracts";
+import {
 	ErrorCode,
 	type EvaluationContext,
 	type ResolutionDetails,
 } from "@openfeature/web-sdk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { featureFlagsClientContractRun } from "../../feature-flags/src/core/feature-flags-client.contract.ts";
-import {
-	featureFlagsTestDefs,
-	featureFlagsTestKinds,
-} from "../../feature-flags/src/core/feature-flags-test-fixtures.ts";
 import {
 	featureFlagsBrowserLaunchDarklyCreate,
 	featureFlagsBrowserLaunchDarklyProviderCreate,

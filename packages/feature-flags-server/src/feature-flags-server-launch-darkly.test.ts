@@ -2,15 +2,15 @@ import { spawnSync } from "node:child_process";
 import { TestData } from "@launchdarkly/node-server-sdk/integrations";
 import { LaunchDarklyProvider } from "@launchdarkly/openfeature-node-server";
 import { featureFlagsDefine } from "@n8io/baseline-feature-flags";
+import {
+	featureFlagsServerContractRun,
+	featureFlagsTestDefs,
+	featureFlagsTestKinds,
+} from "@n8io/baseline-feature-flags/test-contracts";
 import { OpenFeature } from "@openfeature/server-sdk";
 import { type LogRecord, logs } from "@opentelemetry/api";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { featureFlagsServerContractRun } from "../../feature-flags/src/core/feature-flags-server.contract.ts";
-import {
-	featureFlagsTestDefs,
-	featureFlagsTestKinds,
-} from "../../feature-flags/src/core/feature-flags-test-fixtures.ts";
 import { featureFlagsServerLaunchDarklyCreate } from "./feature-flags-server-launch-darkly.ts";
 
 // LaunchDarkly's offline test data: the real SDK and provider, with no network.
@@ -137,10 +137,6 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 			"./feature-flags-server-launch-darkly.ts",
 			import.meta.url,
 		).href;
-		const defsUrl = new URL(
-			"../../feature-flags/src/core/feature-flags-test-fixtures.ts",
-			import.meta.url,
-		).href;
 		// A fresh Node process, since the logger writes to the process's own stdout.
 		const result = spawnSync(
 			process.execPath,
@@ -148,9 +144,9 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 				"--input-type=module",
 				"-e",
 				`const { featureFlagsServerLaunchDarklyCreate } = await import(${JSON.stringify(moduleUrl)});
-const { featureFlagsTestDefs } = await import(${JSON.stringify(defsUrl)});
+const { featureFlagsDefine } = await import("@n8io/baseline-feature-flags");
 const featureFlags = featureFlagsServerLaunchDarklyCreate({
-	flags: featureFlagsTestDefs,
+	flags: featureFlagsDefine({ itemLimit: { key: "item-limit", fallback: 10 } }),
 	sdkKey: "sdk-test",
 	vendor: {
 		sendEvents: false,

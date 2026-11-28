@@ -15,7 +15,8 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./adapter": "./src/adapter.ts",
-		"./testing": "./src/testing.ts"
+		"./testing": "./src/testing.ts",
+		"./test-contracts": "./src/feature-flags-test-contracts.ts"
 	},
 	"files": [
 		"dist",
