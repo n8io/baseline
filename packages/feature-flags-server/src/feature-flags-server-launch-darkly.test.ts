@@ -1,4 +1,5 @@
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { TestData } from "@launchdarkly/node-server-sdk/integrations";
 import { LaunchDarklyProvider } from "@launchdarkly/openfeature-node-server";
 import { featureFlagsDefine } from "@n8io/baseline-feature-flags";
@@ -132,13 +133,18 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 		await featureFlags.close();
 	});
 
-	it("logs a fallback as a warning by default, with the flag, key and reason", () => {
+	// A fresh Node process boots and imports LaunchDarkly, OpenFeature and pino: about 250 ms alone,
+	// 1 to 2 s with the CPU shared three ways, and over 5 s in CI's packages job, where every
+	// Package's suite runs at once. Nothing in the child waits (ready, get and close take
+	// milliseconds), so the run is async, the child is killed after 20 s, and the test allows 30 s,
+	// as telemetry's register tests do.
+	it("logs a fallback as a warning by default, with the flag, key and reason", async () => {
 		const moduleUrl = new URL(
 			"./feature-flags-server-launch-darkly.ts",
 			import.meta.url,
 		).href;
 		// A fresh Node process, since the logger writes to the process's own stdout.
-		const result = spawnSync(
+		const result = await promisify(execFile)(
 			process.execPath,
 			[
 				"--input-type=module",
@@ -160,7 +166,11 @@ await featureFlags.ready;
 await featureFlags.context({}).get("itemLimit");
 await featureFlags.close();`,
 			],
-			{ encoding: "utf8", env: { ...process.env, LOG_LEVEL: "info" } },
+			{
+				encoding: "utf8",
+				env: { ...process.env, LOG_LEVEL: "info" },
+				timeout: 20_000,
+			},
 		);
 		const lines = result.stdout
 			.split("\n")
@@ -174,7 +184,7 @@ await featureFlags.close();`,
 			msg: "Feature flag fell back to its default",
 			reason: "vendorError",
 		});
-	});
+	}, 30_000);
 
 	it("reads a flag whose fallback is not a JSON type as the fallback, reporting wrongType", async () => {
 		const fallbacks: unknown[] = [];
