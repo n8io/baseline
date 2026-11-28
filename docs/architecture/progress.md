@@ -19,22 +19,48 @@ Open items already decided by Nate, not to re-open:
 - Version packages PR #698 on hold until Nate asks.
 - Epic #652 hill-climb belongs to the "Rate the codebase" thread; coordinate, do not collide.
 
+## Architecture map (from the round 0 scans)
+
+- Packages: no dependency cycles. Every declared workspace dependency is imported. Leaves: id, logger, result, shared. `shared` holds cross-package helpers (integer and connection asserts, time limits, vendor-key refusal, keep-alive).
+- Template: `domain` imports no adapter, `application` imports no adapter. Inbound adapters and the UI import a few domain values (predicates, the error-status map). All env reads go through `ENV`, and no `process.env` appears in `src/`.
+- Scripts: `argsParse` and `processRun` are the shared helpers. `template-render-*` imports nothing local by design, so a template upgrade can load it from a release alone.
+- Toolchain: vitest, tsconfig and Biome have shared bases (the Template's copies stand alone on purpose, because a rendered Project has no root). Stryker configs repeat one block 19 times.
+
 ## Optimization task pool
 
-Ordered by value over risk. Nothing here has been started except where marked.
+Ordered by value over risk. Batches land as commits on PR #741.
 
-| #   | Task                                                                                          | Status |
-| --- | --------------------------------------------------------------------------------------------- | ------ |
-| 1   | Map the real callers of `apps/app/scripts/` (93 files) and find duplicate helpers             | next   |
-| 2   | Find `packages/shared` helpers used by one package only (move to owner or delete)             | queued |
-| 3   | Look for shallow forwarding modules in `packages/*/src` (files that only re-export)           | queued |
-| 4   | Check the dependency direction Packages to Template and Template to Packages with a lint rule | queued |
-| 5   | Config and env: confirm one reader per variable (varlock, `process.env` ban in lint)          | queued |
+| #   | Task                                                                                                                                                 | Status                            |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 1   | One argument parser for every script, lint ban, `processRun` copy drift test                                                                         | done (batch 1)                    |
+| 2   | Packages: throttled warn and counter in cache and live into `shared`, Redis on the shared URL and vendor-key checks, one queue stop-options constant | in progress (batch 2)             |
+| 3   | Template: UI error-type literals tied to the domain by type, one list-limit definition, typed UI paths, CSP nonce contexts                           | in progress (batch 3)             |
+| 4   | Toolchain: one Stryker base, one mutation vitest helper, mutation matrix drift test, stale config                                                    | in progress (batch 4)             |
+| 5   | Packages: four copies of a test logger recorder (redis, postgres, live, queue) into one `@n8io/baseline-logger/testing` helper                       | queued                            |
+| 6   | Packages: two ways of closing an HTTP server (http polls idle connections, health closes all once); pick one, likely in `shared`                     | queued, check the semantics first |
+| 7   | Packages: one `AbortSignal.timeout` constant and a bounded-close helper (analytics, error-tracking, feature-flags)                                   | queued, low value                 |
+| 8   | Template: one error-to-status path (the `foo-error-status` map, `httpErrorHandle`, the hard-coded 404 in `server.ts`)                                | queued                            |
+| 9   | Template: route and doc paths (`/api/v1/openapi.json`, `/api/v1/docs`) written in more than one file                                                 | queued                            |
+| 10  | Template: logger created at module scope in five entry files; boot-failure exit repeated in server and worker                                        | queued                            |
+| 11  | Template: memory-database refusal in four places (env, connections, migrate, seed)                                                                   | queued                            |
+| 12  | Toolchain: one workflow setup (checkout, pnpm, Node) repeated about 10 times; a composite action or anchors as in `app-ci.yml`                       | queued                            |
+| 13  | Toolchain: Postgres and Redis versions in `compose.yaml` without digests, outside `service-images-bump.ts`                                           | queued                            |
+
+Looked at and kept, with the reason:
+
+- The `processRun` copy in `template-render-process.ts`: required, because a template upgrade loads that module alone. It now has a drift test.
+- About 14 inline `package.json` reads in scripts: a helper would wrap one line, so it fails the deletion test.
+- Four npm wait loops: each checks a different thing (fetch, `npm view`, tarball HEAD) with different limits, so merging them would merge different semantics.
+- Six JSON parse-with-fallback variants in packages: each returns a different fallback the caller relies on.
+- `apps/app/tsconfig.json` and `apps/app/vitest.config.ts` not extending the root: a rendered Project has no root.
+- The barrel files in `apps/app/scripts` (`pieces.ts`, `template-render.ts`): each is the public entry for its module group.
 
 ## Pending confirmation (needs Nate)
 
-- Package splits or renames (authn, feature-flags) are breaking, held for the next major.
+- Package splits or renames (authn, feature-flags) are breaking, held for the next major (#654).
+- The nine one-line `*-logger-default.ts` files and `http-server-keep-alive.ts` are public exports, so removing them is breaking. Held for the next major.
 
 ## Log
 
 - 2026-11-28: survey recorded; task pool created; first scan is task 1.
+- 2026-11-28: batch 1 pushed (ca858a7, 5066119). Scans of the Packages, Template and toolchain recorded above. Batches 2 to 4 started in parallel worktrees.
