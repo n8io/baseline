@@ -97,7 +97,7 @@ describe("Package metadata", () => {
 	// The standard tree-shaking field: a bundler drops what a browser build never calls.
 	it("marks the Packages with browser entries as free of side effects", () => {
 		const wrong = [
-			"authn",
+			"authn-client",
 			"feature-flags",
 			"feature-flags-browser",
 			"feature-flags-react",

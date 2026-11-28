@@ -1,4 +1,3 @@
-import type { Configuration } from "openid-client";
 import type { Actor } from "./actor.ts";
 
 /** The claims of a verified access token, as the provider sent them. */
@@ -53,25 +52,72 @@ export type AuthnVerified =
 
 /** The tokens a grant or refresh returns. */
 export type AuthnTokens = {
-	accessToken: string;
-	refreshToken: string | undefined;
+	readonly accessToken: string;
+	readonly refreshToken: string | undefined;
 };
 
 /** The memory issuer of `issuerUrl` `memory://`. */
 export type AuthnMemoryIssuer = {
-	kind: "memory";
-	accessTtlSeconds: number;
-	clients: readonly AuthnMemoryClient[];
-	users: readonly AuthnMemoryUser[];
-	tokensCreate: (actor: Actor) => Promise<AuthnTokens>;
-	tokensRefresh: (refreshToken: string) => Promise<AuthnTokens | undefined>;
+	readonly kind: "memory";
+	readonly accessTtlSeconds: number;
+	readonly clients: readonly AuthnMemoryClient[];
+	readonly users: readonly AuthnMemoryUser[];
+	/** Signs tokens for `actor`; `expiresAt` (epoch seconds, a test's choice) replaces the access token's lifetime. */
+	readonly tokensCreate: (
+		actor: Actor,
+		options?: { expiresAt?: number | null },
+	) => Promise<AuthnTokens>;
+	/** New tokens for the user of `refreshToken`, or `undefined` when it is not one or the user is gone. */
+	readonly tokensRefresh: (
+		refreshToken: string,
+	) => Promise<AuthnTokens | undefined>;
 };
 
-/** A discovered OIDC provider. */
+/** The values one sign-in at an OIDC provider must find again at its callback. */
+export type AuthnSignInFlow = {
+	readonly codeVerifier: string;
+	readonly nonce: string;
+	readonly state: string;
+};
+
+/** Where `AuthnOidcIssuer.signInStart` sends the browser, and the flow to keep until the callback. */
+export type AuthnSignInStarted = {
+	readonly flow: AuthnSignInFlow;
+	readonly url: string;
+};
+
+/**
+ * What the callback's code exchange found: the tokens, or the provider's refusal (an error in the
+ * callback or token response, or a state, nonce, PKCE or ID token check that failed). A network
+ * failure is not a refusal; it rejects.
+ */
+export type AuthnSignInFinished =
+	| { readonly status: "signed-in"; readonly tokens: AuthnTokens }
+	| { readonly status: "refused"; readonly error: unknown };
+
+/** What revoking a refresh token at sign-out found; a failure still signs out locally. */
+export type AuthnRevoked =
+	| { readonly status: "revoked" | "unsupported" }
+	| { readonly status: "failed"; readonly error: unknown };
+
+/** A discovered OIDC provider, as the routes reach it. */
 export type AuthnOidcIssuer = {
-	kind: "oidc";
-	authorizeParams: Record<string, string>;
-	config: Configuration;
+	readonly kind: "oidc";
+	/** Starts the authorization code flow with PKCE; `redirectUri` is the public callback URL. */
+	readonly signInStart: (redirectUri: string) => Promise<AuthnSignInStarted>;
+	/** Exchanges the code in `callbackUrl` (the public callback URL with the provider's query). */
+	readonly signInFinish: (options: {
+		callbackUrl: URL;
+		flow: AuthnSignInFlow;
+	}) => Promise<AuthnSignInFinished>;
+	/** New tokens for `refreshToken`, or `undefined` when the provider refuses it; an outage rejects. */
+	readonly tokensRefresh: (
+		refreshToken: string,
+	) => Promise<AuthnTokens | undefined>;
+	/** Revokes `refreshToken` where the provider supports it. */
+	readonly refreshTokenRevoke: (refreshToken: string) => Promise<AuthnRevoked>;
+	/** The provider's end-session URL, or `undefined` when it has none. */
+	readonly signOutUrl: (postLogoutRedirectUri: string) => string | undefined;
 };
 
 declare const authnBrand: unique symbol;
@@ -79,7 +125,7 @@ declare const authnBrand: unique symbol;
 /** What `authnCreate` returns. Pass it to the other authn functions; it has no fields of its own. */
 export type Authn = { readonly [authnBrand]: true };
 
-/** What the other modules of this Package reach through an Authn. */
+/** What an authn adapter (the routes and middleware of `@n8io/baseline-authn-server`) reaches through an Authn, by `authnState`. */
 export type AuthnState = {
 	readonly clientId: string;
 	readonly cookieKey: Uint8Array;

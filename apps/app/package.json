@@ -50,6 +50,8 @@
 		"@launchdarkly/openfeature-node-server": "^2.1.12",
 		"@n8io/baseline-analytics": "workspace:^",
 		"@n8io/baseline-authn": "workspace:^",
+		"@n8io/baseline-authn-client": "workspace:^",
+		"@n8io/baseline-authn-server": "workspace:^",
 		"@n8io/baseline-cache": "workspace:^",
 		"@n8io/baseline-error-tracking": "workspace:^",
 		"@n8io/baseline-feature-flags": "workspace:^",

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { authnMemoryTokenFetch } from "./authn-memory-token-fetch.ts";
-import { authnTestAppCreate } from "./authn-test-app.ts";
 import { authnTestOrigin } from "./authn-test-helpers.ts";
+import { authnTestServerCreate } from "./authn-test-server.ts";
 import type { Actor } from "./index.ts";
 
-type App = Awaited<ReturnType<typeof authnTestAppCreate>>["app"];
+type App = Awaited<ReturnType<typeof authnTestServerCreate>>["app"];
 
 const whoami = async (app: App, token: string) => {
 	const res = await app.request(`${authnTestOrigin}/api/v1/whoami`, {
@@ -15,7 +15,7 @@ const whoami = async (app: App, token: string) => {
 
 describe("authnMemoryTokenFetch", () => {
 	const appServe = async () => {
-		const served = await authnTestAppCreate();
+		const served = await authnTestServerCreate();
 		const requests: Request[] = [];
 		const fetchApp = async (
 			input: string | URL | Request,

@@ -223,6 +223,12 @@ importers:
       '@n8io/baseline-authn':
         specifier: workspace:^
         version: link:../../packages/authn
+      '@n8io/baseline-authn-client':
+        specifier: workspace:^
+        version: link:../../packages/authn-client
+      '@n8io/baseline-authn-server':
+        specifier: workspace:^
+        version: link:../../packages/authn-server
       '@n8io/baseline-cache':
         specifier: workspace:^
         version: link:../../packages/cache
@@ -435,15 +441,50 @@ importers:
 
   packages/authn:
     dependencies:
-      '@n8io/baseline-logger':
-        specifier: workspace:^
-        version: link:../logger
       jose:
         specifier: ^6.2.17
         version: 6.2.17
       openid-client:
         specifier: ^6.9.0
         version: 6.9.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@stryker-mutator/core':
+        specifier: ^10.1.1
+        version: 10.1.1(@types/node@26.6.6)
+      '@stryker-mutator/vitest-runner':
+        specifier: ^10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+
+  packages/authn-client:
+    dependencies:
+      '@n8io/baseline-authn':
+        specifier: workspace:^
+        version: link:../authn
+    devDependencies:
+      '@stryker-mutator/core':
+        specifier: ^10.1.1
+        version: 10.1.1(@types/node@26.6.6)
+      '@stryker-mutator/vitest-runner':
+        specifier: ^10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@5.1.1(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-router:
+        specifier: ^8.5.2
+        version: 8.5.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+
+  packages/authn-server:
+    dependencies:
+      '@n8io/baseline-authn':
+        specifier: workspace:^
+        version: link:../authn
+      '@n8io/baseline-logger':
+        specifier: workspace:^
+        version: link:../logger
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -463,12 +504,9 @@ importers:
       hono:
         specifier: ^4.13.19
         version: 4.13.19
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-router:
-        specifier: ^8.5.2
-        version: 8.5.2(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      jose:
+        specifier: ^6.2.17
+        version: 6.2.17
 
   packages/cache:
     dependencies:

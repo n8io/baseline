@@ -2,7 +2,7 @@ import type { Actor } from "@n8io/baseline-authn";
 import {
 	actorContext,
 	authnExpiresAtContext,
-} from "@n8io/baseline-authn/react-router";
+} from "@n8io/baseline-authn-client";
 import { type RouterContext, RouterContextProvider } from "react-router";
 
 export const routerTestContextCreate = (

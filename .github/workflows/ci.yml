@@ -246,6 +246,8 @@ jobs:
           [
             analytics,
             authn,
+            authn-client,
+            authn-server,
             cache,
             cli,
             error-tracking,

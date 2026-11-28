@@ -62,12 +62,13 @@ export const authnMemoryIssuerCreate = (
 		audience,
 		claims,
 		subject,
-		ttl,
+		expiry,
 	}: {
 		audience: string;
 		claims: JWTPayload;
 		subject: string;
-		ttl: string;
+		// Epoch seconds, or a span from now as jose reads it ("15m").
+		expiry: number | string;
 	}): Promise<string> =>
 		new SignJWT(claims)
 			.setProtectedHeader({ alg: memoryAlgorithm })
@@ -75,17 +76,22 @@ export const authnMemoryIssuerCreate = (
 			.setSubject(subject)
 			.setAudience(audience)
 			.setIssuedAt()
-			.setExpirationTime(ttl)
+			.setExpirationTime(expiry)
 			.sign(key);
-	const tokensFromClaims = async (
-		claims: JWTPayload,
-		subject: string,
-	): Promise<AuthnTokens> => ({
+	const tokensFromClaims = async ({
+		claims,
+		expiresAt,
+		subject,
+	}: {
+		claims: JWTPayload;
+		expiresAt?: number | null;
+		subject: string;
+	}): Promise<AuthnTokens> => ({
 		accessToken: await sign({
 			claims,
 			subject,
 			audience: options.audience,
-			ttl: `${memoryAccessTtlSeconds}s`,
+			expiry: expiresAt ?? `${memoryAccessTtlSeconds}s`,
 		}),
 		// Only `sub`: refresh re-reads the user, and without `client_id` or `scope` a refresh token
 		// never passes as an access token, even with `audienceClaim: "client_id"`.
@@ -93,7 +99,7 @@ export const authnMemoryIssuerCreate = (
 			claims: {},
 			subject,
 			audience: memoryRefreshAudience,
-			ttl: memoryRefreshTtl,
+			expiry: memoryRefreshTtl,
 		}),
 	});
 	return {
@@ -101,8 +107,12 @@ export const authnMemoryIssuerCreate = (
 			accessTtlSeconds: memoryAccessTtlSeconds,
 			clients,
 			kind: "memory",
-			tokensCreate: (actor) =>
-				tokensFromClaims(authnMemoryClaims(options, actor), actor.id),
+			tokensCreate: (actor, tokenOptions) =>
+				tokensFromClaims({
+					claims: authnMemoryClaims(options, actor),
+					expiresAt: tokenOptions?.expiresAt ?? null,
+					subject: actor.id,
+				}),
 			tokensRefresh: async (refreshToken) => {
 				try {
 					const { payload } = await jwtVerify(refreshToken, key, {
@@ -114,14 +124,14 @@ export const authnMemoryIssuerCreate = (
 					const user = users.find((entry) => entry.id === payload.sub);
 					return user === undefined
 						? undefined
-						: await tokensFromClaims(
-								authnMemoryClaims(options, {
+						: await tokensFromClaims({
+								claims: authnMemoryClaims(options, {
 									id: user.id,
 									kind: "user",
 									scopes: user.scopes,
 								}),
-								user.id,
-							);
+								subject: user.id,
+							});
 				} catch {
 					return undefined;
 				}

@@ -1,0 +1,50 @@
+import {
+	type AuthnCookieName,
+	authnCookieNames,
+	authnCookieOpen,
+	authnCookieSeal,
+	authnCookieSettings,
+} from "@n8io/baseline-authn";
+import type { Context } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+
+/** Encrypts `value` into the named cookie of the response. */
+export const authnServerCookieSet = async ({
+	c,
+	key,
+	name,
+	value,
+}: {
+	c: Context;
+	key: Uint8Array;
+	name: AuthnCookieName;
+	value: string;
+}): Promise<void> => {
+	const sealed = await authnCookieSeal({ key, name, value });
+	setCookie(c, authnCookieNames[name], sealed, authnCookieSettings[name]);
+};
+
+/** Decrypts the named cookie of the request: `undefined` when it is absent, else what `authnCookieOpen` returns. */
+export const authnServerCookieGet = async ({
+	c,
+	key,
+	name,
+}: {
+	c: Context;
+	key: Uint8Array;
+	name: AuthnCookieName;
+}): Promise<string | "invalid" | undefined> => {
+	const sealed = getCookie(c, authnCookieNames[name]);
+	return sealed === undefined
+		? undefined
+		: authnCookieOpen({ key, name, sealed });
+};
+
+/** Expires the named cookie at its own path. */
+export const authnServerCookieClear = (
+	c: Context,
+	name: AuthnCookieName,
+): void => {
+	const { maxAge: _maxAge, ...settings } = authnCookieSettings[name];
+	deleteCookie(c, authnCookieNames[name], settings);
+};

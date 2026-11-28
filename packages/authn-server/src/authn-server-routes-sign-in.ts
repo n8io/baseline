@@ -1,0 +1,88 @@
+import {
+	type AuthnOidcIssuer,
+	type AuthnState,
+	authnRequestUrlPublic,
+} from "@n8io/baseline-authn";
+import type { Context } from "hono";
+import { z } from "zod";
+import {
+	authnServerCookieClear,
+	authnServerCookieGet,
+	authnServerCookieSet,
+} from "./authn-server-cookie.ts";
+import { authnServerLoggerDefault as logger } from "./authn-server-logger-default.ts";
+import { authnServerRoutesTokensStore } from "./authn-server-routes-tokens.ts";
+import { authnServerSignInPageFailed } from "./authn-server-sign-in-page.ts";
+
+const FlowState = z.object({
+	codeVerifier: z.string(),
+	nonce: z.string(),
+	returnTo: z.string(),
+	state: z.string(),
+});
+
+const callbackPath = "/auth/callback";
+
+export const authnServerRoutesSignInStart = async ({
+	authn,
+	c,
+	issuer,
+	returnTo,
+}: {
+	authn: AuthnState;
+	c: Context;
+	issuer: AuthnOidcIssuer;
+	returnTo: string;
+}): Promise<Response> => {
+	const { flow, url } = await issuer.signInStart(
+		authnRequestUrlPublic(c.req.raw, callbackPath).href,
+	);
+	await authnServerCookieSet({
+		c,
+		key: authn.cookieKey,
+		name: "flow",
+		value: JSON.stringify({ ...flow, returnTo }),
+	});
+	return c.redirect(url, 302);
+};
+
+export const authnServerRoutesSignInCallback = async ({
+	authn,
+	c,
+	issuer,
+}: {
+	authn: AuthnState;
+	c: Context;
+	issuer: AuthnOidcIssuer;
+}): Promise<Response> => {
+	const flowCookie = await authnServerCookieGet({
+		c,
+		key: authn.cookieKey,
+		name: "flow",
+	});
+	authnServerCookieClear(c, "flow");
+	const flow =
+		flowCookie === undefined || flowCookie === "invalid"
+			? undefined
+			: FlowState.safeParse(JSON.parse(flowCookie)).data;
+	if (flow === undefined) return c.html(authnServerSignInPageFailed("/"), 400);
+	const callbackUrl = authnRequestUrlPublic(c.req.raw, callbackPath);
+	callbackUrl.search = new URL(c.req.url).search;
+	const finished = await issuer.signInFinish({ callbackUrl, flow });
+	if (finished.status === "refused") {
+		logger().warn(
+			{ err: finished.error, route: callbackPath },
+			"Sign-in refused by the provider",
+		);
+		return c.html(authnServerSignInPageFailed(flow.returnTo), 400);
+	}
+	const stored = await authnServerRoutesTokensStore({
+		c,
+		authn,
+		tokens: finished.tokens,
+	});
+	if (stored === undefined) {
+		return c.html(authnServerSignInPageFailed(flow.returnTo), 400);
+	}
+	return c.redirect(flow.returnTo, 302);
+};

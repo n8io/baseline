@@ -1,75 +1,68 @@
-import { Hono } from "hono";
 import { EncryptJWT } from "jose";
 import { describe, expect, it } from "vitest";
 import {
-	authnCookieGet,
 	authnCookieKey,
-	authnCookieNames,
 	authnCookieOpen,
-	authnCookieSet,
+	authnCookieSeal,
+	authnCookieSettings,
 } from "./authn-cookie.ts";
 import { authnSecretKeyDerive } from "./authn-secret-key.ts";
 import { authnTestSecret } from "./authn-test-helpers.ts";
 
 const key = authnCookieKey(authnTestSecret);
 
-const appCreate = () => {
-	const app = new Hono();
-	app.get("/set-flow", async (c) => {
-		await authnCookieSet({ c, key, name: "flow", value: "flow-value" });
-		return c.body(null, 204);
-	});
-	app.get("/get/:name", async (c) =>
-		c.json({
-			value: await authnCookieGet({
-				c,
-				key,
-				name: c.req.param("name") as keyof typeof authnCookieNames,
-			}),
-		}),
-	);
-	return app;
-};
-
-const sealedFlow = async (app: Hono): Promise<string> => {
-	const line = (await app.request("/set-flow")).headers.getSetCookie()[0] ?? "";
-	return line.slice(line.indexOf("=") + 1, line.indexOf(";"));
-};
-
-describe("authn cookies", () => {
+describe("authnCookieSeal", () => {
 	it("round-trips a value under its own name", async () => {
-		const app = appCreate();
-		const sealed = await sealedFlow(app);
-		const res = await app.request("/get/flow", {
-			headers: { Cookie: `${authnCookieNames.flow}=${sealed}` },
+		const sealed = await authnCookieSeal({
+			key,
+			name: "flow",
+			value: "flow-value",
 		});
 
-		expect(await res.json()).toStrictEqual({ value: "flow-value" });
+		expect(await authnCookieOpen({ key, name: "flow", sealed })).toBe(
+			"flow-value",
+		);
 	});
 
-	it("refuses a value sealed for another cookie name", async () => {
-		const app = appCreate();
-		const sealed = await sealedFlow(app);
-		const res = await app.request("/get/refresh", {
-			headers: { Cookie: `${authnCookieNames.refresh}=${sealed}` },
+	it("binds the cookie name, so another name refuses it", async () => {
+		const sealed = await authnCookieSeal({
+			key,
+			name: "flow",
+			value: "flow-value",
 		});
 
-		expect(await res.json()).toStrictEqual({ value: "invalid" });
+		expect(await authnCookieOpen({ key, name: "refresh", sealed })).toBe(
+			"invalid",
+		);
+	});
+
+	it("refuses a value sealed with another secret", async () => {
+		const sealed = await authnCookieSeal({
+			key: authnCookieKey(Buffer.alloc(32, 9).toString("base64url")),
+			name: "access",
+			value: "token",
+		});
+
+		expect(await authnCookieOpen({ key, name: "access", sealed })).toBe(
+			"invalid",
+		);
 	});
 });
 
 describe("authnCookieOpen", () => {
 	const seal = ({
 		audience,
+		expiresAt = "30d",
 		payload,
 	}: {
 		audience: string;
+		expiresAt?: number | string;
 		payload: Record<string, unknown>;
 	}) =>
 		new EncryptJWT(payload)
 			.setProtectedHeader({ alg: "dir", enc: "A256GCM" })
 			.setAudience(audience)
-			.setExpirationTime("30d")
+			.setExpirationTime(expiresAt)
 			.encrypt(key);
 
 	it("opens a value sealed for its cookie name", async () => {
@@ -96,6 +89,24 @@ describe("authnCookieOpen", () => {
 		);
 	});
 
+	it("answers invalid for an expired value", async () => {
+		const sealed = await seal({
+			audience: "access",
+			expiresAt: Math.floor(Date.now() / 1000) - 60,
+			payload: { v: "token" },
+		});
+
+		expect(await authnCookieOpen({ key, name: "access", sealed })).toBe(
+			"invalid",
+		);
+	});
+
+	it("answers invalid for text that is not a sealed value", async () => {
+		expect(
+			await authnCookieOpen({ key, name: "access", sealed: "garbage" }),
+		).toBe("invalid");
+	});
+
 	it("derives its key from the secret under the cookie info", () => {
 		expect(authnCookieKey(authnTestSecret)).toStrictEqual(
 			authnSecretKeyDerive({
@@ -103,5 +114,17 @@ describe("authnCookieOpen", () => {
 				secret: authnTestSecret,
 			}),
 		);
+	});
+});
+
+describe("authnCookieSettings", () => {
+	it("keeps every cookie HttpOnly, Secure and SameSite=Lax, each at its own path and lifetime", () => {
+		const flags = { httpOnly: true, sameSite: "Lax", secure: true };
+
+		expect(authnCookieSettings).toStrictEqual({
+			access: { ...flags, maxAge: 2_592_000, path: "/" },
+			flow: { ...flags, maxAge: 600, path: "/auth/callback" },
+			refresh: { ...flags, maxAge: 2_592_000, path: "/auth" },
+		});
 	});
 });

@@ -14,9 +14,16 @@ export type {
 	Authn,
 	AuthnClaims,
 	AuthnMemoryClient,
+	AuthnMemoryIssuer,
 	AuthnMemoryUser,
+	AuthnOidcIssuer,
 	AuthnOptions,
+	AuthnRevoked,
+	AuthnSignInFinished,
+	AuthnSignInFlow,
+	AuthnSignInStarted,
 	AuthnState,
+	AuthnTokens,
 	AuthnVerified,
 } from "./authn-types.ts";
 
@@ -43,7 +50,7 @@ const authnIssuerUrlCheck = (options: AuthnOptions): void => {
 
 /**
  * Discovers the provider (or starts the memory issuer for `memory://`) and returns what the
- * routes, middleware and `authnTestTokenCreate` need. Throws on a secret under 32 bytes, a
+ * routes and middleware of `@n8io/baseline-authn-server` and `authnTestTokenCreate` need. Throws on a secret under 32 bytes, a
  * URL scheme other than https:// or memory://, memory:// without `memoryIssuerAllowed`, an id
  * listed twice in `memoryUsers` or `memoryClients`, or an unreachable provider.
  */

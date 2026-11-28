@@ -1,6 +1,6 @@
 // A21: business code imports only result and id at runtime, plus type-only Inbox (queue) and Actor (authn) in domain/ and application/
 // expect: A21: business code imports only the Actor type
 // @file src/contexts/bar/application/bar-get.ts
-import { authnActorRequire } from "@n8io/baseline-authn";
+import { authnCreate } from "@n8io/baseline-authn";
 
-export const barGet = authnActorRequire;
+export const barGet = authnCreate;

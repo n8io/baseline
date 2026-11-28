@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { authnActorRequire } from "@n8io/baseline-authn";
+import { authnServerActorRequire } from "@n8io/baseline-authn-server";
 import {
 	httpErrorResponsesCreate,
 	httpRouterCreate,
@@ -80,7 +80,7 @@ const barListRoute = createRoute({
 export const barRoutesCreate = (u: FooUseCases) =>
 	httpRouterCreate()
 		.openapi(barCreateRoute, async (c) => {
-			const result = await u.barCreate(authnActorRequire(c), {
+			const result = await u.barCreate(authnServerActorRequire(c), {
 				...c.req.valid("json"),
 				...c.req.valid("param"),
 			});
@@ -89,7 +89,7 @@ export const barRoutesCreate = (u: FooUseCases) =>
 		})
 		.openapi(barListRoute, async (c) => {
 			const result = await u.barList(
-				authnActorRequire(c),
+				authnServerActorRequire(c),
 				c.req.valid("param"),
 			);
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
