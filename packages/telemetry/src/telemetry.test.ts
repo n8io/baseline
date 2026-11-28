@@ -6,7 +6,11 @@ import {
 	type ServerResponse,
 } from "node:http";
 import { createRequire } from "node:module";
-import type { AddressInfo, Socket } from "node:net";
+import {
+	type AddressInfo,
+	createServer as createNetServer,
+	type Socket,
+} from "node:net";
 import { PassThrough } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -40,6 +44,12 @@ type Collector = {
 
 type Signal = "LOGS" | "METRICS" | "TRACES";
 
+// The part of pg's Client the test calls; the Package has no @types/pg.
+type PgClient = {
+	connect(): Promise<void>;
+	query(text: string, values: unknown[]): Promise<unknown>;
+};
+
 type Run = {
 	collector: Collector;
 	elapsedMs: number;
@@ -53,7 +63,8 @@ const spanKindClient = 3;
 // The OTLP fields the tests read; decoding skips every other field.
 const dataTypes = protobuf.parse(`
 syntax = "proto3";
-message AnyValue { string string_value = 1; }
+message AnyValue { string string_value = 1; ArrayValue array_value = 5; }
+message ArrayValue { repeated AnyValue values = 1; }
 message KeyValue { string key = 1; AnyValue value = 2; }
 message Span { string name = 5; int32 kind = 6; repeated KeyValue attributes = 9; }
 message ScopeSpans { repeated Span spans = 2; }
@@ -73,6 +84,9 @@ type TracesObject = {
 type MetricsObject = {
 	resourceMetrics: { scopeMetrics: { metrics: { name: string }[] }[] }[];
 };
+
+// Instrumentations patch a module as it is required; an ESM import here would load it unpatched.
+const require = createRequire(import.meta.url);
 
 const servers: Server[] = [];
 const sockets = new Set<Socket>();
@@ -507,9 +521,7 @@ describe("telemetryStart", () => {
 
 	it("traces an incoming http request, and not a health probe", async () => {
 		const { collector } = await runWith({}, async () => {
-			const http = createRequire(import.meta.url)(
-				"node:http",
-			) as typeof import("node:http");
+			const http = require("node:http") as typeof import("node:http");
 			const server = http.createServer((_request, response) => {
 				response.end("ok");
 			});
@@ -542,6 +554,87 @@ describe("telemetryStart", () => {
 		expect(called.map((span) => attribute(span, "url.full"))).toContainEqual(
 			expect.stringMatching(/\/foos\?name=REDACTED$/),
 		);
+		expect(JSON.stringify(collector.spans)).not.toContain("canary");
+	});
+
+	// In this process, not only in register.test.ts's fixtures, so Stryker sees the instrumentation
+	// options: required here, after telemetryStart, as the http test does.
+	it("makes a Redis span for a command inside a span, and none outside one", async () => {
+		const { collector } = await runWith(
+			exporterNone("LOGS", "METRICS"),
+			async () => {
+				const { createClient } = require("redis") as typeof import("redis");
+				// Answers every command with OK: one reply per RESP array a chunk holds.
+				const server = createNetServer((socket) => {
+					socket.on("data", (chunk) => {
+						const commands = chunk.toString().match(/^\*\d+\r$/gm) ?? [];
+						socket.write("+OK\r\n".repeat(commands.length));
+					});
+				});
+				await new Promise<void>((resolve) =>
+					server.listen(0, "127.0.0.1", resolve),
+				);
+				const { port } = server.address() as AddressInfo;
+				const client = createClient({ url: `redis://127.0.0.1:${port}` });
+				try {
+					await client.connect();
+					await client.get("outside");
+					await trace
+						.getTracer("test")
+						.startActiveSpan("inside", async (span) => {
+							await client.get("inside");
+							span.end();
+						});
+				} finally {
+					client.destroy();
+					await new Promise((resolve) => server.close(resolve));
+				}
+			},
+		);
+		// redis-connect is the one span the instrumentation makes with no parent.
+		const commands = collector.spans.filter(
+			(span) => span.name.startsWith("redis-") && span.name !== "redis-connect",
+		);
+		expect(commands.map((span) => attribute(span, "db.query.text"))).toEqual([
+			"GET inside",
+		]);
+	});
+
+	it("makes a pg span for a query inside a span, none outside one, and exports no query values", async () => {
+		const closed = await closedUrl();
+		const { collector } = await runWith(
+			exporterNone("LOGS", "METRICS"),
+			async () => {
+				const { Client } = require("pg") as {
+					Client: new (options: { connectionString: string }) => PgClient;
+				};
+				// Nothing listens. A query sent while its client connects fails with the connection,
+				// and its span still ends.
+				const queryFailed = (text: string): Promise<unknown> => {
+					const client = new Client({
+						connectionString: `${closed.replace("http", "postgres")}/foos`,
+					});
+					const connected = client.connect().catch(() => undefined);
+					return Promise.all([
+						connected,
+						client.query(text, ["canary"]).catch(() => undefined),
+					]);
+				};
+				await queryFailed("SELECT $1 AS outside");
+				await trace
+					.getTracer("test")
+					.startActiveSpan("inside", async (span) => {
+						await queryFailed("SELECT $1 AS inside");
+						span.end();
+					});
+			},
+		);
+		const queries = collector.spans.filter(
+			(span) => attribute(span, "db.query.text") !== undefined,
+		);
+		expect(queries.map((span) => attribute(span, "db.query.text"))).toEqual([
+			"SELECT $1 AS inside",
+		]);
 		expect(JSON.stringify(collector.spans)).not.toContain("canary");
 	});
 });

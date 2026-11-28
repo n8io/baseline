@@ -1016,6 +1016,9 @@ importers:
       import-in-the-middle:
         specifier: ^3.6.0
         version: 3.6.0
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
       protobufjs:
         specifier: ^8.8.1
         version: 8.8.1
