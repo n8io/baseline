@@ -33,9 +33,9 @@ Ordered by value over risk. Batches land as commits on PR #741.
 | #   | Task                                                                                                                                                           | Status                            |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | 1   | One argument parser for every script, lint ban, `processRun` copy drift test                                                                                   | done (batch 1)                    |
-| 2   | Packages: throttled warn and counter in cache and live into `shared`, Redis on the shared URL and vendor-key checks, one queue stop-options constant           | in progress (batch 2)             |
-| 3   | Template: UI error-type literals tied to the domain by type, one list-limit definition, typed UI paths, CSP nonce contexts                                     | in progress (batch 3)             |
-| 4   | Toolchain: one Stryker base, one mutation vitest helper, mutation matrix drift test, stale config                                                              | in progress (batch 4)             |
+| 2   | Packages: throttled warn and counter in cache and live into `shared`, Redis on the shared URL and vendor-key checks, one queue stop-options constant           | done (batch 2)                    |
+| 3   | Template: UI error-type literals tied to the domain by type, one list-limit definition, typed UI paths, CSP nonce contexts                                     | done (batch 3)                    |
+| 4   | Toolchain: one Stryker base, one mutation vitest helper, mutation matrix drift test, stale config                                                              | done (batch 4)                    |
 | 5   | Packages: four copies of a test logger recorder (redis, postgres, live, queue) into one `@n8io/baseline-logger/testing` helper                                 | queued                            |
 | 6   | Packages: two ways of closing an HTTP server (http polls idle connections, health closes all once); pick one, likely in `shared`                               | queued, check the semantics first |
 | 7   | Packages: one `AbortSignal.timeout` constant and a bounded-close helper (analytics, error-tracking, feature-flags)                                             | queued, low value                 |
@@ -65,3 +65,4 @@ Looked at and kept, with the reason:
 
 - 2026-11-28: survey recorded; task pool created; first scan is task 1.
 - 2026-11-28: batch 1 pushed (ca858a7, 5066119). Scans of the Packages, Template and toolchain recorded above. Batches 2 to 4 started in parallel worktrees.
+- 2026-11-28: batches 2 (c4d2ec7, e4ba477, f213f04), 3 (675fea3) and 4 (c5f2173, 37afc33) reviewed and pushed. Dropped as not the same semantics: the Redis vendor-key denylist versus the shared allowlist, and the stale-looking `stryker-setup-*.js` ignore (Stryker writes those files). Fixed in passing: Postgres URLs with an upper-case scheme were refused.
