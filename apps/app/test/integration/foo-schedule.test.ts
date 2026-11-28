@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import pg from "pg";
 import { describe, expect, it } from "vitest";
+import { childEnvCreate } from "../../scripts/child-env.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 import { productionServerWorkerStart } from "./production-server.ts";
 
@@ -32,14 +33,11 @@ const scheduleEnv = (schedule?: string): Record<string, string> =>
 // Runs src/migrate.ts the way a deploy does, here against a database that is already migrated.
 const migrateRun = (databaseUrl: string, schedule?: string) =>
 	execFileAsync("node", ["--import", "varlock/auto-load", "src/migrate.ts"], {
-		env: {
-			...process.env,
-			// The Vitest worker's serialized varlock env would win over every override below.
-			__VARLOCK_ENV: undefined,
+		env: childEnvCreate({
 			APP_ENV: "test",
 			DATABASE_URL: databaseUrl,
 			...scheduleEnv(schedule),
-		},
+		}),
 	});
 
 describe("schedules", { timeout: 60_000 }, () => {

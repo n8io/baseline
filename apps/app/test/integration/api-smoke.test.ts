@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { describe, expect, it } from "vitest";
+import { childEnvCreate } from "../../scripts/child-env.ts";
 import { productionServerStart } from "./production-server.ts";
 
 // Runs `pnpm api-smoke` the way a developer does: the preload alone, then the script.
@@ -9,16 +10,13 @@ const apiSmokeRun = async (args: string[]) => {
 		process.execPath,
 		["--import", "./src/preload.ts", "scripts/api-smoke.ts", ...args],
 		{
-			// Without __VARLOCK_ENV, the child loads its own env instead of reusing this worker's.
-			env: {
-				...process.env,
-				__VARLOCK_ENV: undefined,
+			env: childEnvCreate({
 				LOG_LEVEL: "fatal",
 				// No collector runs here, and a failed last export would hold the exit for seconds.
 				OTEL_LOGS_EXPORTER: "none",
 				OTEL_METRICS_EXPORTER: "none",
 				OTEL_TRACES_EXPORTER: "none",
-			},
+			}),
 			stdio: ["ignore", "pipe", "pipe"],
 		},
 	);

@@ -1,0 +1,7 @@
+// varlock-env: a spawn that spells __VARLOCK_ENV by hand
+// expect: Build a child process env with childEnvCreate from scripts/child-env.ts
+// @file test/integration/demo.test.ts
+import { spawn } from "node:child_process";
+
+export const demoSpawn = () =>
+	spawn("node", ["demo.ts"], { env: { ...process.env, __VARLOCK_ENV: undefined } });

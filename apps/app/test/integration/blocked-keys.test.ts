@@ -9,6 +9,7 @@ import {
 import { ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { childEnvCreate } from "../../scripts/child-env.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 
 // `pnpm blocked-keys [retry|give-up <consumer> <key>]`, through the preload as in a pod.
@@ -20,10 +21,7 @@ const blockedKeysRun = async (
 		"node",
 		["--import", "./src/preload.ts", "src/blocked-keys.ts", ...args],
 		{
-			env: {
-				...process.env,
-				// Without this, the child reuses this worker's resolved env, whose DATABASE_URL wins.
-				__VARLOCK_ENV: undefined,
+			env: childEnvCreate({
 				APP_ENV: "development",
 				CACHE_URL: "memory://",
 				DATABASE_URL: databaseUrl,
@@ -31,7 +29,7 @@ const blockedKeysRun = async (
 				OTEL_LOGS_EXPORTER: "none",
 				OTEL_METRICS_EXPORTER: "none",
 				OTEL_TRACES_EXPORTER: "none",
-			},
+			}),
 			stdio: ["ignore", "pipe", "pipe"],
 		},
 	);

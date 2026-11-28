@@ -1,0 +1,14 @@
+// varlock-env: the helper may spell it, and a caller uses the helper
+// expect:
+// @file scripts/child-env.ts
+export const childEnvCreate = (overrides: Record<string, string | undefined> = {}) => ({
+	...process.env,
+	__VARLOCK_ENV: undefined,
+	...overrides,
+});
+// @file test/integration/demo.test.ts
+import { spawn } from "node:child_process";
+import { childEnvCreate } from "../../scripts/child-env.ts";
+
+export const demoSpawn = () =>
+	spawn("node", ["demo.ts"], { env: childEnvCreate({ APP_ENV: "test" }) });

@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { describe, expect, it } from "vitest";
+import { childEnvCreate } from "../../scripts/child-env.ts";
 
 describe("varlock redaction of stdout", { timeout: 30_000 }, () => {
 	it("masks a sensitive value in pino's stdout lines", async () => {
@@ -10,13 +11,11 @@ describe("varlock redaction of stdout", { timeout: 30_000 }, () => {
 			process.execPath,
 			["--import", "varlock/auto-load", "test/integration/redaction-probe.ts"],
 			{
-				env: {
-					...process.env,
-					__VARLOCK_ENV: undefined,
+				env: childEnvCreate({
 					APP_ENV: "test",
 					AUTHN_CLIENT_SECRET: secret,
 					LOG_LEVEL: "info",
-				},
+				}),
 				// A pipe, not a TTY: varlock redacts only streams nobody watches live.
 				stdio: ["ignore", "pipe", "inherit"],
 			},

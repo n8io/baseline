@@ -11,6 +11,7 @@ import { connect } from "node:net";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { inject } from "vitest";
+import { childEnvCreate } from "../../scripts/child-env.ts";
 import { integrationPortClaimerCreate } from "./integration-port-claimer.ts";
 
 // The preload every entry runs; the image sets it in NODE_OPTIONS. Absolute, for a `directory`.
@@ -79,10 +80,7 @@ const appProcessSpawn = async ({
 	const healthPort = await ports.claim();
 	const child = spawn(process.execPath, [...preloadFlags, entry], {
 		...(directory === undefined ? {} : { cwd: directory }),
-		env: {
-			...process.env,
-			// The Vitest worker's serialized varlock env would win over every override below.
-			__VARLOCK_ENV: undefined,
+		env: childEnvCreate({
 			APP_ENV: "test",
 			// piece-start: redis
 			CACHE_URL: inject("integrationCacheUrl"),
@@ -98,7 +96,7 @@ const appProcessSpawn = async ({
 			OTEL_TRACES_EXPORTER: "none",
 			...extraEnv,
 			...env,
-		},
+		}),
 		stdio: ["ignore", "pipe", "pipe"],
 	});
 	let stdout = "";
