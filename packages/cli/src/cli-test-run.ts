@@ -20,7 +20,7 @@ type CliTestRunOptions = {
 export type CliTestRun = {
 	readonly config: string;
 	run: (
-		args: string[],
+		args: readonly string[],
 		options?: CliTestRunOptions,
 	) => Promise<CliTestProcessRunResult>;
 };
@@ -46,7 +46,7 @@ export const cliTestRunCreate = (): CliTestRun => {
 		},
 		// `env` adds to the child's env; `stdin`, when given, is written to it.
 		run: (
-			args: string[],
+			args: readonly string[],
 			{ env = {}, stdin }: CliTestRunOptions = {},
 		): Promise<CliTestProcessRunResult> =>
 			cliTestProcessRun({

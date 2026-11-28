@@ -6,7 +6,7 @@ const app = join(import.meta.dirname, "cli-test-app.ts");
 
 /** What `cliTestProcessRun` takes. */
 type CliTestProcessRunOptions = {
-	args: string[];
+	args: readonly string[];
 	/** The config directory this run gets as XDG_CONFIG_HOME. */
 	config: string;
 	env?: Record<string, string>;
