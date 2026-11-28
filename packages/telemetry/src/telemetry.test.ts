@@ -9,7 +9,15 @@ import { createRequire } from "node:module";
 import type { AddressInfo, Socket } from "node:net";
 import { PassThrough } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
-import { context, logs, metrics, propagation, trace } from "@opentelemetry/api";
+import {
+	context,
+	createNoopLogger,
+	type LoggerProvider,
+	logs,
+	metrics,
+	propagation,
+	trace,
+} from "@opentelemetry/api";
 import protobuf from "protobufjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
@@ -288,6 +296,19 @@ describe("telemetryStart", () => {
 		expect(run.collector.paths).toEqual([]);
 		expect(run.warnings).toEqual([]);
 		expect(run.output).toBe("");
+	});
+
+	it("records no span and sets no logger provider when no signal has an exporter", async () => {
+		const collector = await collectorStart();
+		const seen = { loggerProviderFree: false, spanRecording: true };
+		const loggerProvider: LoggerProvider = { getLogger: createNoopLogger };
+		await telemetryRun({}, collector, () => {
+			const span = trace.getTracer("test").startSpan("unrecorded");
+			seen.spanRecording = span.isRecording();
+			span.end();
+			seen.loggerProviderFree = logs.setGlobalLoggerProvider(loggerProvider);
+		});
+		expect(seen).toEqual({ loggerProviderFree: true, spanRecording: false });
 	});
 
 	it("sends each signal to the endpoint every signal shares", async () => {

@@ -1,7 +1,7 @@
 // Opens the browser's feature flags and wraps the app in their Provider. entry.client hydrates what
 // this returns. `pnpm piece-remove feature-flags` deletes this file.
 import type { FeatureFlagsClient } from "@n8io/baseline-feature-flags";
-import { featureFlagsLaunchDarklyClientCreate } from "@n8io/baseline-feature-flags/launchdarkly/client";
+import { featureFlagsBrowserLaunchDarklyCreate } from "@n8io/baseline-feature-flags-browser";
 import type { ReactNode } from "react";
 import { flagDefs, flagKinds } from "../flags.ts";
 import { FeatureFlagExample } from "./feature-flag-example.tsx";
@@ -23,7 +23,7 @@ export const featureFlagsBrowserClientCreate = (
 ): AppFeatureFlagsClient | null =>
 	config === null
 		? null
-		: featureFlagsLaunchDarklyClientCreate({
+		: featureFlagsBrowserLaunchDarklyCreate({
 				clientSideId: config.clientSideId,
 				context: { actor: { id: config.actorId } },
 				flags: flagDefs,

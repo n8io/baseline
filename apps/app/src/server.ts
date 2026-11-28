@@ -7,7 +7,7 @@ import {
 	authnMiddlewareCreate,
 	authnRoutesCreate,
 } from "@n8io/baseline-authn";
-import { featureFlagsLaunchDarklyClientOrigins } from "@n8io/baseline-feature-flags/launchdarkly/origins";
+import { featureFlagsBrowserLaunchDarklyOrigins } from "@n8io/baseline-feature-flags-browser/origins";
 import { healthServerCreate } from "@n8io/baseline-health";
 import {
 	httpCsrf,
@@ -66,7 +66,7 @@ const appCreate = ({
 			// The browser's flag client talks to LaunchDarkly directly, so the CSP must allow its origins.
 			// Without a client-side ID there is no client, so nothing is allowed.
 			connectSrc: ENV.LAUNCHDARKLY_CLIENT_SIDE_ID
-				? featureFlagsLaunchDarklyClientOrigins()
+				? featureFlagsBrowserLaunchDarklyOrigins()
 				: null,
 			// piece-end: feature-flags
 		}),

@@ -1,17 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// docs/agents/packages.md "Shared helpers": feature-flags copies telemetry's flag-evaluation record
+// docs/agents/packages.md "Shared helpers": feature-flags-server copies telemetry's flag-evaluation record
 // so it never depends on telemetry. The two copies must stay in step, so this test compares them
 // after normalising what must differ: each file's own names for the type and the record function
-// (telemetry exports `TelemetryFeatureFlagEvaluation`, feature-flags keeps a private `Evaluation`),
+// (telemetry exports `TelemetryFeatureFlagEvaluation`, feature-flags-server keeps a private `Evaluation`),
 // the instrumentation scope (`telemetryScope` against the literal), the `export` keywords, the
 // `//` comments (they do not ship; the JSDoc does), and whitespace. Its imports must match too,
 // except the scope import, which the scope normalisation already covers.
 const copies = {
 	telemetry: "packages/telemetry/src/telemetry-feature-flag.ts",
 	featureFlags:
-		"packages/feature-flags/src/launchdarkly/feature-flags-launch-darkly-evaluation.ts",
+		"packages/feature-flags-server/src/feature-flags-server-launch-darkly-evaluation.ts",
 };
 
 const sharedRead = (
@@ -29,7 +29,7 @@ const sharedRead = (
 		.replace(/\bexport /g, "")
 		.replace(/\bTelemetryFeatureFlagEvaluation\b|\bEvaluation\b/g, "EVALUATION")
 		.replace(
-			/\btelemetryFeatureFlagEvaluationRecord\b|\bfeatureFlagsLaunchDarklyEvaluationRecord\b/g,
+			/\btelemetryFeatureFlagEvaluationRecord\b|\bfeatureFlagsServerLaunchDarklyEvaluationRecord\b/g,
 			"RECORD",
 		)
 		.replace(/\btelemetryScope\b|\bscope\b/g, "SCOPE")

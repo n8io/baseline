@@ -96,7 +96,15 @@ describe("Package metadata", () => {
 
 	// The standard tree-shaking field: a bundler drops what a browser build never calls.
 	it("marks the Packages with browser entries as free of side effects", () => {
-		const wrong = ["authn", "feature-flags", "live", "sdk"].filter(
+		const wrong = [
+			"authn",
+			"feature-flags",
+			"feature-flags-browser",
+			"feature-flags-react",
+			"feature-flags-server",
+			"live",
+			"sdk",
+		].filter(
 			(dir) =>
 				(
 					JSON.parse(textRead(`packages/${dir}/package.json`)) as {

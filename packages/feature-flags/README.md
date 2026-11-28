@@ -16,7 +16,7 @@ pnpm add @n8io/baseline-feature-flags
 | **A read never throws**        | A wrong type, a value outside `values`, a failing schema, a missing flag, an outage and a closed instance all return the fallback and report `{ flag, key, reason }`. |
 | **Never blocks boot**          | `ready` settles `connected`, `failed` or `timeout` and never rejects. Until it is `connected`, reads return fallbacks.                                                |
 | **One whole context**          | A context holds one entry per kind (`actor`, `customer`, `worker`). It is replaced whole and never merged or stacked; a required kind left out does not compile.      |
-| **Vendor-neutral**             | No public type names a flag service. A vendor is an adapter on its own subpath with optional peers, so a Project that does not use it never installs its SDK.         |
+| **Vendor-neutral**             | No public type names a flag service, and this Package has no peers. A vendor is an adapter in its own Package, so a Project installs only the SDKs it uses.           |
 
 ## Example
 
@@ -60,85 +60,29 @@ Choose the fallback as the safe value when the flag service is down: off, closed
 
 </details>
 
-<details><summary><b>Server</b></summary>
+<details><summary><b>The surfaces</b></summary>
 
-Open one instance per process with the adapter, then make a handle for each request. A handle holds one complete context and reads every flag for it.
+This Package holds what every surface shares: the declarations, the types, the fallback flags and the memory stand-ins. Each surface is its own Package, so each declares only the peers it imports:
 
-```ts
-import { featureFlagsLaunchDarklyCreate } from "@n8io/baseline-feature-flags/launchdarkly";
+| Surface                | Package                                                                                                             | Peers                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Declarations and tests | `@n8io/baseline-feature-flags`                                                                                      | none                                                                                                                      |
+| Server                 | [`@n8io/baseline-feature-flags-server`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-server)   | `@launchdarkly/node-server-sdk`, `@launchdarkly/openfeature-node-server`, `@openfeature/server-sdk`, `@opentelemetry/api` |
+| Browser client         | [`@n8io/baseline-feature-flags-browser`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-browser) | `@launchdarkly/js-client-sdk`, `@openfeature/launchdarkly-client-provider`, `@openfeature/web-sdk`                        |
+| React                  | [`@n8io/baseline-feature-flags-react`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-react)     | `react`                                                                                                                   |
 
-const featureFlags = featureFlagsLaunchDarklyCreate({
-	flags: flagDefs,
-	kinds: { actor: "required", customer: "optional" },
-	sdkKey: ENV.LAUNCHDARKLY_SDK_KEY,
-});
-const flags = featureFlags.context({
-	actor: { id: user.id },
-	customer: { id: customerId },
-});
-const redesign = await flags.get("checkoutRedesign"); // boolean
-```
-
-Build the handle per request and drop it; never keep a context between requests or users. The server's `get` is asynchronous. `vendor` passes LaunchDarkly's own SDK options (`baseUri`, `proxyOptions`) through, and `readyTimeoutMs` (default 2000) bounds `ready`. Without an SDK key, `featureFlagsFallbackCreate({ flags, kinds })` answers every read with the declared fallback.
+Up to 2.x the surfaces were subpaths of this Package (`/launchdarkly`, `/launchdarkly/client`, `/launchdarkly/origins`, `/react`), with eight optional peers on it. The migration is in this Package's CHANGELOG for 3.0.0.
 
 </details>
 
-<details><summary><b>Shutdown</b></summary>
+<details><summary><b>Write an adapter</b></summary>
 
-LaunchDarkly keeps a stream open and buffers events, so close the instance when the process stops. `close()` closes only this instance, never OpenFeature's global, and is safe to call twice; `await using` calls it too. The Template registers it as a shutdown step:
+`@n8io/baseline-feature-flags/adapter` is for adapter Packages, not for a Project. An adapter turns a flag service into a source and hands it to the engine, which owns the fallback rules, the reports and the lifecycle:
 
-```ts
-shutdownStepAdd({
-	at: "last",
-	group: "resources",
-	step: { name: "feature flags", close: () => featureFlags.close() },
-	steps,
-});
-```
-
-</details>
-
-<details><summary><b>Browser (no React)</b></summary>
-
-The browser client holds one context, reads synchronously from a snapshot, and receives changes as the flag service pushes them. The adapter always turns LaunchDarkly's streaming on.
-
-```ts
-import { featureFlagsLaunchDarklyClientCreate } from "@n8io/baseline-feature-flags/launchdarkly/client";
-
-const { flags, ready, contextSet } = featureFlagsLaunchDarklyClientCreate({
-	clientSideId: config.clientSideId, // public by design
-	context: { actor: { id: user.id } },
-	flags: flagDefs,
-	kinds: { actor: "required", customer: "optional" },
-});
-await ready; // "connected", "failed" or "timeout" (2 s); never rejects
-flags.get("checkoutRedesign"); // boolean, synchronous
-const stop = flags.subscribe("checkoutRedesign", render); // only when this flag changed
-await contextSet({ actor: { id: user.id }, customer: { id: customerId } }); // replaces the whole context
-```
-
-If the page sends a Content Security Policy, its `connect-src` must allow the origins the client reaches, or the browser blocks every request and each flag reads as its fallback. `featureFlagsLaunchDarklyClientOrigins({ vendor? })` returns them (from `/launchdarkly/origins`, which the server imports without the browser SDKs; `/launchdarkly/client` re-exports it): LaunchDarkly's own (`https://clientsdk.launchdarkly.com`, `https://clientstream.launchdarkly.com`, `https://events.launchdarkly.com`), or the origins of `vendor.baseUri`, `vendor.streamUri` and `vendor.eventsUri` when you set them (a relay, or the EU or federal endpoints). Pass the same `vendor` to both calls.
-
-An object flag returns the same reference until its content changes. To show two contexts at once, create a second client. The browser client records no OpenTelemetry (see Errors, fallbacks and telemetry).
-
-</details>
-
-<details><summary><b>React</b></summary>
-
-`@n8io/baseline-feature-flags/react` has an optional peer on React. Make the Provider and hook once, typed from the declarations; the argument is only for its types.
-
-```tsx
-export const { FeatureFlagsProvider, useFeatureFlag } =
-	featureFlagsReactCreate(flagDefs);
-
-<FeatureFlagsProvider flags={flags} ready={ready}>
-	<App />
-</FeatureFlagsProvider>;
-
-const redesign = useFeatureFlag("checkoutRedesign"); // boolean
-```
-
-`ready` is the awaited status (or a promise that keeps its identity); the children render once it settles, never forever, and `fallback` shows meanwhile. A server render and a hook outside a Provider return the declared fallbacks, so hydration never mismatches. When the app server-renders, `await ready` before `hydrateRoot` so the first client render has the live values.
+- `featureFlagsServerCreate({ flags, source, onFallback?, onEvaluation?, onRecovered? })` takes a `FeatureFlagsServerSource` (`read({ context, fallback, key })`, `ready`, `close()`) and returns `FeatureFlags`.
+- `featureFlagsClientCreate({ flags, source, onFallback? })` takes a `FeatureFlagsClientSource` (a synchronous `read`, `subscribe`, `contextSet`, `ready`, `close()`) and returns a `FeatureFlagsClient`.
+- A source answers each read with a `FeatureFlagRead`; `onEvaluation` receives a `FeatureFlagEvaluation` per read. `featureFlagsContextFreeze(context)` gives the `FeatureFlagContextResolved` a source sees.
+- `featureFlagsOptionsStringRequire`, `featureFlagsOptionsTimeoutMsResolve` and `featureFlagsOptionsDomainCreate` check a factory's key and `readyTimeoutMs`, and name its own OpenFeature domain, the same way in every adapter.
 
 </details>
 
@@ -156,30 +100,31 @@ A `"required"` kind left out of a context does not compile; an `"optional"` one 
 
 <details><summary><b>Errors, fallbacks and telemetry</b></summary>
 
-`featureFlagsDefine` throws a `TypeError` when the module loads for a bad definition. After that nothing throws: `create` never throws, `get` never throws, and `ready` never rejects. Every fallback is reported as `{ flag, key, reason }`, with `reason` one of `closed`, `notFound`, `notInValues`, `notReady`, `schemaFailed`, `vendorError`, `wrongType`; the server adapter logs it at warn, and the browser adapter reports it only through the optional `onFallback` (the Template passes none, so browser fallbacks are silent). On the server a missing flag is reported once per flag, an outage once when it starts (with an info line when the service answers again), and `closed` and `notReady` are silent.
+`featureFlagsDefine` throws a `TypeError` when the module loads for a bad definition. After that nothing throws: `create` never throws, `get` never throws, and `ready` never rejects. Every fallback is reported as `{ flag, key, reason }`, with `reason` one of `closed`, `notFound`, `notInValues`, `notReady`, `schemaFailed`, `vendorError`, `wrongType`; the server adapter (`-server`) logs it at warn, and the browser adapter (`-browser`) reports it only through the optional `onFallback` (the Template passes none, so browser fallbacks are silent). On the server a missing flag is reported once per flag, an outage once when it starts (with an info line when the service answers again), and `closed` and `notReady` are silent.
 
-Each evaluation by the LaunchDarkly server adapter is recorded as the `feature_flag.evaluation` OpenTelemetry log record (the feature-flag conventions, Release Candidate) through `@opentelemetry/api` (the fallback and memory flags record nothing): the flag's key, provider name, reason, the variant (or a boolean or number value) and `error.type`. It carries the active trace, adds nothing to the span, and never records the context, which may be personal data. The browser client records no OpenTelemetry yet, and there is no evaluation counter, because the conventions define no metric.
+Each evaluation by the LaunchDarkly server adapter in `@n8io/baseline-feature-flags-server` is recorded as the `feature_flag.evaluation` OpenTelemetry log record (the feature-flag conventions, Release Candidate) through `@opentelemetry/api` (the fallback and memory flags record nothing): the flag's key, provider name, reason, the variant (or a boolean or number value) and `error.type`. It carries the active trace, adds nothing to the span, and never records the context, which may be personal data. The browser client records no OpenTelemetry yet, and there is no evaluation counter, because the conventions define no metric.
 
 </details>
 
 <details><summary><b>Exports</b></summary>
 
-| Export                                                                                                                                                                                                                              | Does                                                                                                                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `featureFlagsDefine({ name: { key, fallback, values?, schema? } })`, `FeatureFlagDefinition`, `FeatureFlagDefinitions`                                                                                                              | Declares the Project's flags. Returns them typed and frozen. Throws a `TypeError` for an empty or duplicate `key`, a reserved name, a fallback outside `values` or failing `schema`, `values` with `schema`, and an async `schema`.    |
-| `FlagValue<D>`                                                                                                                                                                                                                      | The type a flag reads as: `FlagValue<typeof flagDefs.heroCopy>`.                                                                                                                                                                       |
-| `FeatureFlags`, `FeatureFlagsHandle`                                                                                                                                                                                                | The server's flags: `context({ actor, customer })` returns a handle whose `get(name)` is async. `ready`, `close()` and `await using` sit beside the flags.                                                                             |
-| `FeatureFlagsClient`, `FeatureFlagsBrowser`                                                                                                                                                                                         | The browser's flags: `flags.get(name)` is synchronous, `flags.subscribe(name, listener)` fires only when that flag changed, and `contextSet(context)` replaces the whole context.                                                      |
-| `FeatureFlagContext`, `FeatureFlagKinds`, `FeatureFlagContextEntry`, `FeatureFlagAttributes`                                                                                                                                        | A context is `{ kind: { id, attributes? } }`. Kinds are declared `"required"` or `"optional"` where the adapter is created.                                                                                                            |
-| `FeatureFlagFallback`, `FeatureFlagFallbackReason`, `FeatureFlagsReadyStatus`, `FeatureFlagsOnFallback`                                                                                                                             | What is reported when a read returns the fallback, and how `ready` settles.                                                                                                                                                            |
-| `featureFlagsFallbackCreate({ flags, kinds? })`, `FeatureFlagsFallbackOptions`                                                                                                                                                      | Server flags that answer every read with the declared fallback, for a Project with no flag service key.                                                                                                                                |
-| `@n8io/baseline-feature-flags/launchdarkly`: `featureFlagsLaunchDarklyCreate({ flags, kinds?, sdkKey, vendor?, onFallback?, readyTimeoutMs? })`, `FeatureFlagsLaunchDarklyOptions`                                                  | The server flags on LaunchDarkly. `vendor` passes its SDK options through. Throws a `TypeError` on an empty `sdkKey` or a bad `readyTimeoutMs`.                                                                                        |
-| `@n8io/baseline-feature-flags/launchdarkly/origins`: `featureFlagsLaunchDarklyClientOrigins({ vendor? })`                                                                                                                           | The origins the browser client reaches, for the page's CSP `connect-src`.                                                                                                                                                              |
-| `@n8io/baseline-feature-flags/launchdarkly/client`: `featureFlagsLaunchDarklyClientCreate({ clientSideId, context, flags, kinds?, onFallback?, readyTimeoutMs?, vendor? })`, `FeatureFlagsLaunchDarklyClientOptions`                | The browser client on LaunchDarkly; returns `{ flags, ready, contextSet, close }`. Streaming is always on. Throws a `TypeError` on an empty `clientSideId` or a `readyTimeoutMs` that is not a whole number of milliseconds from 1 up. |
-| `@n8io/baseline-feature-flags/react`: `featureFlagsReactCreate(flagDefs)`, `FeatureFlagsReact`, `FeatureFlagsProviderProps`                                                                                                         | Returns `{ FeatureFlagsProvider, useFeatureFlag }`, typed from the declarations.                                                                                                                                                       |
-| `@n8io/baseline-feature-flags/testing`: `featureFlagsMemoryCreate({ flags, kinds?, values?, ready?, onFallback? })`, `FeatureFlagsMemoryOptions`, `FeatureFlagMemoryValues`                                                         | The server flags in memory. `values` is typed per flag, or a function of the context.                                                                                                                                                  |
-| `@n8io/baseline-feature-flags/testing`: `featureFlagsMemoryClientCreate({ flags, kinds?, context, values?, ready?, onFallback? })`, `FeatureFlagsMemoryClient`, `FeatureFlagsMemoryClientOptions`, `FeatureFlagsMemoryClientValues` | The browser client in memory, with `valuesSet(values)` to push a change.                                                                                                                                                               |
+| Export                                                                                                                                                                                                                                                                                                                    | Does                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `featureFlagsDefine({ name: { key, fallback, values?, schema? } })`, `FeatureFlagDefinition`, `FeatureFlagDefinitions`                                                                                                                                                                                                    | Declares the Project's flags. Returns them typed and frozen. Throws a `TypeError` for an empty or duplicate `key`, a reserved name, a fallback outside `values` or failing `schema`, `values` with `schema`, and an async `schema`. |
+| `FlagValue<D>`                                                                                                                                                                                                                                                                                                            | The type a flag reads as: `FlagValue<typeof flagDefs.heroCopy>`.                                                                                                                                                                    |
+| `FeatureFlags`, `FeatureFlagsHandle`                                                                                                                                                                                                                                                                                      | The server's flags: `context({ actor, customer })` returns a handle whose `get(name)` is async. `ready`, `close()` and `await using` sit beside the flags.                                                                          |
+| `FeatureFlagsClient`, `FeatureFlagsBrowser`                                                                                                                                                                                                                                                                               | The browser's flags: `flags.get(name)` is synchronous, `flags.subscribe(name, listener)` fires only when that flag changed, and `contextSet(context)` replaces the whole context.                                                   |
+| `FeatureFlagContext`, `FeatureFlagKinds`, `FeatureFlagContextEntry`, `FeatureFlagAttributes`                                                                                                                                                                                                                              | A context is `{ kind: { id, attributes? } }`. Kinds are declared `"required"` or `"optional"` where the adapter is created.                                                                                                         |
+| `FeatureFlagFallback`, `FeatureFlagFallbackReason`, `FeatureFlagsReadyStatus`, `FeatureFlagsOnFallback`                                                                                                                                                                                                                   | What is reported when a read returns the fallback, and how `ready` settles.                                                                                                                                                         |
+| `featureFlagsFallbackCreate({ flags, kinds? })`, `FeatureFlagsFallbackOptions`                                                                                                                                                                                                                                            | Server flags that answer every read with the declared fallback, for a Project with no flag service key.                                                                                                                             |
+| `@n8io/baseline-feature-flags/adapter`: `featureFlagsServerCreate({ flags, source, kinds?, onFallback?, onEvaluation?, onRecovered? })`, `FeatureFlagsServerSource`                                                                                                                                                       | The server engine an adapter Package wraps: the fallback rules, reports and lifecycle over a source.                                                                                                                                |
+| `@n8io/baseline-feature-flags/adapter`: `featureFlagsClientCreate({ flags, source, kinds?, onFallback? })`, `FeatureFlagsClientSource`                                                                                                                                                                                    | The browser engine an adapter Package wraps.                                                                                                                                                                                        |
+| `@n8io/baseline-feature-flags/adapter`: `FeatureFlagRead`, `FeatureFlagEvaluation`, `featureFlagsContextFreeze(context)`, `FeatureFlagContextResolved`                                                                                                                                                                    | What a source answers, what an evaluation report holds, and the frozen context a source reads.                                                                                                                                      |
+| `@n8io/baseline-feature-flags/adapter`: `featureFlagsOptionsStringRequire({ factory, name, value })`, `featureFlagsOptionsTimeoutMsResolve({ factory, readyTimeoutMs })`, `featureFlagsOptionsDomainCreate()`                                                                                                             | An adapter factory's checks: a non-empty key and `readyTimeoutMs` (default 2000), each throwing a `TypeError`, and a name for its own OpenFeature domain.                                                                           |
+| `@n8io/baseline-feature-flags/testing`: `featureFlagsMemoryCreate({ flags, kinds?, values?, ready?, onFallback? })`, `FeatureFlagsMemoryOptions`, `FeatureFlagMemoryValues`                                                                                                                                               | The server flags in memory. `values` is typed per flag, or a function of the context.                                                                                                                                               |
+| `@n8io/baseline-feature-flags/testing`: `featureFlagsMemoryClientCreate({ flags, kinds?, context, values?, ready?, onFallback? })`, `FeatureFlagsMemoryClient`, `FeatureFlagsMemoryClientOptions`, `FeatureFlagsMemoryClientValues`                                                                                       | The browser client in memory, with `valuesSet(values)` to push a change.                                                                                                                                                            |
+| `@n8io/baseline-feature-flags/test-contracts` (in this repository only, never published): `featureFlagsServerContractRun`, `FeatureFlagsServerContractHarness`, `featureFlagsClientContractRun`, `FeatureFlagsClientContractHarness`, `FeatureFlagsClientContractValues`, `featureFlagsTestDefs`, `featureFlagsTestKinds` | The contract cases every adapter Package's tests run against its adapter, and the test flags they use. They import Vitest, so the subpath is in `exports` but not in `publishConfig.exports`.                                       |
 
 </details>
 
-**Needs**: `@standard-schema/spec` (types only), and `@opentelemetry/api` (optional peer) for the server adapter's evaluation records. Each adapter has optional peers, so a Project that does not use it never installs them: `@launchdarkly/node-server-sdk`, `@launchdarkly/openfeature-node-server` and `@openfeature/server-sdk` for the server adapter; `@launchdarkly/js-client-sdk`, `@openfeature/launchdarkly-client-provider` and `@openfeature/web-sdk` for the browser adapter; `react` for `/react`. Runs on LaunchDarkly, through OpenFeature.
+**Needs**: `@standard-schema/spec` (types only). No peers: the server, browser and React surfaces are the `-server`, `-browser` and `-react` Packages, each with only the peers it imports.

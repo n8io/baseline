@@ -8,9 +8,9 @@ import {
 	featureFlagsFallbackCreate,
 } from "@n8io/baseline-feature-flags";
 import {
-	type FeatureFlagsLaunchDarklyOptions,
-	featureFlagsLaunchDarklyCreate,
-} from "@n8io/baseline-feature-flags/launchdarkly";
+	type FeatureFlagsServerLaunchDarklyOptions,
+	featureFlagsServerLaunchDarklyCreate,
+} from "@n8io/baseline-feature-flags-server";
 import { flagDefs, flagKinds } from "./flags.ts";
 import { type ShutdownSteps, shutdownStepAdd } from "./shutdown-step-add.ts";
 
@@ -26,7 +26,7 @@ export const featureFlagsOpen = ({
 	sdkKey?: string | null;
 	steps: ShutdownSteps;
 	// LaunchDarkly's own SDK options, set here and nowhere else.
-	vendor?: FeatureFlagsLaunchDarklyOptions<
+	vendor?: FeatureFlagsServerLaunchDarklyOptions<
 		typeof flagDefs,
 		typeof flagKinds
 	>["vendor"];
@@ -40,7 +40,7 @@ export const featureFlagsOpen = ({
 			steps,
 		};
 	}
-	const featureFlags = featureFlagsLaunchDarklyCreate({
+	const featureFlags = featureFlagsServerLaunchDarklyCreate({
 		flags: flagDefs,
 		kinds: flagKinds,
 		sdkKey,
