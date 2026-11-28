@@ -73,6 +73,19 @@ describe("redisClientCreate", () => {
 		);
 	});
 
+	it("takes a scheme in upper case", async () => {
+		const fake = await redisFake();
+		const redisClient = await redisClientCreate({
+			url: fake.url.replace("redis:", "REDIS:"),
+		});
+		try {
+			expect(nodeStateOf(redisClient).isReady).toBe(true);
+		} finally {
+			redisClient.destroy();
+			await fake.close();
+		}
+	});
+
 	it("rejects a url with another scheme, without echoing the url", async () => {
 		await expect(
 			redisClientCreate({ url: "http://user:secret@127.0.0.1:1" }),

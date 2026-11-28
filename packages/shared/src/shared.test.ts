@@ -305,6 +305,21 @@ describe("sharedConnectionSchemeAssert", () => {
 		).not.toThrow();
 	});
 
+	it("reads the scheme whatever its case", () => {
+		expect(() =>
+			sharedConnectionSchemeAssert({ ...redis, value: "REDIS://h" }),
+		).not.toThrow();
+		expect(() =>
+			sharedConnectionSchemeAssert({ ...redis, value: "RedisS://h" }),
+		).not.toThrow();
+		expect(() =>
+			sharedConnectionUrlAssert("POSTGRES://u:pw@h/db", "fooCreate"),
+		).not.toThrow();
+		expect(() =>
+			sharedConnectionUrlAssert("PostgreSQL://h/db", "fooCreate"),
+		).not.toThrow();
+	});
+
 	it("names the option and the scheme found, never the value", () => {
 		expect(() =>
 			sharedConnectionSchemeAssert({ ...redis, value: "http://u:secret@h" }),

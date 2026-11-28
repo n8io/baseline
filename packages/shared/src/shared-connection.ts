@@ -1,8 +1,8 @@
 const urlSslParams = ["ssl", "sslcert", "sslkey", "sslmode", "sslrootcert"];
 
 /**
- * Throws unless `value` starts with `<scheme>://` for one of `schemes`, in lower case as Postgres
- * and Redis URLs are written. The message names the scheme found but never the value, which may
+ * Throws unless `value` starts with `<scheme>://` for one of `schemes` (given in lower case),
+ * whatever the case of the value's scheme, as RFC 3986 makes schemes case-insensitive. The message names the scheme found but never the value, which may
  * hold a password. `caller` is the public function that was handed it and `name` its option.
  */
 export const sharedConnectionSchemeAssert = ({
@@ -16,7 +16,8 @@ export const sharedConnectionSchemeAssert = ({
 	schemes: readonly string[];
 	value: string;
 }): void => {
-	if (schemes.some((scheme) => value.startsWith(`${scheme}://`))) return;
+	const lower = value.toLowerCase();
+	if (schemes.some((scheme) => lower.startsWith(`${scheme}://`))) return;
 	const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value)?.[1];
 	const found = scheme ? `"${scheme}://"` : "no scheme";
 	const expected = schemes.map((allowed) => `${allowed}://`).join(" or ");
