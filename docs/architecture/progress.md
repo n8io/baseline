@@ -59,15 +59,15 @@ Looked at and kept, with the reason:
 
 ## Round 2 task pool (authn, observability, errors, data access, UI)
 
-| #   | Task                                                                                                                                   | Status                 |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| 16  | Template: foo scope strings defined once in the domain (today `fooScopes` plus literals in the predicates)                             | in progress (batch 9)  |
-| 17  | Template: stale-archive and bar-create do not invalidate the foo cache the way update and delete do; check for a stale read and fix it | in progress (batch 9)  |
-| 18  | Template: two transaction guards (postgres Package Proxy and `transaction-ports-guard.ts`)                                             | in progress (batch 9)  |
-| 19  | Template: own cursor codec (`src/cursor.ts`) beside the postgres Package's `postgresKeysetCreate`                                      | in progress (batch 9)  |
-| 20  | Docs: authn.md describes an `actor.kind` predicate the Template does not have                                                          | in progress (batch 9)  |
-| 21  | UI: repeated page shell, heading and field-error markup; two error paths (`data()` versus raw throw); `"ValidationFailed"` literal     | in progress (batch 10) |
-| 22  | Packages: drift test for the feature-flag evaluation log record copied in telemetry and feature-flags                                  | in progress (batch 11) |
+| #   | Task                                                                                                                                   | Status          |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 16  | Template: foo scope strings defined once in the domain (today `fooScopes` plus literals in the predicates)                             | done (batch 9)  |
+| 17  | Template: stale-archive and bar-create do not invalidate the foo cache the way update and delete do; check for a stale read and fix it | done (batch 9)  |
+| 18  | Template: two transaction guards (postgres Package Proxy and `transaction-ports-guard.ts`)                                             | kept (batch 9)  |
+| 19  | Template: own cursor codec (`src/cursor.ts`) beside the postgres Package's `postgresKeysetCreate`                                      | kept (batch 9)  |
+| 20  | Docs: authn.md describes an `actor.kind` predicate the Template does not have                                                          | done (batch 9)  |
+| 21  | UI: repeated page shell, heading and field-error markup; two error paths (`data()` versus raw throw); `"ValidationFailed"` literal     | done (batch 10) |
+| 22  | Packages: drift test for the feature-flag evaluation log record copied in telemetry and feature-flags                                  | done (batch 11) |
 
 Looked at and kept in round 2:
 
@@ -75,6 +75,16 @@ Looked at and kept in round 2:
 - `queueStopOptions.timeout` has no unit suffix because it is pg-boss's own option name.
 - Use cases that take an `Actor` and do not read it keep one signature for every Use case.
 - The `*Seconds` option names in queue and authn mirror the vendor or cookie field they set.
+- The two transaction guards do different jobs: the postgres Package guards the raw client, and the Template's `transactionPortsGuard` guards the ports, memory adapters included, with a clearer message. Each now names the other. This closes task 18.
+- The Template's `cursor.ts` is a cursor codec plus its memory twin; `postgresKeysetCreate` only builds the SQL `where` and `orderBy`. They are not copies. This closes task 19.
+- Two `fooErrorThrow` copies in the list and detail pages stay, because model-create copies only those pages.
+- Bar create changes nothing that `fooGet` caches, so it clears no foo cache entry.
+
+## Round 3 task pool
+
+| #   | Task                                                                                                                       | Status |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 23  | Template tests: seven child-process spawns each spell `{ ...process.env, __VARLOCK_ENV: undefined }`; two had forgotten it | queued |
 
 ## Pending confirmation (needs Nate)
 
@@ -90,3 +100,4 @@ Looked at and kept in round 2:
 - 2026-11-28: batches 2 (c4d2ec7, e4ba477, f213f04), 3 (675fea3) and 4 (c5f2173, 37afc33) reviewed and pushed. Dropped as not the same semantics: the Redis vendor-key denylist versus the shared allowlist, and the stale-looking `stryker-setup-*.js` ignore (Stryker writes those files). Fixed in passing: Postgres URLs with an upper-case scheme were refused.
 - 2026-11-28: batches 5 (9bc8d0a, a9b903a) and 6 (aa21a6f, a916d50) reviewed and pushed. Batches 7 and 8 started.
 - 2026-11-28: batch 7 (38b79c5, 592c3d2) and batch 8 (b0e3aa4) reviewed and pushed. CI caught a missing A30 `// mutates:` note in batch 5 (fixed in cc151c7); since then every batch runs the whole root test folder before it is pushed. Round 2 scan started: authn and permissions, observability, errors and retries, data access and caching, UI.
+- 2026-11-28: batches 9 (0fa4f9d), 10 (80c39f5) and 11 (7fc3ac1) reviewed and pushed. Batch 9 found a real stale read: the stale-archive Schedule left the cached Foo showing no archive date; `archiveStale` now returns ids and the Use case clears them. The piece-marker budget went from 96 to 97 for that one cache block. Its integration run then exposed two spawning tests that reused the worker's resolved env (ebd8192), which became task 23.
