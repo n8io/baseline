@@ -12,6 +12,8 @@ const seedRun = async (databaseUrl: string): Promise<number | null> => {
 		{
 			env: {
 				...process.env,
+				// Without this, the child reuses this worker's resolved env, whose DATABASE_URL wins.
+				__VARLOCK_ENV: undefined,
 				APP_ENV: "development",
 				CACHE_URL: "memory://",
 				DATABASE_URL: databaseUrl,
