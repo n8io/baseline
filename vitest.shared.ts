@@ -1,12 +1,15 @@
 import {
+	configDefaults,
 	defineConfig,
 	mergeConfig,
 	type TestProjectInlineConfiguration,
 } from "vitest/config";
 
-// Base settings every Vitest config in this repo extends with mergeConfig.
+// Base settings every Vitest config in this repo extends with mergeConfig. Stryker's in-place mode
+// keeps the original files in `.stryker-tmp/`; Vitest must not collect those as tests too.
 export const vitestShared = defineConfig({
 	test: {
+		exclude: [...configDefaults.exclude, "**/.stryker-tmp/**"],
 		expect: { requireAssertions: true },
 	},
 });
