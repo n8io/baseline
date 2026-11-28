@@ -1,4 +1,4 @@
-// A31: only packages/feature-flags imports a flag vendor's SDK.
+// A31: only packages/feature-flags-server and packages/feature-flags-browser import a flag vendor's SDK.
 language js
 
 or {
@@ -7,5 +7,5 @@ or {
 	`require($source)`
 } where {
 	$source <: r"[\"'](?:@openfeature/.*|@launchdarkly/.*|launchdarkly-.*)[\"']",
-	register_diagnostic(span=$source, message="A31: only @n8io/baseline-feature-flags imports a flag vendor's SDK (@openfeature/*, @launchdarkly/*, launchdarkly-*); declare flags with featureFlagsDefine in src/flags.ts and read them through the package", severity="error")
+	register_diagnostic(span=$source, message="A31: only @n8io/baseline-feature-flags-server and -browser import a flag vendor's SDK (@openfeature/*, @launchdarkly/*, launchdarkly-*); declare flags with featureFlagsDefine in src/flags.ts and read them through the feature-flags Packages", severity="error")
 }

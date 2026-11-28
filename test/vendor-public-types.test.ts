@@ -15,6 +15,8 @@ const packagesChecked = [
 	"analytics",
 	"error-tracking",
 	"feature-flags",
+	"feature-flags-browser",
+	"feature-flags-server",
 	"logger",
 	"postgres",
 	"queue",
@@ -84,7 +86,7 @@ const indexExportsOf = (source: string): { file: string; name: string }[] =>
 			.map((name) => ({ file: m[2] ?? "", name })),
 	);
 
-// Each subpath entry of a Package: `src/index.ts`, `src/launchdarkly/index.ts`, and so on, read from
+// Each subpath entry of a Package: `src/index.ts`, `src/<subpath>/index.ts`, and so on, read from
 // the `exports` map. An entry that only re-exports another entry's names is read too, and resolves
 // each name against the entry's own directory.
 const entriesOf = (pkg: string): string[] => {

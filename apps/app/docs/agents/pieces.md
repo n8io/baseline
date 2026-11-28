@@ -120,7 +120,7 @@ Add error tracking back: `git revert` the "Remove error-tracking" commit.
 
 `pnpm piece-remove feature-flags`
 
-Feature flags read from LaunchDarkly (`@n8io/baseline-feature-flags`, `src/flags.ts`, `src/feature-flags-open.ts`) and `LAUNCHDARKLY_SDK_KEY` in `.env.schema` (and in `.env.production`, once you add it). Flags are declared once in `src/flags.ts`; `src/feature-flags-open.ts` is the one place the vendor is chosen, and `connections.featureFlags` is the instance every entry point shares. Code that reads a flag goes with the piece, so remove those reads first. No other piece uses it, so it can go in any order.
+Feature flags read from LaunchDarkly (`@n8io/baseline-feature-flags` and its `-server`, `-browser` and `-react` Packages, `src/flags.ts`, `src/feature-flags-open.ts`) and `LAUNCHDARKLY_SDK_KEY` in `.env.schema` (and in `.env.production`, once you add it). Flags are declared once in `src/flags.ts`; `src/feature-flags-open.ts` is the one place the vendor is chosen, and `connections.featureFlags` is the instance every entry point shares. Code that reads a flag goes with the piece, so remove those reads first. No other piece uses it, so it can go in any order.
 
 Read a flag per request: `featureFlagsForActor({ actor, featureFlags: connections.featureFlags }).get("exampleFlag")` builds a complete context for that Actor, and the handle is dropped with the request. Reads never throw: a slow or down LaunchDarkly, a missing flag or a value of the wrong type returns the flag's declared fallback and logs why.
 

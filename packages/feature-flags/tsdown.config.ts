@@ -1,15 +1,11 @@
 import { defineConfig } from "tsdown";
 
-// Every entry builds for no platform: the core, the browser adapter and the React layer also run
-// in browsers, like sdk, and the adapters import only npm packages.
+// Every entry builds for no platform: the core runs on the server and in browsers, like sdk.
 export default defineConfig({
 	dts: true,
 	entry: {
+		adapter: "src/adapter.ts",
 		index: "src/index.ts",
-		launchdarkly: "src/launchdarkly/index.ts",
-		"launchdarkly/client": "src/launchdarkly-client/index.ts",
-		"launchdarkly/origins": "src/launchdarkly-origins/index.ts",
-		react: "src/react/index.ts",
 		testing: "src/testing.ts",
 	},
 	fixedExtension: false,

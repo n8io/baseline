@@ -1,4 +1,4 @@
-import { featureFlagsLaunchDarklyClientOrigins } from "@n8io/baseline-feature-flags/launchdarkly/origins";
+import { featureFlagsBrowserLaunchDarklyOrigins } from "@n8io/baseline-feature-flags-browser/origins";
 import { Window } from "happy-dom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { featureFlagsClientConfigRead } from "../../src/ui/feature-flags-client-config.ts";
@@ -75,7 +75,7 @@ describe("the Content Security Policy on the production build", {
 
 		expect(connectSrc?.split(" ").slice(1)).toEqual([
 			"'self'",
-			...featureFlagsLaunchDarklyClientOrigins(),
+			...featureFlagsBrowserLaunchDarklyOrigins(),
 		]);
 	});
 });

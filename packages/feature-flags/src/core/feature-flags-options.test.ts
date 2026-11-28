@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { featureFlagsLaunchDarklyCreate } from "../launchdarkly/feature-flags-launch-darkly.ts";
-import { featureFlagsLaunchDarklyClientCreate } from "../launchdarkly-client/feature-flags-launch-darkly-client.ts";
 import {
 	featureFlagsOptionsDomainCreate,
 	featureFlagsOptionsStringRequire,
 	featureFlagsOptionsTimeoutMsResolve,
 } from "./feature-flags-options.ts";
-import { featureFlagsTestDefs } from "./feature-flags-test-fixtures.ts";
 
 describe("featureFlagsOptionsTimeoutMsResolve", () => {
 	it("defaults to 2000 when left out", () => {
@@ -104,51 +101,6 @@ describe("featureFlagsOptionsDomainCreate", () => {
 		expect(first[4]).toMatch(/^[0-9a-z]+$/);
 		expect(Number.parseInt(second[3] ?? "", 36)).toBe(
 			Number.parseInt(first[3] ?? "", 36) + 1,
-		);
-	});
-});
-
-describe("the factories", () => {
-	it("throw a TypeError on an empty key or a bad readyTimeoutMs", () => {
-		expect(() =>
-			featureFlagsLaunchDarklyCreate({
-				flags: featureFlagsTestDefs,
-				sdkKey: "",
-			}),
-		).toThrow(
-			new TypeError(
-				"featureFlagsLaunchDarklyCreate: sdkKey must be a non-empty string",
-			),
-		);
-		expect(() =>
-			featureFlagsLaunchDarklyCreate({
-				flags: featureFlagsTestDefs,
-				readyTimeoutMs: Number.NaN,
-				sdkKey: "sdk-1",
-			}),
-		).toThrow(
-			"featureFlagsLaunchDarklyCreate: readyTimeoutMs must be a whole number from 1 to 2147483647, found NaN",
-		);
-		expect(() =>
-			featureFlagsLaunchDarklyClientCreate({
-				clientSideId: "",
-				context: {},
-				flags: featureFlagsTestDefs,
-			}),
-		).toThrow(
-			new TypeError(
-				"featureFlagsLaunchDarklyClientCreate: clientSideId must be a non-empty string",
-			),
-		);
-		expect(() =>
-			featureFlagsLaunchDarklyClientCreate({
-				clientSideId: "id",
-				context: {},
-				flags: featureFlagsTestDefs,
-				readyTimeoutMs: 1e12,
-			}),
-		).toThrow(
-			"featureFlagsLaunchDarklyClientCreate: readyTimeoutMs must be a whole number from 1 to 2147483647, found 1000000000000",
 		);
 	});
 });

@@ -1,10 +1,10 @@
 # Feature flags
 
-Read when you add, read, test or remove a feature flag, or add a flag kind (`customer`, `worker`). The Package is `@n8io/baseline-feature-flags`; its README has the full API. Removing the piece is in [pieces.md](pieces.md#feature-flags).
+Read when you add, read, test or remove a feature flag, or add a flag kind (`customer`, `worker`). The Packages are `@n8io/baseline-feature-flags` (declarations, types, fallback and `/testing`), `@n8io/baseline-feature-flags-server` (the server adapter, imported only in `src/feature-flags-open.ts`), `@n8io/baseline-feature-flags-browser` (the browser adapter, imported only in `src/ui/feature-flags-browser.tsx`, and `/origins` for the CSP) and `@n8io/baseline-feature-flags-react` (the Provider and hook); their READMEs have the full API. Removing the piece is in [pieces.md](pieces.md#feature-flags).
 
 ## Rules
 
-1. Import `@n8io/baseline-feature-flags` only. Never import LaunchDarkly or OpenFeature (lint A31).
+1. Import the `@n8io/baseline-feature-flags*` Packages only. Never import LaunchDarkly or OpenFeature (lint A31).
 2. Declare every flag in `src/flags.ts` with `featureFlagsDefine`, nowhere else (A32).
 3. `key` is the flag service's key, written in `src/flags.ts` only (A33). Code reads a flag by its name: `get("exampleFlag")`.
 4. `fallback` is the safe value when the service is down: off, closed, the old behaviour.
@@ -31,7 +31,7 @@ Add it to `flagDefs` in `src/flags.ts`, one tab deep as `name: { key: "...", fal
 
 ## Content Security Policy
 
-The browser client reaches LaunchDarkly itself, so the CSP's `connect-src` must allow its origins or the browser blocks every request and each flag reads its fallback. `src/server.ts` passes `featureFlagsLaunchDarklyClientOrigins()` to `httpSecureHeadersCreate({ connectSrc })` in a `feature-flags` block, only when `LAUNCHDARKLY_CLIENT_SIDE_ID` is set. A Project that gives the browser client `vendor` options (a relay, or the EU or federal endpoints) passes the same `vendor` to `featureFlagsLaunchDarklyClientOrigins({ vendor })`. `test/integration/feature-flags-config.test.ts` checks the policy the real server sends.
+The browser client reaches LaunchDarkly itself, so the CSP's `connect-src` must allow its origins or the browser blocks every request and each flag reads its fallback. `src/server.ts` passes `featureFlagsBrowserLaunchDarklyOrigins()` to `httpSecureHeadersCreate({ connectSrc })` in a `feature-flags` block, only when `LAUNCHDARKLY_CLIENT_SIDE_ID` is set. A Project that gives the browser client `vendor` options (a relay, or the EU or federal endpoints) passes the same `vendor` to `featureFlagsBrowserLaunchDarklyOrigins({ vendor })`. `test/integration/feature-flags-config.test.ts` checks the policy the real server sends.
 
 ## Telemetry
 

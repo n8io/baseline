@@ -88,6 +88,9 @@ export const pieceManifest = {
 		],
 		packages: [
 			"@n8io/baseline-feature-flags",
+			"@n8io/baseline-feature-flags-browser",
+			"@n8io/baseline-feature-flags-react",
+			"@n8io/baseline-feature-flags-server",
 			"@launchdarkly/js-client-sdk",
 			"@launchdarkly/node-server-sdk",
 			"@launchdarkly/openfeature-node-server",

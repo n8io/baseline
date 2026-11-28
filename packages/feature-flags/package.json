@@ -14,10 +14,7 @@
 	},
 	"exports": {
 		".": "./src/index.ts",
-		"./launchdarkly": "./src/launchdarkly/index.ts",
-		"./launchdarkly/client": "./src/launchdarkly-client/index.ts",
-		"./launchdarkly/origins": "./src/launchdarkly-origins/index.ts",
-		"./react": "./src/react/index.ts",
+		"./adapter": "./src/adapter.ts",
 		"./testing": "./src/testing.ts"
 	},
 	"files": [
@@ -32,21 +29,9 @@
 				"types": "./dist/index.d.ts",
 				"default": "./dist/index.js"
 			},
-			"./launchdarkly": {
-				"types": "./dist/launchdarkly.d.ts",
-				"default": "./dist/launchdarkly.js"
-			},
-			"./launchdarkly/client": {
-				"types": "./dist/launchdarkly/client.d.ts",
-				"default": "./dist/launchdarkly/client.js"
-			},
-			"./launchdarkly/origins": {
-				"types": "./dist/launchdarkly/origins.d.ts",
-				"default": "./dist/launchdarkly/origins.js"
-			},
-			"./react": {
-				"types": "./dist/react.d.ts",
-				"default": "./dist/react.js"
+			"./adapter": {
+				"types": "./dist/adapter.d.ts",
+				"default": "./dist/adapter.js"
 			},
 			"./testing": {
 				"types": "./dist/testing.d.ts",
@@ -64,62 +49,13 @@
 		"test:unit": "vitest run"
 	},
 	"dependencies": {
-		"@n8io/baseline-logger": "workspace:^",
 		"@n8io/baseline-shared": "workspace:^",
 		"@standard-schema/spec": "^1.1.0"
 	},
 	"devDependencies": {
-		"@launchdarkly/js-client-sdk": "^4.14.4",
-		"@launchdarkly/node-server-sdk": "^9.17.1",
-		"@launchdarkly/openfeature-node-server": "^2.1.12",
-		"@openfeature/launchdarkly-client-provider": "^0.4.0",
-		"@openfeature/server-sdk": "^1.23.0",
-		"@openfeature/web-sdk": "^1.10.0",
-		"@opentelemetry/api": "^1.10.0",
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
-		"@types/react": "^19.3.0",
-		"@types/react-dom": "^19.3.0",
 		"fast-check": "^4.10.3",
-		"happy-dom": "^21.0.4",
-		"react": "^19.3.1",
-		"react-dom": "^19.3.1",
 		"zod": "^4.6.7"
-	},
-	"peerDependencies": {
-		"@launchdarkly/js-client-sdk": "^4.7.0",
-		"@launchdarkly/node-server-sdk": "^9.0.0",
-		"@launchdarkly/openfeature-node-server": "^2.1.12",
-		"@openfeature/launchdarkly-client-provider": "^0.4.0",
-		"@openfeature/server-sdk": "^1.23.0",
-		"@openfeature/web-sdk": "^1.10.0",
-		"@opentelemetry/api": "^1.10.0",
-		"react": "^19.3.1"
-	},
-	"peerDependenciesMeta": {
-		"@launchdarkly/js-client-sdk": {
-			"optional": true
-		},
-		"@launchdarkly/node-server-sdk": {
-			"optional": true
-		},
-		"@launchdarkly/openfeature-node-server": {
-			"optional": true
-		},
-		"@openfeature/launchdarkly-client-provider": {
-			"optional": true
-		},
-		"@openfeature/server-sdk": {
-			"optional": true
-		},
-		"@openfeature/web-sdk": {
-			"optional": true
-		},
-		"@opentelemetry/api": {
-			"optional": true
-		},
-		"react": {
-			"optional": true
-		}
 	}
 }
