@@ -38,7 +38,7 @@ Ordered by value over risk. Batches land as commits on PR #741.
 | 4   | Toolchain: one Stryker base, one mutation vitest helper, mutation matrix drift test, stale config                                                              | done (batch 4)                                                                                  |
 | 5   | Packages: four copies of a test logger recorder (redis, postgres, live, queue) into one `@n8io/baseline-logger/testing` helper                                 | done (batch 5)                                                                                  |
 | 6   | Packages: two ways of closing an HTTP server (http polls idle connections, health closes all once); pick one, likely in `shared`                               | kept: health closes probe connections at once on purpose, http drains                           |
-| 7   | Packages: one `AbortSignal.timeout` constant and a bounded-close helper (analytics, error-tracking, feature-flags)                                             | queued, low value                                                                               |
+| 7   | Packages: one `AbortSignal.timeout` constant and a bounded-close helper (analytics, error-tracking, feature-flags)                                             | kept (see round 2)                                                                              |
 | 8   | Template: one error-to-status path (the `foo-error-status` map, `httpErrorHandle`, the hard-coded 404 in `server.ts`)                                          | kept: `/assets/*` 404 is a bare uncacheable text on purpose; API 404s already share one handler |
 | 9   | Template: route and doc paths (`/api/v1/openapi.json`, `/api/v1/docs`) written in more than one file                                                           | done (batch 6)                                                                                  |
 | 10  | Template: logger created at module scope in five entry files; boot-failure exit repeated in server and worker                                                  | boot exit done (batch 6); module-scope loggers kept, one per entry process                      |
@@ -57,9 +57,30 @@ Looked at and kept, with the reason:
 - `apps/app/tsconfig.json` and `apps/app/vitest.config.ts` not extending the root: a rendered Project has no root.
 - The barrel files in `apps/app/scripts` (`pieces.ts`, `template-render.ts`): each is the public entry for its module group.
 
+## Round 2 task pool (authn, observability, errors, data access, UI)
+
+| #   | Task                                                                                                                                   | Status                 |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| 16  | Template: foo scope strings defined once in the domain (today `fooScopes` plus literals in the predicates)                             | in progress (batch 9)  |
+| 17  | Template: stale-archive and bar-create do not invalidate the foo cache the way update and delete do; check for a stale read and fix it | in progress (batch 9)  |
+| 18  | Template: two transaction guards (postgres Package Proxy and `transaction-ports-guard.ts`)                                             | in progress (batch 9)  |
+| 19  | Template: own cursor codec (`src/cursor.ts`) beside the postgres Package's `postgresKeysetCreate`                                      | in progress (batch 9)  |
+| 20  | Docs: authn.md describes an `actor.kind` predicate the Template does not have                                                          | in progress (batch 9)  |
+| 21  | UI: repeated page shell, heading and field-error markup; two error paths (`data()` versus raw throw); `"ValidationFailed"` literal     | in progress (batch 10) |
+| 22  | Packages: drift test for the feature-flag evaluation log record copied in telemetry and feature-flags                                  | in progress (batch 11) |
+
+Looked at and kept in round 2:
+
+- `sendTimeoutMs` (analytics, error-tracking) and `closeTimeoutMs` (feature-flags, error-tracking) share values but belong to different vendors, so each can be tuned alone. Sharing them would couple unrelated Packages. This closes task 7.
+- `queueStopOptions.timeout` has no unit suffix because it is pg-boss's own option name.
+- Use cases that take an `Actor` and do not read it keep one signature for every Use case.
+- The `*Seconds` option names in queue and authn mirror the vendor or cookie field they set.
+
 ## Pending confirmation (needs Nate)
 
 - Package splits or renames (authn, feature-flags) are breaking, held for the next major (#654).
+- Metric names mix singular and plural (`baseline.queue.blocked_key_age`, `baseline.queue.blocked_keys`) and meter scopes are literals. Renaming a metric breaks dashboards and alerts that read it, so it waits for a decision.
+- Foo create needs no scope while bar create needs `foo:update` or ownership. Whether creating a Foo should need a scope is a product decision.
 - `http-server-keep-alive.ts` re-exports `sharedKeepAlive` as a public `http` export, so removing it is breaking. Held for the next major.
 
 ## Log
