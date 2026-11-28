@@ -88,16 +88,25 @@ const cycleFind = (
 // Tests, contract tests, and `<package>-test-*` helpers may use dev dependencies (the same split as
 // test/package-testing.test.ts).
 const testOnlyIs = (p: string): boolean =>
-	/\.test\.tsx?$|\.contract\.ts$|(^|\/)[^/]*-test-[^/]*(\/|$)/.test(p);
+	/\.test\.tsx?$|\.contract\.ts$|-global-setup\.ts$|(^|\/)[^/]*-test-[^/]*(\/|$)/.test(
+		p,
+	);
 
-// Statements that start a line, so an import shown in a comment is not one; plus `import()`.
-const specifiersOf = (source: string): string[] =>
-	[
+// Comments come out first, so a commented-out import is not one.
+const commentsStrip = (source: string): string =>
+	source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+
+// Statements that start a line, plus `import()`.
+const specifiersOf = (raw: string): string[] => {
+	const source = commentsStrip(raw);
+
+	return [
 		...source.matchAll(
 			/^\s*(?:import\s*|(?:import|export)\b[^;'"]*?\bfrom\s*)["']([^"']+)["']/gm,
 		),
 		...source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']/g),
 	].map(([, specifier = ""]) => specifier);
+};
 
 // `@n8io/baseline-cache/testing` is the Package `@n8io/baseline-cache`.
 const packageOf = (specifier: string): string | undefined =>
@@ -165,6 +174,16 @@ describe("Package graph", () => {
 				]),
 			),
 		).toBeUndefined();
+	});
+
+	it("ignores imports inside comments", () => {
+		const source = [
+			'// import { a } from "@n8io/baseline-x";',
+			'/* import { b } from "@n8io/baseline-y";',
+			'import { c } from "@n8io/baseline-z"; */',
+			'import { d } from "@n8io/baseline-w"; // note',
+		].join("\n");
+		expect(specifiersOf(source)).toEqual(["@n8io/baseline-w"]);
 	});
 
 	it("declares every Package a shipped source file imports", () => {

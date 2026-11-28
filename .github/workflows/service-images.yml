@@ -1,8 +1,9 @@
 name: service-images
 
 # Re-resolves the digests pinned for the service images (postgres, redis) in CI, the Template's
-# compose.yaml and the root test setups, and opens a pull request when one moved. The PR merges itself once the main ruleset's checks pass, so a service image's
-# security fix reaches CI within a week without a person.
+# compose.yaml and the root test setups, and opens a pull request when one moved. The PR merges
+# itself once the main ruleset's checks pass, so a service image's security fix reaches CI within
+# a week without a person.
 on:
   schedule:
     - cron: "17 9 * * 1"
