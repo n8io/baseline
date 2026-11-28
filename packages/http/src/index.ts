@@ -22,4 +22,3 @@ export {
 	httpSecureHeadersCreate,
 } from "./http-secure-headers.ts";
 export { httpServerClose } from "./http-server-close.ts";
-export { httpServerKeepAlive } from "./http-server-keep-alive.ts";

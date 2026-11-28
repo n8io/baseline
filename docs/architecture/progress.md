@@ -99,7 +99,7 @@ Round 3 kept: task 29's two `depsCreate` helpers return different shapes (cache 
 
 ## Pending confirmation (needs Nate)
 
-- None. The #654 splits shipped in the Version packages PR #743. `httpServerKeepAlive` stays deprecated until the next batched major, so http does not get a major of its own.
+- None. The #654 splits shipped in the Version packages PR #743. `httpServerKeepAlive` removed in the http major (the batched major of 2026-11-28).
 
 ## Log
 
