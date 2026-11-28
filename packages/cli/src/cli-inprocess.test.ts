@@ -18,8 +18,9 @@ import { type CliOperation, cliCreate } from "./cli.ts";
 import type { CliDocument } from "./cli-commands-read.ts";
 import { cliEnvPrefix } from "./cli-login.ts";
 import { cliTestDocument, cliTestOperations } from "./cli-test-app.ts";
+import { cliTestUrl } from "./cli-test-run.ts";
 
-const url = "http://127.0.0.1:1";
+const url = cliTestUrl;
 let config: string;
 
 type RunResult = { code: number; stderr: string; stdout: string };

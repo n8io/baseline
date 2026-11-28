@@ -91,9 +91,11 @@ Looked at and kept in round 2:
 | 26  | feature-flags tests copy one OTel log-provider stub three times                                                            | after #741 and the #654 splits |
 | 27  | authn and live `index.test.ts` copy the import-scan helper and say "keep the two in step"                                  | after #741 and the #654 splits |
 | 28  | root tests copy `sourcesRead`, `repoRoot` (10 files) and `testOnlyIs`                                                      | queued (batch 14)              |
-| 29  | cache and live tests copy `depsCreate` (fake clock plus warn capture)                                                      | queued (batch 13)              |
-| 30  | cli tests copy `cliRun`, the temp config dir and the unreachable URL                                                       | queued (batch 13)              |
+| 29  | cache and live tests copy `depsCreate` (fake clock plus warn capture)                                                      | kept (batch 13)                |
+| 30  | cli tests copy `cliRun`, the temp config dir and the unreachable URL                                                       | done (batch 13)                |
 | 31  | `api-smoke.ts` spells `/api/v1/openapi.json` three times                                                                   | queued (batch 14)              |
+
+Round 3 kept: task 29's two `depsCreate` helpers return different shapes (cache nests `deps`, live spreads `logger` and `now` flat) and fit two Packages with no shared test export; sharing them would need a new public export in a third Package for six lines, which adds more coupling than it removes.
 
 ## Pending confirmation (needs Nate)
 
