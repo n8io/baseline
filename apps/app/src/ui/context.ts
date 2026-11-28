@@ -2,7 +2,7 @@
 import {
 	actorContext,
 	authnExpiresAtContext,
-} from "@n8io/baseline-authn/react-router";
+} from "@n8io/baseline-authn-client";
 import type { Context } from "hono";
 import {
 	createContext,

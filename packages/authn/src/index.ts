@@ -3,11 +3,29 @@ export {
 	type Authn,
 	type AuthnClaims,
 	type AuthnMemoryClient,
+	type AuthnMemoryIssuer,
 	type AuthnMemoryUser,
+	type AuthnOidcIssuer,
 	type AuthnOptions,
+	type AuthnRevoked,
+	type AuthnSignInFinished,
+	type AuthnSignInFlow,
+	type AuthnSignInStarted,
+	type AuthnState,
+	type AuthnTokens,
+	type AuthnVerified,
 	authnCreate,
+	authnState,
 } from "./authn.ts";
-export { authnActorRequire } from "./authn-actor-require.ts";
+export {
+	type AuthnCookieName,
+	type AuthnCookieSettings,
+	authnCookieKey,
+	authnCookieNames,
+	authnCookieOpen,
+	authnCookieSeal,
+	authnCookieSettings,
+} from "./authn-cookie.ts";
 export { AuthnInvalidError, AuthnRequiredError } from "./authn-errors.ts";
 export {
 	type AuthnMemoryAuthorization,
@@ -20,7 +38,9 @@ export {
 	authnMemoryTokenFetch,
 } from "./authn-memory-token-fetch.ts";
 export {
-	type AuthnMiddlewareOptions,
-	authnMiddlewareCreate,
-} from "./authn-middleware.ts";
-export { authnRoutesCreate } from "./authn-routes.ts";
+	authnRequestUrlIsData,
+	authnRequestUrlPagePath,
+	authnRequestUrlPublic,
+} from "./authn-request-url.ts";
+export { authnReturnToSafe } from "./authn-return-to.ts";
+export { authnTokenExpiresAt } from "./authn-token.ts";

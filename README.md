@@ -83,6 +83,8 @@ Projects depend on these. They are public on npmjs, so `pnpm add @n8io/baseline-
 | skip a slow read, and keep working when the store is down             | [`cache`](packages/cache)                                 | Redis or memory    |
 | share one connection between the cache and live updates               | [`redis`](packages/redis)                                 | node-redis         |
 | know who is calling: OIDC sign-in, JWT checks and the Actor           | [`authn`](packages/authn)                                 | any OIDC provider  |
+| mount sign-in and put the Actor on every API and page request         | [`authn-server`](packages/authn-server)                   | Hono               |
+| read the Actor in loaders, and refresh its token in the browser       | [`authn-client`](packages/authn-client)                   | React Router       |
 | return an expected business error as `err(…)`, not a throw            | [`result`](packages/result)                               |                    |
 | give a model a prefixed id no other model's id can pass for           | [`id`](packages/id)                                       | TypeID, UUIDv7     |
 | shape API errors and add the API helpers                              | [`http`](packages/http)                                   | Hono               |

@@ -1,5 +1,3 @@
-import type { Context } from "hono";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { EncryptJWT, jwtDecrypt } from "jose";
 import { authnSecretKeyDerive } from "./authn-secret-key.ts";
 
@@ -10,45 +8,50 @@ export const authnCookieNames = {
 	refresh: "__Secure-authn-refresh",
 } as const;
 
-type AuthnCookieName = keyof typeof authnCookieNames;
+/** One of the authn cookies, by its key in `authnCookieNames`. */
+export type AuthnCookieName = keyof typeof authnCookieNames;
+
+/** How an adapter writes one authn cookie: its path and lifetime, and the flags every authn cookie carries. */
+export type AuthnCookieSettings = {
+	readonly httpOnly: true;
+	readonly maxAge: number;
+	readonly path: string;
+	readonly sameSite: "Lax";
+	readonly secure: true;
+};
 
 const signedInMaxAgeSeconds = 30 * 24 * 60 * 60;
 const flowMaxAgeSeconds = 10 * 60;
-
-// Paths and lifetimes per cookie. Every cookie is HttpOnly, Secure and SameSite=Lax.
-const cookieOptions: Record<AuthnCookieName, { maxAge: number; path: string }> =
-	{
-		access: { maxAge: signedInMaxAgeSeconds, path: "/" },
-		flow: { maxAge: flowMaxAgeSeconds, path: "/auth/callback" },
-		refresh: { maxAge: signedInMaxAgeSeconds, path: "/auth" },
-	};
-
 const cookieFlags = { httpOnly: true, sameSite: "Lax", secure: true } as const;
+
+/** Paths and lifetimes per cookie (`maxAge` in seconds, as `Set-Cookie` reads it). Every cookie is HttpOnly, Secure and SameSite=Lax. */
+export const authnCookieSettings: Readonly<
+	Record<AuthnCookieName, AuthnCookieSettings>
+> = {
+	access: { ...cookieFlags, maxAge: signedInMaxAgeSeconds, path: "/" },
+	flow: { ...cookieFlags, maxAge: flowMaxAgeSeconds, path: "/auth/callback" },
+	refresh: { ...cookieFlags, maxAge: signedInMaxAgeSeconds, path: "/auth" },
+};
 
 /** The cookie encryption key derived from `secret`. */
 export const authnCookieKey = (secret: string): Uint8Array =>
 	authnSecretKeyDerive({ info: "baseline-authn cookie", secret });
 
-/** Encrypts `value` into the named cookie. The cookie's name is bound into the ciphertext. */
-export const authnCookieSet = async ({
-	c,
+/** Encrypts `value` for the named cookie. The cookie's name is bound into the ciphertext. */
+export const authnCookieSeal = ({
 	key,
 	name,
 	value,
 }: {
-	c: Context;
 	key: Uint8Array;
 	name: AuthnCookieName;
 	value: string;
-}): Promise<void> => {
-	const options = cookieOptions[name];
-	const sealed = await new EncryptJWT({ v: value })
+}): Promise<string> =>
+	new EncryptJWT({ v: value })
 		.setProtectedHeader({ alg: "dir", enc: "A256GCM" })
 		.setAudience(name)
-		.setExpirationTime(`${options.maxAge}s`)
+		.setExpirationTime(`${authnCookieSettings[name].maxAge}s`)
 		.encrypt(key);
-	setCookie(c, authnCookieNames[name], sealed, { ...options, ...cookieFlags });
-};
 
 /**
  * Decrypts a cookie's sealed value: `"invalid"` when it does not decrypt with this secret, has
@@ -69,28 +72,4 @@ export const authnCookieOpen = async ({
 	} catch {
 		return "invalid";
 	}
-};
-
-/** Decrypts the named cookie: `undefined` when it is absent, else what `authnCookieOpen` returns. */
-export const authnCookieGet = async ({
-	c,
-	key,
-	name,
-}: {
-	c: Context;
-	key: Uint8Array;
-	name: AuthnCookieName;
-}): Promise<string | "invalid" | undefined> => {
-	const sealed = getCookie(c, authnCookieNames[name]);
-	return sealed === undefined
-		? undefined
-		: authnCookieOpen({ key, name, sealed });
-};
-
-/** Expires the named cookie at its own path. */
-export const authnCookieClear = (c: Context, name: AuthnCookieName): void => {
-	deleteCookie(c, authnCookieNames[name], {
-		...cookieFlags,
-		path: cookieOptions[name].path,
-	});
 };

@@ -4,6 +4,12 @@ export {
 	authnTestBearerCreate,
 } from "./authn-test-bearer.ts";
 export {
+	type AuthnTestOidcProvider,
+	type AuthnTestOidcProviderOptions,
+	authnTestIdpOrigin,
+	authnTestOidcProviderCreate,
+} from "./authn-test-oidc-provider.ts";
+export {
 	type AuthnTestSignedIn,
 	type AuthnTestSignInOptions,
 	authnTestSignIn,

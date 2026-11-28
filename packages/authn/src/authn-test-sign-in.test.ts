@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { authnTestAppCreate } from "./authn-test-app.ts";
 import { authnTestOrigin, authnTestSecret } from "./authn-test-helpers.ts";
+import { authnTestServerCreate } from "./authn-test-server.ts";
 import { authnTestSignIn } from "./testing.ts";
 
 // Routes the helper's fetch to an in-process app, so no port is opened.
 const appServe = async () => {
-	const { app } = await authnTestAppCreate();
+	const { app } = await authnTestServerCreate();
 	const requests: Request[] = [];
 	const fetchApp = async (
 		input: string | URL | Request,
@@ -37,17 +37,12 @@ describe("authnTestSignIn", () => {
 		expect(signedIn.accessCookie.split(".")).toHaveLength(5);
 		expect(signedIn.cookie).toContain(`__Host-authn=${signedIn.accessCookie}`);
 		expect(signedIn.cookie).toContain("__Secure-authn-refresh=");
-		const api = await app.request(`${authnTestOrigin}/api/v1/me`, {
+		const api = await app.request(`${authnTestOrigin}/api/v1/whoami`, {
 			headers: { Authorization: signedIn.authorization },
 		});
 		expect(await api.json()).toMatchObject({
-			id: "dev-admin",
-			scopes: ["foo:delete", "foo:update"],
+			actor: { id: "dev-admin", scopes: ["foo:delete", "foo:update"] },
 		});
-		const page = await app.request(`${authnTestOrigin}/foos`, {
-			headers: { Cookie: signedIn.cookie },
-		});
-		expect(await page.json()).toMatchObject({ actor: { id: "dev-admin" } });
 	});
 
 	it("signs in the dev user when asked", async () => {
@@ -60,10 +55,12 @@ describe("authnTestSignIn", () => {
 			who: "dev-user",
 		});
 
-		const api = await app.request(`${authnTestOrigin}/api/v1/me`, {
+		const api = await app.request(`${authnTestOrigin}/api/v1/whoami`, {
 			headers: { Authorization: authorization },
 		});
-		expect(await api.json()).toMatchObject({ id: "dev-user", scopes: [] });
+		expect(await api.json()).toMatchObject({
+			actor: { id: "dev-user", scopes: [] },
+		});
 	});
 
 	it("throws with the status when the server does not sign in", async () => {

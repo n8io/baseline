@@ -1,4 +1,4 @@
-import { authnPageActorRequire } from "@n8io/baseline-authn/react-router";
+import { authnClientPageActorRequire } from "@n8io/baseline-authn-client";
 import { useLiveUpdates } from "@n8io/baseline-live/client";
 import { useState } from "react";
 import {
@@ -69,7 +69,7 @@ export const meta: Route.MetaFunction = ({ loaderData }) => [
 ];
 
 export const loader = async (args: Route.LoaderArgs) => {
-	const actor = authnPageActorRequire(args);
+	const actor = authnClientPageActorRequire(args);
 	const fooId = fooIdParse(args.params);
 	const result = await args.context
 		.get(fooUseCasesContext)
@@ -85,7 +85,7 @@ export const loader = async (args: Route.LoaderArgs) => {
 };
 
 export const action = async (args: Route.ActionArgs) => {
-	const actor = authnPageActorRequire(args);
+	const actor = authnClientPageActorRequire(args);
 	const fooId = fooIdParse(args.params);
 	const useCases = args.context.get(fooUseCasesContext);
 	const formData = await args.request.formData();

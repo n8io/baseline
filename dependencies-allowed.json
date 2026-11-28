@@ -6,7 +6,7 @@
 	"@openfeature/launchdarkly-client-provider": "LaunchDarkly's OpenFeature provider for browsers, peer of the browser adapter (feature-flags-browser)",
 	"@openfeature/server-sdk": "the OpenFeature server SDK behind the server flag adapter, peer (feature-flags-server)",
 	"@openfeature/web-sdk": "the OpenFeature web SDK behind the browser flag adapter, peer (feature-flags-browser)",
-	"@opentelemetry/api": "the tracing, logs and metrics API: span attributes and context (authn, error-tracking, http, queue, telemetry), the feature flag evaluation event (feature-flags-server) and counters (cache, live, queue, telemetry)",
+	"@opentelemetry/api": "the tracing, logs and metrics API: span attributes and context (authn-server, error-tracking, http, queue, telemetry), the feature flag evaluation event (feature-flags-server) and counters (cache, live, queue, telemetry)",
 	"@opentelemetry/core": "W3C trace context propagation for Events; pinned exactly, as OpenTelemetry's packages must match each other (queue)",
 	"@opentelemetry/exporter-logs-otlp-proto": "exports logs over OTLP; pinned exactly, as OpenTelemetry's packages must match each other (telemetry)",
 	"@opentelemetry/exporter-metrics-otlp-proto": "exports metrics over OTLP; pinned exactly, as OpenTelemetry's packages must match each other (telemetry)",
@@ -26,7 +26,7 @@
 	"@types/pg": "types for the pg client a caller passes (postgres)",
 	"commander": "parses command line arguments and builds help (cli)",
 	"drizzle-orm": "SQL queries and table schemas on Postgres; pinned exactly to its release candidate until 1.0 is out (postgres)",
-	"hono": "the HTTP framework (http, authn)",
+	"hono": "the HTTP framework (http, authn-server)",
 	"jose": "verifies JWTs (authn)",
 	"ky": "fetch with timeouts and retries, in Node and browsers; pinned exactly, as sdk-fetch.ts copies how ky reads retry headers to predict its wait (sdk)",
 	"openid-client": "the OpenID Connect sign-in flow (authn)",
@@ -34,7 +34,7 @@
 	"pg-boss": "queue on Postgres (queue)",
 	"pino": "structured JSON logs (logger)",
 	"react": "client hooks for a React UI, peer (feature-flags-react) or optional peer (live)",
-	"react-router": "middleware and loaders for a React Router UI, optional peer (authn, live)",
+	"react-router": "middleware and loaders for a React Router UI: a peer (authn-client), an optional peer (live)",
 	"redis": "the Redis client (redis)",
-	"zod": "schemas inside authn; http's peer, as @hono/zod-openapi needs it (authn, http)"
+	"zod": "schemas inside authn and authn-server; http's peer, as @hono/zod-openapi needs it (authn, authn-server, http)"
 }

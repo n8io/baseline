@@ -3,8 +3,142 @@ import {
 	type JWTVerifyGetKey,
 	customFetch as joseCustomFetch,
 } from "jose";
-import { customFetch as clientCustomFetch, discovery } from "openid-client";
-import type { AuthnOidcIssuer, AuthnOptions } from "./authn-types.ts";
+import {
+	AuthorizationResponseError,
+	authorizationCodeGrant,
+	buildAuthorizationUrl,
+	buildEndSessionUrl,
+	ClientError,
+	type Configuration,
+	calculatePKCECodeChallenge,
+	customFetch as clientCustomFetch,
+	discovery,
+	ResponseBodyError,
+	randomNonce,
+	randomPKCECodeVerifier,
+	randomState,
+	refreshTokenGrant,
+	tokenRevocation,
+	WWWAuthenticateChallengeError,
+} from "openid-client";
+import type {
+	AuthnOidcIssuer,
+	AuthnOptions,
+	AuthnRevoked,
+	AuthnSignInFinished,
+	AuthnTokens,
+} from "./authn-types.ts";
+
+// What the provider can refuse: an error in the callback or token response, or a check
+// (state, nonce, PKCE, id token) that fails. Network failures are not in this list; they throw.
+const authnProviderRefusalIs = (error: unknown): boolean =>
+	error instanceof AuthorizationResponseError ||
+	error instanceof ResponseBodyError ||
+	error instanceof WWWAuthenticateChallengeError ||
+	error instanceof ClientError;
+
+const signInFinish = async ({
+	callbackUrl,
+	config,
+	flow,
+}: {
+	callbackUrl: URL;
+	config: Configuration;
+	flow: { codeVerifier: string; nonce: string; state: string };
+}): Promise<AuthnSignInFinished> => {
+	try {
+		const tokens = await authorizationCodeGrant(config, callbackUrl, {
+			expectedNonce: flow.nonce,
+			expectedState: flow.state,
+			idTokenExpected: true,
+			pkceCodeVerifier: flow.codeVerifier,
+		});
+		return {
+			status: "signed-in",
+			tokens: {
+				accessToken: tokens.access_token,
+				refreshToken: tokens.refresh_token,
+			},
+		};
+	} catch (error) {
+		if (!authnProviderRefusalIs(error)) throw error;
+		return { error, status: "refused" };
+	}
+};
+
+const tokensRefresh = async (
+	config: Configuration,
+	refreshToken: string,
+): Promise<AuthnTokens | undefined> => {
+	try {
+		const tokens = await refreshTokenGrant(config, refreshToken);
+		return {
+			accessToken: tokens.access_token,
+			// Providers that do not rotate refresh tokens send none back; keep the one we have.
+			refreshToken: tokens.refresh_token ?? refreshToken,
+		};
+	} catch (error) {
+		// Only the provider saying no (an OAuth error body such as `invalid_grant`) signs the user
+		// out. openid-client reports a 5xx as a ClientError and an outage as a TypeError; both throw,
+		// so a provider hiccup never signs everyone out.
+		if (error instanceof ResponseBodyError) return undefined;
+		throw error;
+	}
+};
+
+// Revokes the refresh token where the provider supports it; a failure still signs out locally.
+const refreshTokenRevoke = async (
+	config: Configuration,
+	refreshToken: string,
+): Promise<AuthnRevoked> => {
+	if (config.serverMetadata().revocation_endpoint === undefined) {
+		return { status: "unsupported" };
+	}
+	try {
+		await tokenRevocation(config, refreshToken, {
+			token_type_hint: "refresh_token",
+		});
+		return { status: "revoked" };
+	} catch (error) {
+		return { error, status: "failed" };
+	}
+};
+
+const issuerFromConfig = (
+	config: Configuration,
+	options: AuthnOptions,
+): AuthnOidcIssuer => ({
+	kind: "oidc",
+	refreshTokenRevoke: (refreshToken) =>
+		refreshTokenRevoke(config, refreshToken),
+	signInFinish: ({ callbackUrl, flow }) =>
+		signInFinish({ callbackUrl, config, flow }),
+	signInStart: async (redirectUri) => {
+		const flow = {
+			codeVerifier: randomPKCECodeVerifier(),
+			nonce: randomNonce(),
+			state: randomState(),
+		};
+		const url = buildAuthorizationUrl(config, {
+			scope: "openid offline_access",
+			...options.authorizeParams,
+			code_challenge: await calculatePKCECodeChallenge(flow.codeVerifier),
+			code_challenge_method: "S256",
+			nonce: flow.nonce,
+			redirect_uri: redirectUri,
+			state: flow.state,
+		});
+		return { flow, url: url.href };
+	},
+	signOutUrl: (postLogoutRedirectUri) =>
+		config.serverMetadata().end_session_endpoint === undefined
+			? undefined
+			: buildEndSessionUrl(config, {
+					client_id: options.clientId,
+					post_logout_redirect_uri: postLogoutRedirectUri,
+				}).href,
+	tokensRefresh: (refreshToken) => tokensRefresh(config, refreshToken),
+});
 
 export const authnOidcIssuerCreate = async (
 	options: AuthnOptions,
@@ -31,11 +165,7 @@ export const authnOidcIssuerCreate = async (
 		throw new TypeError("authnCreate: the issuer advertises no jwks_uri");
 	}
 	return {
-		issuer: {
-			authorizeParams: options.authorizeParams ?? {},
-			config,
-			kind: "oidc",
-		},
+		issuer: issuerFromConfig(config, options),
 		issuerId: metadata.issuer,
 		jwks: createRemoteJWKSet(
 			new URL(metadata.jwks_uri),

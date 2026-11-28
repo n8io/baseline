@@ -13,7 +13,7 @@ The loader requires a signed-in Actor, reads its input from the URL with the con
 ```ts
 // src/ui/routes/baz-list.tsx
 export const loader = async (args: Route.LoaderArgs) => {
-	const actor = authnPageActorRequire(args);
+	const actor = authnClientPageActorRequire(args);
 	const cursor = new URL(args.request.url).searchParams.get("cursor");
 	const input = BazListInput.parse(cursor === null ? {} : { cursor });
 	const result = await args.context

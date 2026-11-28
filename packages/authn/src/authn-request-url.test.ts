@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	authnRequestUrlIsData,
 	authnRequestUrlPagePath,
 	authnRequestUrlPublic,
 } from "./authn-request-url.ts";
@@ -47,5 +48,18 @@ describe("authnRequestUrlPublic", () => {
 		);
 
 		expect(url.href).toBe("https://app.test/cb");
+	});
+});
+
+describe("authnRequestUrlIsData", () => {
+	it.each([
+		["/foos.data", true],
+		["/_.data", true],
+		["/foos", false],
+		["/data", false],
+	])("reads %s as a data request: %s", (path, expected) => {
+		expect(authnRequestUrlIsData(new URL(`https://app.test${path}`))).toBe(
+			expected,
+		);
 	});
 });

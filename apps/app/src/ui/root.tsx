@@ -1,8 +1,8 @@
-import { authnRefreshClientMiddleware } from "@n8io/baseline-authn/client";
 import {
 	actorContext,
 	authnExpiresAtContext,
-} from "@n8io/baseline-authn/react-router";
+} from "@n8io/baseline-authn-client";
+import { authnClientRefreshMiddleware } from "@n8io/baseline-authn-client/browser";
 import { type ReactNode, use } from "react";
 import {
 	isRouteErrorResponse,
@@ -27,7 +27,7 @@ export const links: Route.LinksFunction = () => [
 	{ href: appCss, rel: "stylesheet" },
 ];
 
-// authnRefreshClientMiddleware reads `authnExpiresAt` from this loader's data.
+// authnClientRefreshMiddleware reads `authnExpiresAt` from this loader's data.
 export const loader = ({ context }: Route.LoaderArgs) => ({
 	authnExpiresAt: context.get(authnExpiresAtContext),
 	// piece-start: feature-flags
@@ -39,7 +39,7 @@ export const loader = ({ context }: Route.LoaderArgs) => ({
 });
 
 export const clientMiddleware: Route.ClientMiddlewareFunction[] = [
-	authnRefreshClientMiddleware,
+	authnClientRefreshMiddleware,
 ];
 
 export const Layout = ({ children }: { children: ReactNode }) => (

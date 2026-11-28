@@ -1,12 +1,12 @@
 // Entry point for the HTTP server: the API, sign-in, pages and live streams. A block marked
 // with a Piece's name belongs to that Piece; `pnpm piece-remove` takes it out.
 import type { Server } from "node:http";
+import { authnCreate } from "@n8io/baseline-authn";
 import {
-	authnActorRequire,
-	authnCreate,
-	authnMiddlewareCreate,
-	authnRoutesCreate,
-} from "@n8io/baseline-authn";
+	authnServerActorRequire,
+	authnServerMiddlewareCreate,
+	authnServerRoutesCreate,
+} from "@n8io/baseline-authn-server";
 import { featureFlagsBrowserLaunchDarklyOrigins } from "@n8io/baseline-feature-flags-browser/origins";
 import { healthServerCreate } from "@n8io/baseline-health";
 import {
@@ -99,21 +99,27 @@ const appCreate = ({
 	app.use("*", except(["/api/*"], httpCsrf));
 	app.use(
 		"*",
-		except(["/api/*"], authnMiddlewareCreate(authn, { source: "cookie" })),
+		except(
+			["/api/*"],
+			authnServerMiddlewareCreate(authn, { source: "cookie" }),
+		),
 	);
-	app.use("/api/v1/*", authnMiddlewareCreate(authn, { source: "bearer" }));
+	app.use(
+		"/api/v1/*",
+		authnServerMiddlewareCreate(authn, { source: "bearer" }),
+	);
 	// No Actor, no API: an anonymous request gets 401 before any route validates its input.
 	app.use(
 		"/api/v1/*",
 		except(
 			[apiPathsOpenapi, apiPathsDocs, `${apiPathsDocs}/*`],
 			async (c, next) => {
-				authnActorRequire(c);
+				authnServerActorRequire(c);
 				await next();
 			},
 		),
 	);
-	app.route("/auth", authnRoutesCreate(authn));
+	app.route("/auth", authnServerRoutesCreate(authn));
 	for (const { path, router } of mounts.flatMap((m) => m.routes)) {
 		app.route(path, router);
 	}

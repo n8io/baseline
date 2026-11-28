@@ -10,18 +10,18 @@ pnpm add @n8io/baseline-authn
 
 ## Guarantees
 
-| You get                                     | How                                                                                                                                                   |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One Actor, pages and API alike**          | Both middlewares set `c.var.actor`. Your `actorFromClaims` maps the claims; a result that is not an Actor counts as an invalid token.                 |
-| **Tokens JavaScript never sees**            | Access and refresh tokens live in encrypted cookies (A256GCM, keyed from `secret`), `HttpOnly`, `Secure`, `SameSite=Lax`, each bound to its own name. |
-| **A hardened code flow**                    | PKCE, `state` and `nonce` on every sign-in. `returnTo` only ever names a path on this site.                                                           |
-| **Sign-ins that don't lapse mid-click**     | A page refreshes its token before it expires, one refresh per tab, with Web Locks across tabs.                                                        |
-| **A bad token is never anonymous**          | No token: anonymous. An invalid one: 401 on the API, cleared cookies and sign-in again on a page.                                                     |
-| **An outage is not a sign-out**             | A key set that will not load answers 500; only a token that is wrong in itself is refused.                                                            |
-| **Sign-in with no provider in development** | `memory://` offers one button per entry of `memoryUsers`, serves machine-client tokens, and is refused unless you allow it.                           |
-| **Signed in on every pod**                  | Any Server with the same `secret` opens the cookies and memory-issuer tokens of every other.                                                          |
-| **Traces name the Actor**                   | The middleware sets `user.id` to the Actor's id on the request's span.                                                                                |
-| **No React on the API**                     | The main entry imports neither React nor React Router; pages import two subpaths.                                                                     |
+| You get                                     | How                                                                                                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One Actor, pages and API alike**          | Both middlewares set `c.var.actor`. Your `actorFromClaims` maps the claims; a result that is not an Actor counts as an invalid token.                         |
+| **Tokens JavaScript never sees**            | Access and refresh tokens live in encrypted cookies (A256GCM, keyed from `secret`), `HttpOnly`, `Secure`, `SameSite=Lax`, each bound to its own name.         |
+| **A hardened code flow**                    | PKCE, `state` and `nonce` on every sign-in. `returnTo` only ever names a path on this site.                                                                   |
+| **Sign-ins that don't lapse mid-click**     | A page refreshes its token before it expires, one refresh per tab, with Web Locks across tabs.                                                                |
+| **A bad token is never anonymous**          | No token: anonymous. An invalid one: 401 on the API, cleared cookies and sign-in again on a page.                                                             |
+| **An outage is not a sign-out**             | A key set that will not load answers 500; only a token that is wrong in itself is refused.                                                                    |
+| **Sign-in with no provider in development** | `memory://` offers one button per entry of `memoryUsers`, serves machine-client tokens, and is refused unless you allow it.                                   |
+| **Signed in on every pod**                  | Any Server with the same `secret` opens the cookies and memory-issuer tokens of every other.                                                                  |
+| **Traces name the Actor**                   | The middleware sets `user.id` to the Actor's id on the request's span.                                                                                        |
+| **One job per Package**                     | This Package imports neither Hono nor React: the routes and middleware are `@n8io/baseline-authn-server`'s, the page helpers `@n8io/baseline-authn-client`'s. |
 
 ## Example
 
@@ -39,31 +39,37 @@ const authn = await authnCreate({
 });
 ```
 
-Then mount the middlewares and the routes:
+Then mount the middlewares and the routes from [`@n8io/baseline-authn-server`](../authn-server):
 
 ```ts
-import { authnMiddlewareCreate, authnRoutesCreate } from "@n8io/baseline-authn";
+import {
+	authnServerMiddlewareCreate,
+	authnServerRoutesCreate,
+} from "@n8io/baseline-authn-server";
 import { except } from "hono/combine";
 
-const pages = authnMiddlewareCreate(authn, { source: "cookie" });
+const pages = authnServerMiddlewareCreate(authn, { source: "cookie" });
 app.use("*", except(["/api/*"], pages));
-app.use("/api/v1/*", authnMiddlewareCreate(authn, { source: "bearer" }));
-app.route("/auth", authnRoutesCreate(authn));
+app.use("/api/v1/*", authnServerMiddlewareCreate(authn, { source: "bearer" }));
+app.route("/auth", authnServerRoutesCreate(authn));
 ```
 
-A route then calls `authnActorRequire(c)` for the signed-in Actor (else 401), and a loader calls `authnPageActorRequire(args)` (else a redirect to sign-in).
+A route then calls `authnServerActorRequire(c)` from `@n8io/baseline-authn-server` for the signed-in Actor (else 401), and a loader calls `authnClientPageActorRequire(args)` from [`@n8io/baseline-authn-client`](../authn-client) (else a redirect to sign-in).
 
 Test a route with no provider and no server: `authnTestBearerCreate` gives you an `Authn` and bearer tokens.
 
 ```ts
-import { authnActorRequire, authnMiddlewareCreate } from "@n8io/baseline-authn";
+import {
+	authnServerActorRequire,
+	authnServerMiddlewareCreate,
+} from "@n8io/baseline-authn-server";
 import { authnTestBearerCreate } from "@n8io/baseline-authn/testing";
 import { Hono } from "hono";
 
 const { authn, tokenFor } = await authnTestBearerCreate({ actorFromClaims });
 const app = new Hono()
-	.use("/api/*", authnMiddlewareCreate(authn, { source: "bearer" }))
-	.get("/api/me", (c) => c.json(authnActorRequire(c)));
+	.use("/api/*", authnServerMiddlewareCreate(authn, { source: "bearer" }))
+	.get("/api/me", (c) => c.json(authnServerActorRequire(c)));
 const res = await app.request("/api/me", {
 	headers: { authorization: `Bearer ${await tokenFor(actor)}` },
 });
@@ -73,28 +79,41 @@ const res = await app.request("/api/me", {
 
 <details><summary><b>Exports</b></summary>
 
-| Export                                                                                                                                     | Does                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `authnCreate(options)`, `AuthnOptions`, `Authn`                                                                                            | Discovers the OIDC provider, or starts the memory issuer when `issuerUrl` is `memory://`. Returns the `Authn` the other functions take; it is opaque, with no fields to read. Throws a `TypeError` on a bad option, including an `audienceClaim` that is neither `"aud"` nor `"client_id"`. See Options. |
-| `authnMiddlewareCreate(authn, { source })`, `AuthnMiddlewareOptions`                                                                       | Sets `c.var.actor` and `c.var.authnExpiresAt` from a `"bearer"` token (API) or the `"cookie"` sign-in (pages). A missing token stays anonymous; an invalid one is a 401 or a redirect to sign-in. Throws a `TypeError` on a `source` that is neither `"bearer"` nor `"cookie"`.                          |
-| `authnRoutesCreate(authn)`                                                                                                                 | `/sign-in`, `/refresh` and `/sign-out`, plus `/callback` with an OIDC provider or `POST /token` with the memory issuer. Mount them at `/auth` and nowhere else: the middleware, cookie paths and page helpers name `/auth`. See Routes and cookies.                                                      |
-| `authnActorRequire(c)`                                                                                                                     | The signed-in Actor of an API request, else it throws `AuthnRequiredError`.                                                                                                                                                                                                                              |
-| `Actor`                                                                                                                                    | The type `{ id, kind: "user" \| "client", scopes }`.                                                                                                                                                                                                                                                     |
-| `AuthnClaims`                                                                                                                              | The verified token's claims, a plain `Record<string, unknown>`, as `actorFromClaims` gets them.                                                                                                                                                                                                          |
-| `AuthnRequiredError`                                                                                                                       | The 401 `AuthnRequired` that `authnActorRequire` throws. `httpErrorHandle` from `@n8io/baseline-http` turns it into a problem body.                                                                                                                                                                      |
-| `AuthnInvalidError`                                                                                                                        | The 401 `AuthnInvalid` the bearer middleware throws for an invalid token. `httpErrorHandle` from `@n8io/baseline-http` turns it into a problem body.                                                                                                                                                     |
-| `authnMemoryTokenFetch({ baseUrl, clientId, scopes? })`, `AuthnMemoryTokenFetchOptions`, `AuthnMemoryToken`                                | A machine client's bearer token from a served Project's memory issuer, for scripts and dev tools: `{ authorization, expiresAt, token }`, `expiresAt` in epoch ms. `baseUrl` is the Project's origin. See Machine clients.                                                                                |
-| `authnMemoryAuthorizationCreate({ baseUrl, clientId, scopes?, renewMs? })`, `AuthnMemoryAuthorizationOptions`, `AuthnMemoryAuthorization`  | A function that returns the current `Authorization` value and fetches a new token before the held one expires. See Machine clients.                                                                                                                                                                      |
-| `AuthnMemoryUser`                                                                                                                          | An entry of `memoryUsers`.                                                                                                                                                                                                                                                                               |
-| `AuthnMemoryClient`                                                                                                                        | An entry of `memoryClients`.                                                                                                                                                                                                                                                                             |
-| `@n8io/baseline-authn/react-router`: `actorContext`, `authnExpiresAtContext`                                                               | The React Router contexts your load context fills (`[actorContext, c.var.actor]`, `[authnExpiresAtContext, c.var.authnExpiresAt]`; without them `authnPageActorRequire` always redirects).                                                                                                               |
-| `@n8io/baseline-authn/react-router`: `authnPageActorRequire(args)`                                                                         | The signed-in Actor of a loader or action, else a document redirect to `/auth/sign-in?returnTo=<this page>`.                                                                                                                                                                                             |
-| `@n8io/baseline-authn/client`: `authnRefreshClientMiddleware`, `authnRefreshClientMiddlewareCreate(options?)`, `AuthnRefreshClientOptions` | The root route's `clientMiddleware`. Before a navigation or form submission with under a minute left on the token, it refreshes with `fetch`; the root loader returns `authnExpiresAt` for it to read. A failed refresh is left to the Server.                                                           |
-| `@n8io/baseline-authn/testing`: `authnTestBearerCreate(options)`, `AuthnTestBearerOptions`, `AuthnTestBearer`                              | An `Authn` on the memory issuer and a `tokenFor(actor)` for bearer tokens, for a route test that builds its own app.                                                                                                                                                                                     |
-| `@n8io/baseline-authn/testing`: `authnTestSignIn(options)`, `AuthnTestSignInOptions`, `AuthnTestSignedIn`                                  | Signs in at a served Project's memory issuer and returns its `authorization` and `cookie`. Throws if the Server does not sign in or its `secret` does not open the access cookie.                                                                                                                        |
-| `@n8io/baseline-authn/testing`: `authnTestTokenCreate({ authn, actor })`, `AuthnTestTokenOptions`                                          | A memory issuer bearer token, for a test that holds the `Authn`.                                                                                                                                                                                                                                         |
+| Export                                                                                                                                                     | Does                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `authnCreate(options)`, `AuthnOptions`, `Authn`                                                                                                            | Discovers the OIDC provider, or starts the memory issuer when `issuerUrl` is `memory://`. Returns the `Authn` the other functions take; it is opaque, with no fields to read. Throws a `TypeError` on a bad option, including an `audienceClaim` that is neither `"aud"` nor `"client_id"`. See Options. |
+| `Actor`                                                                                                                                                    | The type `{ id, kind: "user" \| "client", scopes }`.                                                                                                                                                                                                                                                     |
+| `AuthnClaims`                                                                                                                                              | The verified token's claims, a plain `Record<string, unknown>`, as `actorFromClaims` gets them.                                                                                                                                                                                                          |
+| `AuthnRequiredError`                                                                                                                                       | The 401 `AuthnRequired` that `authnServerActorRequire` (`@n8io/baseline-authn-server`) throws. `httpErrorHandle` from `@n8io/baseline-http` turns it into a problem body.                                                                                                                                |
+| `AuthnInvalidError`                                                                                                                                        | The 401 `AuthnInvalid` the bearer middleware throws for an invalid token. `httpErrorHandle` from `@n8io/baseline-http` turns it into a problem body.                                                                                                                                                     |
+| `authnMemoryTokenFetch({ baseUrl, clientId, scopes? })`, `AuthnMemoryTokenFetchOptions`, `AuthnMemoryToken`                                                | A machine client's bearer token from a served Project's memory issuer, for scripts and dev tools: `{ authorization, expiresAt, token }`, `expiresAt` in epoch ms. `baseUrl` is the Project's origin. See Machine clients.                                                                                |
+| `authnMemoryAuthorizationCreate({ baseUrl, clientId, scopes?, renewMs? })`, `AuthnMemoryAuthorizationOptions`, `AuthnMemoryAuthorization`                  | A function that returns the current `Authorization` value and fetches a new token before the held one expires. See Machine clients.                                                                                                                                                                      |
+| `AuthnMemoryUser`                                                                                                                                          | An entry of `memoryUsers`.                                                                                                                                                                                                                                                                               |
+| `AuthnMemoryClient`                                                                                                                                        | An entry of `memoryClients`.                                                                                                                                                                                                                                                                             |
+| `@n8io/baseline-authn/testing`: `authnTestBearerCreate(options)`, `AuthnTestBearerOptions`, `AuthnTestBearer`                                              | An `Authn` on the memory issuer and a `tokenFor(actor)` for bearer tokens, for a route test that builds its own app.                                                                                                                                                                                     |
+| `@n8io/baseline-authn/testing`: `authnTestSignIn(options)`, `AuthnTestSignInOptions`, `AuthnTestSignedIn`                                                  | Signs in at a served Project's memory issuer and returns its `authorization` and `cookie`. Throws if the Server does not sign in or its `secret` does not open the access cookie.                                                                                                                        |
+| `@n8io/baseline-authn/testing`: `authnTestTokenCreate({ authn, actor, expiresInSeconds? })`, `AuthnTestTokenOptions`                                       | A memory issuer bearer token, for a test that holds the `Authn`.                                                                                                                                                                                                                                         |
+| `@n8io/baseline-authn/testing`: `authnTestOidcProviderCreate({ clientId })`, `AuthnTestOidcProviderOptions`, `AuthnTestOidcProvider`, `authnTestIdpOrigin` | A minimal OIDC provider in memory (discovery, key set, code flow with PKCE, refresh, revocation, end session) at `authnTestIdpOrigin`, with switches to make it misbehave, for testing an authn adapter against a real code flow.                                                                        |
 
-Pages import `/react-router` and `/client`; only test files import `/testing`. An API-only Project installs neither React nor React Router. See Testing.
+Only test files import `/testing`. See Testing.
+
+</details>
+
+<details><summary><b>For authn adapters</b></summary>
+
+What `@n8io/baseline-authn-server` and `@n8io/baseline-authn-client` build on. A Project calls none of it; another web framework's adapter would.
+
+| Export                                                                                                      | Does                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `authnState(authn, caller)`, `AuthnState`                                                                   | The state behind an `Authn`: `clientId`, `cookieKey`, `issuer` and `verify(accessToken)`. Throws a `TypeError` naming `caller` for anything `authnCreate` did not return.                                            |
+| `AuthnVerified`, `AuthnTokens`                                                                              | What `verify` finds (`valid` with the Actor and `expiresAt` in epoch ms, `expired` or `invalid`), and the tokens a grant or refresh returns.                                                                         |
+| `AuthnMemoryIssuer`                                                                                         | The memory issuer: its `users`, `clients` and `accessTtlSeconds`, `tokensCreate(actor)` and `tokensRefresh(refreshToken)`.                                                                                           |
+| `AuthnOidcIssuer`, `AuthnSignInFlow`, `AuthnSignInStarted`, `AuthnSignInFinished`, `AuthnRevoked`           | A discovered provider: `signInStart(redirectUri)` (PKCE, `state`, `nonce`), `signInFinish({ callbackUrl, flow })`, `tokensRefresh`, `refreshTokenRevoke` and `signOutUrl`. A refusal is a result; an outage rejects. |
+| `authnCookieNames`, `authnCookieSettings`, `AuthnCookieName`, `AuthnCookieSettings`                         | Each cookie's name, path, lifetime and flags (see Routes and cookies in `@n8io/baseline-authn-server`).                                                                                                              |
+| `authnCookieKey(secret)`, `authnCookieSeal({ key, name, value })`, `authnCookieOpen({ key, name, sealed })` | Encrypts a cookie's value (A256GCM, bound to its name) and opens it again: `"invalid"` for one that is expired, from another secret or for another name.                                                             |
+| `authnTokenExpiresAt(accessToken)`                                                                          | A token's `exp` in epoch ms, read without verifying, to skip work on a token about to lapse.                                                                                                                         |
+| `authnReturnToSafe(returnTo)`                                                                               | Keeps only a same-site path, else `/`.                                                                                                                                                                               |
+| `authnRequestUrlPagePath(url)`, `authnRequestUrlIsData(url)`, `authnRequestUrlPublic(request, path)`        | The page a request is for without React Router's `.data` suffix; whether it is a data request; the public URL of `path`, https behind a TLS proxy.                                                                   |
 
 </details>
 
@@ -114,21 +133,6 @@ Pages import `/react-router` and `/client`; only test files import `/testing`. A
 | `memoryClients`            | The machine clients the memory issuer's `POST /auth/token` serves. Default none.                                                                                                                      |
 
 `authnCreate` throws on a secret under 32 bytes, a scheme other than `https://` or `memory://`, `memory://` without `memoryIssuerAllowed`, an id listed twice in `memoryUsers` or `memoryClients`, a provider it cannot reach, or one that advertises no `jwks_uri`. `authnCreate` also throws a `TypeError` on an `audienceClaim` that is neither `"aud"` nor `"client_id"`. `authnMemoryAuthorizationCreate` throws a `TypeError` on a negative or non-finite `renewMs`.
-
-</details>
-
-<details><summary><b>Routes and cookies</b></summary>
-
-Every route answers `Cache-Control: no-store`. Register `<public origin>/auth/callback` as the redirect URI and `<public origin>/` as the post-logout redirect at your provider; behind a TLS proxy the origin is https when `x-forwarded-proto` says so.
-
-- `GET /auth/sign-in?returnTo=…`: starts the code flow (PKCE, `state`, `nonce`), or shows the memory issuer's sign-in page. `returnTo` keeps only a same-site path, else `/`.
-- `GET /auth/callback`: finishes the code flow, sets the cookies and redirects to `returnTo`. A refused flow shows a "sign-in failed" page (400).
-- `GET /auth/refresh?returnTo=…`: refreshes both cookies and redirects back, or to sign-in when it fails. Without `returnTo` (the client middleware) it answers `{ expiresAt }` or 401. A token another tab just refreshed needs no new grant, and a failed refresh leaves the cookies alone.
-- `POST /auth/sign-in`: the memory issuer's sign-in form (`who`, optional `returnTo`); an unknown `who` is 400.
-- `POST /auth/sign-out`: clears the cookies, revokes the refresh token where the provider supports it, and ends the provider's session where it has an end-session endpoint.
-- `POST /auth/token`: the memory issuer's client-credentials grant. See Machine clients.
-
-The cookies are `__Host-authn` (access, path `/`, 30 days), `__Secure-authn-refresh` (path `/auth`, 30 days) and `__Secure-authn-flow` (path `/auth/callback`, 10 minutes). A page GET whose token expires within 10 s goes through `/auth/refresh` first. A form post with an expired token cannot be replayed, so it signs in again. React Router's data requests get a document redirect, since they cannot follow one across sites.
 
 </details>
 
@@ -263,4 +267,4 @@ By the Template's convention: `AUTHN_ISSUER_URL` (`https://` or `memory://`), `A
 
 </details>
 
-**Needs** `hono` and `@opentelemetry/api` as peers; `react-router` only for the `/react-router` and `/client` subpaths. Zod is its own dependency, not yours. Env: the five `AUTHN_*` above. Runs on any OIDC provider (`openid-client`, `jose`); no option or export is specific to one provider.
+**Needs** no peers. Zod is its own dependency, not yours. Env: the five `AUTHN_*` above. Runs on any OIDC provider (`openid-client`, `jose`); no option or export is specific to one provider.

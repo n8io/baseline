@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { authnTestAppCreate } from "./authn-test-app.ts";
 import { authnTestOrigin } from "./authn-test-helpers.ts";
+import { authnTestServerCreate } from "./authn-test-server.ts";
 import { authnMemoryAuthorizationCreate } from "./index.ts";
 
 // A clock the test moves; `now` is what the Authorization reads.
@@ -16,7 +16,7 @@ const clockCreate = (start = Date.now()) => {
 };
 
 const appServe = async () => {
-	const { app } = await authnTestAppCreate();
+	const { app } = await authnTestServerCreate();
 	const requests: Request[] = [];
 	const fetchApp = async (
 		input: string | URL | Request,

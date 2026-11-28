@@ -25,21 +25,26 @@ const reachableImports = (entry: string): Map<string, string[]> => {
 };
 
 describe("the main entry", () => {
-	it("reaches no file that imports react or react-router", () => {
+	// The web framework and the UI are @n8io/baseline-authn-server's and @n8io/baseline-authn-client's.
+	it("reaches no file that imports hono, react, react-router or a logger", () => {
 		const imports = reachableImports("./index.ts");
-		const reactImports = [...imports].flatMap(([file, specifiers]) =>
+		const frameworkImports = [...imports].flatMap(([file, specifiers]) =>
 			specifiers
-				.filter((specifier) => /^react(?:-router)?(?:\/|$)/.test(specifier))
+				.filter((specifier) =>
+					/^(?:hono|react|react-router|@n8io\/baseline-logger)(?:\/|$)/.test(
+						specifier,
+					),
+				)
 				.map((specifier) => `${file} imports ${specifier}`),
 		);
 
 		expect(imports.size).toBeGreaterThan(5);
-		expect(reactImports).toStrictEqual([]);
+		expect(frameworkImports).toStrictEqual([]);
 	});
 });
 
 describe("the testing entry", () => {
-	it("reaches the helpers and authn itself, but no route or page code", () => {
+	it("reaches the helpers and authn itself, and no test server", () => {
 		const imports = reachableImports("./testing.ts");
 
 		expect([...imports.keys()].sort()).toStrictEqual([
@@ -51,6 +56,7 @@ describe("the testing entry", () => {
 			"./authn-secret-key.ts",
 			"./authn-state.ts",
 			"./authn-test-bearer.ts",
+			"./authn-test-oidc-provider.ts",
 			"./authn-test-sign-in.ts",
 			"./authn-test-token.ts",
 			"./authn-types.ts",

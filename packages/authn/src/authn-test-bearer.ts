@@ -5,7 +5,7 @@ import { authnTestTokenCreate } from "./authn-test-token.ts";
 
 /** What `authnTestBearerCreate` returns. */
 export type AuthnTestBearer = {
-	/** Pass to `authnMiddlewareCreate(authn, { source: "bearer" })` in the app under test. */
+	/** Pass to `authnServerMiddlewareCreate(authn, { source: "bearer" })` (`@n8io/baseline-authn-server`) in the app under test. */
 	authn: Authn;
 	/** A memory issuer access token for `actor`, for an `Authorization: Bearer` header. */
 	tokenFor: (actor: Actor) => Promise<string>;

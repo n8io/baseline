@@ -1,4 +1,4 @@
-import { authnPageActorRequire } from "@n8io/baseline-authn/react-router";
+import { authnClientPageActorRequire } from "@n8io/baseline-authn-client";
 import { data, Form, href, Link, redirect, useNavigation } from "react-router";
 import { z } from "zod";
 import {
@@ -37,7 +37,7 @@ const fooErrorThrow = ({ message, type }: FooError): never => {
 export const meta: Route.MetaFunction = () => [{ title: "Foos" }];
 
 export const loader = async (args: Route.LoaderArgs) => {
-	const actor = authnPageActorRequire(args);
+	const actor = authnClientPageActorRequire(args);
 	const cursor = new URL(args.request.url).searchParams.get("cursor");
 	const input = FooListInput.parse(cursor === null ? {} : { cursor });
 	const result = await args.context
@@ -50,7 +50,7 @@ export const loader = async (args: Route.LoaderArgs) => {
 };
 
 export const action = async (args: Route.ActionArgs) => {
-	const actor = authnPageActorRequire(args);
+	const actor = authnClientPageActorRequire(args);
 	const formData = await args.request.formData();
 	const name = String(formData.get("name") ?? "");
 	const values = { name };

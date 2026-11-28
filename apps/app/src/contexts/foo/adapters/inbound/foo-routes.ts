@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { authnActorRequire } from "@n8io/baseline-authn";
+import { authnServerActorRequire } from "@n8io/baseline-authn-server";
 import {
 	type HttpErrorStatus,
 	httpErrorResponsesCreate,
@@ -161,7 +161,7 @@ export const fooRoutesCreate = (u: FooUseCases) =>
 	httpRouterCreate()
 		.openapi(fooCreateRoute, async (c) => {
 			const result = await u.fooCreate(
-				authnActorRequire(c),
+				authnServerActorRequire(c),
 				c.req.valid("json"),
 			);
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
@@ -169,7 +169,7 @@ export const fooRoutesCreate = (u: FooUseCases) =>
 		})
 		.openapi(fooListRoute, async (c) => {
 			const result = await u.fooList(
-				authnActorRequire(c),
+				authnServerActorRequire(c),
 				c.req.valid("query"),
 			);
 			// fooList has no expected errors; the branch stays so a new one fails type-checking.
@@ -180,12 +180,15 @@ export const fooRoutesCreate = (u: FooUseCases) =>
 			);
 		})
 		.openapi(fooGetRoute, async (c) => {
-			const result = await u.fooGet(authnActorRequire(c), c.req.valid("param"));
+			const result = await u.fooGet(
+				authnServerActorRequire(c),
+				c.req.valid("param"),
+			);
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
 			return c.json(fooResponse(result.value), 200);
 		})
 		.openapi(fooUpdateRoute, async (c) => {
-			const result = await u.fooUpdate(authnActorRequire(c), {
+			const result = await u.fooUpdate(authnServerActorRequire(c), {
 				...c.req.valid("json"),
 				...c.req.valid("param"),
 			});
@@ -194,7 +197,7 @@ export const fooRoutesCreate = (u: FooUseCases) =>
 		})
 		.openapi(fooDeleteRoute, async (c) => {
 			const result = await u.fooDelete(
-				authnActorRequire(c),
+				authnServerActorRequire(c),
 				c.req.valid("param"),
 			);
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
