@@ -33,8 +33,16 @@ export type FooUpdateInput = Readonly<z.infer<typeof FooUpdateInput>>;
 export const FooDeleteInput = z.object({ fooId: idSchemaCreate("foo") });
 export type FooDeleteInput = Readonly<z.infer<typeof FooDeleteInput>>;
 
+// The page size bounds. The API's query schema reuses them: it coerces text, so it cannot reuse the schema.
+export const fooListLimit = { default: 50, max: 100, min: 1 } as const;
+
 export const FooListInput = z.object({
-	limit: z.number().int().min(1).max(100).default(50),
+	limit: z
+		.number()
+		.int()
+		.min(fooListLimit.min)
+		.max(fooListLimit.max)
+		.default(fooListLimit.default),
 	cursor: z.string().optional(),
 	count: z.boolean().default(false),
 	// Named filter: false lists foos still in use, true lists archived ones.

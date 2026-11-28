@@ -7,7 +7,7 @@ import {
 } from "@n8io/baseline-http";
 import type { FooUseCases } from "../../application/foo-use-cases.ts";
 import type { FooError } from "../../domain/errors.ts";
-import { Foo, FooListInput } from "../../domain/foo.ts";
+import { Foo, FooListInput, fooListLimit } from "../../domain/foo.ts";
 import { fooErrorStatus } from "../../foo-error-status.ts";
 import { fooHttpErrorAnswer, fooHttpJsonCreate } from "./foo-http.ts";
 
@@ -49,7 +49,12 @@ const queryBoolean = z
 	.default(false)
 	.openapi({ default: false, type: "boolean" });
 export const FooListQuery = z.object({
-	limit: z.coerce.number().int().min(1).max(100).default(50),
+	limit: z.coerce
+		.number()
+		.int()
+		.min(fooListLimit.min)
+		.max(fooListLimit.max)
+		.default(fooListLimit.default),
 	cursor: FooListInput.shape.cursor,
 	count: queryBoolean,
 	archived: queryBoolean,

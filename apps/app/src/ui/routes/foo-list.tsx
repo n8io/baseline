@@ -1,5 +1,5 @@
 import { authnPageActorRequire } from "@n8io/baseline-authn/react-router";
-import { data, Form, Link, redirect, useNavigation } from "react-router";
+import { data, Form, href, Link, redirect, useNavigation } from "react-router";
 import { z } from "zod";
 import {
 	FooCreateInput,
@@ -67,7 +67,7 @@ export const action = async (args: Route.ActionArgs) => {
 		// An error this page does not handle yet goes to handleError as a 500.
 		throw result.error;
 	}
-	return redirect(`/foos/${result.value.id}`);
+	return redirect(href("/foos/:fooId", { fooId: result.value.id }));
 };
 
 const FooList = ({ actionData, loaderData }: Route.ComponentProps) => {
@@ -123,7 +123,10 @@ const FooList = ({ actionData, loaderData }: Route.ComponentProps) => {
 						loaderData.items.map((foo) => (
 							<TableRow key={foo.id}>
 								<TableCell>
-									<Link className="underline" to={`/foos/${foo.id}`}>
+									<Link
+										className="underline"
+										to={href("/foos/:fooId", { fooId: foo.id })}
+									>
 										{foo.name}
 									</Link>
 								</TableCell>

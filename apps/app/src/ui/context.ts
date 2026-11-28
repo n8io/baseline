@@ -12,7 +12,8 @@ import {
 import type { FooUseCases } from "#contexts/foo/index.ts";
 import type { Contexts } from "../contexts.ts";
 
-// The request's CSP nonce, for every inline script the server renders.
+// The request's CSP nonce, for every inline script the server renders. This router context carries
+// it from the middleware to entry.server.tsx; the CspNonce React context (csp-nonce.ts) carries it into components.
 export const cspNonceContext: RouterContext<string | undefined> = createContext<
 	string | undefined
 >();

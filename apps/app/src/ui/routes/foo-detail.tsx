@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
 	data,
 	Form,
+	href,
 	isRouteErrorResponse,
 	Link,
 	redirect,
@@ -41,7 +42,10 @@ import type { Route } from "./+types/foo-detail.ts";
 
 const notFound = () =>
 	data(
-		{ type: "FooNotFound", message: "Foo not found" },
+		{
+			type: "FooNotFound" satisfies FooError["type"],
+			message: "Foo not found",
+		},
 		{ status: fooErrorStatus.FooNotFound },
 	);
 
@@ -109,7 +113,7 @@ export const action = async (args: Route.ActionArgs) => {
 	if (intent === "delete") {
 		const result = await useCases.fooDelete(actor, { fooId });
 		if (result.ok) {
-			return redirect("/foos");
+			return redirect(href("/foos"));
 		}
 		return fooErrorThrow(result.error);
 	}
@@ -137,7 +141,7 @@ const FooDetail = ({ actionData, loaderData }: Route.ComponentProps) => {
 	const nameErrors = errors?.name;
 	return (
 		<main className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
-			<Link className="underline" to="/foos">
+			<Link className="underline" to={href("/foos")}>
 				Back to foos
 			</Link>
 			<Card>
@@ -238,7 +242,7 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
 						? "You can't change this foo."
 						: "Something went wrong."}
 			</h1>
-			<Link className="underline" to="/foos">
+			<Link className="underline" to={href("/foos")}>
 				Back to foos
 			</Link>
 		</main>
