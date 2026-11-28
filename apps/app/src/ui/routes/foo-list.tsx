@@ -3,6 +3,7 @@ import { data, Form, href, Link, redirect, useNavigation } from "react-router";
 import { z } from "zod";
 import {
 	FooCreateInput,
+	type FooError,
 	FooListInput,
 	fooErrorStatus,
 } from "#contexts/foo/index.ts";
@@ -13,8 +14,10 @@ import {
 	CardHeader,
 	CardTitle,
 } from "#ui/components/card.tsx";
+import { FieldError } from "#ui/components/field-error.tsx";
 import { Input } from "#ui/components/input.tsx";
 import { Label } from "#ui/components/label.tsx";
+import { Page, PageTitle } from "#ui/components/page.tsx";
 import {
 	Table,
 	TableBody,
@@ -25,6 +28,10 @@ import {
 } from "#ui/components/table.tsx";
 import { fooUseCasesContext } from "#ui/context.ts";
 import type { Route } from "./+types/foo-list.ts";
+
+const fooErrorThrow = ({ message, type }: FooError): never => {
+	throw data({ type, message }, { status: fooErrorStatus[type] });
+};
 
 // The page needs a title: a screen reader announces it first, and axe requires one.
 export const meta: Route.MetaFunction = () => [{ title: "Foos" }];
@@ -37,7 +44,7 @@ export const loader = async (args: Route.LoaderArgs) => {
 		.get(fooUseCasesContext)
 		.fooList(actor, input);
 	if (!result.ok) {
-		throw result.error;
+		return fooErrorThrow(result.error);
 	}
 	return { items: result.value.items, nextCursor: result.value.nextCursor };
 };
@@ -64,8 +71,7 @@ export const action = async (args: Route.ActionArgs) => {
 				{ status: fooErrorStatus.FooNameTaken },
 			);
 		}
-		// An error this page does not handle yet goes to handleError as a 500.
-		throw result.error;
+		return fooErrorThrow(result.error);
 	}
 	return redirect(href("/foos/:fooId", { fooId: result.value.id }));
 };
@@ -75,8 +81,8 @@ const FooList = ({ actionData, loaderData }: Route.ComponentProps) => {
 	const submitting = navigation.state === "submitting";
 	const nameErrors = actionData?.errors.name;
 	return (
-		<main className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
-			<h1 className="text-2xl font-semibold">Foos</h1>
+		<Page>
+			<PageTitle>Foos</PageTitle>
 			<Card>
 				<CardHeader>
 					<CardTitle>New foo</CardTitle>
@@ -94,9 +100,7 @@ const FooList = ({ actionData, loaderData }: Route.ComponentProps) => {
 								required
 							/>
 							{nameErrors ? (
-								<p className="text-sm text-destructive" id="name-error">
-									{nameErrors.join(" ")}
-								</p>
+								<FieldError id="name-error">{nameErrors.join(" ")}</FieldError>
 							) : null}
 						</div>
 						<Button disabled={submitting} type="submit">
@@ -146,7 +150,7 @@ const FooList = ({ actionData, loaderData }: Route.ComponentProps) => {
 					Next page
 				</Link>
 			) : null}
-		</main>
+		</Page>
 	);
 };
 
