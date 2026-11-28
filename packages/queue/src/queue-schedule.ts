@@ -11,6 +11,7 @@ import { queueJobRun } from "./queue-job-run.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
 import type { QueueMigrateOptions } from "./queue-migrate.ts";
 import { queueSlotsGet } from "./queue-slots.ts";
+import { queueStopOptions } from "./queue-stop-options.ts";
 import { queueWithDeadLetterCreate } from "./queue-with-dead-letter.ts";
 
 /** A UTC cron Schedule, made by `queueScheduleCreate`. */
@@ -131,7 +132,7 @@ export const queueSchedulesSync = async (
 			}
 		}
 	} finally {
-		await boss.stop({ graceful: true, timeout: 15_000 });
+		await boss.stop(queueStopOptions);
 	}
 };
 

@@ -1,14 +1,76 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+	sharedConnectionSchemeAssert,
 	sharedConnectionSslAssert,
 	sharedConnectionUrlAssert,
 	sharedIntegerAssert,
 	sharedKeepAlive,
+	sharedLazy,
 	sharedTimeLimit,
 	sharedTimeRace,
 	sharedTimerMaxMs,
 	sharedTimeTimer,
+	sharedWarnThrottle,
 } from "./index.ts";
+
+describe("sharedWarnThrottle", () => {
+	it("warns on the first call, then once per interval with the swallowed count", () => {
+		let at = 1_000;
+		const throttle = sharedWarnThrottle({ intervalMs: 30_000, now: () => at });
+		const warned: number[] = [];
+		const warn = (unlogged: number): void => {
+			warned.push(unlogged);
+		};
+
+		throttle(warn);
+		throttle(warn);
+		at += 29_999;
+		throttle(warn);
+		at += 1;
+		throttle(warn);
+		throttle(warn);
+
+		expect(warned).toEqual([0, 2]);
+	});
+
+	it("keeps each throttle's own window", () => {
+		const a = sharedWarnThrottle({ intervalMs: 30_000, now: () => 0 });
+		const b = sharedWarnThrottle({ intervalMs: 30_000, now: () => 0 });
+		const warned: string[] = [];
+
+		a(() => warned.push("a"));
+		b(() => warned.push("b"));
+
+		expect(warned).toEqual(["a", "b"]);
+	});
+});
+
+describe("sharedLazy", () => {
+	it("creates on the first call only and returns the same value", () => {
+		let made = 0;
+		const get = sharedLazy(() => {
+			made += 1;
+			return { made };
+		});
+
+		expect(made).toBe(0);
+		expect(get()).toBe(get());
+		expect(made).toBe(1);
+	});
+
+	it("holds a falsy value without creating again", () => {
+		let made = 0;
+		const get = sharedLazy(() => {
+			made += 1;
+			return undefined;
+		});
+
+		get();
+		get();
+
+		expect(made).toBe(1);
+	});
+});
 
 describe("sharedTimeLimit", () => {
 	it("settles like the work when it finishes first", async () => {
@@ -224,6 +286,39 @@ describe("connection checks", () => {
 				vendor: {},
 			}),
 		).toThrow(new TypeError("fooCreate: databaseUrl is not a valid URL"));
+	});
+});
+
+describe("sharedConnectionSchemeAssert", () => {
+	const redis = {
+		caller: "fooCreate",
+		name: "url",
+		schemes: ["redis", "rediss"],
+	};
+
+	it("accepts each listed scheme", () => {
+		expect(() =>
+			sharedConnectionSchemeAssert({ ...redis, value: "redis://h" }),
+		).not.toThrow();
+		expect(() =>
+			sharedConnectionSchemeAssert({ ...redis, value: "rediss://h" }),
+		).not.toThrow();
+	});
+
+	it("names the option and the scheme found, never the value", () => {
+		expect(() =>
+			sharedConnectionSchemeAssert({ ...redis, value: "http://u:secret@h" }),
+		).toThrow(
+			new TypeError(
+				'fooCreate: url must start with redis:// or rediss://, found "http://"',
+			),
+		);
+		expect(() =>
+			sharedConnectionSchemeAssert({ ...redis, value: "h:6379" }),
+		).toThrow(/found "h:\/\/"/);
+		expect(() =>
+			sharedConnectionSchemeAssert({ ...redis, value: "h/db" }),
+		).toThrow(/found no scheme/);
 	});
 });
 

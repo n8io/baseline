@@ -1,5 +1,9 @@
 import type { Logger } from "@n8io/baseline-logger";
-import { sharedIntegerAssert } from "@n8io/baseline-shared";
+import {
+	sharedIntegerAssert,
+	sharedLazy,
+	sharedWarnThrottle,
+} from "@n8io/baseline-shared";
 import { type Counter, metrics } from "@opentelemetry/api";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { cacheLoggerDefault as logger } from "./cache-logger-default.ts";
@@ -60,18 +64,16 @@ const cacheTtlMsDefault = 60_000;
 
 const cacheWarnIntervalMs = 30_000;
 
-let storeErrors: Counter | undefined;
-
 // Taken on first use, after the telemetry preload has registered the meter provider.
-const cacheStoreErrorsCounter = (): Counter => {
-	storeErrors ??= metrics
-		.getMeter("@n8io/baseline-cache")
-		.createCounter("baseline.cache.store_errors", {
-			description: "Cache store calls that failed and were not rethrown",
-			unit: "{call}",
-		});
-	return storeErrors;
-};
+const cacheStoreErrorsCounter = sharedLazy(
+	(): Counter =>
+		metrics
+			.getMeter("@n8io/baseline-cache")
+			.createCounter("baseline.cache.store_errors", {
+				description: "Cache store calls that failed and were not rethrown",
+				unit: "{call}",
+			}),
+);
 
 const cacheJsonParse = (json: string): unknown => {
 	try {
@@ -143,27 +145,24 @@ const cacheByIdCreate = <T>(
 	// Ids whose set or delete failed, with when the entry the store may still hold has expired.
 	// Until then this process reads them as misses, so it never serves a value it tried to replace.
 	const staleUntil = new Map<string, number>();
-	let warnedAt = Number.NEGATIVE_INFINITY;
-	let unlogged = 0;
+	const warnThrottled = sharedWarnThrottle({
+		intervalMs: cacheWarnIntervalMs,
+		now,
+	});
 
 	// Counts every failure and warns once per 30 s, so an outage is not one line per call.
-	// Copied from packages/live/src/live-hub.ts (`sendFailed`); keep the two in step.
 	const storeFailed = (operation: string, err: unknown): void => {
 		if (onStoreError === "throw") throw err;
 		cacheStoreErrorsCounter().add(1, {
 			"baseline.cache.operation": operation,
 			"baseline.cache.prefix": prefix,
 		});
-		if (now() - warnedAt < cacheWarnIntervalMs) {
-			unlogged += 1;
-			return;
-		}
-		log.warn(
-			{ err, operation, prefix, unlogged },
-			"Cache store failed; serving without the cache",
-		);
-		warnedAt = now();
-		unlogged = 0;
+		warnThrottled((unlogged) => {
+			log.warn(
+				{ err, operation, prefix, unlogged },
+				"Cache store failed; serving without the cache",
+			);
+		});
 	};
 
 	const staleMark = (id: string): void => {

@@ -1,9 +1,11 @@
 export {
+	sharedConnectionSchemeAssert,
 	sharedConnectionSslAssert,
 	sharedConnectionUrlAssert,
 } from "./shared-connection.ts";
 export { sharedIntegerAssert } from "./shared-integer-assert.ts";
 export { sharedKeepAlive } from "./shared-keep-alive.ts";
+export { sharedLazy } from "./shared-lazy.ts";
 export {
 	type SharedTimeTimer,
 	sharedTimeLimit,
@@ -12,3 +14,4 @@ export {
 	sharedTimeTimer,
 } from "./shared-time.ts";
 export { sharedVendorKeyRefused } from "./shared-vendor-key.ts";
+export { sharedWarnThrottle } from "./shared-warn-throttle.ts";
