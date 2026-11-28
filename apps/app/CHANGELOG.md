@@ -1,5 +1,14 @@
 # app
 
+## 20.0.1
+
+### Patch Changes
+
+- Updated dependencies [e3e6a9d]
+- Updated dependencies [4cade1c]
+  - @n8io/baseline-http@5.0.0
+  - @n8io/baseline-telemetry@2.1.3
+
 ## 20.0.0
 
 ### Major Changes

@@ -1,5 +1,11 @@
 # @n8io/baseline-http
 
+## 5.0.0
+
+### Major Changes
+
+- e3e6a9d: Removes the deprecated `httpServerKeepAlive` export. Call `sharedKeepAlive` from `@n8io/baseline-shared` instead; it is the same function.
+
 ## 4.0.3
 
 ### Patch Changes
