@@ -134,7 +134,10 @@ const exportTimeout = (
 // ExportResultCode.SUCCESS in @opentelemetry/core.
 const exportSuccess = 0;
 
-let exportFailed = false;
+// One per telemetryStart. An exporter of an earlier start can still report a failed export after
+// that start's shutdown resolved (a retry to an unreachable collector, or a request the processor
+// gave up on), so a process-wide flag let that failure warn about a later, healthy shutdown.
+let exports: { failed?: boolean } = {};
 
 // Notes a failed export, so telemetryShutdown can say so; the exporters report failures to no one.
 const exportWatch = <
@@ -148,11 +151,12 @@ const exportWatch = <
 	exporter: T,
 ): T => {
 	const exportOriginal = exporter.export.bind(exporter);
+	const record = exports;
 	// mutates: OpenTelemetry keeps this exporter, so its export is replaced in place
 	exporter.export = (items, resultCallback) => {
 		exportOriginal(items, (result) => {
 			if (result.code !== exportSuccess) {
-				exportFailed = true;
+				record.failed = true;
 			}
 			resultCallback(result);
 		});
@@ -240,6 +244,7 @@ export const telemetryStart = (): void => {
 	// are built, so it is set first.
 	process.env["OTEL_SEMCONV_EXCEPTION_SIGNAL_OPT_IN"] ??= "logs";
 	protocolOthersWarn();
+	exports = {};
 	const spanProcessors = spanProcessorsFromEnv();
 	const logRecordProcessors = logRecordProcessorsFromEnv();
 	sdk = new NodeSDK({
@@ -326,12 +331,13 @@ export const telemetryShutdown = async (): Promise<void> => {
 	if (started === undefined) {
 		return;
 	}
-	exportFailed = false;
+	const record = exports;
+	record.failed = false;
 	const shutDown = await started.shutdown().then(
 		() => true,
 		() => false,
 	);
-	if (!shutDown || exportFailed) {
+	if (!shutDown || record.failed) {
 		process.emitWarning(
 			`Telemetry: the final export to ${endpointRead()} failed or timed out; unsent telemetry was lost.`,
 		);
