@@ -561,7 +561,9 @@ describe("telemetryStart", () => {
 	});
 
 	// In this process, not only in register.test.ts's fixtures, so Stryker sees the instrumentation
-	// options: required here, after telemetryStart, as the http test does.
+	// options: required here, after telemetryStart, as the http test does. Loading redis's 650 modules
+	// through the instrumentation hooks is nearly all of its time: 0.4 s alone, up to 7 s on a busy
+	// CI runner, so it gets the 15 s the slow tests here get.
 	it("makes a Redis span for a command inside a span, and none outside one", async () => {
 		const { collector } = await runWith(
 			exporterNone("LOGS", "METRICS"),
@@ -601,7 +603,7 @@ describe("telemetryStart", () => {
 		expect(commands.map((span) => attribute(span, "db.query.text"))).toEqual([
 			"GET inside",
 		]);
-	});
+	}, 15_000);
 
 	it("makes a pg span for a query inside a span, none outside one, and exports no query values", async () => {
 		const closed = await closedUrl();
