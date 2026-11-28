@@ -1,5 +1,12 @@
 # @n8io/baseline-shared
 
+## 0.1.3
+
+### Patch Changes
+
+- 18c2f4c: Adds the helpers `sharedWarnThrottle` (a warning at most once per interval, with the count it swallowed), `sharedLazy` (a value made on first use) and `sharedConnectionSchemeAssert` (a connection string's scheme check for any list of schemes). `sharedConnectionUrlAssert` now calls the last one, throws the same `TypeError` as before, and now accepts `POSTGRES://` in any case, as URI schemes are case-insensitive.
+- 6dca90d: The README and description now say a Project may call `sharedKeepAlive`, which replaces the deprecated `httpServerKeepAlive`.
+
 ## 0.1.2
 
 ### Patch Changes

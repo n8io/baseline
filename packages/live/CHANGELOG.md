@@ -1,5 +1,16 @@
 # @n8io/baseline-live
 
+## 7.4.3
+
+### Patch Changes
+
+- 18c2f4c: The once-per-30-s send failure warning and the lazy `baseline.live.sends_failed` counter now come from `sharedWarnThrottle` and `sharedLazy` in `@n8io/baseline-shared`, not a copy shared with cache. Behaviour is unchanged.
+- Updated dependencies [18c2f4c]
+- Updated dependencies [18c2f4c]
+- Updated dependencies [6dca90d]
+  - @n8io/baseline-shared@0.1.3
+  - @n8io/baseline-logger@4.2.0
+
 ## 7.4.2
 
 ### Patch Changes
