@@ -114,7 +114,10 @@ describe("app-create", () => {
 		).toThrow("reads the name and description from the render");
 	});
 
-	it("prints the usage for --help, and the error and usage with exit code 1 for a flag it does not know", () => {
+	// Two cold Node processes in a row: seconds on a busy CI runner, past the default 5 s budget.
+	it("prints the usage for --help, and the error and usage with exit code 1 for a flag it does not know", {
+		timeout: 30_000,
+	}, () => {
 		const run = (args: string[]) =>
 			spawnSync(
 				process.execPath,
