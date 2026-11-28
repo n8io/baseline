@@ -82,13 +82,17 @@ export const fooNew = ({
 	archivedAt: null,
 });
 
+// Scopes an Actor may hold to change other people's foos: the one place their strings are spelled.
+export const fooScope = { delete: "foo:delete", update: "foo:update" } as const;
+export const fooScopes = [fooScope.update, fooScope.delete] as const;
+
 // The owner or a holder of foo:update may change a foo.
 export const fooCanUpdate = (foo: Foo, actor: Actor): boolean =>
-	actor.scopes.includes("foo:update") || foo.createdBy === actor.id;
+	actor.scopes.includes(fooScope.update) || foo.createdBy === actor.id;
 
 // The owner or a holder of foo:delete may delete a foo.
 export const fooCanDelete = (foo: Foo, actor: Actor): boolean =>
-	actor.scopes.includes("foo:delete") || foo.createdBy === actor.id;
+	actor.scopes.includes(fooScope.delete) || foo.createdBy === actor.id;
 
 export const fooRename = (
 	foo: Foo,

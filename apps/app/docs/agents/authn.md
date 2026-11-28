@@ -12,7 +12,7 @@ Read when a task depends on who may do what: a new role, a scope, a Use case onl
 - A context's `index.ts` exports each Model's scopes, `<model>Scopes` (`invoiceScopes = ["invoice:refund"] as const`). `src/server.ts` spreads each into the one `scopes` list; `pnpm model-create` adds the new Model's there.
 - A scope means a permission, not a role. A role is a set of scopes the provider grants a group.
 - A predicate in `domain/<model>.ts` reads the Actor and answers yes or no: `actor.scopes.includes("invoice:refund") || invoice.createdBy === actor.id`. The model function that needs it calls it and returns the forbidden error (`invoiceRefund(invoice, { actor, now })`), so no Use case can skip it; a delete, which has no model function, checks it in the Use case; the route and the page never check a scope themselves.
-- Only a machine may call it: `actor.kind === "client"`, in a predicate such as `invoiceCanImport`. A user holding every scope still fails it.
+- Only a machine may call it: no Template predicate does yet, so write one that tests `actor.kind === "client"`, such as `invoiceCanImport = (actor: Actor): boolean => actor.kind === "client"`. A user holding every scope still fails it.
 
 ## Actors that are not a person
 

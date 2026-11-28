@@ -28,7 +28,7 @@ export const fooRepositoryMemoryCreate = (state: {
 			for (const foo of stale) {
 				state.foos.set(foo.id, { ...foo, archivedAt: new Date(now) });
 			}
-			return stale.length;
+			return stale.map((foo) => foo.id);
 		},
 		// model-create-end: schedule
 		delete: async (id) =>
