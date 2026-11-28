@@ -41,7 +41,7 @@ export default async function redisGlobalSetup(
 		name,
 		"--publish",
 		"127.0.0.1::6379",
-		"redis:8",
+		"redis:8@sha256:ca1cb6df9313d0186b68f19b60fc2802e0c76e8542b2c05650b560e7bbb3cc8f",
 		"timeout",
 		String(lifetimeSeconds),
 		"docker-entrypoint.sh",

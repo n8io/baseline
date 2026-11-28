@@ -49,7 +49,7 @@ export default async function postgresGlobalSetup(
 		"POSTGRES_PASSWORD=postgres",
 		"--publish",
 		"127.0.0.1::5432",
-		"postgres:18",
+		"postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
 		"timeout",
 		String(lifetimeSeconds),
 		"docker-entrypoint.sh",
