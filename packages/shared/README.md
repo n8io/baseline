@@ -1,6 +1,6 @@
 # @n8io/baseline-shared
 
-**The small helpers the other Baseline Packages share**, so each is written once: a timeout race, an integer option check, the server keep-alive timeouts and the Postgres connection checks. It is for the Packages, not for a Project to call.
+**The small helpers the other Baseline Packages share**, so each is written once: a timeout race, an integer option check, the server keep-alive timeouts and the Postgres connection checks. It is for the Packages, with one exception a Project calls too: `sharedKeepAlive`, the server keep-alive timeouts.
 
 ```sh
 pnpm add @n8io/baseline-shared
