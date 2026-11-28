@@ -18,7 +18,7 @@ if (queue === "memory" || events === "memory") {
 	throw new Error("The Worker needs a real queue");
 }
 // Liveness is this process only: false when its own poll loops are stuck, which a restart fixes.
-// A Postgres outage never fails it, so the Workers running ride a failover out. connectionsOpen
+// A Postgres outage never fails it, so the Workers running ride a failover out. connectionsBootOpen
 // above is the startup check: it throws while Postgres is unreachable, so a new pod never gets ready.
 const health = healthServerCreate({
 	isAlive: () => queue.isAlive() && events.isAlive(),
