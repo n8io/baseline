@@ -63,12 +63,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The job setup lives here once: later jobs reuse these steps by alias, as app-ci.yml does.
+      # &checkout-full and &checkout differ only in fetch-depth.
+      - &checkout-full
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - &node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           cache: pnpm
           node-version-file: .node-version
@@ -79,7 +84,8 @@ jobs:
           key: turbo-${{ runner.os }}-${{ github.sha }}
           path: .turbo/cache
           restore-keys: turbo-${{ runner.os }}-
-      - run: pnpm install --frozen-lockfile
+      - &install
+        run: pnpm install --frozen-lockfile
       # Unused files, exports and dependencies; knip.jsonc says how to settle a finding.
       - run: pnpm knip
       # main runs every task from the restored cache, so its cache holds them all; the nightly run ignores it.
@@ -131,15 +137,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          cache: pnpm
-          node-version-file: .node-version
-      - run: pnpm install --frozen-lockfile
+      - *pnpm
+      - *node
+      - *install
       # No browser cache: ci.yml's only cache is the Turborepo one on main (test/ci-concurrency.test.ts), and
       # Chromium downloads in seconds.
       - run: pnpm exec playwright install --with-deps chromium
@@ -165,16 +169,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          cache: pnpm
-          node-version-file: .node-version
-      - run: pnpm install --frozen-lockfile
+      - *checkout-full
+      - *pnpm
+      - *node
+      - *install
       - name: Render, upgrade and add the contexts
         run: |
           git config --global user.name "render-and-test"
@@ -209,15 +207,10 @@ jobs:
       matrix:
         case: [alone-1, alone-2, all]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          cache: pnpm
-          node-version-file: .node-version
-      - run: pnpm install --frozen-lockfile
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
       - name: Render, remove pieces, revert, then check, test, build and serve (${{ matrix.case }})
         env:
           CASE: ${{ matrix.case }}
@@ -272,15 +265,10 @@ jobs:
             telemetry,
           ]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          cache: pnpm
-          node-version-file: .node-version
-      - run: pnpm install --frozen-lockfile
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
       # The Packages it imports resolve to their build, so build those first (not the Package itself).
       - env:
           PACKAGE: ${{ matrix.package }}
