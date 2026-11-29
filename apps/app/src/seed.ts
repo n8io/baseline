@@ -2,6 +2,7 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { loggerCreate } from "@n8io/baseline-logger";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
+import { fooScopes } from "#contexts/foo/index.ts";
 import { ENV, envLocal } from "#env";
 import type { ContextMounts } from "./contexts.ts";
 
@@ -11,8 +12,6 @@ const logger = loggerCreate();
 // it builds them in, so a context's seeds run after those of the contexts it reads. A seed ensures
 // its rows, so running it again changes nothing.
 export const seedsRun = async (mounts: ContextMounts[]) => {
-	// Loaded here, not at the top: `node src/seed.ts` refuses or exits before it needs any context.
-	const { fooScopes } = await import("#contexts/foo/index.ts");
 	const devSeedActor: Actor = {
 		id: "dev-seed",
 		kind: "client",
