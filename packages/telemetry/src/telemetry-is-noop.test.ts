@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { telemetryIsNoop } from "./telemetry-noop.ts";
+import { telemetryIsNoop } from "./telemetry-is-noop.ts";
 
 const none = {
 	OTEL_LOGS_EXPORTER: "none",
