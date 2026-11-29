@@ -49,7 +49,9 @@ export const featureFlagsBrowserWrap = async ({
 	if (client === null) {
 		return tree;
 	}
-	const ready = await client.ready;
+	// EXPERIMENT (timing only, not for merge): hydrate without waiting for the flags.
+	const ready = false;
+	void client.ready;
 	return (
 		<FeatureFlagsProvider flags={client.flags} ready={ready}>
 			<FeatureFlagExample />
