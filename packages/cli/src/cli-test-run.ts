@@ -2,20 +2,16 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll } from "vitest";
-import { cliCreate } from "./cli.ts";
-import { cliTestDocument, cliTestOperations } from "./cli-test-app.ts";
-import {
-	type CliTestProcessRunResult,
-	cliTestProcessRun,
-} from "./cli-test-process.ts";
+import { cliTestCreate } from "./cli-test-app.ts";
 
 /** A URL nothing listens on, for tests that must not reach a server. */
 export const cliTestUrl = "http://127.0.0.1:1";
 
-/** What `run` takes beside the arguments: env to add to the child's, and text for its stdin. */
-type CliTestRunOptions = {
-	env?: Record<string, string>;
-	stdin?: string;
+/** What a fixture CLI run printed and exited with. */
+export type CliTestRunResult = {
+	code: number;
+	stderr: string;
+	stdout: string;
 };
 
 /** What `cliTestRunCreate` returns. */
@@ -23,13 +19,12 @@ export type CliTestRun = {
 	readonly config: string;
 	run: (
 		args: readonly string[],
-		options?: CliTestRunOptions,
-	) => Promise<CliTestProcessRunResult>;
+		options?: { env?: Record<string, string> },
+	) => Promise<CliTestRunResult>;
 };
 
-// The env the fixture CLI reads. A run sees only the ones it is given, as a child process with
-// only PATH and its own env would.
-const envRead = (name: string): boolean =>
+/** The env the fixture CLI reads. A run sees only the ones it is given, as a child process would. */
+export const cliTestEnvIsRead = (name: string): boolean =>
 	name.startsWith("ACME_APP_") ||
 	name === "CLI_TEST_SERVERS" ||
 	name === "XDG_CONFIG_HOME";
@@ -39,20 +34,17 @@ let queue: Promise<unknown> = Promise.resolve();
 
 /**
  * Runs the fixture CLI (cli-test-app.ts) in this process, as its main would run it: `env` is the
- * only CLI env it sees, `CLI_TEST_SERVERS` replaces the environments, and what it writes and the
- * exit code it sets are read back. A child process per command took about 1 s on a busy CI runner,
- * and a test that sends four commands went past the 5 s limit.
+ * only CLI env it sees, and what it writes and the exit code it sets are read back. A child process
+ * per command took about 1 s on a busy CI runner, and a test that sends four commands went past the
+ * 5 s limit.
  */
-const cliTestInProcessRun = ({
-	args,
-	env,
-}: {
-	args: readonly string[];
-	env: Record<string, string>;
-}): Promise<CliTestProcessRunResult> => {
+export const cliTestInProcessRun = (
+	args: readonly string[],
+	env: Record<string, string>,
+): Promise<CliTestRunResult> => {
 	const run = queue.then(async () => {
 		const before = Object.entries(process.env).filter(([name]) =>
-			envRead(name),
+			cliTestEnvIsRead(name),
 		);
 		const out: string[] = [];
 		const err: string[] = [];
@@ -71,15 +63,7 @@ const cliTestInProcessRun = ({
 			return true;
 		}) as typeof process.stderr.write;
 		try {
-			const servers = env["CLI_TEST_SERVERS"];
-			await cliCreate({
-				document:
-					servers === undefined
-						? cliTestDocument
-						: { ...cliTestDocument, servers: JSON.parse(servers) },
-				name: "acme-app",
-				operations: cliTestOperations,
-			}).run(args);
+			await cliTestCreate(env["CLI_TEST_SERVERS"]).run(args);
 			return {
 				code: Number(process.exitCode ?? 0),
 				stderr: err.join(""),
@@ -89,7 +73,7 @@ const cliTestInProcessRun = ({
 			process.stdout.write = outWrite;
 			process.stderr.write = errWrite;
 			process.exitCode = codeBefore;
-			for (const name of Object.keys(process.env).filter(envRead)) {
+			for (const name of Object.keys(process.env).filter(cliTestEnvIsRead)) {
 				delete process.env[name];
 			}
 			for (const [name, value] of before) process.env[name] = value;
@@ -101,8 +85,7 @@ const cliTestInProcessRun = ({
 
 /**
  * Registers a temp config directory for the calling test file (made before all, removed after all)
- * and returns it with `run`, which runs the fixture CLI on that directory: in this process, or as a
- * child process when the run has `stdin`, since only a process of its own has a stdin to read.
+ * and returns it with `run`, which runs the fixture CLI in this process on that directory.
  */
 export const cliTestRunCreate = (): CliTestRun => {
 	let config = "";
@@ -112,23 +95,15 @@ export const cliTestRunCreate = (): CliTestRun => {
 	});
 
 	afterAll(async () => {
-		await rm(config, { force: true, recursive: true });
+		await rm(config, { recursive: true });
 	});
 
 	return {
 		get config(): string {
 			return config;
 		},
-		// `env` adds to the CLI env the run sees; `stdin`, when given, is written to the child's.
-		run: (
-			args: readonly string[],
-			{ env = {}, stdin }: CliTestRunOptions = {},
-		): Promise<CliTestProcessRunResult> =>
-			stdin === undefined
-				? cliTestInProcessRun({
-						args,
-						env: { XDG_CONFIG_HOME: config, ...env },
-					})
-				: cliTestProcessRun({ args, config, env, stdin }),
+		// `env` adds to the CLI env the run sees.
+		run: (args, { env = {} } = {}) =>
+			cliTestInProcessRun(args, { XDG_CONFIG_HOME: config, ...env }),
 	};
 };

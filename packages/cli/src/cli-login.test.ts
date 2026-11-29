@@ -111,10 +111,24 @@ describe("login", () => {
 	});
 
 	it("reads the client secret from a shell pipe, and never waits on an open stdin", async () => {
-		// cliRun's stdin is a socket the parent holds: login must not read it.
-		await cli.run(["login", "--client-id", "ci"], {
-			env: { ACME_APP_URL: base },
-			stdin: "x",
+		// Each a process of its own, since only one has a stdin to read. execFile's stdin is a socket
+		// the parent holds: login must not read it.
+		const env = {
+			ACME_APP_URL: base,
+			PATH: process.env["PATH"] ?? "",
+			XDG_CONFIG_HOME: cli.config,
+		};
+		const socket = promisify(execFile)(
+			process.execPath,
+			[app, "login", "--client-id", "ci"],
+			{
+				env,
+			},
+		);
+		socket.child.stdin?.end("x");
+		expect(await socket).toEqual({
+			stderr: `Logged in. The token is in ${join(cli.config, "acme-app", "login.json")}\n`,
+			stdout: "",
 		});
 		expect(
 			new URLSearchParams(requests.at(-1)?.body).has("client_secret"),
@@ -127,7 +141,7 @@ describe("login", () => {
 				process.execPath,
 				app,
 			],
-			{ env: { ACME_APP_URL: base, XDG_CONFIG_HOME: cli.config } },
+			{ env },
 		);
 		expect(
 			new URLSearchParams(requests.at(-1)?.body).get("client_secret"),
