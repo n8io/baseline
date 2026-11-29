@@ -26,5 +26,9 @@ export const redisContainerRun = (
 		String(lifetimeSeconds),
 		"docker-entrypoint.sh",
 		"redis-server",
+		// No RDB snapshot: a test Redis holds nothing worth saving, and the save on shutdown is what made the
+		// container slow to exit when its lifetime ended.
+		"--save",
+		"",
 	);
 };
