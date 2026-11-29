@@ -9,7 +9,7 @@ const coldStartMsMax = 10_000;
 describe("cold start", () => {
 	it("serves the sign-in page within the budget", async () => {
 		const started = performance.now();
-		await using server = await uiServerStart();
+		await using server = await uiServerStart({ telemetry: true });
 		const elapsedMs = performance.now() - started;
 		const response = await fetch(`${server.url}/auth/sign-in`);
 		expect(response.status).toBe(200);
