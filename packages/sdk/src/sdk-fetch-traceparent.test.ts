@@ -1,14 +1,18 @@
-import { spawn } from "node:child_process";
+import { Console } from "node:console";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { createInterface } from "node:readline";
-import { fileURLToPath } from "node:url";
-import { beforeAll, expect, it } from "vitest";
+import { PassThrough } from "node:stream";
+import { telemetryShutdown } from "@n8io/baseline-telemetry";
+import { telemetrySpanRun } from "@n8io/baseline-telemetry/span";
+import { expect, it } from "vitest";
+import { sdkFetchCreate } from "./sdk-fetch.ts";
 
-const packageRoot = fileURLToPath(new URL("..", import.meta.url));
-
-// A real local API that records the traceparent of each request it gets.
-const apiStart = async () => {
+// The SDK has no trace code: telemetry's fetch instrumentation adds the header. This proves it
+// does for a call made through sdkFetch inside a span. It runs in this process and imports the
+// preload (@n8io/baseline-telemetry/register) itself: the fetch instrumentation listens on
+// undici's diagnostics channels, so it needs no loader hook that only a preload could add. A child process
+// here only added a cold Node boot with the telemetry SDK, seconds on a busy CI runner.
+it("sends traceparent when telemetry is started and a span is active", async () => {
 	const headers: (string | undefined)[] = [];
 	const server = createServer((request, response) => {
 		headers.push(request.headers["traceparent"] as string | undefined);
@@ -16,88 +20,39 @@ const apiStart = async () => {
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 	const { port } = server.address() as AddressInfo;
-	return {
-		baseUrl: `http://127.0.0.1:${port}`,
-		headers,
-		server,
+	const env = {
+		OTEL_LOGS_EXPORTER: "none",
+		OTEL_METRICS_EXPORTER: "none",
+		// With no trace exporter telemetry starts no tracer, so nothing is traced.
+		OTEL_TRACES_EXPORTER: "console",
 	};
-};
-
-// Starts the fixture as a child process and resolves once it prints its ready line. Loading
-// TypeScript and the telemetry SDK in a new process is slow on a cold or busy machine, so that
-// wait is part of this setup and the test itself only measures the request.
-const childStart = async (baseUrl: string) => {
-	const child = spawn(
-		process.execPath,
-		[
-			"--import",
-			"@n8io/baseline-telemetry/register",
-			"src/sdk-test-fixtures/traceparent.ts",
-			baseUrl,
-		],
-		{
-			cwd: packageRoot,
-			env: {
-				OTEL_LOGS_EXPORTER: "none",
-				OTEL_METRICS_EXPORTER: "none",
-				// With no trace exporter telemetry starts no tracer, so nothing is traced.
-				OTEL_TRACES_EXPORTER: "console",
-				PATH: process.env["PATH"] ?? "",
-			},
-			stdio: ["pipe", "pipe", "inherit"],
-		},
+	const envBefore = Object.keys(env).map(
+		(name) => [name, process.env[name]] as const,
 	);
-	const exited = new Promise<number | null>((resolve) => {
-		child.on("close", resolve);
-	});
-	const lines = createInterface({ input: child.stdout })[
-		Symbol.asyncIterator
-	]();
-	const first = await Promise.race([
-		lines.next(),
-		exited.then(() => ({ done: true, value: undefined })),
-	]);
-	if (first.value !== "ready") {
-		throw new Error("The traceparent fixture exited before it was ready");
-	}
-	return { child, exited };
-};
-
-const setup = async () => {
-	const api = await apiStart();
-	const { child, exited } = await childStart(api.baseUrl);
-	return { ...api, child, exited };
-};
-
-// Vitest counts a file-scoped fixture's setup inside the first test's timeout, so the child's cold
-// start has to run in beforeAll, which has its own hook timeout. The test then waits on the
-// started child and measures only the request.
-const started = Promise.withResolvers<Awaited<ReturnType<typeof setup>>>();
-
-beforeAll(async () => {
-	const running = await setup().catch((error: unknown) => {
-		started.reject(error);
-		throw error;
-	});
-	started.resolve(running);
-	// Stops the child after the test, so a failure never leaves it calling a closed server.
-	return async () => {
-		running.child.kill();
-		await new Promise<void>((resolve) => {
-			running.server.close(() => resolve());
+	Object.assign(process.env, env);
+	// The console span exporter prints each span; this keeps them out of the test's output.
+	const consoleOriginal = globalThis.console;
+	globalThis.console = new Console(new PassThrough().resume());
+	try {
+		// The preload itself, imported once this file has set its env.
+		await import("@n8io/baseline-telemetry/register");
+		const { sdkFetch } = sdkFetchCreate({
+			defaults: { environment: "test" },
+			environments: { test: `http://127.0.0.1:${port}` },
 		});
-	};
-}, 60_000);
+		await telemetrySpanRun("caller", () =>
+			sdkFetch("/api/v1/foos", { method: "GET" }),
+		);
+		await telemetryShutdown();
+	} finally {
+		globalThis.console = consoleOriginal;
+		for (const [name, value] of envBefore) {
+			if (value === undefined) delete process.env[name];
+			else process.env[name] = value;
+		}
+		await new Promise((resolve) => server.close(resolve));
+	}
 
-// The SDK has no trace code: telemetry's fetch instrumentation adds the header. This proves it
-// does for a call made through sdkFetch inside a span.
-it("sends traceparent when telemetry is started and a span is active", async () => {
-	const running = await started.promise;
-	running.child.stdin.end("go\n");
-
-	const code = await running.exited;
-
-	expect(code).toBe(0);
-	expect(running.headers).toHaveLength(1);
-	expect(running.headers[0]).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/);
+	expect(headers).toHaveLength(1);
+	expect(headers[0]).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/);
 });

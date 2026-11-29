@@ -152,48 +152,51 @@ describe("cliCreate", () => {
 	});
 
 	it("exits 1 naming the environments without one, or with an unknown one", async () => {
-		const none = await cli.run(["foo", "get", "--id", "1"]);
+		// Five runs that share nothing.
+		const [none, unknown, fromEnvVar, unlisted, empty] = await Promise.all([
+			cli.run(["foo", "get", "--id", "1"]),
+			cli.run(["foo", "get", "--id", "1", "--env", "dev"], {
+				env: {
+					ACME_APP_URL: url,
+				},
+			}),
+			cli.run(["foo", "get", "--id", "1"], {
+				env: {
+					ACME_APP_ENV: "dev",
+				},
+			}),
+			// A relative, templated or unnamed server names no environment.
+			cli.run(["foo", "get", "--id", "1"], {
+				env: {
+					ACME_APP_ENV: "development",
+					CLI_TEST_SERVERS: JSON.stringify([
+						{ description: "development", url: "/" },
+						{ description: "eu", url: "https://{region}.acme.example" },
+						{ url: "https://api.acme.example" },
+					]),
+				},
+			}),
+			cli.run(["foo", "get", "--id", "1", "--env", ""], {
+				env: {
+					ACME_APP_ENV: "production",
+				},
+			}),
+		]);
 		expect(none).toMatchObject({
 			code: 1,
 			stderr:
 				"Pick an environment with --env or ACME_APP_ENV (development, production), or set a URL with --url or ACME_APP_URL.\n",
 		});
-		const unknown = await cli.run(["foo", "get", "--id", "1", "--env", "dev"], {
-			env: {
-				ACME_APP_URL: url,
-			},
-		});
 		expect(unknown).toMatchObject({
 			code: 1,
 			stderr: "No environment dev: pick one of development, production.\n",
 		});
-		const fromEnvVar = await cli.run(["foo", "get", "--id", "1"], {
-			env: {
-				ACME_APP_ENV: "dev",
-			},
-		});
 		expect(fromEnvVar.stderr).toBe(
 			"No environment dev: pick one of development, production.\n",
 		);
-		// A relative, templated or unnamed server names no environment.
-		const unlisted = await cli.run(["foo", "get", "--id", "1"], {
-			env: {
-				ACME_APP_ENV: "development",
-				CLI_TEST_SERVERS: JSON.stringify([
-					{ description: "development", url: "/" },
-					{ description: "eu", url: "https://{region}.acme.example" },
-					{ url: "https://api.acme.example" },
-				]),
-			},
-		});
 		expect(unlisted.stderr).toBe(
 			"No environment development: pick one of none: use a URL.\n",
 		);
-		const empty = await cli.run(["foo", "get", "--id", "1", "--env", ""], {
-			env: {
-				ACME_APP_ENV: "production",
-			},
-		});
 		expect(empty).toMatchObject({ code: 1, stderr: "--env needs a value.\n" });
 	});
 
@@ -285,5 +288,5 @@ describe("the published types", () => {
 		await rm(outDir, { force: true, recursive: true });
 		expect(types).toContain("cliCreate");
 		expect(types).not.toMatch(/commander|\bCommand\b/);
-	}, 30_000);
+	});
 });

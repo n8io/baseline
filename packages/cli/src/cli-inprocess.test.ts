@@ -1,6 +1,6 @@
 // Runs the CLI inside the test's own process, so Stryker sees which tests reach which lines of
-// cli.ts and cli-login.ts. (A command run as a child process, as cli.test.ts does, is invisible to
-// its coverage.) The tests read the output the CLI writes, its exit code and the files it stores.
+// cli.ts and cli-login.ts. (A command run as a child process, as cli-login.test.ts's stdin test
+// does, is invisible to its coverage.) The tests read the output the CLI writes, its exit code and the files it stores.
 import {
 	mkdir,
 	mkdtemp,
@@ -869,6 +869,50 @@ describe("login in process", () => {
 		return path;
 	};
 	const fileOf = (dir: string) => join(dir, "acme-app", "login.json");
+
+	// In this process, not as four CLI processes in a row: the commands run in order (each reads
+	// what the one before stored), so a process each made this the slowest login test.
+	it("keeps a login per environment, and drops an older file's single login", async () => {
+		const dir = await home("environments");
+		const file = fileOf(dir);
+		await mkdir(join(file, ".."), { recursive: true });
+		const expiresAt = future();
+		await writeFile(file, JSON.stringify({ expiresAt, token: "old", url }));
+		// One server under two names, so two environments with two URLs.
+		const local = base.replace("127.0.0.1", "localhost");
+		const document = {
+			...cliTestDocument,
+			servers: [
+				{ description: "development", url: base },
+				{ description: "staging", url: `${local}/` },
+			],
+		};
+		const env = { XDG_CONFIG_HOME: dir };
+		const old = await cliRun(["foo", "get", "--id", "1"], {
+			document,
+			env: { ...env, ACME_APP_URL: url },
+		});
+		expect(JSON.parse(old.stdout).args[1]).toEqual({ baseUrl: url });
+		for (const name of ["development", "staging"]) {
+			const login = await cliRun(
+				["login", "--env", name, "--client-id", "ci"],
+				{ document, env },
+			);
+			expect(login.code).toBe(0);
+		}
+		expect(requests.at(-1)?.origin).toBe(local);
+		expect(
+			Object.keys(JSON.parse(await readFile(file, "utf8"))).sort(),
+		).toEqual([base, local]);
+		const staging = await cliRun(
+			["foo", "get", "--id", "1", "--env", "staging"],
+			{ document, env },
+		);
+		expect(JSON.parse(staging.stdout).args[1]).toEqual({
+			baseUrl: local,
+			token: "stored",
+		});
+	});
 
 	it("posts the client credentials form with the Origin, and stores the token with mode 600", async () => {
 		const dir = await home("stores");

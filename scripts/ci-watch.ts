@@ -135,21 +135,32 @@ export const ciWatch = async ({
 
 const usage = `Usage: pnpm ci:watch <pull request number> [--repo owner/name] [--every <seconds>]`;
 
-if (import.meta.main) {
+// Reads the command line. Undefined when it has already said why it stopped: --help, an argument
+// argsParse refuses, or no pull request number.
+export const ciWatchArgsRead = (
+	args: string[],
+): { every: number; pull: number; repo: string } | undefined => {
 	const parsed = argsParse({
 		allowPositionals: true,
+		args,
 		options: {
 			every: { default: "60", type: "string" },
 			repo: { default: "n8io/baseline", type: "string" },
 		},
 		usage,
 	});
-	// argsParse has already said why when it returns undefined: --help, or an argument it refuses.
-	const pull = Number(parsed?.positionals[0]);
-	const values = parsed?.values;
-	if (values !== undefined && !Number.isInteger(pull)) {
+	if (parsed === undefined) return undefined;
+	const pull = Number(parsed.positionals[0]);
+	if (!Number.isInteger(pull)) {
 		argsUsageFail(usage);
-	} else if (values !== undefined) {
+		return undefined;
+	}
+	return { every: Number(parsed.values.every), pull, repo: parsed.values.repo };
+};
+
+if (import.meta.main) {
+	const args = ciWatchArgsRead(process.argv.slice(2));
+	if (args !== undefined) {
 		// biome-ignore lint/suspicious/noUndeclaredEnvVars: a script run by hand, outside any Turborepo task.
 		const fromEnv = process.env["GITHUB_TOKEN"];
 		const token =
@@ -157,9 +168,9 @@ if (import.meta.main) {
 			execFileSync("gh", ["auth", "token"], { encoding: "utf8" }).trim();
 		process.exitCode = await ciWatch({
 			api: ciWatchApiCreate(token),
-			every: Number(values.every),
-			pull,
-			repo: values.repo,
+			every: args.every,
+			pull: args.pull,
+			repo: args.repo,
 			sleep: (seconds) =>
 				new Promise((done) => setTimeout(done, seconds * 1000)),
 			write: (line) => console.log(`${new Date().toISOString()} ${line}`),

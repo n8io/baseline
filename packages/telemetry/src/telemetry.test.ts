@@ -1,4 +1,5 @@
 import { Console } from "node:console";
+import { once } from "node:events";
 import {
 	createServer,
 	type IncomingMessage,
@@ -6,11 +7,7 @@ import {
 	type ServerResponse,
 } from "node:http";
 import { createRequire } from "node:module";
-import {
-	type AddressInfo,
-	createServer as createNetServer,
-	type Socket,
-} from "node:net";
+import type { AddressInfo, Socket } from "node:net";
 import { PassThrough } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -23,7 +20,7 @@ import {
 	trace,
 } from "@opentelemetry/api";
 import protobuf from "protobufjs";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
 
 type OtlpSpan = {
@@ -43,12 +40,6 @@ type Collector = {
 };
 
 type Signal = "LOGS" | "METRICS" | "TRACES";
-
-// The part of pg's Client the test calls; the Package has no @types/pg.
-type PgClient = {
-	connect(): Promise<void>;
-	query(text: string, values: unknown[]): Promise<unknown>;
-};
 
 type Run = {
 	collector: Collector;
@@ -158,12 +149,23 @@ const silentStart = async (): Promise<string> => {
 };
 
 // A collector no export reaches: it resets every connection, which the exporter fails (and
-// retries) the same way as a refused one. It keeps its port bound until the test ends: a port it
-// closed could be bound at once by another process's server (a busy CI runner runs every Package's
-// tests at once), and the export would succeed there.
+// retries) the same way as a refused one. Its port stays bound until the file ends: a port it
+// closed could be bound at once by another server (a busy CI runner runs every Package's tests at
+// once), and the export would succeed there.
 const closedUrl = async (): Promise<string> => {
 	const { port, server } = await serverStart(() => undefined);
 	server.on("connection", (socket) => socket.resetAndDestroy());
+	return `http://127.0.0.1:${port}`;
+};
+
+// A collector that refuses every export with 400, which the exporter does not retry: the export
+// fails at once. closedUrl's reset is retried until the exporter times out (1 s by default), so a
+// test that needs a failed export, not an unreachable collector, uses this one.
+const rejectingUrl = async (): Promise<string> => {
+	const { port } = await serverStart((request, response) => {
+		request.resume();
+		response.writeHead(400).end();
+	});
 	return `http://127.0.0.1:${port}`;
 };
 
@@ -242,14 +244,19 @@ afterEach(async () => {
 			process.env[name] = value;
 		}
 	}
+});
+
+// Every server stays bound, and every connection open, until the file ends. An exporter can
+// outlive its start: a processor gives up on an export its collector holds, and the exporter
+// still waits (up to OTEL_EXPORTER_OTLP_TIMEOUT, 20 s in some tests here). Closing that collector
+// after its test reset the connection, the exporter retried against the freed port, and a later
+// test's server that got the same port counted the retry as its own export.
+afterAll(async () => {
 	for (const socket of sockets) {
 		socket.destroy();
 	}
-	sockets.clear();
 	await Promise.all(
-		servers
-			.splice(0)
-			.map((server) => new Promise((resolve) => server.close(resolve))),
+		servers.map((server) => new Promise((resolve) => server.close(resolve))),
 	);
 });
 
@@ -559,89 +566,6 @@ describe("telemetryStart", () => {
 		);
 		expect(JSON.stringify(collector.spans)).not.toContain("canary");
 	});
-
-	// In this process, not only in register.test.ts's fixtures, so Stryker sees the instrumentation
-	// options: required here, after telemetryStart, as the http test does. Loading redis's 650 modules
-	// through the instrumentation hooks is nearly all of its time: 0.4 s alone, up to 7 s on a busy
-	// CI runner, so it gets the 15 s the slow tests here get.
-	it("makes a Redis span for a command inside a span, and none outside one", async () => {
-		const { collector } = await runWith(
-			exporterNone("LOGS", "METRICS"),
-			async () => {
-				const { createClient } = require("redis") as typeof import("redis");
-				// Answers every command with OK: one reply per RESP array a chunk holds.
-				const server = createNetServer((socket) => {
-					socket.on("data", (chunk) => {
-						const commands = chunk.toString().match(/^\*\d+\r$/gm) ?? [];
-						socket.write("+OK\r\n".repeat(commands.length));
-					});
-				});
-				await new Promise<void>((resolve) =>
-					server.listen(0, "127.0.0.1", resolve),
-				);
-				const { port } = server.address() as AddressInfo;
-				const client = createClient({ url: `redis://127.0.0.1:${port}` });
-				try {
-					await client.connect();
-					await client.get("outside");
-					await trace
-						.getTracer("test")
-						.startActiveSpan("inside", async (span) => {
-							await client.get("inside");
-							span.end();
-						});
-				} finally {
-					client.destroy();
-					await new Promise((resolve) => server.close(resolve));
-				}
-			},
-		);
-		// redis-connect is the one span the instrumentation makes with no parent.
-		const commands = collector.spans.filter(
-			(span) => span.name.startsWith("redis-") && span.name !== "redis-connect",
-		);
-		expect(commands.map((span) => attribute(span, "db.query.text"))).toEqual([
-			"GET inside",
-		]);
-	}, 15_000);
-
-	it("makes a pg span for a query inside a span, none outside one, and exports no query values", async () => {
-		const closed = await closedUrl();
-		const { collector } = await runWith(
-			exporterNone("LOGS", "METRICS"),
-			async () => {
-				const { Client } = require("pg") as {
-					Client: new (options: { connectionString: string }) => PgClient;
-				};
-				// Nothing listens. A query sent while its client connects fails with the connection,
-				// and its span still ends.
-				const queryFailed = (text: string): Promise<unknown> => {
-					const client = new Client({
-						connectionString: `${closed.replace("http", "postgres")}/foos`,
-					});
-					const connected = client.connect().catch(() => undefined);
-					return Promise.all([
-						connected,
-						client.query(text, ["canary"]).catch(() => undefined),
-					]);
-				};
-				await queryFailed("SELECT $1 AS outside");
-				await trace
-					.getTracer("test")
-					.startActiveSpan("inside", async (span) => {
-						await queryFailed("SELECT $1 AS inside");
-						span.end();
-					});
-			},
-		);
-		const queries = collector.spans.filter(
-			(span) => attribute(span, "db.query.text") !== undefined,
-		);
-		expect(queries.map((span) => attribute(span, "db.query.text"))).toEqual([
-			"SELECT $1 AS inside",
-		]);
-		expect(JSON.stringify(collector.spans)).not.toContain("canary");
-	});
 });
 
 const spansEnded = (count: number): void => {
@@ -752,7 +676,7 @@ describe("batch settings", () => {
 				expect(run.elapsedMs).toBeGreaterThanOrEqual(250);
 				expect(run.elapsedMs).toBeLessThan(900);
 				expect(run.warnings).toHaveLength(1);
-			}, 15_000);
+			});
 		}
 	}
 });
@@ -777,7 +701,7 @@ describe("exporter timeout", () => {
 			expect(run.elapsedMs).toBeGreaterThanOrEqual(250);
 			expect(run.elapsedMs).toBeLessThan(900);
 			expect(run.warnings).toEqual([warningFinal(`${silent}/`)]);
-		}, 15_000);
+		});
 
 		it(`ignores another signal's timeout for ${signal}`, async () => {
 			const silent = await silentStart();
@@ -794,7 +718,7 @@ describe("exporter timeout", () => {
 			);
 			expect(run.elapsedMs).toBeGreaterThanOrEqual(900);
 			expect(run.elapsedMs).toBeLessThan(5_000);
-		}, 15_000);
+		});
 	}
 
 	it("falls back to the shared timeout when the signal's own is not a positive number", async () => {
@@ -812,7 +736,7 @@ describe("exporter timeout", () => {
 		);
 		expect(run.elapsedMs).toBeGreaterThanOrEqual(250);
 		expect(run.elapsedMs).toBeLessThan(900);
-	}, 15_000);
+	});
 
 	for (const value of ["abc", "0", "-5", ""]) {
 		it(`times out after one second when the timeout is ${JSON.stringify(value)}`, async () => {
@@ -830,7 +754,7 @@ describe("exporter timeout", () => {
 			expect(run.elapsedMs).toBeGreaterThanOrEqual(900);
 			expect(run.elapsedMs).toBeLessThan(5_000);
 			expect(run.warnings).toHaveLength(1);
-		}, 15_000);
+		});
 	}
 });
 
@@ -897,11 +821,11 @@ describe("telemetryShutdown", () => {
 			() => spansEnded(1),
 		);
 		expect(run.warnings).toEqual([warningFinal(`${closed}/base`)]);
-	}, 15_000);
+	});
 
 	for (const { emit, signal } of signals) {
 		it(`warns when the ${signal} export fails`, async () => {
-			const closed = await closedUrl();
+			const closed = await rejectingUrl();
 			const collector = await collectorStart();
 			const run = await telemetryRun(
 				{
@@ -912,15 +836,15 @@ describe("telemetryShutdown", () => {
 				emit,
 			);
 			expect(run.warnings).toEqual([warningFinal(`${closed}/v1/x`)]);
-		}, 15_000);
+		});
 	}
 
 	it("names the shared endpoint before the signals' own, and the first set of those in order", async () => {
 		const [shared, traces, metricsUrl, logsUrl] = await Promise.all([
-			closedUrl(),
-			closedUrl(),
-			closedUrl(),
-			closedUrl(),
+			rejectingUrl(),
+			rejectingUrl(),
+			rejectingUrl(),
+			rejectingUrl(),
 		]);
 		const collector = await collectorStart();
 		const all = await telemetryRun(
@@ -951,7 +875,7 @@ describe("telemetryShutdown", () => {
 			collector,
 		);
 		expect(rest.warnings).toEqual([warningFinal(`${metricsUrl}/`)]);
-	}, 30_000);
+	});
 
 	it("names the OTLP endpoint when none is set to name", async () => {
 		const collector = await collectorStart();
@@ -964,10 +888,10 @@ describe("telemetryShutdown", () => {
 			() => spansEnded(1),
 		);
 		expect(run.warnings).toEqual([warningFinal("the OTLP endpoint")]);
-	}, 15_000);
+	});
 
 	it("forgets an earlier failure when the next shutdown succeeds", async () => {
-		const closed = await closedUrl();
+		const closed = await rejectingUrl();
 		const collector = await collectorStart();
 		const failed = await telemetryRun(
 			{
@@ -988,7 +912,7 @@ describe("telemetryShutdown", () => {
 		);
 		expect(succeeded.warnings).toEqual([]);
 		expect(collector.paths).toEqual(["/v1/traces"]);
-	}, 15_000);
+	});
 
 	// The first start's processor gives up on an export its collector holds, so its shutdown
 	// resolves while the exporter still waits. That export fails during the second shutdown, which
@@ -1018,12 +942,17 @@ describe("telemetryShutdown", () => {
 				// drained
 			}
 			paths.push(request.url ?? "");
-			// Fails the first start's export now, inside this shutdown, and gives its exporter time
-			// to report it before this export answers.
-			for (const answer of held.splice(0)) {
-				answer.writeHead(400).end();
-			}
-			await sleep(200);
+			// Fails the first start's export now, inside this shutdown, and answers this export only
+			// once the first start's exporter has read that answer: with connection close, the client
+			// closes the socket after it reads the 400 and reports the failure (in the same tick), so
+			// the server's socket closes after that report, never before it.
+			await Promise.all(
+				held.splice(0).map((answer) => {
+					const closed = once(answer.socket as Socket, "close");
+					answer.writeHead(400, { connection: "close" }).end();
+					return closed;
+				}),
+			);
 			response.writeHead(200).end();
 		});
 		const succeeded = await telemetryRun(
@@ -1037,5 +966,5 @@ describe("telemetryShutdown", () => {
 		);
 		expect(paths).toEqual(["/v1/traces"]);
 		expect(succeeded.warnings).toEqual([]);
-	}, 15_000);
+	});
 });

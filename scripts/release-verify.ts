@@ -77,19 +77,33 @@ export const releaseVerifyPackageCheck = async ({
 	}
 };
 
-const parsed = import.meta.main
-	? argsParse({
-			options: {
-				retries: { default: "5", type: "string" },
-				wait: { default: "60", type: "string" },
-			},
-			usage:
-				"Usage: pnpm release:verify [--retries <n>] [--wait <seconds>]\n\n  --retries <n>      retries for a version npmjs does not serve yet (default 5)\n  --wait <seconds>   seconds between retries (default 60)",
-		})
+// Reads the command line. Undefined when argsParse has already said why it stopped: --help, or an
+// argument it refuses.
+export const releaseVerifyArgsRead = (
+	args: string[],
+): { retries: number; wait: number } | undefined => {
+	const parsed = argsParse({
+		args,
+		options: {
+			retries: { default: "5", type: "string" },
+			wait: { default: "60", type: "string" },
+		},
+		usage:
+			"Usage: pnpm release:verify [--retries <n>] [--wait <seconds>]\n\n  --retries <n>      retries for a version npmjs does not serve yet (default 5)\n  --wait <seconds>   seconds between retries (default 60)",
+	});
+	return parsed === undefined
+		? undefined
+		: {
+				retries: Number(parsed.values.retries),
+				wait: Number(parsed.values.wait),
+			};
+};
+
+const values = import.meta.main
+	? releaseVerifyArgsRead(process.argv.slice(2))
 	: undefined;
 
-if (parsed !== undefined) {
-	const { values } = parsed;
+if (values !== undefined) {
 	const root = process.cwd();
 	const app = JSON.parse(
 		readFileSync(join(root, "apps/app/package.json"), "utf8"),
@@ -112,10 +126,10 @@ if (parsed !== undefined) {
 					);
 					return response.ok ? response.json() : undefined;
 				},
-				retries: Number(values.retries),
+				retries: values.retries,
 				sleep: (seconds) =>
 					new Promise((done) => setTimeout(done, seconds * 1000)),
-				wait: Number(values.wait),
+				wait: values.wait,
 			}),
 		),
 	);

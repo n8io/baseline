@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { cliLoginRun } from "./cli-login.ts";
 import { cliTestRunCreate, cliTestUrl } from "./cli-test-run.ts";
 
 const app = join(import.meta.dirname, "cli-test-app.ts");
@@ -110,10 +111,24 @@ describe("login", () => {
 	});
 
 	it("reads the client secret from a shell pipe, and never waits on an open stdin", async () => {
-		// cliRun's stdin is a socket the parent holds: login must not read it.
-		await cli.run(["login", "--client-id", "ci"], {
-			env: { ACME_APP_URL: base },
-			stdin: "x",
+		// Each a process of its own, since only one has a stdin to read. execFile's stdin is a socket
+		// the parent holds: login must not read it.
+		const env = {
+			ACME_APP_URL: base,
+			PATH: process.env["PATH"] ?? "",
+			XDG_CONFIG_HOME: cli.config,
+		};
+		const socket = promisify(execFile)(
+			process.execPath,
+			[app, "login", "--client-id", "ci"],
+			{
+				env,
+			},
+		);
+		socket.child.stdin?.end("x");
+		expect(await socket).toEqual({
+			stderr: `Logged in. The token is in ${join(cli.config, "acme-app", "login.json")}\n`,
+			stdout: "",
 		});
 		expect(
 			new URLSearchParams(requests.at(-1)?.body).has("client_secret"),
@@ -126,7 +141,7 @@ describe("login", () => {
 				process.execPath,
 				app,
 			],
-			{ env: { ACME_APP_URL: base, XDG_CONFIG_HOME: cli.config } },
+			{ env },
 		);
 		expect(
 			new URLSearchParams(requests.at(-1)?.body).get("client_secret"),
@@ -175,49 +190,6 @@ describe("login", () => {
 		});
 		expect(login.code).toBe(0);
 		expect(JSON.parse(await readFile(file, "utf8"))[base].token).toBe("stored");
-	});
-
-	it("keeps a login per environment, and drops an older file's single login", async () => {
-		const home = join(cli.config, "environments");
-		const file = join(home, "acme-app", "login.json");
-		await mkdir(join(file, ".."), { recursive: true });
-		const expiresAt = new Date(Date.now() + 60_000).toISOString();
-		await writeFile(file, JSON.stringify({ expiresAt, token: "old", url }));
-		// One server under two names, so two environments with two URLs.
-		const local = base.replace("127.0.0.1", "localhost");
-		const env = {
-			CLI_TEST_SERVERS: JSON.stringify([
-				{ description: "development", url: base },
-				{ description: "staging", url: `${local}/` },
-			]),
-			XDG_CONFIG_HOME: home,
-		};
-		const old = await cli.run(["foo", "get", "--id", "1"], {
-			env: {
-				...env,
-				ACME_APP_URL: url,
-			},
-		});
-		expect(JSON.parse(old.stdout).args[1]).toEqual({ baseUrl: url });
-		for (const name of ["development", "staging"]) {
-			const login = await cli.run(
-				["login", "--env", name, "--client-id", "ci"],
-				{ env: env },
-			);
-			expect(login.code).toBe(0);
-		}
-		expect(requests.at(-1)?.origin).toBe(local);
-		expect(
-			Object.keys(JSON.parse(await readFile(file, "utf8"))).sort(),
-		).toEqual([base, local]);
-		const staging = await cli.run(
-			["foo", "get", "--id", "1", "--env", "staging"],
-			{ env: env },
-		);
-		expect(JSON.parse(staging.stdout).args[1]).toEqual({
-			baseUrl: local,
-			token: "stored",
-		});
 	});
 
 	it("exits 1 and stores nothing new when the app refuses the client", async () => {
@@ -273,20 +245,38 @@ describe("login without an answer", () => {
 		expect(stderr).toMatch("ECONNREFUSED");
 	});
 
-	it("gives up after the SDK's 10 s timeout and sends the token request once", async () => {
+	// In this process, with a 500 ms timeout: the CLI's login passes none, so it gets the SDK's
+	// own (10 s), whose value sdk-fetch.ts holds. Waiting those 10 s in a child process made this
+	// the slowest test in the Package, and Stryker reran it for about 200 mutants: minutes a run.
+	// The server shares this event loop, so it may read the request only after the client has given
+	// up; the test waits for that read, not for a fixed time. 500 ms, not less, so the client
+	// has sent the request before its timer fires even when the loop runs late on a busy runner.
+	it("gives up at the SDK's timeout and sends the token request once", async () => {
 		let received = 0;
 		silent.on("request", () => {
 			received += 1;
 		});
-		const { code, stderr } = await cli.run(["login", "--client-id", "ci"], {
-			env: {
-				ACME_APP_URL: base,
-			},
-		});
-		expect(code).toBe(1);
-		expect(stderr).toBe(
-			`login failed: POST ${base}/auth/token got no answer: The SDK call timed out\n`,
-		);
-		expect(received).toBe(1);
-	}, 20_000);
+		const secretBefore = process.env["ACME_APP_CLIENT_SECRET"];
+		// From the env, so the login never reads this process's stdin.
+		process.env["ACME_APP_CLIENT_SECRET"] = "secret";
+		try {
+			const result = await cliLoginRun({
+				clientId: "ci",
+				name: "acme-app",
+				timeoutMs: 500,
+				url: base,
+			});
+			expect(result).toEqual({
+				error: `login failed: POST ${base}/auth/token got no answer: The SDK call timed out`,
+			});
+			// Sent once: a POST is never retried, and a retry would have come before the result.
+			await expect.poll(() => received).toBe(1);
+		} finally {
+			if (secretBefore === undefined) {
+				delete process.env["ACME_APP_CLIENT_SECRET"];
+			} else {
+				process.env["ACME_APP_CLIENT_SECRET"] = secretBefore;
+			}
+		}
+	});
 });

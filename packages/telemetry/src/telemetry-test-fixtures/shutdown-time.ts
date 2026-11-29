@@ -2,8 +2,11 @@
 // telemetryShutdown took, in milliseconds.
 import { loggerCreate } from "@n8io/baseline-logger";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
+import { telemetryFixtureGoWait } from "./telemetry-fixture-go-wait.ts";
 
 const logger = loggerCreate();
+
+await telemetryFixtureGoWait();
 
 logger.info("fixture record");
 const startedAt = performance.now();

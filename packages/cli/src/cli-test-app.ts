@@ -1,6 +1,6 @@
 // A CLI over a fixture document and fake operations, run as its own process by the tests:
 // `node src/cli-test-app.ts <args>`. Each operation answers with the arguments it was called with.
-import type { CliDocument, CliOperation } from "./index.ts";
+import type { Cli, CliDocument, CliOperation } from "./index.ts";
 import { cliCreate } from "./index.ts";
 
 const ok = (args: unknown[]) => ({ data: { args }, status: 200 });
@@ -137,15 +137,22 @@ export const cliTestOperations: Record<string, CliOperation> = {
 		ok([...args]),
 };
 
-if (import.meta.main) {
-	// CLI_TEST_SERVERS replaces the environments, so a test can point one at its own server.
-	const servers = process.env["CLI_TEST_SERVERS"];
-	await cliCreate({
+/**
+ * The fixture CLI. `servers`, CLI_TEST_SERVERS's JSON, replaces the environments, so a test can
+ * point one at its own server.
+ */
+export const cliTestCreate = (servers: string | undefined): Cli =>
+	cliCreate({
 		document:
 			servers === undefined
 				? cliTestDocument
 				: { ...cliTestDocument, servers: JSON.parse(servers) },
 		name: "acme-app",
 		operations: cliTestOperations,
-	}).run(process.argv.slice(2));
+	});
+
+if (import.meta.main) {
+	await cliTestCreate(process.env["CLI_TEST_SERVERS"]).run(
+		process.argv.slice(2),
+	);
 }

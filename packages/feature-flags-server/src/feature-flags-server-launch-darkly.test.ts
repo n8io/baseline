@@ -1,5 +1,3 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { TestData } from "@launchdarkly/node-server-sdk/integrations";
 import { LaunchDarklyProvider } from "@launchdarkly/openfeature-node-server";
 import { featureFlagsDefine } from "@n8io/baseline-feature-flags";
@@ -8,10 +6,12 @@ import {
 	featureFlagsTestDefs,
 	featureFlagsTestKinds,
 } from "@n8io/baseline-feature-flags/test-contracts";
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { OpenFeature } from "@openfeature/server-sdk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { featureFlagsServerLaunchDarklyCreate } from "./feature-flags-server-launch-darkly.ts";
+import { featureFlagsServerLoggerDefault } from "./feature-flags-server-logger-default.ts";
 import { featureFlagsServerTestLogsCapture } from "./feature-flags-server-test-logs.ts";
 
 // LaunchDarkly's offline test data: the real SDK and provider, with no network.
@@ -126,58 +126,37 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 		await featureFlags.close();
 	});
 
-	// A fresh Node process boots and imports LaunchDarkly, OpenFeature and pino: about 250 ms alone,
-	// 1 to 2 s with the CPU shared three ways, and over 5 s in CI's packages job, where every
-	// Package's suite runs at once. Nothing in the child waits (ready, get and close take
-	// milliseconds), so the run is async, the child is killed after 20 s, and the test allows 30 s,
-	// as telemetry's register tests do.
+	// In this process: loggerTestRecord swaps the Package's default logger's warn, so the fallback
+	// is read where it is logged. A child process here only measured Node booting LaunchDarkly,
+	// OpenFeature and pino again (0.25 s alone, over 5 s on a busy CI runner).
 	it("logs a fallback as a warning by default, with the flag, key and reason", async () => {
-		const moduleUrl = new URL(
-			"./feature-flags-server-launch-darkly.ts",
-			import.meta.url,
-		).href;
-		// A fresh Node process, since the logger writes to the process's own stdout.
-		const result = await promisify(execFile)(
-			process.execPath,
-			[
-				"--input-type=module",
-				"-e",
-				`const { featureFlagsServerLaunchDarklyCreate } = await import(${JSON.stringify(moduleUrl)});
-const { featureFlagsDefine } = await import("@n8io/baseline-feature-flags");
-const featureFlags = featureFlagsServerLaunchDarklyCreate({
-	flags: featureFlagsDefine({ itemLimit: { key: "item-limit", fallback: 10 } }),
-	sdkKey: "sdk-test",
-	vendor: {
-		sendEvents: false,
-		updateProcessor: (_context, _updates, _ok, errorHandler) => ({
-			close: () => undefined,
-			start: () => errorHandler?.(new Error("no connection")),
-		}),
-	},
-});
-await featureFlags.ready;
-await featureFlags.context({}).get("itemLimit");
-await featureFlags.close();`,
-			],
-			{
-				encoding: "utf8",
-				env: { ...process.env, LOG_LEVEL: "info" },
-				timeout: 20_000,
-			},
-		);
-		const lines = result.stdout
-			.split("\n")
-			.filter((line) => line.startsWith("{"))
-			.map((line) => JSON.parse(line) as Record<string, unknown>);
-		expect(lines).toHaveLength(1);
-		expect(lines[0]).toMatchObject({
-			flag: "itemLimit",
-			key: "item-limit",
-			level: 40,
-			msg: "Feature flag fell back to its default",
-			reason: "vendorError",
+		using warn = loggerTestRecord({
+			logger: featureFlagsServerLoggerDefault(),
+			method: "warn",
 		});
-	}, 30_000);
+		const featureFlags = featureFlagsServerLaunchDarklyCreate({
+			flags: featureFlagsDefine({
+				itemLimit: { key: "item-limit", fallback: 10 },
+			}),
+			sdkKey: "sdk-test",
+			vendor: {
+				sendEvents: false,
+				updateProcessor: (_context, _updates, _ok, errorHandler) => ({
+					close: () => undefined,
+					start: () => errorHandler?.(new Error("no connection")),
+				}),
+			},
+		});
+		await featureFlags.ready;
+		await featureFlags.context({}).get("itemLimit");
+		await featureFlags.close();
+		expect(warn.calls).toEqual([
+			[
+				{ flag: "itemLimit", key: "item-limit", reason: "vendorError" },
+				"Feature flag fell back to its default",
+			],
+		]);
+	});
 
 	it("reads a flag whose fallback is not a JSON type as the fallback, reporting wrongType", async () => {
 		const fallbacks: unknown[] = [];

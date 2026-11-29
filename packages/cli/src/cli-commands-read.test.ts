@@ -255,3 +255,192 @@ describe("cliKebab", () => {
 		]);
 	});
 });
+
+// One query parameter on a fooCreate operation, read back as its field.
+const parameterField = (
+	parameter: Record<string, unknown>,
+	components: Record<string, unknown> = {},
+) =>
+	cliCommandsRead({
+		components: { schemas: components },
+		...operationDocument({
+			operationId: "fooCreate",
+			parameters: [{ in: "query", name: "level", ...parameter }],
+			tags: ["foo"],
+		}),
+	})[0]?.fields[0];
+
+describe("cliCommandsRead methods", () => {
+	it("reads every HTTP method's operation, in a fixed order, and skips a path item that is null", () => {
+		const operation = (operationId: string) => ({ operationId, tags: ["foo"] });
+		expect(
+			cliCommandsRead({
+				paths: {
+					"/api/v1/empty": null,
+					"/api/v1/foos": {
+						delete: operation("fooDelete"),
+						get: operation("fooGet"),
+						head: operation("fooHead"),
+						options: operation("fooOptions"),
+						patch: operation("fooPatch"),
+						post: operation("fooPost"),
+						put: operation("fooPut"),
+						trace: operation("fooTrace"),
+					},
+				},
+			}).map(({ name }) => name),
+		).toEqual(["delete", "get", "head", "options", "patch", "post", "put"]);
+	});
+
+	it("reads an operation's missing summary and description as empty text", () => {
+		expect(
+			cliCommandsRead(
+				operationDocument({ operationId: "fooCreate", tags: ["foo"] }),
+			)[0],
+		).toMatchObject({ description: "", summary: "" });
+	});
+});
+
+describe("cliCommandsRead schemas", () => {
+	it("reads a schema with only an enum as text when every value is text, else as JSON", () => {
+		expect(parameterField({ schema: { enum: ["a", "b"] } })).toStrictEqual({
+			choices: ["a", "b"],
+			flag: "level",
+			in: "query",
+			kind: "string",
+			name: "level",
+			required: false,
+		});
+		expect(parameterField({ schema: { enum: ["a", 1] } })?.kind).toBe("json");
+	});
+
+	it("reads a number, a oneOf nullable, and a schema of two types as JSON", () => {
+		expect(parameterField({ schema: { type: "number" } })?.kind).toBe("number");
+		expect(
+			parameterField({
+				schema: {
+					oneOf: [{ enum: ["a", null], type: "string" }, { type: "null" }],
+				},
+			}),
+		).toMatchObject({ choices: ["a"], kind: "string" });
+		expect(
+			parameterField({ schema: { type: ["string", "integer"] } })?.kind,
+		).toBe("json");
+	});
+
+	it("lists no values for a boolean, and reads a query parameter without a schema as JSON", () => {
+		expect(
+			parameterField({ schema: { enum: [true, false], type: "boolean" } }),
+		).toStrictEqual({
+			flag: "level",
+			in: "query",
+			kind: "boolean",
+			name: "level",
+			required: false,
+		});
+		expect(parameterField({})?.kind).toBe("json");
+	});
+
+	it("takes the default and description from the $ref when the schema beside it has none", () => {
+		expect(
+			parameterField(
+				{
+					description: "",
+					schema: { $ref: "#/components/schemas/Level", description: "" },
+				},
+				{
+					Level: {
+						default: "low",
+						description: "From the ref",
+						type: "string",
+					},
+				},
+			),
+		).toMatchObject({ default: "low", description: "From the ref" });
+		expect(
+			parameterField({ schema: { default: "", type: "string" } })?.default,
+		).toBe("");
+	});
+
+	it("follows an escaped $ref, and gives up after 20 hops", () => {
+		expect(
+			parameterField(
+				{ schema: { $ref: "#/components/schemas/a~1b~0c" } },
+				{ "a/b~c": { type: "integer" } },
+			)?.kind,
+		).toBe("number");
+		// A $ref to S2 takes 20 hops to reach the type at S21, and one to S1 would take 21.
+		const chain = Object.fromEntries([
+			...Array.from({ length: 20 }, (_, hop) => [
+				`S${hop + 1}`,
+				{ $ref: `#/components/schemas/S${hop + 2}` },
+			]),
+			["S21", { type: "integer" }],
+		]);
+		expect(
+			parameterField({ schema: { $ref: "#/components/schemas/S2" } }, chain)
+				?.kind,
+		).toBe("number");
+		expect(
+			parameterField({ schema: { $ref: "#/components/schemas/S1" } }, chain)
+				?.kind,
+		).toBe("json");
+	});
+
+	it("reads a path parameter without a schema as text", () => {
+		expect(
+			cliCommandsRead({
+				paths: {
+					"/api/v1/foos/{id}": {
+						get: {
+							operationId: "fooGet",
+							parameters: [{ in: "path", name: "id", required: true }],
+							tags: ["foo"],
+						},
+					},
+				},
+			})[0]?.fields,
+		).toStrictEqual([
+			{ flag: "id", in: "path", kind: "string", name: "id", required: true },
+		]);
+	});
+});
+
+describe("cliCommandsRead reserved names", () => {
+	it("refuses every flag the CLI keeps, a help command, an empty tag, and a path and query field that share a name", () => {
+		for (const flag of ["data", "env", "help", "token", "url"]) {
+			expect(() => parameterField({ name: flag })).toThrow(
+				`both --${flag}, or one that the CLI keeps for itself`,
+			);
+		}
+		expect(() =>
+			cliCommandsRead(
+				operationDocument({ operationId: "helpGet", tags: ["help"] }),
+			),
+		).toThrow('would be the command "help get"');
+		expect(() =>
+			cliCommandsRead(
+				operationDocument({ operationId: "fooHelp", tags: ["foo"] }),
+			),
+		).toThrow('would be the command "foo help"');
+		expect(() =>
+			cliCommandsRead(operationDocument({ operationId: "Create", tags: [""] })),
+		).toThrow("needs one tag");
+		expect(() =>
+			cliCommandsRead({
+				paths: {
+					"/api/v1/foos/{id}": {
+						get: {
+							operationId: "fooGet",
+							parameters: [
+								{ in: "path", name: "id", required: true },
+								{ in: "query", name: "id" },
+							],
+							tags: ["foo"],
+						},
+					},
+				},
+			}),
+		).toThrow("both --id");
+	});
+});
