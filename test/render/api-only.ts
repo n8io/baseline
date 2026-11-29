@@ -419,7 +419,9 @@ const main = async () => {
 			sdkRefused.status === 0 ||
 			!sdkRefused.stderr.includes("Remove the cli")
 		) {
-			throw new Error(`piece-remove sdk was not refused:\n${sdkRefused.stderr}`);
+			throw new Error(
+				`piece-remove sdk was not refused:\n${sdkRefused.stderr}`,
+			);
 		}
 		treeCleanRequire(directory, "the refused piece-remove sdk");
 	}
