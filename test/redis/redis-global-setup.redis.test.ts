@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { expect, it } from "vitest";
-import { redisContainerRun } from "./redis-global-setup.ts";
+import { redisContainerRun } from "./redis-container-run.ts";
 
 const docker = (...args: string[]): string =>
 	execFileSync("docker", args, { encoding: "utf8" }).trim();
