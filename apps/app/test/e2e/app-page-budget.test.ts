@@ -16,6 +16,7 @@ import {
 	lighthouseTestTimeoutMs,
 } from "./lighthouse-flags.ts";
 
+// Reads and runs no file of the app, only a temporary browser profile and pgrep.
 // The app's own pages' performance budget: the list page and an entry's detail page. They sit behind
 // sign-in, so Playwright signs in as the Dev user first; Lighthouse then drives the same Chromium over
 // its debugging port and shares the persistent context's cookies. This is separate from the sign-in
