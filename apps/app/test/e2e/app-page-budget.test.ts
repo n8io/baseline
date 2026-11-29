@@ -1,3 +1,8 @@
+import { execFile } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import lighthouse from "lighthouse";
 import { type BrowserContext, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -11,6 +16,7 @@ import {
 	lighthouseTestTimeoutMs,
 } from "./lighthouse-flags.ts";
 
+// Reads and runs no file of the app, only a temporary browser profile and pgrep.
 // The app's own pages' performance budget: the list page and an entry's detail page. They sit behind
 // sign-in, so Playwright signs in as the Dev user first; Lighthouse then drives the same Chromium over
 // its debugging port and shares the persistent context's cookies. This is separate from the sign-in
@@ -31,6 +37,7 @@ let server: UiServer;
 let context: BrowserContext;
 let page: Page;
 let port: number;
+let userDataDir: string;
 let detailUrl: string;
 
 const detailPath = /^\/[^/]+\/[^/]+$/;
@@ -38,10 +45,11 @@ const detailPath = /^\/[^/]+\/[^/]+$/;
 // The Server boot and the browser launch need nothing from each other, so they overlap: on a loaded
 // 2-CPU runner the boot alone took over half of beforeAll's 10 s.
 beforeAll(async () => {
+	userDataDir = mkdtempSync(join(tmpdir(), "budget-"));
 	port = await uiServerPortFree();
 	[server, context] = await Promise.all([
 		uiServerStart(),
-		chromium.launchPersistentContext("", {
+		chromium.launchPersistentContext(userDataDir, {
 			args: [`--remote-debugging-port=${port}`],
 		}),
 	]);
@@ -55,8 +63,23 @@ beforeAll(async () => {
 	detailUrl = page.url();
 });
 
+// Playwright's close() waits for Chromium to exit, then removes the profile with a retrying rm. Chromium's
+// child processes are still exiting and keep writing there, so on a loaded 2-CPU runner it took up to
+// 10 s and hit the hook timeout. Killing the browser's process group, and removing the profile this file
+// owns once, takes about 0.2 s. Lighthouse has finished with the browser by then.
 afterAll(async () => {
-	await context?.close();
+	const { stdout } = await promisify(execFile)("pgrep", [
+		"-f",
+		`--remote-debugging-port=${port}`,
+	]).catch(() => ({ stdout: "" }));
+	for (const pid of stdout.split("\n").filter((line) => line !== "")) {
+		try {
+			process.kill(-Number(pid), "SIGKILL");
+		} catch {
+			// not a group leader, or already gone
+		}
+	}
+	rmSync(userDataDir, { force: true, recursive: true });
 	await server?.[Symbol.asyncDispose]();
 });
 
