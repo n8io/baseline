@@ -60,7 +60,19 @@ afterAll(async () => {
 	await server?.[Symbol.asyncDispose]();
 });
 
-const measure = async (url: string) => {
+type Measured = {
+	bytes: number;
+	cls: number;
+	lcpMs: number;
+	report: string;
+	requests: number;
+	score: number;
+	tbtMs: number;
+};
+
+// On a failure the report names every metric and each audit that did not score 1, with the long
+// tasks, so the number that moved shows its cause.
+const measure = async (url: string): Promise<Measured> => {
 	const result = await lighthouse(url, {
 		logLevel: "error",
 		onlyCategories: ["performance"],
@@ -73,7 +85,7 @@ const measure = async (url: string) => {
 	const numberOf = (id: string): number =>
 		lhr?.audits[id]?.numericValue ?? Number.NaN;
 	const requests = lhr?.audits["network-requests"]?.details;
-	return {
+	const measured = {
 		bytes: numberOf("total-byte-weight"),
 		cls: numberOf("cumulative-layout-shift"),
 		lcpMs: numberOf("largest-contentful-paint"),
@@ -81,18 +93,40 @@ const measure = async (url: string) => {
 		score: lhr?.categories["performance"]?.score ?? Number.NaN,
 		tbtMs: numberOf("total-blocking-time"),
 	};
+	const audits = Object.values(lhr?.audits ?? {})
+		.filter((audit) => audit.score !== null && audit.score < 1)
+		.map(
+			(audit) =>
+				`  - ${audit.id}: score ${audit.score}, ${audit.displayValue ?? ""}`,
+		);
+	const longTasks = lhr?.audits["long-tasks"]?.details;
+	const tasks =
+		longTasks?.type === "table"
+			? longTasks.items.map(
+					(item) =>
+						`  - ${String(item["url"] ?? "(no url)")} ${Math.round(Number(item["duration"] ?? 0))} ms at ${Math.round(Number(item["startTime"] ?? 0))} ms`,
+				)
+			: [];
+	const report = [
+		url,
+		`score ${measured.score}, LCP ${measured.lcpMs} ms, TBT ${measured.tbtMs} ms, CLS ${measured.cls}, bytes ${measured.bytes}, requests ${measured.requests}`,
+		"audits below 1:",
+		...audits,
+		"long tasks:",
+		...tasks,
+	].join("\n");
+	return { ...measured, report };
 };
 
-// A NaN fails every comparison, so a missing audit fails the test instead of passing it. Each
-// assertion carries the full measurement and the budget, so a failure shows which number moved.
-const withinBudget = (measured: Awaited<ReturnType<typeof measure>>) => {
-	const message = `measured ${JSON.stringify(measured)}, budget ${JSON.stringify(budget)}`;
-	expect(measured.score, message).toBeGreaterThanOrEqual(budget.scoreMin);
-	expect(measured.lcpMs, message).toBeLessThanOrEqual(budget.lcpMsMax);
-	expect(measured.tbtMs, message).toBeLessThanOrEqual(budget.tbtMsMax);
-	expect(measured.cls, message).toBeLessThanOrEqual(budget.clsMax);
-	expect(measured.bytes, message).toBeLessThanOrEqual(budget.bytes);
-	expect(measured.requests, message).toBeLessThanOrEqual(budget.requestsMax);
+// A NaN fails every comparison, so a missing audit fails the test instead of passing it.
+const withinBudget = (measured: Measured) => {
+	const { report } = measured;
+	expect(measured.score, report).toBeGreaterThanOrEqual(budget.scoreMin);
+	expect(measured.lcpMs, report).toBeLessThanOrEqual(budget.lcpMsMax);
+	expect(measured.tbtMs, report).toBeLessThanOrEqual(budget.tbtMsMax);
+	expect(measured.cls, report).toBeLessThanOrEqual(budget.clsMax);
+	expect(measured.bytes, report).toBeLessThanOrEqual(budget.bytes);
+	expect(measured.requests, report).toBeLessThanOrEqual(budget.requestsMax);
 };
 
 describe("app pages performance budget", {
