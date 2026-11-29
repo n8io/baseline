@@ -83,6 +83,8 @@ export default defineConfig({
 						"scripts/*.test.ts",
 						"src/**/*.test.{ts,tsx}",
 					],
+					// Decided by Nate: unit files share one module graph per worker, to cut each removal's time.
+					isolate: false,
 					globalSetup: ["test/unit-env-global-setup.ts"],
 					name: "unit",
 					// Loads .env.schema and .env.test into process.env in every worker; the second fails a
