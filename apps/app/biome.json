@@ -9,6 +9,7 @@
 				"!**/*.test.tsx",
 				"!src/contexts/**/*.ts",
 				"!src/blocked-keys.ts",
+				"!src/blocked-keys-run.ts",
 				"!src/migrate.ts",
 				"!src/seed.ts",
 				"!src/server.ts",
@@ -62,6 +63,7 @@
 		{
 			"includes": [
 				"src/blocked-keys.ts",
+				"src/blocked-keys-run.ts",
 				"src/migrate.ts",
 				"src/seed.ts",
 				"src/server.ts",
@@ -842,7 +844,12 @@
 			}
 		},
 		{
-			"includes": ["scripts/**", "test/**", "src/blocked-keys.ts"],
+			"includes": [
+				"scripts/**",
+				"test/**",
+				"src/blocked-keys.ts",
+				"src/blocked-keys-run.ts"
+			],
 			"linter": {
 				"rules": {
 					"suspicious": {
