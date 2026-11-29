@@ -20,7 +20,17 @@ export const checksPlanCreate = ({
 	],
 	checks: [
 		{ command: "biome", args: ["check", "."] },
-		{ command: "tsc", args: ["--noEmit"] },
+		// Incremental: tsc reuses the last run's build info, so a check after one removal type-checks only
+		// what that removal changed. tsc still checks every file it must; a file it can't reuse, it checks.
+		{
+			command: "tsc",
+			args: [
+				"--noEmit",
+				"--incremental",
+				"--tsBuildInfoFile",
+				"node_modules/.cache/check/tsc.tsbuildinfo",
+			],
+		},
 	],
 });
 
