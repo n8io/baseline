@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { telemetryExportsNothing } from "./telemetry-exporters.ts";
+import { telemetryIsNoop } from "./telemetry-noop.ts";
 
 const none = {
 	OTEL_LOGS_EXPORTER: "none",
@@ -7,20 +7,20 @@ const none = {
 	OTEL_TRACES_EXPORTER: "none",
 };
 
-describe("telemetryExportsNothing", () => {
+describe("telemetryIsNoop", () => {
 	it("is true when every signal's exporter is none", () => {
-		expect(telemetryExportsNothing(none)).toBe(true);
+		expect(telemetryIsNoop(none)).toBe(true);
 	});
 
 	it("is false when any one signal still has an exporter", () => {
-		expect(
-			telemetryExportsNothing({ ...none, OTEL_TRACES_EXPORTER: "otlp" }),
-		).toBe(false);
+		expect(telemetryIsNoop({ ...none, OTEL_TRACES_EXPORTER: "otlp" })).toBe(
+			false,
+		);
 	});
 
 	it("is false when a signal is unset, which is OTel's default exporter", () => {
 		expect(
-			telemetryExportsNothing({
+			telemetryIsNoop({
 				OTEL_LOGS_EXPORTER: "none",
 				OTEL_METRICS_EXPORTER: "none",
 			}),

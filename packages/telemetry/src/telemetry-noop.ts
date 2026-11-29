@@ -7,6 +7,6 @@ const exporterVariables = [
 ] as const;
 
 // True when every signal's exporter is `none`. An unset variable is OTel's default (otlp), so it is not none.
-export const telemetryExportsNothing = (
+export const telemetryIsNoop = (
 	env: Readonly<Partial<Record<string, string>>> = process.env,
 ): boolean => exporterVariables.every((name) => env[name] === "none");
