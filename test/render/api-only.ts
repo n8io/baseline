@@ -319,7 +319,9 @@ const pieceRemove = ({
 		...(checked ? [] : ["--skip-check"]),
 	]);
 	// The unit tests this removal reaches, as CI runs them on a pull request (`pnpm test --changed`).
-	pnpmInheritRun(directory, ["test", "--changed"]);
+	// Unchecked, the case's one full test run after all the removals covers them: a lockfile change
+	// reruns every test file, so each removal's --changed run costs about as much as the full suite.
+	if (checked) pnpmInheritRun(directory, ["test", "--changed"]);
 	for (const script of scripts) pnpmInheritRun(directory, [script]);
 	gitCommitAll(directory, `Remove ${piece}`);
 };
@@ -466,10 +468,9 @@ const main = async () => {
 	rmSync(join(directory, ".react-router"), { force: true, recursive: true });
 	pnpmInheritRun(directory, ["install"]);
 	contextAdd({ directory, files, names: invoiceLine });
-	// The removed tree was checked and tested by each removal; here it is checked once in full, then
-	// tested where the invoice-line change reaches, then built.
+	// The removed tree is checked, tested in full and built once here, after all its removals.
 	pnpmInheritRun(directory, ["check"]);
-	pnpmInheritRun(directory, ["test", "--changed"]);
+	pnpmInheritRun(directory, ["test"]);
 	pnpmInheritRun(directory, ["build"]);
 	await apiServe(directory);
 	gitCommitAll(directory, "Add invoice-line");
