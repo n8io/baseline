@@ -9,6 +9,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { childEnvCreate } from "./child-env.ts";
 import { readmeRender, templateFileRender } from "./template-render-files.ts";
 import { processRun } from "./template-render-process.ts";
 import type { TemplateAnswers, TemplateFile } from "./template-render-types.ts";
@@ -100,10 +101,12 @@ export const templateFinish = (
 			options: { cwd: directory },
 		});
 		try {
+			// The codegen child re-resolves the env: a __VARLOCK_ENV blob inherited from a test
+			// process (the unit global setup) would describe another directory's env.
 			processRun({
 				command: bin("varlock"),
 				args: ["codegen"],
-				options: { cwd: directory },
+				options: { cwd: directory, env: childEnvCreate() },
 			});
 		} catch (error) {
 			// A render across a secret-store swap names a varlock plugin these tools lack. The render
