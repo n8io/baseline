@@ -1,5 +1,11 @@
 # @n8io/baseline-telemetry
 
+## 2.1.4
+
+### Patch Changes
+
+- 7d4f94f: The `/register` entry skips loading the SDK when every OTel exporter is `none`, since the SDK would export nothing. Child processes boot about 0.3 s faster.
+
 ## 2.1.3
 
 ### Patch Changes
