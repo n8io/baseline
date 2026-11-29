@@ -75,8 +75,25 @@ const removalUndo = (directory: string): boolean => {
 export const pieceRemove = (
 	directory: string,
 	piece: Piece,
-	{ check = true }: { check?: boolean } = {},
-): PieceRemoveFailure | undefined => {
+): PieceRemoveFailure | undefined =>
+	pieceRemoveRun({ check: true, directory, piece });
+
+// The same removal without `pnpm check`: for a middle step whose check a later removal or the caller runs.
+export const pieceRemoveWithoutCheck = (
+	directory: string,
+	piece: Piece,
+): PieceRemoveFailure | undefined =>
+	pieceRemoveRun({ check: false, directory, piece });
+
+const pieceRemoveRun = ({
+	check,
+	directory,
+	piece,
+}: {
+	check: boolean;
+	directory: string;
+	piece: Piece;
+}): PieceRemoveFailure | undefined => {
 	const failure = (
 		output: string,
 		packageManager?: string,

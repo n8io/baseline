@@ -10,6 +10,7 @@ import {
 	pieceIsKnown,
 	pieceRemove,
 	pieceRemoveRefusal,
+	pieceRemoveWithoutCheck,
 	pieceUsage,
 } from "./pieces.ts";
 
@@ -38,9 +39,9 @@ const main = () => {
 		process.exitCode = 1;
 		return;
 	}
-	const failed = pieceRemove(directory, piece, {
-		check: !parsed.values["skip-check"],
-	});
+	const failed = parsed.values["skip-check"]
+		? pieceRemoveWithoutCheck(directory, piece)
+		: pieceRemove(directory, piece);
 	if (failed !== undefined) {
 		const undone =
 			failed.restored === false
