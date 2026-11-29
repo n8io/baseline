@@ -31,8 +31,8 @@ const clientCreate = ({
 };
 
 describe("featureFlagsBrowserClientCreate", () => {
-	it("makes no client without a config", () => {
-		expect(featureFlagsBrowserClientCreate(null)).toBeNull();
+	it("makes no client without a config", async () => {
+		expect(await featureFlagsBrowserClientCreate(null)).toBeNull();
 	});
 });
 
