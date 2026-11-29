@@ -93,17 +93,28 @@ describe("src/blocked-keys.ts on Postgres", () => {
 		);
 	});
 
-	it("exits 1 and releases nothing for a key that is not blocked or a command it does not know", async () => {
+	// One spawn per test: a child boots the whole app, so two at once on a busy 2-CPU runner
+	// take longer than a test's budget.
+	it("exits 1 and releases nothing for a key that is not blocked", async () => {
 		await using stack = new AsyncDisposableStack();
 		const { databaseUrl, queue } = await blockedKeyCreate(stack);
 
-		const wrongKey = ["retry", "audit.sample-blocked", "sample_2"];
-		const [wrong, unknown] = await Promise.all([
-			blockedKeysRun(databaseUrl, wrongKey),
-			blockedKeysRun(databaseUrl, ["skip", ...blocked]),
+		const wrong = await blockedKeysRun(databaseUrl, [
+			"retry",
+			"audit.sample-blocked",
+			"sample_2",
 		]);
 
 		expect(wrong.code).toBe(1);
+		expect(await queue.blockedKeys()).toHaveLength(1);
+	});
+
+	it("exits 1 and releases nothing for a command it does not know", async () => {
+		await using stack = new AsyncDisposableStack();
+		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+
+		const unknown = await blockedKeysRun(databaseUrl, ["skip", ...blocked]);
+
 		expect(unknown.code).toBe(1);
 		expect(await queue.blockedKeys()).toHaveLength(1);
 	});

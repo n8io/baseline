@@ -23,24 +23,47 @@ const seedRun = async (databaseUrl: string): Promise<number | null> => {
 	return code as number | null;
 };
 
-const fooNames = async (databaseUrl: string): Promise<string[]> => {
+const query = async (databaseUrl: string, text: string): Promise<string[]> => {
 	const pgClient = new pg.Client({ connectionString: databaseUrl });
 	await pgClient.connect();
 	try {
-		const { rows } = await pgClient.query<{ name: string }>(
-			"SELECT name FROM foo.foo ORDER BY name",
-		);
+		const { rows } = await pgClient.query<{ name: string }>(text);
 		return rows.map((row) => row.name);
 	} finally {
 		await pgClient.end();
 	}
 };
 
+const fooNames = (databaseUrl: string) =>
+	query(databaseUrl, "SELECT name FROM foo.foo ORDER BY name");
+
+// Rows as a seed leaves them. Each test spawns the seed once: a child boots the whole app, so two
+// in a row take longer than a test's budget on a busy 2-CPU runner.
+const foosInsert = (databaseUrl: string, names: string[]) =>
+	query(
+		databaseUrl,
+		`INSERT INTO foo.foo (id, name, created_by, created_at, updated_at)
+		 SELECT gen_random_uuid(), name, 'dev-seed', now(), now()
+		 FROM unnest(ARRAY[${names.map((name) => `'${name}'`).join(", ")}]) AS name
+		 RETURNING name`,
+	);
+
 describe("src/seed.ts on Postgres", () => {
-	it("seeds an empty database once and exits 0", async () => {
+	it("seeds an empty database and exits 0", async () => {
 		await using database = await integrationDatabaseCreate();
 
 		expect(await seedRun(database.databaseUrl)).toBe(0);
+		expect(await fooNames(database.databaseUrl)).toEqual([
+			"Alpha",
+			"Beta",
+			"Gamma",
+		]);
+	});
+
+	it("seeds an already seeded database once more: exits 0 and adds nothing", async () => {
+		await using database = await integrationDatabaseCreate();
+		await foosInsert(database.databaseUrl, ["Alpha", "Beta", "Gamma"]);
+
 		expect(await seedRun(database.databaseUrl)).toBe(0);
 		expect(await fooNames(database.databaseUrl)).toEqual([
 			"Alpha",
@@ -51,14 +74,7 @@ describe("src/seed.ts on Postgres", () => {
 
 	it("tops up a half-seeded database", async () => {
 		await using database = await integrationDatabaseCreate();
-		expect(await seedRun(database.databaseUrl)).toBe(0);
-		const pgClient = new pg.Client({ connectionString: database.databaseUrl });
-		await pgClient.connect();
-		try {
-			await pgClient.query("DELETE FROM foo.foo WHERE name = 'Beta'");
-		} finally {
-			await pgClient.end();
-		}
+		await foosInsert(database.databaseUrl, ["Alpha", "Gamma"]);
 
 		expect(await seedRun(database.databaseUrl)).toBe(0);
 		expect(await fooNames(database.databaseUrl)).toEqual([
