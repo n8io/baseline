@@ -10,6 +10,8 @@ it("the container ends and is removed after its lifetime, even when teardown nev
 	// The container was started with a lifetime of 1200 s by the root setup. Events since a point before the
 	// kill are replayed, so the subscriber may connect late and still see the removal.
 	const since = String(Math.floor(Date.now() / 1000) - 1);
+	// Keyed by container ID: a destroy event from an earlier run's container with this name would otherwise match.
+	const id = docker("inspect", "--format", "{{.Id}}", name);
 	const destroyed = new Promise<void>((resolve) => {
 		const events = spawn(
 			"docker",
@@ -18,7 +20,7 @@ it("the container ends and is removed after its lifetime, even when teardown nev
 				"--since",
 				since,
 				"--filter",
-				`container=${name}`,
+				`container=${id}`,
 				"--filter",
 				"event=destroy",
 			],

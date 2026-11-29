@@ -101,32 +101,17 @@ describe("release.yml moves the major tag", () => {
 	});
 });
 
-describe("ci-recover.yml records a rerun", () => {
+describe("ci-recover.yml never reruns a failed run", () => {
 	const recover = read("ci-recover.yml");
 
-	it("writes the failed job names to the job summary, then reruns them", () => {
+	it("writes the failed job names to the job summary and reruns nothing", () => {
 		const step =
 			/- if: env\.ATTEMPT == '1'\n {8}run: \|\n((?: {10}.*\n)+)/.exec(
 				recover,
 			)?.[1] ?? "";
 		expect(step).toContain("$GITHUB_STEP_SUMMARY");
-		expect(step).toContain('gh run rerun "$RUN_ID" --failed --repo "$REPO"');
-		expect(step.indexOf("$GITHUB_STEP_SUMMARY")).toBeLessThan(
-			step.indexOf("gh run rerun"),
-		);
-	});
-
-	it("tracks each rerun job as a flake issue before rerunning it", () => {
-		const step =
-			/- if: env\.ATTEMPT == '1'\n {8}run: \|\n((?: {10}.*\n)+)/.exec(
-				recover,
-			)?.[1] ?? "";
-		expect(step).toContain("--label flake");
-		expect(step).toContain("gh issue create");
-		expect(step).toContain("gh issue comment");
-		expect(step.indexOf("--label flake")).toBeLessThan(
-			step.indexOf("gh run rerun"),
-		);
+		expect(recover).not.toContain("gh run rerun");
+		expect(recover).not.toContain("--label flake");
 	});
 
 	it("keeps the permissions it had", () => {

@@ -42,21 +42,12 @@ describe("featureFlagsBrowserWrap", () => {
 		expect(await featureFlagsBrowserWrap({ client: null, tree })).toBe(tree);
 	});
 
-	it("waits for ready before it returns the app", async () => {
-		const deferred = Promise.withResolvers<"connected">();
-		let wrapped = false;
-		const result = featureFlagsBrowserWrap({
-			client: clientCreate({ ready: deferred.promise }),
+	it("does not wait for ready: the first render shows the fallbacks the server rendered", () => {
+		const tree = featureFlagsBrowserWrap({
+			client: clientCreate({ ready: new Promise(() => undefined) }),
 			tree: <ExampleReader />,
-		}).then((tree) => {
-			wrapped = true;
-			return tree;
 		});
-		await new Promise((resolve) => setTimeout(resolve, 10));
-		expect(wrapped).toBe(false);
-		deferred.resolve("connected");
-		await result;
-		expect(wrapped).toBe(true);
+		expect(renderToString(tree)).toBe("<p>false</p>");
 	});
 
 	it.each(["failed", "timeout"] as const)(
