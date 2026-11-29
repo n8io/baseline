@@ -58,6 +58,39 @@ const queueEventKeyAssert = (name: string, key: string): void => {
 // The first half of the advisory lock every publish takes on its key ("queu" in ASCII); the second
 // half is a hash of the key. Two unrelated keys with one hash only wait for each other.
 const queueKeyLockClass = 0x71756575;
+const queueKeyLockSql = "SELECT pg_advisory_xact_lock($1, hashtext($2))";
+
+// The queues an Event goes to. The first publish of a key also takes its lock in the same
+// statement (only when a queue is subscribed, as the separate lock was), one round trip fewer.
+const queueSubscribed = async ({
+	key,
+	locked,
+	name,
+	transaction,
+}: {
+	key: string;
+	locked: Set<string>;
+	name: string;
+	transaction: QueueSql;
+}): Promise<string[]> => {
+	const event = queueOrderedName(name);
+	const { rows } = locked.has(key)
+		? await transaction.query(
+				"SELECT name FROM queue.subscription WHERE event = $1 ORDER BY name",
+				[event],
+			)
+		: await transaction.query(
+				`SELECT name FROM queue.subscription
+				WHERE event = $1 AND (SELECT true FROM pg_advisory_xact_lock($2, hashtext($3)))
+				ORDER BY name`,
+				[event, queueKeyLockClass, key],
+			);
+	const names = (rows as { name: string }[]).map((row) => row.name);
+	if (names.length > 0) {
+		locked.add(key);
+	}
+	return names;
+};
 
 // Moves the jobs a publish just wrote to the end of their key's line. pg-boss stamps a job with
 // its transaction's start time and breaks a tie by a random id, so without this a transaction
@@ -96,25 +129,31 @@ export const queueEventsCreate = (queue: Queue): Events => {
 				executeSql: (text: string, values?: unknown[]) =>
 					transaction.query(text, values),
 			};
+			// What this transaction already learned: the queues each Event goes to, and the keys it
+			// holds the lock of (a lock lasts until the transaction ends), so a second publish of
+			// either asks the database nothing again.
+			const subscriptions = new Map<string, string[]>();
+			const locked = new Set<string>();
 			return {
 				// The jobs are already in the transaction.
 				committed: async () => undefined,
 				publish: async ({ data, key, name }) => {
 					queueEventKeyAssert(name, key);
-					const subscribed = await transaction.query(
-						"SELECT name FROM queue.subscription WHERE event = $1 ORDER BY name",
-						[queueOrderedName(name)],
-					);
-					const names = (subscribed.rows as { name: string }[]).map(
-						(row) => row.name,
-					);
+					const known = subscriptions.get(name);
+					if (known?.length === 0) {
+						return;
+					}
+					const names =
+						known ??
+						(await queueSubscribed({ key, locked, name, transaction }));
+					subscriptions.set(name, names);
 					if (names.length === 0) {
 						return;
 					}
-					await transaction.query(
-						"SELECT pg_advisory_xact_lock($1, hashtext($2))",
-						[queueKeyLockClass, key],
-					);
+					if (!locked.has(key)) {
+						await transaction.query(queueKeyLockSql, [queueKeyLockClass, key]);
+						locked.add(key);
+					}
 					const ids: (string | null)[] = [];
 					for (const queueName of names) {
 						ids.push(
