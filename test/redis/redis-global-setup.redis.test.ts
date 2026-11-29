@@ -7,11 +7,21 @@ const docker = (...args: string[]): string =>
 
 it("the container ends and is removed after its lifetime, even when teardown never runs", async () => {
 	const name = `baseline-redis-test-${process.pid}`;
-	// Docker announces the removal itself, so the test waits for that event, never for a timer.
+	// Events since a point before the start are replayed, so the subscriber may connect late and still see
+	// the removal. Docker announces the removal itself, so the test waits for that event, never for a timer.
+	const since = String(Math.floor(Date.now() / 1000) - 1);
 	const destroyed = new Promise<void>((resolve) => {
 		const events = spawn(
 			"docker",
-			["events", "--filter", `container=${name}`, "--filter", "event=destroy"],
+			[
+				"events",
+				"--since",
+				since,
+				"--filter",
+				`container=${name}`,
+				"--filter",
+				"event=destroy",
+			],
 			{ stdio: ["ignore", "pipe", "ignore"] },
 		);
 		events.stdout.once("data", () => {
