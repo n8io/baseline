@@ -119,14 +119,24 @@ describe("src/blocked-keys.ts on Postgres", () => {
 		expect(await queue.blockedKeys()).toEqual([]);
 	});
 
-	it("releases a key with give-up, and exits 1 when nothing is left to release", async () => {
+	it("releases a key with give-up", async () => {
 		await using stack = new AsyncDisposableStack();
 		const { databaseUrl, queue } = await blockedKeyCreate(stack);
 
 		expect(
 			(await blockedKeysRun(databaseUrl, ["give-up", ...blocked])).code,
 		).toBe(0);
+
 		expect(await queue.blockedKeys()).toEqual([]);
+	});
+
+	it("exits 1 when give-up has nothing left to release", async () => {
+		await using stack = new AsyncDisposableStack();
+		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+		// Released in this process, so the one spawn below is the call that finds nothing.
+		const [consumer, key] = blocked as [string, string];
+		expect(await queue.blockedKeyGiveUp({ consumer, key })).toBe(true);
+
 		expect(
 			(await blockedKeysRun(databaseUrl, ["give-up", ...blocked])).code,
 		).toBe(1);

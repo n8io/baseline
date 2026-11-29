@@ -1,8 +1,11 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { childEnvCreate } from "../../scripts/child-env.ts";
-import { productionServerStart } from "./production-server.ts";
+import {
+	type ProductionServer,
+	productionServerStart,
+} from "./production-server.ts";
 
 // Runs `pnpm api-smoke` the way a developer does: the preload alone, then the script.
 const apiSmokeRun = async (args: string[]) => {
@@ -30,12 +33,19 @@ const apiSmokeRun = async (args: string[]) => {
 	return { code: code as number | null, output };
 };
 
+let server: ProductionServer;
+
+// The cold boot of the production build is the slow part, so it happens once, in the hook.
+beforeAll(async () => {
+	server = await productionServerStart({ databaseUrl: "memory://" });
+});
+
+afterAll(async () => {
+	await server?.stop();
+});
+
 describe("pnpm api-smoke", () => {
 	it("calls every route that needs no input on a served memory app and exits 0", async () => {
-		await using server = await productionServerStart({
-			databaseUrl: "memory://",
-		});
-
 		const { code, output } = await apiSmokeRun(["--url", server.url]);
 
 		expect(output).toContain("ok   GET /api/v1/openapi.json 200");
