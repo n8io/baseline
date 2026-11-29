@@ -18,7 +18,7 @@ beforeAll(async () => {
 		databaseUrl: database.databaseUrl,
 	});
 	session = await integrationSignIn(server.url);
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
@@ -31,9 +31,7 @@ const page = (path: string) =>
 		redirect: "manual",
 	});
 
-describe("security headers on the production build's foo pages", {
-	timeout: 30_000,
-}, () => {
+describe("security headers on the production build's foo pages", () => {
 	it("enforces the CSP on the foo list and detail pages, with the nonce on every script", async () => {
 		const created = await fetch(`${server.url}/foos`, {
 			body: new URLSearchParams({ name: "Under a CSP" }),

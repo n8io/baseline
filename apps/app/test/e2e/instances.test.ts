@@ -40,5 +40,5 @@ describe("app instances", () => {
 					.map((server) => server[Symbol.asyncDispose]()),
 			);
 		}
-	}, 60_000);
+	});
 });

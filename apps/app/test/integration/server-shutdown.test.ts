@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 import {
+	type ProductionServer,
 	productionServerConnectResult,
 	productionServerShutdownStarted,
 	productionServerSlowRequestStart,
@@ -8,13 +9,44 @@ import {
 	productionServerWaitFor,
 } from "./production-server.ts";
 
-describe("server shutdown on SIGTERM", { timeout: 60_000 }, () => {
-	it("keeps accepting connections for SHUTDOWN_DRAIN_DELAY_MS while /readyz answers 503, even under APP_ENV=test", async () => {
-		const drainMs = 1_500;
-		await using server = await productionServerStart({
+const drainMs = 1_500;
+
+// Each test ends its own Server with SIGTERM, so each has one. Both cold boots run here at once,
+// in the hook, so no test pays for a boot.
+let drainServer: ProductionServer;
+let inFlightServer: ProductionServer;
+
+beforeAll(async () => {
+	const database = await integrationDatabaseCreate();
+	const started = await Promise.allSettled([
+		productionServerStart({
 			databaseUrl: "memory://",
 			env: { SHUTDOWN_DRAIN_DELAY_MS: String(drainMs) },
-		});
+		}),
+		productionServerStart({ databaseUrl: database.databaseUrl }),
+	]);
+	const servers = started.flatMap((result) =>
+		result.status === "fulfilled" ? [result.value] : [],
+	);
+	for (const result of started) {
+		if (result.status === "rejected") {
+			await Promise.all(servers.map((server) => server.stop()));
+			throw result.reason;
+		}
+	}
+	[drainServer, inFlightServer] = servers as [
+		ProductionServer,
+		ProductionServer,
+	];
+});
+
+afterAll(async () => {
+	await Promise.all([drainServer?.stop(), inFlightServer?.stop()]);
+});
+
+describe("server shutdown on SIGTERM", () => {
+	it("keeps accepting connections for SHUTDOWN_DRAIN_DELAY_MS while /readyz answers 503, even under APP_ENV=test", async () => {
+		const server = drainServer;
 
 		const sigtermAt = Date.now();
 		server.child.kill("SIGTERM");
@@ -34,10 +66,7 @@ describe("server shutdown on SIGTERM", { timeout: 60_000 }, () => {
 	});
 
 	it("finishes an in-flight sign-in, answers /readyz 503, refuses new connections and exits 0", async () => {
-		await using database = await integrationDatabaseCreate();
-		await using server = await productionServerStart({
-			databaseUrl: database.databaseUrl,
-		});
+		const server = inFlightServer;
 
 		// The memory issuer's sign-in form needs no domain. Declared after the server, so it is
 		// dropped before server.stop, which would otherwise wait for it until its deadline.

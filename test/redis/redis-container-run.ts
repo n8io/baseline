@@ -1,0 +1,26 @@
+import { execFileSync } from "node:child_process";
+
+const docker = (...args: string[]): string =>
+	execFileSync("docker", args, { encoding: "utf8", stdio: "pipe" }).trim();
+
+// Starts a throwaway Redis 8 container: `timeout` ends it after `lifetimeSeconds` and `--rm` removes it, even when
+// teardown never runs. Returns the container name; readiness is waited on by redisGlobalSetup, not here.
+export const redisContainerRun = (
+	name: string,
+	lifetimeSeconds: number,
+): void => {
+	docker(
+		"run",
+		"--detach",
+		"--rm",
+		"--name",
+		name,
+		"--publish",
+		"127.0.0.1::6379",
+		"redis:8@sha256:ca1cb6df9313d0186b68f19b60fc2802e0c76e8542b2c05650b560e7bbb3cc8f",
+		"timeout",
+		String(lifetimeSeconds),
+		"docker-entrypoint.sh",
+		"redis-server",
+	);
+};

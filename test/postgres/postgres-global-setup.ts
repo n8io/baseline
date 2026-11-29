@@ -1,5 +1,4 @@
-import { execFileSync } from "node:child_process";
-import { setTimeout } from "node:timers/promises";
+import { execFileSync, spawn } from "node:child_process";
 import type { TestProject } from "vitest/node";
 // Loads the ProvidedContext keys this file provides.
 import type {} from "./postgres-test-database.ts";
@@ -7,30 +6,40 @@ import type {} from "./postgres-test-database.ts";
 const docker = (...args: string[]): string =>
 	execFileSync("docker", args, { encoding: "utf8", stdio: "pipe" }).trim();
 
-// Over TCP inside the container: the image's init server listens on the socket only, so this waits for the real one.
-const ready = async (name: string): Promise<void> => {
-	const deadline = Date.now() + 60_000;
-	for (;;) {
-		try {
-			docker(
-				"exec",
-				"--env",
-				"PGPASSWORD=postgres",
-				name,
-				"psql",
-				"--host=127.0.0.1",
-				"--username=postgres",
-				"--command=SELECT 1",
-			);
-			return;
-		} catch (error) {
-			if (Date.now() > deadline) {
-				throw error;
+// The image starts a temporary init server (socket only) that logs this line, stops it, then starts the real server that logs it again. Waiting for the second one is the event the real server is up; no polling.
+const ready = ({
+	count,
+	marker,
+	name,
+}: {
+	count: number;
+	marker: string;
+	name: string;
+}): Promise<void> =>
+	new Promise((resolve, reject) => {
+		const logs = spawn("docker", ["logs", "--follow", name], {
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+		let text = "";
+		let settled = false;
+		const onData = (chunk: Buffer): void => {
+			text += chunk.toString();
+			if (!settled && text.split(marker).length - 1 >= count) {
+				settled = true;
+				logs.kill();
+				resolve();
 			}
-			await setTimeout(250);
-		}
-	}
-};
+		};
+		logs.stdout.on("data", onData);
+		logs.stderr.on("data", onData);
+		logs.on("error", reject);
+		logs.on("close", () => {
+			if (!settled) {
+				settled = true;
+				reject(new Error(`${name} stopped before it was ready:\n${text}`));
+			}
+		});
+	});
 
 // A throwaway Postgres 18 on a free port for this run, removed afterward. Any package's vitest config can list it.
 // `timeout` ends the container after `lifetimeSeconds` and `--rm` removes it, even when teardown never runs.
@@ -60,7 +69,11 @@ export default async function postgresGlobalSetup(
 	};
 	try {
 		const hostPort = docker("port", name, "5432/tcp").split("\n")[0];
-		await ready(name);
+		await ready({
+			count: 2,
+			marker: "database system is ready to accept connections",
+			name,
+		});
 		project.provide(
 			"postgresAdminUrl",
 			`postgres://postgres:postgres@${hostPort}/postgres`,

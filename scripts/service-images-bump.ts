@@ -12,7 +12,7 @@ export const serviceImageFiles = [
 	".github/workflows/app-ci.yml",
 	"apps/app/compose.yaml",
 	"test/postgres/postgres-global-setup.ts",
-	"test/redis/redis-global-setup.ts",
+	"test/redis/redis-container-run.ts",
 ] as const;
 
 export type ServiceImage = { digest: string; name: string; tag: string };

@@ -39,7 +39,6 @@ const varlockLoad = (
 				DO_NOT_TRACK: "1",
 				...set,
 			}),
-			timeout: 15_000,
 		},
 	);
 

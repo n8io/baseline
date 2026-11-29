@@ -31,7 +31,7 @@ beforeAll(async () => {
 			},
 		),
 	]);
-}, 60_000);
+});
 
 afterAll(async () => {
 	for (const cleanup of cleanups.reverse()) await cleanup();
@@ -57,9 +57,7 @@ const manifestVersion = (assets: string[]): string => {
 const routesDiscover = (server: ProductionServer, version: string) =>
 	fetch(`${server.url}/__manifest?paths=%2F&version=${version}`);
 
-describe("pods of two UI versions during a rolling deploy", {
-	timeout: 30_000,
-}, () => {
+describe("pods of two UI versions during a rolling deploy", () => {
 	it("answers a hashed file only the other version has with a 404 nothing may cache", async () => {
 		const { assets } = await page(old);
 		expect(assets.some((asset) => asset.endsWith(".css"))).toBe(true);

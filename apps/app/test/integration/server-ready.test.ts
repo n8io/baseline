@@ -1,8 +1,8 @@
 import { once } from "node:events";
 import { createServer as netServerCreate, type Socket } from "node:net";
+import { setTimeout as delay } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import {
-	productionServerBootMs,
 	productionServerHttpStatus,
 	productionServerSpawn,
 	productionServerStart,
@@ -11,7 +11,7 @@ import {
 
 const readyLog = "Server listening and ready";
 
-describe("server readiness", { timeout: 60_000 }, () => {
+describe("server readiness", () => {
 	it("reports ready once PORT is bound, with no deprecation warning and a 65 s keep-alive", async () => {
 		await using server = await productionServerStart({
 			databaseUrl: "memory://",
@@ -41,18 +41,18 @@ describe("server readiness", { timeout: 60_000 }, () => {
 				databaseUrl: "memory://",
 				env: { LOG_LEVEL: "info", PORT: String(address.port) },
 			});
+			// The wait is the process exit itself; /readyz is only sampled until it comes.
 			const statuses = new Set<number | undefined>();
-			await productionServerWaitFor({
-				what: "the exit",
-				check: async () => {
-					statuses.add(
-						await productionServerHttpStatus(server.healthPort, "/readyz"),
-					);
-					return server.child.exitCode !== null;
-				},
-				// The boot itself must fail, so the exit comes after a whole boot.
-				timeoutMs: productionServerBootMs,
+			let exited = false;
+			void server.exited.then(() => {
+				exited = true;
 			});
+			while (!exited) {
+				statuses.add(
+					await productionServerHttpStatus(server.healthPort, "/readyz"),
+				);
+				await Promise.race([server.exited, delay(50)]);
+			}
 
 			expect(await server.exited).toBe(1);
 			expect(statuses).not.toContain(200);

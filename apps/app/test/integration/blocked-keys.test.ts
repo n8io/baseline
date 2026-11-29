@@ -44,40 +44,46 @@ const blockedKeysRun = async (
 	return { code: code as number | null, output };
 };
 
-describe("src/blocked-keys.ts on Postgres", { timeout: 60_000 }, () => {
-	it("lists a blocked key, releases it with retry or give-up, and exits 1 when nothing was released", async () => {
-		await using database = await integrationDatabaseCreate();
-		await using pgPool = postgresPoolCreate({
-			databaseUrl: database.databaseUrl,
-		});
-		await using queue = await queueCreate({ pgPool, role: "publisher" });
-		const events = queueEventsCreate(queue);
-		await events.consumersSubscribe([
-			queueConsumerCreate({
-				eventName: "sample.blocked",
-				queueName: "audit.sample-blocked",
-				run: async () => ok(undefined),
-				schema: z.object({}),
-			}),
-		]);
-		// No Worker runs here, so the Event waits; failing it by hand blocks its key.
-		const block = async (): Promise<void> => {
-			await pgPool.query(
-				"UPDATE queue.job SET state = 'failed', completed_on = now() WHERE name = 'audit.sample-blocked.ordered'",
-			);
-		};
-		const pgClient = await pgPool.connect();
-		try {
-			await events
-				.publisherCreate<{ "sample.blocked": Record<string, never> }>(pgClient)
-				.publish({ data: {}, key: "sample_1", name: "sample.blocked" });
-		} finally {
-			pgClient.release();
-		}
-		await block();
-		const { databaseUrl } = database;
+const blocked = ["audit.sample-blocked", "sample_1"];
+
+// A database whose Event sample_1 is failed, so its key is blocked. No Worker runs here, so the
+// Event waits; failing it by hand blocks its key.
+const blockedKeyCreate = async (stack: AsyncDisposableStack) => {
+	const database = stack.use(await integrationDatabaseCreate());
+	const pgPool = stack.use(
+		postgresPoolCreate({ databaseUrl: database.databaseUrl }),
+	);
+	const queue = stack.use(await queueCreate({ pgPool, role: "publisher" }));
+	const events = queueEventsCreate(queue);
+	await events.consumersSubscribe([
+		queueConsumerCreate({
+			eventName: "sample.blocked",
+			queueName: "audit.sample-blocked",
+			run: async () => ok(undefined),
+			schema: z.object({}),
+		}),
+	]);
+	const pgClient = await pgPool.connect();
+	try {
+		await events
+			.publisherCreate<{ "sample.blocked": Record<string, never> }>(pgClient)
+			.publish({ data: {}, key: "sample_1", name: "sample.blocked" });
+	} finally {
+		pgClient.release();
+	}
+	await pgPool.query(
+		"UPDATE queue.job SET state = 'failed', completed_on = now() WHERE name = 'audit.sample-blocked.ordered'",
+	);
+	return { databaseUrl: database.databaseUrl, queue };
+};
+
+describe("src/blocked-keys.ts on Postgres", () => {
+	it("lists a blocked key and when it is deleted unless released", async () => {
+		await using stack = new AsyncDisposableStack();
+		const { databaseUrl, queue } = await blockedKeyCreate(stack);
 
 		const listed = await blockedKeysRun(databaseUrl, []);
+
 		expect(listed.code).toBe(0);
 		expect(listed.output).toContain("audit.sample-blocked");
 		expect(listed.output).toContain("sample_1");
@@ -85,31 +91,63 @@ describe("src/blocked-keys.ts on Postgres", { timeout: 60_000 }, () => {
 		expect(listed.output).toContain(
 			`deleted at ${listedKey?.deleteAt.toISOString()} unless released`,
 		);
+	});
 
-		const wrong = ["retry", "audit.sample-blocked", "sample_2"];
-		expect((await blockedKeysRun(databaseUrl, wrong)).code).toBe(1);
+	// One spawn per test: a child boots the whole app, so two at once on a busy 2-CPU runner
+	// take longer than a test's budget.
+	it("exits 1 and releases nothing for a key that is not blocked", async () => {
+		await using stack = new AsyncDisposableStack();
+		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+
+		const wrong = await blockedKeysRun(databaseUrl, [
+			"retry",
+			"audit.sample-blocked",
+			"sample_2",
+		]);
+
+		expect(wrong.code).toBe(1);
 		expect(await queue.blockedKeys()).toHaveLength(1);
-		expect(
-			(
-				await blockedKeysRun(databaseUrl, [
-					"skip",
-					"audit.sample-blocked",
-					"sample_1",
-				])
-			).code,
-		).toBe(1);
+	});
 
-		const blocked = ["audit.sample-blocked", "sample_1"];
+	it("exits 1 and releases nothing for a command it does not know", async () => {
+		await using stack = new AsyncDisposableStack();
+		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+
+		const unknown = await blockedKeysRun(databaseUrl, ["skip", ...blocked]);
+
+		expect(unknown.code).toBe(1);
+		expect(await queue.blockedKeys()).toHaveLength(1);
+	});
+
+	it("releases a key with retry", async () => {
+		await using stack = new AsyncDisposableStack();
+		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+
 		expect(
 			(await blockedKeysRun(databaseUrl, ["retry", ...blocked])).code,
 		).toBe(0);
-		expect(await queue.blockedKeys()).toEqual([]);
 
-		await block();
+		expect(await queue.blockedKeys()).toEqual([]);
+	});
+
+	it("releases a key with give-up", async () => {
+		await using stack = new AsyncDisposableStack();
+		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+
 		expect(
 			(await blockedKeysRun(databaseUrl, ["give-up", ...blocked])).code,
 		).toBe(0);
+
 		expect(await queue.blockedKeys()).toEqual([]);
+	});
+
+	it("exits 1 when give-up has nothing left to release", async () => {
+		await using stack = new AsyncDisposableStack();
+		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+		// Released in this process, so the one spawn below is the call that finds nothing.
+		const [consumer, key] = blocked as [string, string];
+		expect(await queue.blockedKeyGiveUp({ consumer, key })).toBe(true);
+
 		expect(
 			(await blockedKeysRun(databaseUrl, ["give-up", ...blocked])).code,
 		).toBe(1);

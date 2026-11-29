@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 import {
 	type OtlpSpan,
@@ -11,6 +11,7 @@ import {
 	otlpReceiverStart,
 } from "./otlp-receiver.ts";
 import {
+	type AppProcess,
 	productionServerShutdownStarted,
 	productionServerWaitFor,
 	productionServerWorkerStart,
@@ -54,21 +55,36 @@ const staleArchiveSend = async (databaseUrl: string): Promise<void> => {
 	await boss.stop({ graceful: false });
 };
 
-describe("worker shutdown on SIGTERM", { timeout: 60_000 }, () => {
-	it("finishes the job in flight, answers /readyz 503 and exits 0", async () => {
-		await using receiver = await otlpReceiverStart();
-		await using database = await integrationDatabaseCreate();
-		const { databaseUrl } = database;
-		await using db = await pgConnect(databaseUrl);
-		await db.query(
-			`INSERT INTO foo.foo (id, name, created_by, created_at, updated_at)
-			 VALUES (gen_random_uuid(), 'Stale', 'dev-admin', now() - interval '40 days', now() - interval '40 days')`,
-		);
-		await using worker = await productionServerWorkerStart({
+// The Worker's cold boot is the slow part, so it happens once, in the hook; the test then ends it.
+const stack = new AsyncDisposableStack();
+let databaseUrl: string;
+let db: pg.Client;
+let receiver: Awaited<ReturnType<typeof otlpReceiverStart>>;
+let worker: AppProcess;
+
+beforeAll(async () => {
+	receiver = stack.use(await otlpReceiverStart());
+	const database = stack.use(await integrationDatabaseCreate());
+	databaseUrl = database.databaseUrl;
+	db = stack.use(await pgConnect(databaseUrl));
+	await db.query(
+		`INSERT INTO foo.foo (id, name, created_by, created_at, updated_at)
+		 VALUES (gen_random_uuid(), 'Stale', 'dev-admin', now() - interval '40 days', now() - interval '40 days')`,
+	);
+	worker = stack.use(
+		await productionServerWorkerStart({
 			databaseUrl,
 			env: otlpReceiverEnvCreate(receiver),
-		});
+		}),
+	);
+});
 
+afterAll(async () => {
+	await stack.disposeAsync();
+});
+
+describe("worker shutdown on SIGTERM", () => {
+	it("finishes the job in flight, answers /readyz 503 and exits 0", async () => {
 		// A lock that blocks the archive's UPDATE keeps the job running until the test lets go.
 		await using locker = await pgConnect(databaseUrl);
 		await locker.query("BEGIN");

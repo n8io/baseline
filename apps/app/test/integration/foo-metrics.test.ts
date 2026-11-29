@@ -35,7 +35,7 @@ beforeAll(async () => {
 	expect(res.status).toBe(201);
 	// SIGTERM ends with telemetryShutdown, which exports the last metrics.
 	await server.stop();
-}, 60_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
@@ -43,7 +43,7 @@ afterAll(async () => {
 	await drop?.();
 });
 
-describe("metrics from the production build", { timeout: 30_000 }, () => {
+describe("metrics from the production build", () => {
 	it("exports baseline.use_case.duration for a foo request over OTLP", () => {
 		const points = receiver
 			.metrics()

@@ -40,7 +40,7 @@ const migrateRun = (databaseUrl: string, schedule?: string) =>
 		}),
 	});
 
-describe("schedules", { timeout: 60_000 }, () => {
+describe("schedules", () => {
 	it("migrate syncs foo.stale-archive with its own cron", async () => {
 		await using database = await integrationDatabaseCreate();
 		await query(database.databaseUrl, "DELETE FROM queue.schedule");

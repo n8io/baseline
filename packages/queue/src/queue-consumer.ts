@@ -156,7 +156,10 @@ const consumerTraceContexts = async (
 // backlog (one busy key included, which gives one job per fetch) drains without waiting for a
 // poll; an empty fetch goes back to polling. Each job is settled the moment it ends, so its key
 // moves on while slower jobs of the same fetch still run, and one failed job fails alone. The
-// results returned at the end settle only what that could not (pg-boss skips a settled job).
+// fetch's last job to end is left to the results returned at the end, which pg-boss settles in
+// its own statement anyway (it skips a job already settled): settling it first as well would cost
+// one more round trip per fetch, and a busy key gets one job per fetch. Those results also settle
+// what an early settle could not.
 const consumerWork = async ({
 	boss,
 	consumer,
@@ -180,6 +183,8 @@ const consumerWork = async ({
 			const traceContexts = await consumerTraceContexts(boss, jobs);
 			const results: JobResult[] = [];
 			const waiting = [...jobs];
+			// The jobs of this fetch still to end: the last one is left to the results.
+			let running = jobs.length;
 			const lane = async (): Promise<void> => {
 				for (let job = waiting.shift(); job; job = waiting.shift()) {
 					const { id } = job;
@@ -200,10 +205,18 @@ const consumerWork = async ({
 						try {
 							await (traceContext ? context.with(traceContext, run) : run());
 							results.push({ id, status: "completed" });
-							await boss.complete(name, id).catch(() => undefined);
+							running -= 1;
+							if (running > 0) {
+								await boss.complete(name, id).catch(() => undefined);
+							}
 						} catch (error) {
 							results.push({ id, output: error, status: "failed" });
-							await boss.fail(name, id, error as Error).catch(() => undefined);
+							running -= 1;
+							if (running > 0) {
+								await boss
+									.fail(name, id, error as Error)
+									.catch(() => undefined);
+							}
 						}
 					});
 				}

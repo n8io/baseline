@@ -14,5 +14,5 @@ describe("cold start", () => {
 		const response = await fetch(`${server.url}/auth/sign-in`);
 		expect(response.status).toBe(200);
 		expect(elapsedMs).toBeLessThanOrEqual(coldStartMsMax);
-	}, 30_000);
+	});
 });
