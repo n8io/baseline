@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import {
 	configDefaults,
 	defineConfig,
@@ -13,10 +14,10 @@ const integration: TestProjectConfiguration = {
 			"test/integration/**/*.test.{ts,tsx}",
 		],
 		globalSetup: ["test/integration/global-setup.ts"],
-		// Two workers, one per CPU on the 2-CPU CI runner. Each test boots a child that takes about 2 s
-		// alone there; four workers share two CPUs, so a boot takes 4 to 5 s and the 5 s test default
-		// fails. Measured on a 2-CPU container: the full suite took 392 s at four and 93 s at two.
-		maxWorkers: 2,
+		// One worker per CPU. Each test boots a child that takes about 2 s alone on a 2-CPU runner; more
+		// workers than CPUs share them, so a boot takes 4 to 5 s and the 5 s test default fails. Measured
+		// on a 2-CPU container: the full suite took 392 s at four workers and 93 s at two.
+		maxWorkers: availableParallelism(),
 		name: "integration",
 		setupFiles: ["varlock/auto-load"],
 	},
