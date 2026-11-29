@@ -36,22 +36,21 @@ export const featureFlagsBrowserClientCreate = async (
 	});
 };
 
-// Waits for the flags to settle (at most two seconds, whatever the outcome), so the first client
-// render reads the same values the server rendered. React renders the declared fallbacks while it
-// hydrates, then the live values, so a flag never causes a hydration mismatch.
-export const featureFlagsBrowserWrap = async ({
+// Wraps the app in the Provider without waiting for the flags: the first render reads each flag as its
+// declared fallback, which is the markup the server rendered, and each read updates when its flag
+// settles. Waiting here held hydration for up to two seconds on every detail page.
+export const featureFlagsBrowserWrap = ({
 	client,
 	tree,
 }: {
 	client: AppFeatureFlagsClient | null;
 	tree: ReactNode;
-}): Promise<ReactNode> => {
+}): ReactNode => {
 	if (client === null) {
 		return tree;
 	}
-	const ready = await client.ready;
 	return (
-		<FeatureFlagsProvider flags={client.flags} ready={ready}>
+		<FeatureFlagsProvider flags={client.flags}>
 			<FeatureFlagExample />
 			{tree}
 		</FeatureFlagsProvider>
