@@ -5,10 +5,15 @@ import {
 	type TestProjectConfiguration,
 } from "vitest/config";
 
+// The template tests drop and create databases on the shared Postgres, and each DROP forces a
+// checkpoint that waits behind every other file's copies. They run alone, first (`test:integration`).
+const integrationTemplateTest = "test/integration/integration-template.test.ts";
+
 const integration: TestProjectConfiguration = {
 	extends: true,
 	test: {
 		env: { APP_ENV: "test" },
+		exclude: [integrationTemplateTest],
 		include: [
 			"src/**/*.{postgres,redis}.test.ts",
 			"test/integration/**/*.test.{ts,tsx}",
@@ -19,6 +24,18 @@ const integration: TestProjectConfiguration = {
 		// on a 2-CPU container: the full suite took 392 s at four workers and 93 s at two.
 		maxWorkers: availableParallelism(),
 		name: "integration",
+		setupFiles: ["varlock/auto-load"],
+	},
+};
+
+const integrationSerial: TestProjectConfiguration = {
+	extends: true,
+	test: {
+		env: { APP_ENV: "test" },
+		fileParallelism: false,
+		globalSetup: ["test/integration/global-setup.ts"],
+		include: [integrationTemplateTest],
+		name: "integration-serial",
 		setupFiles: ["varlock/auto-load"],
 	},
 };
@@ -97,6 +114,7 @@ export default defineConfig({
 					setupFiles: ["varlock/auto-load", "test/unit-quiet-setup.ts"],
 				},
 			},
+			integrationSerial,
 			integration,
 			e2e,
 		],
