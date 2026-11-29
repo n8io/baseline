@@ -301,16 +301,23 @@ const git = (directory: string, args: string[]): string =>
 // As pieces.md says: remove, then the checks the command prints (only check when every piece
 // goes), then commit, so the commit carries what check regenerates.
 const pieceRemove = ({
+	checked = true,
 	directory,
 	piece,
 	scripts,
 }: {
+	checked?: boolean;
 	directory: string;
 	piece: Piece;
 	scripts: string[];
 }) => {
 	console.log(`pnpm piece-remove ${piece}`);
-	pnpmInheritRun(directory, ["piece-remove", piece]);
+	// Unchecked, the removal leaves the check to the case's one check after all of them.
+	pnpmInheritRun(directory, [
+		"piece-remove",
+		piece,
+		...(checked ? [] : ["--skip-check"]),
+	]);
 	// The unit tests this removal reaches, as CI runs them on a pull request (`pnpm test --changed`).
 	pnpmInheritRun(directory, ["test", "--changed"]);
 	for (const script of scripts) pnpmInheritRun(directory, [script]);
@@ -333,7 +340,6 @@ const revertTo = (directory: string, before: string) => {
 
 const casesOf = { all: 0, "all-serve": 0, "alone-1": 0, "alone-2": 0 };
 
-const checkTestBuild = ["check", "test", "build"];
 // piece-remove has already run `pnpm check` on the tree it leaves, and pieceRemove runs the unit tests the
 // removal reaches, so a single removal runs only the build.
 const buildOnly = ["build"];
@@ -442,7 +448,10 @@ const main = async () => {
 	];
 	// piece-remove already runs `pnpm check` on the tree it leaves, so a removal here adds no script:
 	// a second check on that same tree would prove nothing new.
-	for (const piece of all) pieceRemove({ directory, piece, scripts: [] });
+	// all checks every removal; all-serve checks the tree once, after all of them.
+	for (const piece of all) {
+		pieceRemove({ checked: run("all"), directory, piece, scripts: [] });
+	}
 	const removed = head();
 	if (run("all")) {
 		revertTo(directory, before);
@@ -457,7 +466,11 @@ const main = async () => {
 	rmSync(join(directory, ".react-router"), { force: true, recursive: true });
 	pnpmInheritRun(directory, ["install"]);
 	contextAdd({ directory, files, names: invoiceLine });
-	for (const script of checkTestBuild) pnpmInheritRun(directory, [script]);
+	// The removed tree was checked and tested by each removal; here it is checked once in full, then
+	// tested where the invoice-line change reaches, then built.
+	pnpmInheritRun(directory, ["check"]);
+	pnpmInheritRun(directory, ["test", "--changed"]);
+	pnpmInheritRun(directory, ["build"]);
 	await apiServe(directory);
 	gitCommitAll(directory, "Add invoice-line");
 	console.log("api-only: check, test, build and the served API pass");
