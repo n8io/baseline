@@ -10,6 +10,7 @@ import { ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { childEnvCreate } from "../../scripts/child-env.ts";
+import { blockedKeysRun as blockedKeysCommandRun } from "../../src/blocked-keys-run.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 
 // `pnpm blocked-keys [retry|give-up <consumer> <key>]`, through the preload as in a pod.
@@ -93,29 +94,27 @@ describe("src/blocked-keys.ts on Postgres", () => {
 		);
 	});
 
-	// One spawn per test: a child boots the whole app, so two at once on a busy 2-CPU runner
-	// take longer than a test's budget.
+	// Commands run in-process (the entry's own spawn costs the whole preload each time). The spawns
+	// below prove the entry: the listing, one release, and the memory guard.
 	it("exits 1 and releases nothing for a key that is not blocked", async () => {
 		await using stack = new AsyncDisposableStack();
-		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+		const { queue } = await blockedKeyCreate(stack);
 
-		const wrong = await blockedKeysRun(databaseUrl, [
+		const wrong = await blockedKeysCommandRun(queue, [
 			"retry",
 			"audit.sample-blocked",
 			"sample_2",
 		]);
 
-		expect(wrong.code).toBe(1);
+		expect(wrong).toBe(1);
 		expect(await queue.blockedKeys()).toHaveLength(1);
 	});
 
 	it("exits 1 and releases nothing for a command it does not know", async () => {
 		await using stack = new AsyncDisposableStack();
-		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+		const { queue } = await blockedKeyCreate(stack);
 
-		const unknown = await blockedKeysRun(databaseUrl, ["skip", ...blocked]);
-
-		expect(unknown.code).toBe(1);
+		expect(await blockedKeysCommandRun(queue, ["skip", ...blocked])).toBe(1);
 		expect(await queue.blockedKeys()).toHaveLength(1);
 	});
 
@@ -132,25 +131,20 @@ describe("src/blocked-keys.ts on Postgres", () => {
 
 	it("releases a key with give-up", async () => {
 		await using stack = new AsyncDisposableStack();
-		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+		const { queue } = await blockedKeyCreate(stack);
 
-		expect(
-			(await blockedKeysRun(databaseUrl, ["give-up", ...blocked])).code,
-		).toBe(0);
+		expect(await blockedKeysCommandRun(queue, ["give-up", ...blocked])).toBe(0);
 
 		expect(await queue.blockedKeys()).toEqual([]);
 	});
 
 	it("exits 1 when give-up has nothing left to release", async () => {
 		await using stack = new AsyncDisposableStack();
-		const { databaseUrl, queue } = await blockedKeyCreate(stack);
-		// Released in this process, so the one spawn below is the call that finds nothing.
+		const { queue } = await blockedKeyCreate(stack);
 		const [consumer, key] = blocked as [string, string];
 		expect(await queue.blockedKeyGiveUp({ consumer, key })).toBe(true);
 
-		expect(
-			(await blockedKeysRun(databaseUrl, ["give-up", ...blocked])).code,
-		).toBe(1);
+		expect(await blockedKeysCommandRun(queue, ["give-up", ...blocked])).toBe(1);
 	});
 
 	it("exits 1 on a memory database, which has no queue", async () => {

@@ -129,6 +129,7 @@ export const pieceManifest = {
 		envs: [{ envs: ["schema"], lines: [pieceScheduleLines] }],
 		packages: ["@n8io/baseline-queue"],
 		paths: [
+			"src/blocked-keys-run.ts",
 			"src/blocked-keys.ts",
 			"src/events-open.ts",
 			"src/queue-open.ts",
