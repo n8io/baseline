@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { childEnvCreate } from "../apps/app/scripts/child-env.ts";
 import { npmTarballsWait } from "../apps/app/scripts/npm-tarballs-wait.ts";
 import {
 	type Piece,
@@ -43,7 +44,7 @@ export const appRender = async ({
 	files: TemplateFile[];
 }): Promise<void> => {
 	filesWrite(directory, await releaseRender(files, answers));
-	templateFinish(directory, toolsDirectory);
+	templateFinish({ codegenEnv: childEnvCreate(), directory, toolsDirectory });
 };
 
 // A fresh AUTHN_SECRET for development.

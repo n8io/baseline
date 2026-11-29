@@ -17,6 +17,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { childEnvCreate } from "../../apps/app/scripts/child-env.ts";
 import {
 	contextFilesCreate,
 	contextRefusal,
@@ -160,7 +161,12 @@ const main = async () => {
 		to: version,
 		tools: {
 			fetch: (release) => (release === version ? files : previousFiles),
-			finish: (tree) => templateFinish(tree, toolsDirectory),
+			finish: (tree) =>
+				templateFinish({
+					codegenEnv: childEnvCreate(),
+					directory: tree,
+					toolsDirectory,
+				}),
 		},
 	});
 	if (conflicts.length > 0) {
