@@ -35,12 +35,16 @@ let detailUrl: string;
 
 const detailPath = /^\/[^/]+\/[^/]+$/;
 
+// The Server boot and the browser launch need nothing from each other, so they overlap: on a loaded
+// 2-CPU runner the boot alone took over half of beforeAll's 10 s.
 beforeAll(async () => {
-	server = await uiServerStart();
 	port = await uiServerPortFree();
-	context = await chromium.launchPersistentContext("", {
-		args: [`--remote-debugging-port=${port}`],
-	});
+	[server, context] = await Promise.all([
+		uiServerStart(),
+		chromium.launchPersistentContext("", {
+			args: [`--remote-debugging-port=${port}`],
+		}),
+	]);
 	page = await context.newPage();
 	await page.goto(`${server.url}/auth/sign-in`);
 	await page.getByRole("button", { name: "Dev user" }).click();

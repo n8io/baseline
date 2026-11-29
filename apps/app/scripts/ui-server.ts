@@ -61,11 +61,21 @@ const stop = async (child: ChildProcess): Promise<void> => {
 type Boot = { clash: string } | { server: UiServer };
 
 // One boot on two fresh ports. A port another process took in the meantime is a clash, not an error.
-const uiServerBoot = async (timeoutMs: number): Promise<Boot> => {
+const uiServerBoot = async ({
+	telemetry,
+	timeoutMs,
+}: {
+	telemetry: boolean;
+	timeoutMs: number;
+}): Promise<Boot> => {
 	const [port = 0, healthPort = 0] = await uiServerPortsFree(2);
 	const child = spawn(
 		process.execPath,
-		["--import", resolve("src/preload.ts"), serverEntry],
+		[
+			"--import",
+			telemetry ? resolve("src/preload.ts") : "varlock/auto-load",
+			serverEntry,
+		],
 		{
 			env: childEnvCreate({
 				APP_ENV: "test",
@@ -112,12 +122,24 @@ const uiServerBoot = async (timeoutMs: number): Promise<Boot> => {
 	);
 };
 
-/** Boots the production build and resolves once the sign-in page answers 200. */
+/**
+ * Boots the production build and resolves once the sign-in page answers 200. It loads the
+ * environment (varlock) and not the telemetry SDK, which exports nothing here (every exporter is
+ * none) and cost 0.3 s of every boot, 1 s or more on a loaded 2-CPU runner. `telemetry: true`
+ * boots it as the image does, through src/preload.ts.
+ */
 export const uiServerStart = async (
-	options?: { attempt?: number | null; timeoutMs?: number | null } | null,
+	options?: {
+		attempt?: number | null;
+		telemetry?: boolean | null;
+		timeoutMs?: number | null;
+	} | null,
 ): Promise<UiServer> => {
 	const attempt = options?.attempt ?? 1;
-	const booted = await uiServerBoot(options?.timeoutMs ?? 30_000);
+	const booted = await uiServerBoot({
+		telemetry: options?.telemetry ?? false,
+		timeoutMs: options?.timeoutMs ?? 30_000,
+	});
 	if ("server" in booted) return booted.server;
 	if (attempt >= bootAttemptsMax) {
 		throw new Error(
