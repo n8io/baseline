@@ -10,5 +10,5 @@ export default function unitEnvGlobalSetup(): void {
 		["exec", "varlock", "load", "--format", "json-full", "--compact"],
 		{ encoding: "utf8", env: { ...process.env, ...unitEnv } },
 	);
-	process.env.__VARLOCK_ENV = blob.trim();
+	process.env["__VARLOCK_ENV"] = blob.trim();
 }
