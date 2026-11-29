@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { expect, it } from "vitest";
-import globalSetup from "./redis-global-setup.ts";
+import { redisContainerRun } from "./redis-global-setup.ts";
 
 const docker = (...args: string[]): string =>
 	execFileSync("docker", args, { encoding: "utf8" }).trim();
@@ -19,7 +19,7 @@ it("the container ends and is removed after its lifetime, even when teardown nev
 			resolve();
 		});
 	});
-	await globalSetup({ provide: () => undefined }, 1200);
+	redisContainerRun(name, 1200);
 	expect(
 		JSON.parse(docker("inspect", "--format", "{{json .Config.Cmd}}", name)),
 	).toEqual(expect.arrayContaining(["timeout", "1200"]));

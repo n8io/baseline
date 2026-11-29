@@ -45,13 +45,12 @@ const ready = ({
 		});
 	});
 
-// A throwaway Redis 8 on a free port for this run, removed afterward.
-// `timeout` ends the container after `lifetimeSeconds` and `--rm` removes it, even when teardown never runs.
-export default async function redisGlobalSetup(
-	project: Pick<TestProject, "provide">,
-	lifetimeSeconds = 1200,
-): Promise<() => void> {
-	const name = `baseline-redis-test-${process.pid}`;
+// Starts a throwaway Redis 8 container: `timeout` ends it after `lifetimeSeconds` and `--rm` removes it, even when
+// teardown never runs. Returns the container name; readiness is waited on by redisGlobalSetup, not here.
+export const redisContainerRun = (
+	name: string,
+	lifetimeSeconds: number,
+): void => {
 	docker(
 		"run",
 		"--detach",
@@ -66,6 +65,15 @@ export default async function redisGlobalSetup(
 		"docker-entrypoint.sh",
 		"redis-server",
 	);
+};
+
+// A throwaway Redis 8 on a free port for this run, removed afterward.
+export default async function redisGlobalSetup(
+	project: Pick<TestProject, "provide">,
+	lifetimeSeconds = 1200,
+): Promise<() => void> {
+	const name = `baseline-redis-test-${process.pid}`;
+	redisContainerRun(name, lifetimeSeconds);
 	const teardown = (): void => {
 		docker("rm", "--force", "--volumes", name);
 	};
