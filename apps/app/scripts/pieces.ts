@@ -26,6 +26,7 @@ export {
 	filesNamedIn,
 	type PieceRemoveFailure,
 	pieceRemove,
+	pieceRemoveUnchecked,
 	pnpmRun,
 } from "./pieces-run.ts";
 export { type PieceSettings, pieceSettingsRead } from "./pieces-settings.ts";

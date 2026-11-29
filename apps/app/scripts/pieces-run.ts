@@ -75,7 +75,26 @@ const removalUndo = (directory: string): boolean => {
 export const pieceRemove = (
 	directory: string,
 	piece: Piece,
-): PieceRemoveFailure | undefined => {
+): PieceRemoveFailure | undefined =>
+	pieceRemoveRun({ check: true, directory, piece });
+
+// The same removal without the check. For a caller that checks the tree once after several removals
+// (the api-only render's all-serve case), so each removal is not checked twice.
+export const pieceRemoveUnchecked = (
+	directory: string,
+	piece: Piece,
+): PieceRemoveFailure | undefined =>
+	pieceRemoveRun({ check: false, directory, piece });
+
+const pieceRemoveRun = ({
+	check,
+	directory,
+	piece,
+}: {
+	check: boolean;
+	directory: string;
+	piece: Piece;
+}): PieceRemoveFailure | undefined => {
 	const failure = (
 		output: string,
 		packageManager?: string,
@@ -131,6 +150,7 @@ export const pieceRemove = (
 		}
 		return failure((error as Error).message);
 	}
+	if (!check) return undefined;
 	const checked = pnpmRun(directory, ["check"]);
 	return checked.ok ? undefined : failure(checked.output);
 };

@@ -10,13 +10,14 @@ import {
 	pieceIsKnown,
 	pieceRemove,
 	pieceRemoveRefusal,
+	pieceRemoveUnchecked,
 	pieceUsage,
 } from "./pieces.ts";
 
 const main = () => {
 	const parsed = argsParse({
 		allowPositionals: true,
-		options: {},
+		options: { "skip-check": { type: "boolean" } },
 		usage: pieceUsage,
 	});
 	if (parsed === undefined) return;
@@ -36,7 +37,10 @@ const main = () => {
 		process.exitCode = 1;
 		return;
 	}
-	const failed = pieceRemove(directory, piece);
+	// --skip-check leaves the check to the caller, which runs it once after several removals.
+	const failed = parsed.values["skip-check"]
+		? pieceRemoveUnchecked(directory, piece)
+		: pieceRemove(directory, piece);
 	if (failed !== undefined) {
 		const undone =
 			failed.restored === false
@@ -62,7 +66,7 @@ const main = () => {
 	}
 	console.log(
 		[
-			`Removed ${piece}; pnpm check passes. Next:`,
+			`Removed ${piece}${parsed.values["skip-check"] ? "" : "; pnpm check passes"}. Next:`,
 			"  pnpm test && pnpm build",
 			`  git add -A && git commit -m "Remove ${piece}"`,
 			"Commit it alone, so git revert can bring the Piece back.",
