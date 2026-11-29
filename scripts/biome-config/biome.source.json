@@ -438,7 +438,12 @@
 			}
 		},
 		{
-			"includes": ["scripts/**", "test/**", "src/blocked-keys.ts", "src/blocked-keys-run.ts"],
+			"includes": [
+				"scripts/**",
+				"test/**",
+				"src/blocked-keys.ts",
+				"src/blocked-keys-run.ts"
+			],
 			"linter": {
 				"rules": {
 					"suspicious": {
