@@ -9,7 +9,6 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { childEnvCreate } from "./child-env.ts";
 import { readmeRender, templateFileRender } from "./template-render-files.ts";
 import { processRun } from "./template-render-process.ts";
 import type { TemplateAnswers, TemplateFile } from "./template-render-types.ts";
@@ -75,10 +74,18 @@ export const templateFilesRender = (
 
 // Line removal leaves formatting and unused imports for Biome, and src/env.d.ts for varlock.
 // Runs both with the tools of `toolsDirectory` (a Project or apps/app with node_modules).
-export const templateFinish = (
-	directory: string,
-	toolsDirectory: string,
-): void => {
+// `codegenEnv` is the env of the varlock codegen child; a caller inside a test passes childEnvCreate(),
+// since a __VARLOCK_ENV blob inherited from a test process (the unit global setup) would describe
+// another directory's env.
+export const templateFinish = ({
+	codegenEnv,
+	directory,
+	toolsDirectory,
+}: {
+	codegenEnv?: NodeJS.ProcessEnv | null;
+	directory: string;
+	toolsDirectory: string;
+}): void => {
 	const modules = join(directory, "node_modules");
 	const linked = !existsSync(modules);
 	if (linked) symlinkSync(join(toolsDirectory, "node_modules"), modules);
@@ -101,12 +108,10 @@ export const templateFinish = (
 			options: { cwd: directory },
 		});
 		try {
-			// The codegen child re-resolves the env: a __VARLOCK_ENV blob inherited from a test
-			// process (the unit global setup) would describe another directory's env.
 			processRun({
 				command: bin("varlock"),
 				args: ["codegen"],
-				options: { cwd: directory, env: childEnvCreate() },
+				options: { cwd: directory, env: codegenEnv ?? null },
 			});
 		} catch (error) {
 			// A render across a secret-store swap names a varlock plugin these tools lack. The render

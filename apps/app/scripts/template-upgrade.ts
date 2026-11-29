@@ -4,6 +4,7 @@
 // The code lives in template-upgrade-*.ts modules, one per concern, and this file keeps the CLI and
 // re-exports their names.
 import { argsParse } from "./args.ts";
+import { childEnvCreate } from "./child-env.ts";
 import { npmTarballsWait } from "./npm-tarballs-wait.ts";
 import { processRun } from "./process-run.ts";
 import {
@@ -46,7 +47,12 @@ const main = async () => {
 		to: values.to ?? releaseLatest(),
 		tools: {
 			fetch: (version) => templateFetchOwn(version),
-			finish: (directory) => templateFinish(directory, appDirectory),
+			finish: (directory) =>
+				templateFinish({
+					codegenEnv: childEnvCreate(),
+					directory,
+					toolsDirectory: appDirectory,
+				}),
 		},
 		pnpm: (args) => {
 			processRun({

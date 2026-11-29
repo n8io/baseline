@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { childEnvCreate } from "./child-env.ts";
 import { contextsPairsFill } from "./model-create.ts";
 import {
 	clientManifestPin,
@@ -688,12 +689,18 @@ describe("templateFinish", () => {
 		return folder;
 	};
 	const tools = new URL(".", appRoot).pathname;
+	const finish = (directory: string) =>
+		templateFinish({
+			codegenEnv: childEnvCreate(),
+			directory,
+			toolsDirectory: tools,
+		});
 
 	it("keeps the release's env types when the schema names a plugin these tools lack", () => {
 		using folder = treeCreate(
 			"# @plugin(@varlock/absent-plugin)\n# @generateTsTypes(path=env.d.ts)\n# ---\nA=1\n",
 		);
-		templateFinish(folder.path, tools);
+		finish(folder.path);
 		expect(readFileSync(join(folder.path, "env.d.ts"), "utf8")).toBe(
 			"// the release's own\n",
 		);
@@ -701,9 +708,7 @@ describe("templateFinish", () => {
 
 	it("fails on any other codegen error", () => {
 		using folder = treeCreate("# @defaultSensitive=false\n# ---\nA=1\n");
-		expect(() => templateFinish(folder.path, tools)).toThrow(
-			/No code-generation decorator/,
-		);
+		expect(() => finish(folder.path)).toThrow(/No code-generation decorator/);
 	});
 });
 
