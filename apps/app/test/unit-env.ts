@@ -1,0 +1,12 @@
+// Unit tests run on memory adapters even where the shell exports real URLs, and every one that
+// opens connections keeps analytics, error tracking and feature flags local. Shared by the unit
+// projects (`vitest.config.ts`) and their global setup, which resolves the env with these values.
+export const unitEnv = {
+	APP_ENV: "test",
+	CACHE_URL: "memory://",
+	DATABASE_URL: "memory://",
+	LAUNCHDARKLY_CLIENT_SIDE_ID: "",
+	LAUNCHDARKLY_SDK_KEY: "",
+	MIXPANEL_TOKEN: "",
+	SENTRY_DSN: "",
+} as const;
