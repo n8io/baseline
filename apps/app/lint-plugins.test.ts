@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import {
 	cpSync,
 	mkdirSync,
@@ -11,6 +11,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 
 // The files this test reads, so `pnpm test --changed` runs it when one changes.
@@ -26,7 +27,9 @@ const samplesDir = path.join(appRoot, "lint-plugin-samples");
 
 // A sample: `// <rule>: <what>`, `// expect: <part of the Biome message>` (empty: no diagnostic), then
 // `// @file <path>` sections. Each runs through Biome with this app's biome.json, as `pnpm check` does.
-const sampleRun = (text: string): string => {
+const execFileAsync = promisify(execFile);
+
+const sampleRun = async (text: string): Promise<string> => {
 	const directory = mkdtempSync(path.join(tmpdir(), "lint-plugin-"));
 	cpSync(
 		path.join(appRoot, "lint-plugins"),
@@ -51,11 +54,12 @@ const sampleRun = (text: string): string => {
 		writeFileSync(file, sections[i + 1] ?? "");
 	}
 	try {
-		return execFileSync(process.execPath, [biomeBin, "lint", "."], {
-			cwd: directory,
-			encoding: "utf8",
-			stdio: "pipe",
-		});
+		return (
+			await execFileAsync(process.execPath, [biomeBin, "lint", "."], {
+				cwd: directory,
+				encoding: "utf8",
+			})
+		).stdout;
 	} catch (error) {
 		const { stderr, stdout } = error as { stderr: string; stdout: string };
 		return `${stdout}${stderr}`;
@@ -63,16 +67,16 @@ const sampleRun = (text: string): string => {
 };
 
 describe("lint plugins", () => {
-	it.each(
+	it.concurrent.each(
 		readdirSync(samplesDir)
 			.filter((name) => name.endsWith(".txt"))
 			.sort(),
 	)(
 		"sample %s",
-		(name) => {
+		async (name) => {
 			const text = readFileSync(path.join(samplesDir, name), "utf8");
 			const expected = /^\/\/ expect:[ ]?(.*)$/m.exec(text)?.[1] ?? "";
-			const output = sampleRun(text);
+			const output = await sampleRun(text);
 			if (expected === "") expect(output).not.toContain("plugin");
 			else expect(output).toContain(expected);
 		},
