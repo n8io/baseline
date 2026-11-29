@@ -10,16 +10,13 @@ import {
 	pieceIsKnown,
 	pieceRemove,
 	pieceRemoveRefusal,
-	pieceRemoveWithoutCheck,
 	pieceUsage,
 } from "./pieces.ts";
 
 const main = () => {
 	const parsed = argsParse({
 		allowPositionals: true,
-		options: {
-			"skip-check": { default: false, type: "boolean" },
-		},
+		options: {},
 		usage: pieceUsage,
 	});
 	if (parsed === undefined) return;
@@ -39,9 +36,7 @@ const main = () => {
 		process.exitCode = 1;
 		return;
 	}
-	const failed = parsed.values["skip-check"]
-		? pieceRemoveWithoutCheck(directory, piece)
-		: pieceRemove(directory, piece);
+	const failed = pieceRemove(directory, piece);
 	if (failed !== undefined) {
 		const undone =
 			failed.restored === false

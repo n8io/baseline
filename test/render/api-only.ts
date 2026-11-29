@@ -301,22 +301,16 @@ const git = (directory: string, args: string[]): string =>
 // As pieces.md says: remove, then the checks the command prints (only check when every piece
 // goes), then commit, so the commit carries what check regenerates.
 const pieceRemove = ({
-	check = true,
 	directory,
 	piece,
 	scripts,
 }: {
-	check?: boolean;
 	directory: string;
 	piece: Piece;
 	scripts: string[];
 }) => {
 	console.log(`pnpm piece-remove ${piece}`);
-	pnpmInheritRun(directory, [
-		"piece-remove",
-		piece,
-		...(check ? [] : ["--skip-check"]),
-	]);
+	pnpmInheritRun(directory, ["piece-remove", piece]);
 	// The unit tests this removal reaches, as CI runs them on a pull request (`pnpm test --changed`).
 	pnpmInheritRun(directory, ["test", "--changed"]);
 	for (const script of scripts) pnpmInheritRun(directory, [script]);

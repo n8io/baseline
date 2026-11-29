@@ -75,25 +75,7 @@ const removalUndo = (directory: string): boolean => {
 export const pieceRemove = (
 	directory: string,
 	piece: Piece,
-): PieceRemoveFailure | undefined =>
-	pieceRemoveRun({ check: true, directory, piece });
-
-// The same removal without `pnpm check`: for a middle step whose check a later removal or the caller runs.
-export const pieceRemoveWithoutCheck = (
-	directory: string,
-	piece: Piece,
-): PieceRemoveFailure | undefined =>
-	pieceRemoveRun({ check: false, directory, piece });
-
-const pieceRemoveRun = ({
-	check,
-	directory,
-	piece,
-}: {
-	check: boolean;
-	directory: string;
-	piece: Piece;
-}): PieceRemoveFailure | undefined => {
+): PieceRemoveFailure | undefined => {
 	const failure = (
 		output: string,
 		packageManager?: string,
@@ -149,8 +131,6 @@ const pieceRemoveRun = ({
 		}
 		return failure((error as Error).message);
 	}
-	// --skip-check leaves the check to a later removal or to the caller; the tree is then unproven.
-	if (!check) return undefined;
 	const checked = pnpmRun(directory, ["check"]);
 	return checked.ok ? undefined : failure(checked.output);
 };
