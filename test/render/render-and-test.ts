@@ -183,9 +183,10 @@ const main = async () => {
 	pnpmInheritRun(directory, ["install", "--no-frozen-lockfile"]);
 	lockfileTemplateRequire(directory, files);
 	// app-create makes no bounded context, so a Project's first commit is this tree.
-	console.log("HEAD with no bounded context: check, test and build");
-	for (const script of ["check", "test", "build"])
-		pnpmInheritRun(directory, [script]);
+	// The build is not run here: the sdk-generate below runs `pnpm build` on this same tree (documentSave), and
+	// a failed build fails that step, so the build still gates this state without a second build.
+	console.log("HEAD with no bounded context: check and test");
+	for (const script of ["check", "test"]) pnpmInheritRun(directory, [script]);
 	// A fresh render writes the SDK as pnpm sdk-generate does for a Project with no bounded context.
 	// template-upgrade keeps a Project's own generated SDK files, so compare a render of this checkout
 	// with what the generator writes here; a Project runs it after an upgrade, as this one does now.
