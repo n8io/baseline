@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -93,6 +93,18 @@ type Measured = {
 	tbtMs: number;
 };
 
+// When LIGHTHOUSE_REPORT_DIR is set (CI sets it), each run's full Lighthouse report is written there,
+// so a failed budget comes with the LCP element and every request's timing to read, not only the numbers.
+const reportWrite = (url: string, lhr: unknown) => {
+	const dir = process.env["LIGHTHOUSE_REPORT_DIR"];
+	if (dir === undefined || dir === "") return;
+	mkdirSync(dir, { recursive: true });
+	const name =
+		new URL(url).pathname.replace(/[^\w]+/g, "_").replace(/^_|_$/g, "") ||
+		"root";
+	writeFileSync(join(dir, `${name}.json`), JSON.stringify(lhr, null, 2));
+};
+
 // On a failure the report names every metric and each audit that did not score 1, with the long
 // tasks, so the number that moved shows its cause.
 const measure = async (url: string): Promise<Measured> => {
@@ -105,6 +117,7 @@ const measure = async (url: string): Promise<Measured> => {
 	});
 	const lhr = result?.lhr;
 	expect(lhr?.runtimeError).toBeUndefined();
+	reportWrite(url, lhr);
 	const numberOf = (id: string): number =>
 		lhr?.audits[id]?.numericValue ?? Number.NaN;
 	const requests = lhr?.audits["network-requests"]?.details;
