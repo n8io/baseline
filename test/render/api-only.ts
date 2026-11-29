@@ -311,6 +311,8 @@ const pieceRemove = ({
 }) => {
 	console.log(`pnpm piece-remove ${piece}`);
 	pnpmInheritRun(directory, ["piece-remove", piece]);
+	// The unit tests this removal reaches, as CI runs them on a pull request (`pnpm test --changed`).
+	pnpmInheritRun(directory, ["test", "--changed"]);
 	for (const script of scripts) pnpmInheritRun(directory, [script]);
 	gitCommitAll(directory, `Remove ${piece}`);
 };
@@ -332,8 +334,9 @@ const revertTo = (directory: string, before: string) => {
 const casesOf = { all: 0, "alone-1": 0, "alone-2": 0 };
 
 const checkTestBuild = ["check", "test", "build"];
-// piece-remove has already run `pnpm check` on the tree it leaves, so a single removal runs only these.
-const testBuild = ["test", "build"];
+// piece-remove has already run `pnpm check` on the tree it leaves, and pieceRemove runs the unit tests the
+// removal reaches, so a single removal runs only the build.
+const buildOnly = ["build"];
 
 const main = async () => {
 	const directory = resolve(process.argv[2] ?? "");
@@ -378,10 +381,10 @@ const main = async () => {
 	];
 	for (const piece of alone) {
 		const before = head();
-		pieceRemove({ directory, piece, scripts: testBuild });
+		pieceRemove({ directory, piece, scripts: buildOnly });
 		revertTo(directory, before);
 		console.log(
-			`api-only: ${piece} alone passes check, test and build, and reverts`,
+			`api-only: ${piece} alone passes check, its reached tests and build, and reverts`,
 		);
 	}
 
@@ -389,11 +392,11 @@ const main = async () => {
 		// The CLI runs on the SDK: cli alone, then sdk after it, each passing check, test and build.
 		const clientsBefore = head();
 		for (const piece of ["cli", "sdk"] as const) {
-			pieceRemove({ directory, piece, scripts: testBuild });
+			pieceRemove({ directory, piece, scripts: buildOnly });
 		}
 		revertTo(directory, clientsBefore);
 		console.log(
-			"api-only: cli alone, then sdk, pass check, test and build, and revert",
+			"api-only: cli alone, then sdk, pass check, their reached tests and build, and revert",
 		);
 	}
 
