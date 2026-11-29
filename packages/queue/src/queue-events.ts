@@ -1,4 +1,4 @@
-import { type Queue, queueBossGet } from "./queue.ts";
+import { type Queue, queueBossGet, queueSchema } from "./queue.ts";
 import {
 	type Consumer,
 	queueConsumersStart,
@@ -92,11 +92,22 @@ const queueSubscribed = async ({
 	return names;
 };
 
-// Moves the jobs a publish just wrote to the end of their key's line. pg-boss stamps a job with
-// its transaction's start time and breaks a tie by a random id, so without this a transaction
-// that began earlier, or two Events in one transaction, could run out of order. The stamp is the
-// clock at the publish, or just after the key's last waiting job when the clock has not moved
-// past it (a failover to a server whose clock is behind).
+// A publish puts its jobs at the end of their key's line. pg-boss stamps a job with its
+// transaction's start time and breaks a tie by a random id, so without this a transaction that
+// began earlier, or two Events in one transaction, could run out of order. The stamp is the clock
+// at the publish, or just after the key's last waiting job when the clock has not moved past it
+// (a failover to a server whose clock is behind). It is written by pg-boss's own insert, in place
+// of the time that insert would write, so a send costs one statement and the job is written once.
+// `j` is that insert's row of the job and `q` its queue.
+const queueJobCreatedOn = `${queueSchema}.job_now() as created_on`;
+const queueJobCreatedOnStamped = `GREATEST(clock_timestamp(), (
+		SELECT max(o.created_on) + interval '1 microsecond' FROM ${queueSchema}.job o
+		WHERE o.name = q.name AND o.singleton_key = j."singletonKey" AND o.state = 'created'
+			AND NOT o.blocked AND o.policy = q.policy
+	)) as created_on`;
+
+// The same stamp as an update of the jobs once written, for an insert of pg-boss's that does not
+// write the time as queueJobCreatedOn expects (a pg-boss version that changed it).
 const queueJobsStamp = `
 	UPDATE queue.job j SET created_on = GREATEST(clock_timestamp(), (
 		SELECT max(o.created_on) + interval '1 microsecond' FROM queue.job o
@@ -125,9 +136,17 @@ export const queueEventsCreate = (queue: Queue): Events => {
 			queueConsumersSubscribe(queue, consumers),
 		isAlive: () => queue.isAlive(),
 		publisherCreate: (transaction) => {
+			// Whether the last insert through `db` wrote the stamp itself.
+			let stamped = false;
 			const db = {
-				executeSql: (text: string, values?: unknown[]) =>
-					transaction.query(text, values),
+				executeSql: (text: string, values?: unknown[]) => {
+					const [before, ...after] = text.split(queueJobCreatedOn);
+					stamped = after.length === 1;
+					return transaction.query(
+						stamped ? `${before}${queueJobCreatedOnStamped}${after[0]}` : text,
+						values,
+					);
+				},
 			};
 			// What this transaction already learned: the queues each Event goes to, and the keys it
 			// holds the lock of (a lock lasts until the transaction ends), so a second publish of
@@ -154,16 +173,22 @@ export const queueEventsCreate = (queue: Queue): Events => {
 						await transaction.query(queueKeyLockSql, [queueKeyLockClass, key]);
 						locked.add(key);
 					}
-					const ids: (string | null)[] = [];
+					const unstamped: { id: string | null; queueName: string }[] = [];
 					for (const queueName of names) {
-						ids.push(
-							await boss.send(queueName, data as object, {
-								db,
-								singletonKey: key,
-							}),
-						);
+						const id = await boss.send(queueName, data as object, {
+							db,
+							singletonKey: key,
+						});
+						if (!stamped) {
+							unstamped.push({ id, queueName });
+						}
 					}
-					await transaction.query(queueJobsStamp, [names, ids]);
+					if (unstamped.length > 0) {
+						await transaction.query(queueJobsStamp, [
+							unstamped.map((job) => job.queueName),
+							unstamped.map((job) => job.id),
+						]);
+					}
 				},
 			};
 		},
