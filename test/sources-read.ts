@@ -12,19 +12,32 @@ type SourcesFilter = {
 };
 
 // Every source file under each root, by repo-relative path with `/` separators, with its text.
+// Lists files under a root without descending into node_modules or dist: a recursive readdir of the
+// whole repository lists about 230,000 entries, almost all of them installed packages.
+const filesUnder = (relative: string): string[] =>
+	readdirSync(path.join(repoRoot, relative), { withFileTypes: true }).flatMap(
+		(entry) => {
+			const name = `${relative}/${entry.name}`;
+			if (entry.isDirectory()) {
+				return entry.name === "node_modules" || entry.name === "dist"
+					? []
+					: filesUnder(name);
+			}
+			return [name];
+		},
+	);
+
 export const sourcesRead = (
 	roots: readonly string[],
 	{ exclude, include = /\.tsx?$/ }: SourcesFilter = {},
 ): SourceFile[] =>
 	roots.flatMap((root) =>
-		readdirSync(path.join(repoRoot, root), { recursive: true })
-			.map((name) => `${root}/${String(name).split(path.sep).join("/")}`)
+		filesUnder(root)
 			.filter(
 				(name) =>
 					include.test(name) &&
 					!(exclude?.test(name) ?? false) &&
-					!name.endsWith(".d.ts") &&
-					!/(^|\/)(node_modules|dist)\//.test(name),
+					!name.endsWith(".d.ts"),
 			)
 			.map((name) => ({
 				path: name,
