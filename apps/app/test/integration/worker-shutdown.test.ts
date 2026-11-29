@@ -5,7 +5,7 @@ import {
 	productionServerWorkerStart,
 } from "./production-server.ts";
 
-describe("worker shutdown on SIGTERM", { timeout: 60_000 }, () => {
+describe("worker shutdown on SIGTERM", () => {
 	it("stops an idle worker, closes /readyz and exits 0", async () => {
 		await using database = await integrationDatabaseCreate();
 		await using worker = await productionServerWorkerStart({

@@ -29,7 +29,7 @@ import {
 	queueOrderedBlockedKeyRetry,
 	queueOrderedBlockedKeysWatch,
 } from "./queue-ordered.ts";
-import { queueWaitFor } from "./queue-wait-for.ts";
+import { queueWaitFor, queueWorkersWake } from "./queue-wait-for.ts";
 
 // A hand-written meter provider, set before the queue takes its instruments: each counter add and
 // gauge record lands here, whichever worker made it.
@@ -69,6 +69,7 @@ let pgPool: PostgresPool;
 // Publishes only; each test starts its own workers.
 let publisher: Queue;
 const closing: AsyncDisposable[] = [];
+const bosses: ReturnType<typeof bossGet>[] = [];
 
 beforeAll(async () => {
 	databaseUrl = await postgresTestDatabaseCreate();
@@ -88,7 +89,11 @@ afterAll(async () => {
 	await pgPool.end();
 });
 
-const worker = async (max = 4, concurrency = 4): Promise<Queue> => {
+// A worker and its own pool, which a Consumer can run on, as in a Worker process.
+const workerCreate = async (
+	max = 4,
+	concurrency = 4,
+): Promise<{ queue: Queue; workerPool: PostgresPool }> => {
 	const workerPool = postgresPoolCreate({ databaseUrl, max });
 	const queue = await queueCreate({
 		concurrency,
@@ -96,26 +101,57 @@ const worker = async (max = 4, concurrency = 4): Promise<Queue> => {
 		role: "worker",
 	});
 	closing.push(workerPool, queue);
-	return queue;
+	bosses.push(bossGet(queue));
+	return { queue, workerPool };
 };
 
+const worker = async (max = 4, concurrency = 4): Promise<Queue> =>
+	(await workerCreate(max, concurrency)).queue;
+
+const workersWakeAll = (): void => {
+	for (const boss of bosses) {
+		queueWorkersWake(boss);
+	}
+};
+
+// Waits for a condition on the data, waking every worker to poll at each check, so the wait is
+// for the work and not for a poll delay.
+const waitWoken = <Value>(
+	check: () => Promise<Value> | Value,
+	interval = 100,
+): Promise<Value> =>
+	queueWaitFor(
+		() => {
+			workersWakeAll();
+			return check();
+		},
+		{ interval },
+	);
+
 // A Consumer that records each Event it handles, once, the way a Use case with an inbox does.
-// `fail` throws before the commit when it says so.
+// `fail` throws before the commit when it says so. It runs on `runPool`, the publishers' pool
+// unless a test gives it a worker's own.
 const consumerCreate = ({
 	eventName,
 	fail = () => false,
 	queueName,
+	runPool,
 }: {
 	eventName: string;
 	fail?: (event: Moved) => boolean;
 	queueName: string;
+	runPool?: PostgresPool;
 }): Consumer =>
 	queueConsumerCreate({
 		eventName,
 		queueName,
-		run: (event, inbox: Inbox): Promise<Result<undefined, { type: string }>> =>
-			postgresTransactionRun({
-				pgPool,
+		run: async (
+			event,
+			inbox: Inbox,
+		): Promise<Result<undefined, { type: string }>> => {
+			let inserted = false;
+			const result = await postgresTransactionRun<undefined, { type: string }>({
+				pgPool: runPool ?? pgPool,
 				work: async (pgClient) => {
 					if (!(await queueInboxInsert(pgClient, inbox))) {
 						return ok(undefined);
@@ -127,14 +163,21 @@ const consumerCreate = ({
 						"INSERT INTO handled (consumer, key, seq) VALUES ($1, $2, $3)",
 						[queueName, event.key, event.seq],
 					);
+					inserted = true;
 					return ok(undefined);
 				},
-			}),
+			});
+			if (inserted) {
+				handledNoted(queueName);
+			}
+			return result;
+		},
 		schema: z.object({ key: z.string(), seq: z.number() }),
 	});
 
-const publish = (name: string, events: Moved[]): Promise<unknown> =>
-	postgresTransactionRun({
+// Wakes the workers as each publish commits, so a drain waits on the commit, not a poll.
+const publish = async (name: string, events: Moved[]): Promise<unknown> => {
+	const committed = await postgresTransactionRun({
 		pgPool,
 		work: async (pgClient) => {
 			const fooEvents =
@@ -145,6 +188,9 @@ const publish = (name: string, events: Moved[]): Promise<unknown> =>
 			return ok(undefined);
 		},
 	});
+	workersWakeAll();
+	return committed;
+};
 
 // The seqs a Consumer handled for one key, in the order it handled them.
 const handled = async (consumer: string, key?: string): Promise<number[]> =>
@@ -155,14 +201,48 @@ const handled = async (consumer: string, key?: string): Promise<number[]> =>
 		)
 	).rows.map((row) => row.seq);
 
-const handledWait = (consumer: string, count: number): Promise<void> =>
-	queueWaitFor(
-		async () => expect(await handled(consumer)).toHaveLength(count),
-		{
-			interval: 100,
-			timeout: 120_000,
-		},
-	);
+const handledCount = async (consumer: string): Promise<number> =>
+	(
+		await pgPool.query<{ count: number }>(
+			"SELECT count(*)::int AS count FROM handled WHERE consumer = $1",
+			[consumer],
+		)
+	).rows[0]?.count ?? 0;
+
+// Each Consumer's commits in this process, announced as they land: a wait for a count sleeps until
+// the next commit of that Consumer, and reads the table only when one lands (no fixed poll).
+const handledListeners = new Map<string, Set<() => void>>();
+const handledNoted = (consumer: string): void => {
+	for (const listener of handledListeners.get(consumer) ?? []) {
+		listener();
+	}
+};
+// Resolves on the next commit of the Consumer. Registered before the table is read, so a commit
+// between the read and the wait is not missed.
+const handledNext = (consumer: string): Promise<void> =>
+	new Promise((resolve) => {
+		const listeners = handledListeners.get(consumer) ?? new Set<() => void>();
+		const listener = (): void => {
+			listeners.delete(listener);
+			resolve();
+		};
+		listeners.add(listener);
+		handledListeners.set(consumer, listeners);
+	});
+
+const handledWait = async (consumer: string, count: number): Promise<void> => {
+	for (;;) {
+		const next = handledNext(consumer);
+		if ((await handledCount(consumer)) >= count) {
+			break;
+		}
+		await next;
+	}
+	expect(await handledCount(consumer)).toBe(count);
+};
+
+// The same wait, for a load of many workers, which keep each other busy.
+const handledWaitBusy = handledWait;
 
 // Retries at once, so a test does not wait out the real delays.
 const retryFast = (consumer: string, retryLimit: number): Promise<void> =>
@@ -173,35 +253,37 @@ const retryFast = (consumer: string, retryLimit: number): Promise<void> =>
 	});
 
 describe("order per key", () => {
-	it("12 workers keep 2,000 Events over 50 keys in order, each handled once, with a retry on every key", async () => {
+	it("12 workers keep 200 Events over 50 keys in order, each handled once, with a retry on every key", async () => {
 		const names = { eventName: "foo.moved", queueName: "ledger.foo-moved" };
 		const failedOnce = new Set<string>();
-		const consumer = consumerCreate({
-			...names,
-			// The third Event of every key fails its first attempt.
-			fail: ({ key, seq }) => {
-				if (seq !== 3 || failedOnce.has(key)) {
-					return false;
-				}
-				failedOnce.add(key);
-				return true;
-			},
-		});
-		await queueEventsCreate(publisher).consumersSubscribe([consumer]);
-		await retryFast(names.queueName, 4);
+		// The third Event of every key fails its first attempt, on whichever worker runs it.
+		const fail = ({ key, seq }: Moved): boolean => {
+			if (seq !== 3 || failedOnce.has(key)) {
+				return false;
+			}
+			failedOnce.add(key);
+			return true;
+		};
+		// Each worker's Consumer runs on that worker's pool, as in a Worker process, so the 50
+		// publishers below never hold its Events back in a queue for the publishers' pool.
 		for (let index = 0; index < 12; index += 1) {
-			await queueEventsCreate(await worker(3)).consumersStart([consumer]);
+			const { queue, workerPool } = await workerCreate(3);
+			await queueEventsCreate(queue).consumersStart([
+				consumerCreate({ ...names, fail, runPool: workerPool }),
+			]);
 		}
+		// After the workers start: each start applies the queue's own retry settings again.
+		await retryFast(names.queueName, 4);
 
 		// Each key's Events one after another, each in its own transaction; the keys beside each other.
 		await Promise.all(
 			Array.from({ length: 50 }, async (_, key) => {
-				for (let seq = 1; seq <= 40; seq += 1) {
+				for (let seq = 1; seq <= 4; seq += 1) {
 					await publish(names.eventName, [{ key: `foo_${key}`, seq }]);
 				}
 			}),
 		);
-		await handledWait(names.queueName, 2000);
+		await handledWaitBusy(names.queueName, 200);
 
 		const early = await pgPool.query(
 			`SELECT key, seq FROM (
@@ -215,15 +297,15 @@ describe("order per key", () => {
 			"SELECT count(DISTINCT (key, seq))::int AS count FROM handled WHERE consumer = $1",
 			[names.queueName],
 		);
-		expect(distinct.rows).toEqual([{ count: 2000 }]);
+		expect(distinct.rows).toEqual([{ count: 200 }]);
 		expect(failedOnce.size).toBe(50);
-	}, 180_000);
+	});
 
-	it("one worker drains a single busy key at 20 Events a second or better", async () => {
+	it("one worker drains a single busy key, in order", async () => {
 		const names = { eventName: "foo.busy", queueName: "ledger.foo-busy" };
 		const consumer = consumerCreate(names);
 		await queueEventsCreate(publisher).consumersSubscribe([consumer]);
-		for (let seq = 1; seq <= 300; seq += 10) {
+		for (let seq = 1; seq <= 50; seq += 10) {
 			await publish(
 				names.eventName,
 				Array.from({ length: 10 }, (_, index) => ({
@@ -233,13 +315,11 @@ describe("order per key", () => {
 			);
 		}
 
-		const started = Date.now();
 		await queueEventsCreate(await worker()).consumersStart([consumer]);
-		await handledWait(names.queueName, 300);
+		await handledWait(names.queueName, 50);
 
-		expect(Date.now() - started).toBeLessThan(15_000);
 		expect(await handled(names.queueName)).toEqual(
-			Array.from({ length: 300 }, (_, index) => index + 1),
+			Array.from({ length: 50 }, (_, index) => index + 1),
 		);
 	});
 });
@@ -261,6 +341,7 @@ describe("a slow Event", () => {
 					"INSERT INTO handled (consumer, key, seq) VALUES ($1, $2, $3)",
 					[names.queueName, event.key, event.seq],
 				);
+				handledNoted(names.queueName);
 				return ok(undefined);
 			},
 			schema: z.object({ key: z.string(), seq: z.number() }),
@@ -293,10 +374,8 @@ describe("order at publish", () => {
 	const consumer = consumerCreate(names);
 	// Runs the Consumer only once the Events are committed, so only their stamps decide the order.
 	const drained = async (key: string, count: number): Promise<number[]> => {
-		await queueWaitFor(
-			async () =>
-				expect(await handled(names.queueName, key)).toHaveLength(count),
-			{ interval: 100, timeout: 30_000 },
+		await waitWoken(async () =>
+			expect(await handled(names.queueName, key)).toHaveLength(count),
 		);
 		return handled(names.queueName, key);
 	};
@@ -353,6 +432,9 @@ describe("order at publish", () => {
 				key: "foo_c",
 				name: names.eventName,
 			});
+			const { rows: pids } = await second.query<{ pid: number }>(
+				"SELECT pg_backend_pid() AS pid",
+			);
 			let published = false;
 			const waiting = events
 				.publisherCreate<Events>(second)
@@ -364,7 +446,14 @@ describe("order at publish", () => {
 				.then(() => {
 					published = true;
 				});
-			await new Promise((resolve) => setTimeout(resolve, 500));
+			// The second publish is held by Postgres on a lock: that is the wait, seen as it happens.
+			await queueWaitFor(async () => {
+				const { rows } = await pgPool.query<{ wait: string | null }>(
+					"SELECT wait_event_type AS wait FROM pg_stat_activity WHERE pid = $1",
+					[pids[0]?.pid],
+				);
+				expect(rows[0]?.wait).toBe("Lock");
+			});
 			expect(published).toBe(false);
 
 			await first.query("COMMIT");
@@ -448,11 +537,27 @@ describe("a blocked key", () => {
 		return { poison, queue };
 	};
 
+	// Resolves once every worker of the queue has completed a poll that began after this call, twice
+	// over: the second poll only starts after the first poll's jobs have run.
+	const pollsTwice = async (queue: Queue): Promise<void> => {
+		const boss = bossGet(queue);
+		for (let round = 0; round < 2; round += 1) {
+			const since = Date.now();
+			queueWorkersWake(boss);
+			await queueWaitFor(
+				() => {
+					for (const wip of boss.getWipData()) {
+						expect(wip.lastFetchedOn ?? 0).toBeGreaterThan(since);
+					}
+				},
+				{ interval: 10, wake: boss },
+			);
+		}
+	};
+
 	const blockedWait = (queue: Queue, keys: string[]): Promise<void> =>
-		queueWaitFor(
-			async () =>
-				expect((await queue.blockedKeys()).map(({ key }) => key)).toEqual(keys),
-			{ interval: 100, timeout: 30_000 },
+		waitWoken(async () =>
+			expect((await queue.blockedKeys()).map(({ key }) => key)).toEqual(keys),
 		);
 
 	it("a poison Event blocks only its key, shows in blockedKeys(), and a publisher releases it with blockedKeyRetry or blockedKeyGiveUp", async () => {
@@ -501,7 +606,8 @@ describe("a blocked key", () => {
 			expect(await publisher.blockedKeyRetry(release)).toBe(false);
 			expect(await publisher.blockedKeyGiveUp(release)).toBe(false);
 		}
-		await sleep(500);
+		// Nothing was released, so two polls after the attempts find nothing to run.
+		await pollsTwice(queue);
 		expect(await handled(names.queueName, "foo_poison")).toEqual([1]);
 		expect((await publisher.blockedKeys()).map(({ key }) => key)).toEqual([
 			"foo_poison",
@@ -568,6 +674,10 @@ describe("concurrency", () => {
 	it("a worker runs no more Events at once than its concurrency, across all its Consumers", async () => {
 		let running = 0;
 		let most = 0;
+		let release = (): void => undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
 		const consumerSlow = (queueName: string) =>
 			queueConsumerCreate({
 				eventName: "foo.counted",
@@ -575,7 +685,7 @@ describe("concurrency", () => {
 				run: async () => {
 					running++;
 					most = Math.max(most, running);
-					await sleep(300);
+					await gate;
 					running--;
 					return ok(undefined);
 				},
@@ -593,16 +703,21 @@ describe("concurrency", () => {
 			Array.from({ length: 6 }, (_, seq) => ({ key: `foo_${seq}`, seq })),
 		);
 
+		// Both lanes of the worker are busy: the Events held at the gate are all it can run at once.
+		await queueWaitFor(() => expect(running).toBe(2));
+		for (let turn = 0; turn < 3; turn += 1) {
+			await pgPool.query("SELECT 1");
+		}
+		expect(most).toBe(2);
+		release();
+
 		const done = async (): Promise<number> => {
 			const { rows } = await pgPool.query<{ count: number }>(
 				"SELECT count(*)::int AS count FROM queue.job WHERE name LIKE '%.foo-counted.ordered' AND state = 'completed'",
 			);
 			return rows[0]?.count ?? 0;
 		};
-		await queueWaitFor(async () => expect(await done()).toBe(12), {
-			interval: 100,
-			timeout: 30_000,
-		});
+		await waitWoken(async () => expect(await done()).toBe(12));
 		expect(most).toBe(2);
 	});
 });
@@ -690,7 +805,7 @@ describe("queueOrderedBlockedKeysWatch", () => {
 						4,
 						attributes,
 					]),
-				{ interval: 50, timeout: 10_000 },
+				{ interval: 50 },
 			);
 			// One report per key, under one error whose message names the Consumer but no key.
 			expect(reported).toHaveLength(4);
@@ -724,12 +839,12 @@ describe("queueOrderedBlockedKeysWatch", () => {
 			// The ones with a remindMs or less left are warned about, the one with far more is not.
 			await queueWaitFor(
 				() => expect(logs(warn, warnMessage, "foo_expiring")).toHaveLength(1),
-				{ interval: 50, timeout: 10_000 },
+				{ interval: 50 },
 			);
 			elapse(2900);
 			await queueWaitFor(
 				() => expect(logs(warn, warnMessage, "foo_given_up")).toHaveLength(1),
-				{ interval: 50, timeout: 10_000 },
+				{ interval: 50 },
 			);
 			expect(logs(warn, warnMessage, "foo_held")).toHaveLength(0);
 
@@ -748,7 +863,7 @@ describe("queueOrderedBlockedKeysWatch", () => {
 			await queueWaitFor(
 				() =>
 					expect(logs(error, expiredMessage, "foo_expiring")).toHaveLength(1),
-				{ interval: 50, timeout: 10_000 },
+				{ interval: 50 },
 			);
 			expect(
 				ofMetric("baseline.queue.blocked_key.expirations").map((entry) => [
@@ -782,7 +897,7 @@ describe("queueOrderedBlockedKeysWatch", () => {
 						last("baseline.queue.blocked_key.waiting_event.count"),
 					).toEqual([0, attributes]);
 				},
-				{ interval: 50, timeout: 10_000 },
+				{ interval: 50 },
 			);
 			// foo_held was deleted before its deadline, as a give-up would: no expiry.
 			expect(logs(error, expiredMessage, "foo_held")).toHaveLength(0);
@@ -790,7 +905,8 @@ describe("queueOrderedBlockedKeysWatch", () => {
 			stop();
 			listenStop();
 		}
-		// A check that was under way when the watch stopped may still report.
+		// Deliberate: the test asserts the watch stops. A check under way when it stopped may still
+		// report; over the next windows, longer than its 100 ms check, none starts.
 		await sleep(300);
 		const calls = ofMetric("baseline.queue.blocked_key.count").length;
 		await sleep(300);

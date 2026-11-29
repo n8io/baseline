@@ -18,7 +18,7 @@ const fooNames = async (appEnv: string): Promise<string[]> => {
 	return items.map((foo) => foo.name).sort();
 };
 
-describe("the Server's seeding", { timeout: 60_000 }, () => {
+describe("the Server's seeding", () => {
 	it("seeds a memory database at every development start", async () => {
 		expect(await fooNames("development")).toEqual(["Alpha", "Beta", "Gamma"]);
 	});

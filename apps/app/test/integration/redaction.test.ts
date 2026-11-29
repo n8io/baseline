@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { describe, expect, it } from "vitest";
 import { childEnvCreate } from "../../scripts/child-env.ts";
 
-describe("varlock redaction of stdout", { timeout: 30_000 }, () => {
+describe("varlock redaction of stdout", () => {
 	it("masks a sensitive value in pino's stdout lines", async () => {
 		const secret = `canary-client-secret-${randomUUID()}`;
 		const child = spawn(

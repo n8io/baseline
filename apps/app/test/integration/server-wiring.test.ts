@@ -12,7 +12,7 @@ let server: ProductionServer;
 
 beforeAll(async () => {
 	server = await productionServerStart({ databaseUrl: "memory://" });
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
@@ -30,7 +30,7 @@ const bearer = async () => {
 	return { Authorization: authorization, "Content-Type": "application/json" };
 };
 
-describe("server wiring", { timeout: 30_000 }, () => {
+describe("server wiring", () => {
 	it("answers an unknown /api path with JSON, before any page", async () => {
 		const res = await request("/api/v1/nothing-here", {
 			headers: await bearer(),

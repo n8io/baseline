@@ -5,7 +5,7 @@ import {
 	productionServerWorkerSpawn,
 } from "./production-server.ts";
 
-describe("worker readiness", { timeout: 60_000 }, () => {
+describe("worker readiness", () => {
 	it("never answers /readyz 200 and exits 1 while Postgres is unreachable", async () => {
 		await using worker = await productionServerWorkerSpawn({
 			// Nothing listens on port 1.

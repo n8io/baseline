@@ -42,14 +42,14 @@ const cli = async (args: string[]) => {
 
 beforeAll(async () => {
 	server = await productionServerStart({ databaseUrl: "memory://" });
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
 	config[Symbol.dispose]();
 });
 
-describe("the CLI on the production build", { timeout: 30_000 }, () => {
+describe("the CLI on the production build", () => {
 	it("signs in, creates a Foo and lists it", async () => {
 		expect(await cli(["foo", "list"])).toMatchObject({ code: 1 });
 

@@ -21,7 +21,7 @@ beforeAll(async () => {
 		env: { LAUNCHDARKLY_CLIENT_SIDE_ID: "client-side-id-for-test" },
 	});
 	cookie = (await integrationSignIn(server.url)).cookie;
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
@@ -38,9 +38,7 @@ const pageGet = async (headers: Record<string, string>) => {
 
 // entry.client reads the config before React Router has built any state, so the page's HTML is the
 // only place it can come from. This reads it the way entry.client does.
-describe("the browser's feature flag config on the production build", {
-	timeout: 30_000,
-}, () => {
+describe("the browser's feature flag config on the production build", () => {
 	it("is in the HTML a signed-in Actor receives", async () => {
 		const page = await pageGet({ cookie });
 		// The failure message then shows what the server sent.
@@ -63,9 +61,7 @@ describe("the browser's feature flag config on the production build", {
 
 // The browser client reaches LaunchDarkly itself, so the CSP the real server sends must allow it:
 // a page that blocks its requests renders every flag as its fallback, with nothing to say why.
-describe("the Content Security Policy on the production build", {
-	timeout: 30_000,
-}, () => {
+describe("the Content Security Policy on the production build", () => {
 	it("lets the browser reach the origins the LaunchDarkly client uses", async () => {
 		const res = await fetch(`${server.url}/auth/sign-in`);
 		const policy = res.headers.get("content-security-policy") ?? "";

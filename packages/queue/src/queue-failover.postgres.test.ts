@@ -1,5 +1,4 @@
 import { createServer, connect as netConnect, type Socket } from "node:net";
-import { setTimeout } from "node:timers/promises";
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { type PostgresPool, postgresPoolCreate } from "@n8io/baseline-postgres";
 import { ok } from "@n8io/baseline-result";
@@ -14,6 +13,7 @@ import {
 	queueMigrate,
 } from "./index.ts";
 import { queueBossGet } from "./queue.ts";
+import { queueDateNowPin } from "./queue-date-now-pin.ts";
 import { queueLoggerDefault } from "./queue-logger-default.ts";
 import { queueWaitFor } from "./queue-wait-for.ts";
 
@@ -80,12 +80,13 @@ beforeAll(async () => {
 	const databaseUrl = await postgresTestDatabaseCreate();
 	await queueMigrate({ databaseUrl });
 	proxy = await proxyStart(new URL(databaseUrl));
-	// The Template's Worker pool, with shorter timeouts so each poll fails within the test.
+	// The Template's Worker pool, with short timeouts so each poll fails at once against the frozen
+	// proxy, which answers nothing.
 	pgPool = postgresPoolCreate({
-		connectTimeoutMs: 1_000,
+		connectTimeoutMs: 250,
 		databaseUrl: proxy.url,
 		max: 5,
-		queryTimeoutMs: 2_000,
+		queryTimeoutMs: 250,
 	});
 	queue = await queueCreate({ pgPool, role: "worker" });
 });
@@ -97,9 +98,7 @@ afterAll(async () => {
 });
 
 describe("a Postgres failover longer than the liveness window", () => {
-	it("keeps the worker alive while its polls fail, and Events flow again after it with no restart", {
-		timeout: 150_000,
-	}, async () => {
+	it("keeps the worker alive while its polls fail, and Events flow again after it with no restart", async () => {
 		using _error = loggerTestRecord({
 			logger: queueLoggerDefault(),
 			method: "error",
@@ -126,39 +125,49 @@ describe("a Postgres failover longer than the liveness window", () => {
 		await send("foo_before");
 		await queueWaitFor(() => expect(handled).toEqual(["foo_before"]), {
 			interval: 100,
-			timeout: 10_000,
+			wake: boss,
 		});
 		const stamps = (key: "lastErrorOn" | "lastFetchedOn"): number =>
 			Math.max(...boss.getWipData().map((wip) => wip[key] ?? 0));
 
 		proxy.freeze();
 		const frozenAt = Date.now();
+		// Polls fail within the pool's query timeout; a poll under way may still have landed.
+		await queueWaitFor(
+			() => expect(stamps("lastErrorOn")).toBeGreaterThan(frozenAt),
+			{ interval: 100, wake: boss },
+		);
 		const alive = new Set<boolean>();
-		while (Date.now() - frozenAt < 65_000) {
-			alive.add(queue.isAlive());
-			await setTimeout(1_000);
-		}
+		{
+			// The liveness window is a minute of the clock: move the clock on in steps, and let a
+			// failing poll stamp the heartbeat at each, instead of waiting a minute out.
+			using clock = queueDateNowPin(Date.now());
+			const base = Date.now();
+			for (const offset of [0, 30_000, 65_000]) {
+				clock.set(base + offset);
+				await queueWaitFor(
+					() =>
+						expect(stamps("lastErrorOn")).toBeGreaterThanOrEqual(base + offset),
+					{ interval: 100, wake: boss },
+				);
+				alive.add(queue.isAlive());
+			}
 
-		// No poll has completed for longer than the window, and polls are still failing.
-		expect(Date.now() - stamps("lastFetchedOn")).toBeGreaterThan(60_000);
-		expect(Date.now() - stamps("lastErrorOn")).toBeLessThan(20_000);
-		expect([...alive]).toEqual([true]);
-		expect(queue.isAlive()).toBe(true);
+			// No poll has completed for longer than the window, and polls are still failing.
+			expect(Date.now() - stamps("lastFetchedOn")).toBeGreaterThan(60_000);
+			expect(Date.now() - stamps("lastErrorOn")).toBeLessThan(20_000);
+			expect([...alive]).toEqual([true]);
+			expect(queue.isAlive()).toBe(true);
+		}
 
 		proxy.unfreeze();
 		await queueWaitFor(
 			async () => expect(await send("foo_after")).toBeTruthy(),
-			{
-				interval: 500,
-				timeout: 20_000,
-			},
+			{ interval: 250 },
 		);
 		await queueWaitFor(
 			() => expect(handled).toEqual(["foo_before", "foo_after"]),
-			{
-				interval: 100,
-				timeout: 30_000,
-			},
+			{ interval: 100, wake: boss },
 		);
 		expect(queue.isAlive()).toBe(true);
 	});

@@ -9,9 +9,7 @@ import {
 } from "./production-server.ts";
 
 // server-shutdown.test.ts covers the drain itself; this adds that Postgres stays open for it.
-describe("server shutdown on SIGTERM with a write in flight", {
-	timeout: 60_000,
-}, () => {
+describe("server shutdown on SIGTERM with a write in flight", () => {
 	it("saves a foo whose POST was in flight and exits 0", async () => {
 		await using database = await integrationDatabaseCreate();
 		const { databaseUrl } = database;

@@ -26,13 +26,13 @@ beforeAll(async () => {
 	token = authorization.replace(/^Bearer /, "");
 	// The random port's URL is the override environments leave for tests.
 	sdkConfigure({ baseUrl: server.url, token });
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
 });
 
-describe("the SDK on the production build", { timeout: 30_000 }, () => {
+describe("the SDK on the production build", () => {
 	it("creates, reads, lists, updates and deletes a Foo, typed by status", async () => {
 		const created = await fooCreate({ name: "Alpha" });
 		expect(created.status).toBe(201);

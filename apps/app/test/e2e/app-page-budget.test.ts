@@ -6,6 +6,10 @@ import {
 	uiServerPortFree,
 	uiServerStart,
 } from "../../scripts/ui-server.ts";
+import {
+	lighthouseFlags,
+	lighthouseTestTimeoutMs,
+} from "./lighthouse-flags.ts";
 
 // The app's own pages' performance budget: the list page and an entry's detail page. They sit behind
 // sign-in, so Playwright signs in as the Dev user first; Lighthouse then drives the same Chromium over
@@ -45,7 +49,7 @@ beforeAll(async () => {
 	await page.getByRole("button", { name: "Create" }).click();
 	await page.waitForURL((url) => detailPath.test(url.pathname));
 	detailUrl = page.url();
-}, 60_000);
+});
 
 afterAll(async () => {
 	await context?.close();
@@ -58,6 +62,7 @@ const measure = async (url: string) => {
 		onlyCategories: ["performance"],
 		output: "json",
 		port,
+		...lighthouseFlags,
 	});
 	const lhr = result?.lhr;
 	expect(lhr?.runtimeError).toBeUndefined();
@@ -84,12 +89,14 @@ const withinBudget = (measured: Awaited<ReturnType<typeof measure>>) => {
 	expect(measured.requests).toBeLessThanOrEqual(budget.requestsMax);
 };
 
-describe("app pages performance budget", () => {
+describe("app pages performance budget", {
+	timeout: lighthouseTestTimeoutMs,
+}, () => {
 	it("keeps the list page within the Lighthouse budget", async () => {
 		withinBudget(await measure(`${server.url}/`));
-	}, 60_000);
+	});
 
 	it("keeps an entry's detail page within the Lighthouse budget", async () => {
 		withinBudget(await measure(detailUrl));
-	}, 60_000);
+	});
 });

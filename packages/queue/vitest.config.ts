@@ -7,8 +7,6 @@ export default mergeConfig(
 		test: {
 			projects: vitestProjectsCreate("postgres", {
 				globalSetup: ["../../test/postgres/postgres-global-setup.ts"],
-				hookTimeout: 60_000,
-				testTimeout: 60_000,
 			}),
 		},
 	}),

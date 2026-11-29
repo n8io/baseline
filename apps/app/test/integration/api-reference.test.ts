@@ -9,15 +9,13 @@ let server: ProductionServer;
 
 beforeAll(async () => {
 	server = await productionServerStart({ databaseUrl: "memory://" });
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
 });
 
-describe("API reference page on the production build", {
-	timeout: 30_000,
-}, () => {
+describe("API reference page on the production build", () => {
 	it("answers without a token under the unchanged CSP, with its nonce on both script tags", async () => {
 		const res = await fetch(`${server.url}/api/v1/docs`);
 		const html = await res.text();

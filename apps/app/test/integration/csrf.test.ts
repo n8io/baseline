@@ -17,7 +17,7 @@ beforeAll(async () => {
 		databaseUrl: database.databaseUrl,
 	});
 	session = await integrationSignIn(server.url);
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
@@ -38,9 +38,7 @@ const crossSite = {
 };
 
 // Uses only routes every project has; foo-ssr.test.ts covers a foo page action.
-describe("cross-site requests to cookie routes on the production build", {
-	timeout: 30_000,
-}, () => {
+describe("cross-site requests to cookie routes on the production build", () => {
 	it("answers a cross-site sign-out with a 403 problem and keeps the cookies", async () => {
 		const res = await formPost("/auth/sign-out", crossSite);
 
