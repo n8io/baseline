@@ -91,7 +91,7 @@ jobs:
           name: ${{ inputs.artifact }}
       - &extract
         if: inputs.artifact != ''
-        run: tar -xf app.tar && rm app.tar
+        run: tar --zstd -xf app.tar && rm app.tar
       - &pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - &node
