@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import { fooSchedules } from "#contexts/foo/index.ts";
 import { childEnvCreate } from "../../scripts/child-env.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
-import { productionServerWorkerStart } from "./production-server.ts";
+import {
+	productionServerBootMs,
+	productionServerWorkerStart,
+} from "./production-server.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -92,33 +95,43 @@ describe("schedules", () => {
 		]);
 	});
 
-	it("a Worker boot changes no Schedule, whatever its own env says", async () => {
-		await using database = await integrationDatabaseCreate();
+	it(
+		"a Worker boot changes no Schedule, whatever its own env says",
+		async () => {
+			await using database = await integrationDatabaseCreate();
 
-		// A Worker of another version mid-rollout: here, one that has the Schedule turned off.
-		await using _worker = await productionServerWorkerStart({
-			databaseUrl: database.databaseUrl,
-			env: scheduleEnv("off"),
-		});
+			// A Worker of another version mid-rollout: here, one that has the Schedule turned off.
+			await using _worker = await productionServerWorkerStart({
+				databaseUrl: database.databaseUrl,
+				env: scheduleEnv("off"),
+			});
 
-		expect(await scheduled(database.databaseUrl)).toEqual([
-			{ cron: "0 3 * * *", name: "foo.stale-archive" },
-		]);
-	});
+			expect(await scheduled(database.databaseUrl)).toEqual([
+				{ cron: "0 3 * * *", name: "foo.stale-archive" },
+			]);
+			// The Worker boots as a child, so the test gets the boot budget, as in server-ready.test.ts (#774).
+		},
+		productionServerBootMs,
+	);
 
-	it("a Worker warns about a Schedule migrate has not synced, and still boots", async () => {
-		await using database = await integrationDatabaseCreate();
-		await query(database.databaseUrl, "DELETE FROM queue.schedule");
+	it(
+		"a Worker warns about a Schedule migrate has not synced, and still boots",
+		async () => {
+			await using database = await integrationDatabaseCreate();
+			await query(database.databaseUrl, "DELETE FROM queue.schedule");
 
-		await using worker = await productionServerWorkerStart({
-			databaseUrl: database.databaseUrl,
-			env: { LOG_LEVEL: "warn" },
-		});
+			await using worker = await productionServerWorkerStart({
+				databaseUrl: database.databaseUrl,
+				env: { LOG_LEVEL: "warn" },
+			});
 
-		expect(worker.stdout()).toContain(
-			"Schedule is not in the database, so it will not run: run migrate",
-		);
-		expect(worker.stdout()).toContain("foo.stale-archive");
-		expect(await scheduled(database.databaseUrl)).toEqual([]);
-	});
+			expect(worker.stdout()).toContain(
+				"Schedule is not in the database, so it will not run: run migrate",
+			);
+			expect(worker.stdout()).toContain("foo.stale-archive");
+			expect(await scheduled(database.databaseUrl)).toEqual([]);
+			// The Worker boots as a child, so the test gets the boot budget, as in server-ready.test.ts (#774).
+		},
+		productionServerBootMs,
+	);
 });
