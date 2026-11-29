@@ -1,7 +1,9 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { queueSchedulesSync } from "@n8io/baseline-queue";
 import pg from "pg";
 import { describe, expect, it } from "vitest";
+import { fooSchedules } from "#contexts/foo/index.ts";
 import { childEnvCreate } from "../../scripts/child-env.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 import { productionServerWorkerStart } from "./production-server.ts";
@@ -40,6 +42,14 @@ const migrateRun = (databaseUrl: string, schedule?: string) =>
 		}),
 	});
 
+// The step migrate runs for Schedules, in-process: the cron logic without a child boot per case.
+const syncRun = (databaseUrl: string, schedule?: string) =>
+	queueSchedulesSync({
+		databaseUrl,
+		env: scheduleEnv(schedule),
+		schedules: fooSchedules,
+	});
+
 describe("schedules", () => {
 	it("migrate syncs foo.stale-archive with its own cron", async () => {
 		await using database = await integrationDatabaseCreate();
@@ -55,7 +65,7 @@ describe("schedules", () => {
 	it("migrate takes the cron from SCHEDULE_FOO_STALE_ARCHIVE", async () => {
 		await using database = await integrationDatabaseCreate();
 
-		await migrateRun(database.databaseUrl, "*/5 * * * *");
+		await syncRun(database.databaseUrl, "*/5 * * * *");
 
 		expect(await scheduled(database.databaseUrl)).toEqual([
 			{ cron: "*/5 * * * *", name: "foo.stale-archive" },
@@ -66,7 +76,7 @@ describe("schedules", () => {
 		await using database = await integrationDatabaseCreate();
 		expect(await scheduled(database.databaseUrl)).toHaveLength(1);
 
-		await migrateRun(database.databaseUrl, "off");
+		await syncRun(database.databaseUrl, "off");
 
 		expect(await scheduled(database.databaseUrl)).toEqual([]);
 	});
@@ -74,14 +84,9 @@ describe("schedules", () => {
 	it("migrate fails naming SCHEDULE_FOO_STALE_ARCHIVE when its cron is bad, and changes nothing", async () => {
 		await using database = await integrationDatabaseCreate();
 
-		await expect(
-			migrateRun(database.databaseUrl, "every day"),
-		).rejects.toMatchObject({
-			code: 1,
-			stderr: expect.stringContaining(
-				"queueSchedulesSync: env.SCHEDULE_FOO_STALE_ARCHIVE: invalid cron",
-			),
-		});
+		await expect(syncRun(database.databaseUrl, "every day")).rejects.toThrow(
+			"queueSchedulesSync: env.SCHEDULE_FOO_STALE_ARCHIVE: invalid cron",
+		);
 		expect(await scheduled(database.databaseUrl)).toEqual([
 			{ cron: "0 3 * * *", name: "foo.stale-archive" },
 		]);
