@@ -90,7 +90,7 @@ beforeAll(async () => {
 	).toBe(200);
 	// SIGTERM ends with telemetryShutdown, which flushes every signal.
 	exitCode = await server.stop();
-}, 60_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
@@ -98,9 +98,7 @@ afterAll(async () => {
 	await drop?.();
 });
 
-describe("telemetry from the production build with foo traffic", {
-	timeout: 30_000,
-}, () => {
+describe("telemetry from the production build with foo traffic", () => {
 	it("exits 0 after SIGTERM", () => {
 		expect(exitCode).toBe(0);
 	});

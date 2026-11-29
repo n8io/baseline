@@ -10,7 +10,7 @@ let server: ProductionServer;
 
 beforeAll(async () => {
 	server = await productionServerStart({ databaseUrl: "memory://" });
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
@@ -33,7 +33,7 @@ const chunkedPost = (bytes: number): Promise<Response> => {
 	return fetch(`${server.url}/api/v1/anything`, init);
 };
 
-describe("the API body limit", { timeout: 30_000 }, () => {
+describe("the API body limit", () => {
 	it("passes a DELETE with no body on to authentication", async () => {
 		const res = await fetch(`${server.url}/api/v1/anything`, {
 			method: "DELETE",

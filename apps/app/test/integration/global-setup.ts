@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import pg from "pg";
 import type { TestProject } from "vitest/node";
 import {
+	integrationDatabasesDrop,
 	integrationTemplateCreate,
 	integrationTemplateName,
 } from "./integration-template.ts";
@@ -14,6 +16,7 @@ declare module "vitest" {
 		integrationCacheUrl: string;
 		// piece-end: redis
 		integrationDatabaseUrl: string;
+		integrationRunId: string;
 	}
 }
 
@@ -37,10 +40,11 @@ const urlCreate = (
 ): string => (value !== undefined && value !== "" ? value : fallback());
 
 // Runs src/migrate.ts once against a fresh template database (integration-template.ts); each test
-// file copies it (integrationDatabaseCreate). One Postgres and one Redis per run.
+// file copies it (integrationDatabaseCreate). One Postgres and one Redis per run. Its teardown drops
+// the copies the run made.
 export default async function integrationGlobalSetup(
 	project: TestProject,
-): Promise<void> {
+): Promise<() => Promise<void>> {
 	const databaseUrl = urlCreate(
 		process.env["INTEGRATION_DATABASE_URL"],
 		() =>
@@ -71,4 +75,8 @@ export default async function integrationGlobalSetup(
 		stdio: "inherit",
 	});
 	project.provide("integrationDatabaseUrl", databaseUrl);
+	const runId = randomUUID().replaceAll("-", "").slice(0, 8);
+	project.provide("integrationRunId", runId);
+	// The tests' databases stay until here (integration-database.ts says why).
+	return () => integrationDatabasesDrop(databaseUrl, runId);
 }

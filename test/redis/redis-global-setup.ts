@@ -1,5 +1,4 @@
-import { execFileSync } from "node:child_process";
-import { setTimeout } from "node:timers/promises";
+import { execFileSync, spawn } from "node:child_process";
 import type { TestProject } from "vitest/node";
 
 declare module "vitest" {
@@ -11,20 +10,40 @@ declare module "vitest" {
 const docker = (...args: string[]): string =>
 	execFileSync("docker", args, { encoding: "utf8", stdio: "pipe" }).trim();
 
-// Pings inside the container, like the Postgres setup, so this file needs no Redis client of its own.
-const ready = async (name: string): Promise<void> => {
-	const deadline = Date.now() + 60_000;
-	for (;;) {
-		try {
-			const reply = docker("exec", name, "redis-cli", "ping");
-			if (reply === "PONG") return;
-			throw new Error(`Redis answered ${reply}`);
-		} catch (error) {
-			if (Date.now() > deadline) throw error;
-			await setTimeout(250);
-		}
-	}
-};
+// Redis logs this line once it accepts TCP connections. Following the log is an event wait, not a poll.
+const ready = ({
+	count,
+	marker,
+	name,
+}: {
+	count: number;
+	marker: string;
+	name: string;
+}): Promise<void> =>
+	new Promise((resolve, reject) => {
+		const logs = spawn("docker", ["logs", "--follow", name], {
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+		let text = "";
+		let settled = false;
+		const onData = (chunk: Buffer): void => {
+			text += chunk.toString();
+			if (!settled && text.split(marker).length - 1 >= count) {
+				settled = true;
+				logs.kill();
+				resolve();
+			}
+		};
+		logs.stdout.on("data", onData);
+		logs.stderr.on("data", onData);
+		logs.on("error", reject);
+		logs.on("close", () => {
+			if (!settled) {
+				settled = true;
+				reject(new Error(`${name} stopped before it was ready:\n${text}`));
+			}
+		});
+	});
 
 // A throwaway Redis 8 on a free port for this run, removed afterward.
 // `timeout` ends the container after `lifetimeSeconds` and `--rm` removes it, even when teardown never runs.
@@ -52,7 +71,7 @@ export default async function redisGlobalSetup(
 	};
 	try {
 		const hostPort = docker("port", name, "6379/tcp").split("\n")[0];
-		await ready(name);
+		await ready({ count: 1, marker: "Ready to accept connections tcp", name });
 		project.provide("redisUrl", `redis://${hostPort}`);
 	} catch (error) {
 		teardown();

@@ -7,7 +7,6 @@ export default mergeConfig(
 		test: {
 			projects: vitestProjectsCreate("redis", {
 				globalSetup: ["../../test/redis/redis-global-setup.ts"],
-				hookTimeout: 30_000,
 			}),
 		},
 	}),

@@ -12,7 +12,7 @@ let browser: Browser;
 beforeAll(async () => {
 	server = await uiServerStart();
 	browser = await chromium.launch();
-}, 60_000);
+});
 
 afterAll(async () => {
 	await browser?.close();

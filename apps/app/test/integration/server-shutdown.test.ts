@@ -8,7 +8,7 @@ import {
 	productionServerWaitFor,
 } from "./production-server.ts";
 
-describe("server shutdown on SIGTERM", { timeout: 60_000 }, () => {
+describe("server shutdown on SIGTERM", () => {
 	it("keeps accepting connections for SHUTDOWN_DRAIN_DELAY_MS while /readyz answers 503, even under APP_ENV=test", async () => {
 		const drainMs = 1_500;
 		await using server = await productionServerStart({

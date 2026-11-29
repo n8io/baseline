@@ -2,9 +2,7 @@ import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
 import { describe, expect, it } from "vitest";
 import { productionServerStart } from "./production-server.ts";
 
-describe("the memory issuer in the production build", {
-	timeout: 60_000,
-}, () => {
+describe("the memory issuer in the production build", () => {
 	it("offers a sign-in button for every dev user", async () => {
 		await using server = await productionServerStart({
 			databaseUrl: "memory://",

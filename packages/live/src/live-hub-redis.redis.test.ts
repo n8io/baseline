@@ -167,7 +167,7 @@ describe("liveHubRedisCreate", () => {
 		expect(await sse.until("foo.updated")).toBe(
 			'event: ready\ndata: \n\nevent: ready\ndata: \n\ndata: {"id":"foo_1","type":"foo.updated"}\n\n',
 		);
-	}, 15_000);
+	});
 
 	it("a stream whose subscribe fails ends with a retry, and the next one retries", async () => {
 		const redisClient = await liveTestRedisClientOpen();

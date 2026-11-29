@@ -26,14 +26,14 @@ beforeAll(async () => {
 	for (const result of started) {
 		if (result.status === "rejected") throw result.reason;
 	}
-}, 30_000);
+});
 
 afterAll(async () => {
 	await Promise.all(servers.map((server) => server.stop()));
 	await drop?.();
 });
 
-describe("live updates across server instances", { timeout: 30_000 }, () => {
+describe("live updates across server instances", () => {
 	it("delivers a change made on one instance to a stream open on another", async () => {
 		const [streaming, changing] = servers as [
 			ProductionServer,
@@ -53,7 +53,6 @@ describe("live updates across server instances", { timeout: 30_000 }, () => {
 		const { id } = (await created.json()) as { id: string };
 
 		const abort = new AbortController();
-		const timer = setTimeout(() => abort.abort(), 10_000);
 		try {
 			const res = await fetch(`${streaming.url}/live/foo/${id}`, {
 				headers: { accept: "text/event-stream", cookie: reader.cookie },
@@ -82,7 +81,6 @@ describe("live updates across server instances", { timeout: 30_000 }, () => {
 			);
 			await sse.cancel();
 		} finally {
-			clearTimeout(timer);
 			abort.abort();
 		}
 	});

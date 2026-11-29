@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import type pg from "pg";
+import pg from "pg";
 
 // The Project's name as a SQL name: "invoicing-api" is invoicing_api.
 const projectName: string = (
@@ -41,4 +42,38 @@ export const integrationTemplateCreate = async (
 	await pgClient.query(
 		`COMMENT ON DATABASE ${identifier} IS ${pgClient.escapeLiteral(comment)}`,
 	);
+};
+
+// A new database's name: the run's id, so the run drops its own databases and no other run's.
+export const integrationDatabaseNameCreate = (runId: string): string =>
+	`test_${runId}_${randomUUID().replaceAll("-", "")}`;
+
+// Drops every database the run made, all at once so they share Postgres's checkpoints.
+export const integrationDatabasesDrop = async (
+	databaseUrl: string,
+	runId: string,
+): Promise<void> => {
+	const pgClient = new pg.Client({ connectionString: databaseUrl });
+	await pgClient.connect();
+	try {
+		const { rows } = await pgClient.query<{ datname: string }>(
+			"SELECT datname FROM pg_database WHERE starts_with(datname, $1)",
+			[`test_${runId}_`],
+		);
+		await Promise.all(
+			rows.map(async ({ datname }) => {
+				const dropper = new pg.Client({ connectionString: databaseUrl });
+				await dropper.connect();
+				try {
+					await dropper.query(
+						`DROP DATABASE IF EXISTS ${dropper.escapeIdentifier(datname)} WITH (FORCE)`,
+					);
+				} finally {
+					await dropper.end();
+				}
+			}),
+		);
+	} finally {
+		await pgClient.end();
+	}
 };

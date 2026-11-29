@@ -103,6 +103,11 @@ describe("consumersStart", () => {
 				run: invoiceCreate,
 			}),
 		]);
+		// Retries at once: the queue's own retry delay is not what the test checks.
+		await bossGet(queue).updateQueue("billing.foo-created.ordered", {
+			retryBackoff: false,
+			retryDelay: 0,
+		});
 
 		await publish({ fooId: "foo_1" });
 		await queueWaitFor(
@@ -112,7 +117,7 @@ describe("consumersStart", () => {
 				);
 				expect(job?.state).toBe("completed");
 			},
-			{ interval: 250, timeout: 45_000 },
+			{ interval: 100, wake: bossGet(queue) },
 		);
 
 		const [job] = await bossGet(queue).findJobs("billing.foo-created.ordered");
@@ -168,7 +173,7 @@ describe("consumersStart", () => {
 					const dead = await boss.findJobs("billing.foo-archived.dead");
 					expect(dead).toHaveLength(1);
 				},
-				{ interval: 250, timeout: 30_000 },
+				{ interval: 100, wake: boss },
 			);
 			await pgPool.query(
 				"DELETE FROM queue.job WHERE name = 'billing.foo-archived.ordered' AND state = 'failed'",
@@ -196,7 +201,7 @@ describe("consumersStart", () => {
 				const jobs = await boss.findJobs("billing.foo-archived.ordered");
 				expect(jobs.map((job) => job.state)).toContain("completed");
 			},
-			{ interval: 250, timeout: 30_000 },
+			{ interval: 100, wake: boss },
 		);
 
 		const eventId = calls[0]?.eventId;
@@ -235,7 +240,7 @@ describe("consumersStart", () => {
 				);
 				expect(job?.state).toBe("retry");
 			},
-			{ interval: 250, timeout: 15_000 },
+			{ interval: 100, wake: bossGet(queue) },
 		);
 
 		const [job] = await bossGet(queue).findJobs("audit.foo-created.ordered");
@@ -283,8 +288,8 @@ describe("consumersStart trace context", () => {
 			});
 
 		await queueWaitFor(() => expect(consumerTraceId).toBe(publisherTraceId), {
-			interval: 250,
-			timeout: 15_000,
+			interval: 100,
+			wake: bossGet(queue),
 		});
 	});
 });
@@ -326,8 +331,8 @@ describe("consumersStart trace context in a batch", () => {
 		await events.consumersStart([consumer]);
 
 		await queueWaitFor(() => expect(seen).toEqual(published), {
-			interval: 250,
-			timeout: 15_000,
+			interval: 100,
+			wake: bossGet(queue),
 		});
 		expect(new Set(published.values()).size).toBe(3);
 	});

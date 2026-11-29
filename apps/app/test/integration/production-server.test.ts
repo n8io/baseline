@@ -22,5 +22,5 @@ describe("production server start", () => {
 		} finally {
 			taken.close();
 		}
-	}, 30_000);
+	});
 });

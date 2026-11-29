@@ -16,7 +16,7 @@ beforeAll(async () => {
 	server = await productionServerStart({
 		databaseUrl: database.databaseUrl,
 	});
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
@@ -24,9 +24,7 @@ afterAll(async () => {
 });
 
 // Uses only pages and paths every project has; foo-csp.test.ts covers the foo pages.
-describe("security headers on the production build", {
-	timeout: 30_000,
-}, () => {
+describe("security headers on the production build", () => {
 	// piece-start: ui
 	it("enforces the CSP on a rendered page, with a new nonce on every script each time", async () => {
 		const session = await integrationSignIn(server.url);

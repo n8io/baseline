@@ -30,7 +30,7 @@ const apiSmokeRun = async (args: string[]) => {
 	return { code: code as number | null, output };
 };
 
-describe("pnpm api-smoke", { timeout: 60_000 }, () => {
+describe("pnpm api-smoke", () => {
 	it("calls every route that needs no input on a served memory app and exits 0", async () => {
 		await using server = await productionServerStart({
 			databaseUrl: "memory://",

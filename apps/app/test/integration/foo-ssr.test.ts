@@ -17,7 +17,7 @@ beforeAll(async () => {
 		databaseUrl: database.databaseUrl,
 	});
 	session = await integrationSignIn(server.url);
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
@@ -30,9 +30,7 @@ const page = (path: string) =>
 		redirect: "manual",
 	});
 
-describe("server-rendered foo pages on the production build", {
-	timeout: 30_000,
-}, () => {
+describe("server-rendered foo pages on the production build", () => {
 	it("renders the list page and its create form as HTML", async () => {
 		const res = await page("/foos");
 

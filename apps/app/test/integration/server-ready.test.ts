@@ -11,7 +11,7 @@ import {
 
 const readyLog = "Server listening and ready";
 
-describe("server readiness", { timeout: 60_000 }, () => {
+describe("server readiness", () => {
 	it("reports ready once PORT is bound, with no deprecation warning and a 65 s keep-alive", async () => {
 		await using server = await productionServerStart({
 			databaseUrl: "memory://",

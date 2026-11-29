@@ -6,6 +6,10 @@ import {
 	uiServerPortFree,
 	uiServerStart,
 } from "../../scripts/ui-server.ts";
+import {
+	lighthouseFlags,
+	lighthouseTestTimeoutMs,
+} from "./lighthouse-flags.ts";
 
 // The sign-in page's performance budget. Lighthouse drives the Chromium Playwright launched, over its
 // debugging port, and throttles by simulation, so one run is stable. Baseline on the production build
@@ -31,20 +35,23 @@ beforeAll(async () => {
 	browser = await chromium.launch({
 		args: [`--remote-debugging-port=${port}`],
 	});
-}, 60_000);
+});
 
 afterAll(async () => {
 	await browser?.close();
 	await server?.[Symbol.asyncDispose]();
 });
 
-describe("sign-in page performance budget", () => {
+describe("sign-in page performance budget", {
+	timeout: lighthouseTestTimeoutMs,
+}, () => {
 	it("stays within the Lighthouse budget", async () => {
 		const result = await lighthouse(`${server.url}/auth/sign-in`, {
 			logLevel: "error",
 			onlyCategories: ["performance"],
 			output: "json",
 			port,
+			...lighthouseFlags,
 		});
 		const lhr = result?.lhr;
 		expect(lhr?.runtimeError).toBeUndefined();
@@ -68,5 +75,5 @@ describe("sign-in page performance budget", () => {
 		expect(measured.cls).toBeLessThanOrEqual(budget.clsMax);
 		expect(measured.bytes).toBeLessThanOrEqual(budget.bytes);
 		expect(measured.requests).toBeLessThanOrEqual(budget.requestsMax);
-	}, 60_000);
+	});
 });

@@ -15,16 +15,14 @@ beforeAll(async () => {
 	server = await productionServerStart({
 		databaseUrl: database.databaseUrl,
 	});
-}, 30_000);
+});
 
 afterAll(async () => {
 	await server?.stop();
 	await drop?.();
 });
 
-describe("server-rendered pages on the production build", {
-	timeout: 30_000,
-}, () => {
+describe("server-rendered pages on the production build", () => {
 	// piece-start: ui
 	const notFound = async (headers: Record<string, string>): Promise<string> => {
 		const res = await fetch(`${server.url}/no-such-page`, {

@@ -1,4 +1,4 @@
-import { setTimeout } from "node:timers/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { ok } from "@n8io/baseline-result";
 import pg from "pg";
@@ -16,7 +16,7 @@ import { queueBossGet } from "./queue.ts";
 import { queueDateNowPin } from "./queue-date-now-pin.ts";
 import { queueLoggerDefault } from "./queue-logger-default.ts";
 import type { QueueSql } from "./queue-sql.ts";
-import { queueWaitFor } from "./queue-wait-for.ts";
+import { queueWaitFor, queueWorkersWake } from "./queue-wait-for.ts";
 
 // The tests are the caller here.
 const bossGet = (queue: Queue) => queueBossGet(queue, "test");
@@ -108,7 +108,8 @@ describe("queueCreate", () => {
 		const boss = bossGet(queue);
 		state.queries.length = 0;
 
-		await setTimeout(3_000);
+		// Deliberate: the test asserts that nothing runs over a window longer than a worker's 2 s poll.
+		await sleep(3_000);
 
 		expect(boss.getWipData({ includeInternal: true })).toEqual([]);
 		expect(boss.isMaintaining()).toBe(false);
@@ -146,13 +147,18 @@ describe("queueCreate", () => {
 		const stamp = (): number =>
 			Math.max(...boss.getWipData().map((wip) => wip.lastFetchedOn ?? 0));
 
-		await setTimeout(500);
-		const first = stamp();
-		await setTimeout(2_500);
-		const second = stamp();
+		// The first poll stamps once; a woken one stamps again, later.
+		const first = await queueWaitFor(() => {
+			queueWorkersWake(boss);
+			expect(stamp()).toBeGreaterThan(0);
+			return stamp();
+		});
+		const second = await queueWaitFor(() => {
+			queueWorkersWake(boss);
+			expect(stamp()).toBeGreaterThan(first);
+			return stamp();
+		});
 
-		expect(first).toBeGreaterThan(0);
-		expect(second).toBeGreaterThan(first);
 		expect(queue.isAlive()).toBe(true);
 		using _clock = queueDateNowPin(second + 60_000);
 		expect(queue.isAlive()).toBe(false);
@@ -168,16 +174,23 @@ describe("queueCreate", () => {
 			logger: queueLoggerDefault(),
 			method: "error",
 		});
-		await setTimeout(500);
+		await queueWaitFor(() => {
+			queueWorkersWake(boss);
+			expect(stamp("lastFetchedOn")).toBeGreaterThan(0);
+		});
 
-		// Postgres goes away: every query fails from here on. A poll already on its way may still land.
+		// Postgres goes away: every query fails from here on. A poll already on its way may still land,
+		// so the last completed poll is the one that ran after the failure began.
 		state.mode = "fail";
-		await setTimeout(500);
+		await queueWaitFor(() => {
+			queueWorkersWake(boss);
+			expect(stamp("lastErrorOn")).toBeGreaterThan(0);
+		});
 		const fetched = stamp("lastFetchedOn");
-		await queueWaitFor(
-			() => expect(stamp("lastErrorOn")).toBeGreaterThan(fetched + 1_000),
-			{ interval: 100, timeout: 15_000 },
-		);
+		await queueWaitFor(() => {
+			queueWorkersWake(boss);
+			expect(stamp("lastErrorOn")).toBeGreaterThan(fetched + 1_000);
+		});
 		const failed = stamp("lastErrorOn");
 
 		// A minute after the last poll that completed, the failing polls keep it alive.
@@ -196,22 +209,31 @@ describe("queueCreate", () => {
 			logger: queueLoggerDefault(),
 			method: "error",
 		});
-		await setTimeout(500);
+		const boss = bossGet(queue);
+		await queueWaitFor(() =>
+			expect(
+				Math.max(...boss.getWipData().map((wip) => wip.lastFetchedOn ?? 0)),
+			).toBeGreaterThan(0),
+		);
 		expect(queue.isAlive()).toBe(true);
 
 		// Every query hangs, as on a pool with no query timeout whose server went silent.
 		state.mode = "hang";
-		const boss = bossGet(queue);
 		const stamp = (): number =>
 			Math.max(
 				...boss
 					.getWipData()
 					.flatMap((wip) => [wip.lastFetchedOn ?? 0, wip.lastErrorOn ?? 0]),
 			);
-		// A poll already on its way may still land; after that nothing stamps the heartbeat.
-		await setTimeout(500);
+		// A poll already on its way may still land. Once every worker has a poll stuck on a hung query,
+		// nothing can stamp the heartbeat any more.
+		await queueWaitFor(() => {
+			queueWorkersWake(boss);
+			expect(state.hung.length).toBeGreaterThanOrEqual(
+				boss.getWipData().length,
+			);
+		});
 		const last = stamp();
-		await setTimeout(3_000);
 		try {
 			expect(stamp()).toBe(last);
 			using clock = queueDateNowPin(last + 59_999);
@@ -312,14 +334,12 @@ describe("queueCreate", () => {
 		const other = await start(poolCreate(), "publisher");
 		await bossGet(other).deleteQueue("search.foo-created");
 
-		await queueWaitFor(
-			() => expect(working()).not.toContain("search.foo-created"),
-			{
-				interval: 100,
-				timeout: 20_000,
-			},
-		);
-		await setTimeout(2_000);
+		await queueWaitFor(() => {
+			expect(working()).not.toContain("search.foo-created");
+			expect(warn.calls).toHaveLength(1);
+		});
+		// Deliberate: the test asserts "once", over two more refreshes of the queue list.
+		await sleep(2_000);
 		expect(warn.calls).toEqual([
 			[
 				{ queue: "search.foo-created" },
@@ -341,28 +361,39 @@ describe("queueCreate", () => {
 		const queue = await start(pgPool, "worker");
 		const boss = bossGet(queue);
 		const finished: string[] = [];
+		let release = (): void => undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
 		await queueEventsCreate(queue).consumersStart([
 			queueConsumerCreate({
 				queueName: "bar.foo-created",
 				eventName: "foo.created",
 				schema: z.object({}),
 				run: async () => {
-					await setTimeout(1_500);
+					await gate;
 					finished.push("run");
 					return ok(undefined);
 				},
 			}),
 		]);
 		await boss.send("bar.foo-created.ordered", {}, { singletonKey: "foo_1" });
-		await queueWaitFor(
-			async () => {
-				const [job] = await boss.findJobs("bar.foo-created.ordered");
-				expect(job?.state).toBe("active");
-			},
-			{ interval: 100, timeout: 10_000 },
-		);
+		await queueWaitFor(async () => {
+			const [job] = await boss.findJobs("bar.foo-created.ordered");
+			expect(job?.state).toBe("active");
+		});
 
-		await queue.close();
+		// The job holds until the gate opens, so close can only end after it. A round trip to the
+		// database goes by while close waits.
+		let closed = false;
+		const closing = queue.close().then(() => {
+			closed = true;
+		});
+		await boss.findJobs("bar.foo-created.ordered");
+		expect(closed).toBe(false);
+		expect(finished).toEqual([]);
+		release();
+		await closing;
 		queues.splice(0);
 
 		expect(finished).toEqual(["run"]);
@@ -394,28 +425,31 @@ describe("queueCreate", () => {
 	it("a job still running at the timeout is failed, to be retried", async () => {
 		const queue = await start(poolCreate(), "worker");
 		const boss = bossGet(queue);
+		let release = (): void => undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
 		await queueEventsCreate(queue).consumersStart([
 			queueConsumerCreate({
 				queueName: "baz.foo-deleted",
 				eventName: "foo.deleted",
 				schema: z.object({}),
 				run: async () => {
-					await setTimeout(5_000);
+					await gate;
 					return ok(undefined);
 				},
 			}),
 		]);
 		await boss.send("baz.foo-deleted.ordered", {}, { singletonKey: "foo_1" });
-		await queueWaitFor(
-			async () => {
-				const [job] = await boss.findJobs("baz.foo-deleted.ordered");
-				expect(job?.state).toBe("active");
-			},
-			{ interval: 100, timeout: 10_000 },
-		);
+		await queueWaitFor(async () => {
+			const [job] = await boss.findJobs("baz.foo-deleted.ordered");
+			expect(job?.state).toBe("active");
+		});
 
-		await boss.stop({ graceful: true, timeout: 1_000 });
+		// The stop timeout is what the test checks; the job never ends within it.
+		await boss.stop({ graceful: true, timeout: 250 });
 		queues.splice(0);
+		release();
 
 		const [job] = await boss.findJobs("baz.foo-deleted.ordered");
 		expect(job?.state).toBe("retry");
