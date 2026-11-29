@@ -205,7 +205,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [alone-1, alone-2, all]
+        case: [alone-1, alone-2, all, all-serve]
     steps:
       - *checkout
       - *pnpm

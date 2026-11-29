@@ -9,7 +9,7 @@
 //   and the built server serves the API with its security guards.
 // With no case, one render serves every check. CI runs one render per case so they run side by side:
 // alone-1 (ui, live, cache, queue), alone-2 (analytics, error-tracking, feature-flags, api-reference, cli then sdk) and
-// all (the refusals, every piece together, and the served API). `pnpm piece-check` is not one of them:
+// all (the refusals, every piece together, then the revert check) and all-serve (every piece together, then the served API). `pnpm piece-check` is not one of them:
 // render-and-test's `pieces` job runs it on the render that job checks.
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -331,7 +331,7 @@ const revertTo = (directory: string, before: string) => {
 	treeCleanRequire(directory, "pnpm install after the revert");
 };
 
-const casesOf = { all: 0, "alone-1": 0, "alone-2": 0 };
+const casesOf = { all: 0, "all-serve": 0, "alone-1": 0, "alone-2": 0 };
 
 const checkTestBuild = ["check", "test", "build"];
 // piece-remove has already run `pnpm check` on the tree it leaves, and pieceRemove runs the unit tests the
@@ -400,27 +400,29 @@ const main = async () => {
 		);
 	}
 
-	if (!run("all")) return;
+	if (!run("all") && !run("all-serve")) return;
 
-	const refused = spawnSync("pnpm", ["piece-remove", "redis"], {
-		cwd: directory,
-		encoding: "utf8",
-	});
-	if (refused.status === 0 || !refused.stderr.includes("Remove the cache")) {
-		throw new Error(`piece-remove redis was not refused:\n${refused.stderr}`);
+	if (run("all")) {
+		const refused = spawnSync("pnpm", ["piece-remove", "redis"], {
+			cwd: directory,
+			encoding: "utf8",
+		});
+		if (refused.status === 0 || !refused.stderr.includes("Remove the cache")) {
+			throw new Error(`piece-remove redis was not refused:\n${refused.stderr}`);
+		}
+		treeCleanRequire(directory, "the refused piece-remove redis");
+		const sdkRefused = spawnSync("pnpm", ["piece-remove", "sdk"], {
+			cwd: directory,
+			encoding: "utf8",
+		});
+		if (
+			sdkRefused.status === 0 ||
+			!sdkRefused.stderr.includes("Remove the cli")
+		) {
+			throw new Error(`piece-remove sdk was not refused:\n${sdkRefused.stderr}`);
+		}
+		treeCleanRequire(directory, "the refused piece-remove sdk");
 	}
-	treeCleanRequire(directory, "the refused piece-remove redis");
-	const sdkRefused = spawnSync("pnpm", ["piece-remove", "sdk"], {
-		cwd: directory,
-		encoding: "utf8",
-	});
-	if (
-		sdkRefused.status === 0 ||
-		!sdkRefused.stderr.includes("Remove the cli")
-	) {
-		throw new Error(`piece-remove sdk was not refused:\n${sdkRefused.stderr}`);
-	}
-	treeCleanRequire(directory, "the refused piece-remove sdk");
 
 	const before = head();
 	const all: Piece[] = [
@@ -439,10 +441,13 @@ const main = async () => {
 	for (const piece of all)
 		pieceRemove({ directory, piece, scripts: ["check"] });
 	const removed = head();
-	revertTo(directory, before);
-	pnpmInheritRun(directory, ["check"]);
-	treeCleanRequire(directory, "check after the revert");
-	console.log("api-only: every piece removed, then reverted, passes check");
+	if (run("all")) {
+		revertTo(directory, before);
+		pnpmInheritRun(directory, ["check"]);
+		treeCleanRequire(directory, "check after the revert");
+		console.log("api-only: every piece removed, then reverted, passes check");
+	}
+	if (!run("all-serve")) return;
 
 	git(directory, ["reset", "--hard", "--quiet", removed]);
 	// git ignores the types check generated after the revert; piece-remove ui deletes them.
