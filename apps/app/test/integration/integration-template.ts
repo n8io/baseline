@@ -48,32 +48,35 @@ export const integrationTemplateCreate = async (
 export const integrationDatabaseNameCreate = (runId: string): string =>
 	`test_${runId}_${randomUUID().replaceAll("-", "")}`;
 
-// Drops every database the run made, all at once so they share Postgres's checkpoints.
+// Drops every database the run made, a few at a time over one small pool, so they share Postgres's
+// checkpoints without a connection per database (a run makes more databases than max_connections).
+const dropConcurrency = 8;
+
 export const integrationDatabasesDrop = async (
 	databaseUrl: string,
 	runId: string,
 ): Promise<void> => {
-	const pgClient = new pg.Client({ connectionString: databaseUrl });
-	await pgClient.connect();
+	const pgPool = new pg.Pool({
+		connectionString: databaseUrl,
+		max: dropConcurrency,
+	});
 	try {
-		const { rows } = await pgClient.query<{ datname: string }>(
+		const { rows } = await pgPool.query<{ datname: string }>(
 			"SELECT datname FROM pg_database WHERE starts_with(datname, $1)",
 			[`test_${runId}_`],
 		);
+		const queue = rows.map(({ datname }) => datname);
 		await Promise.all(
-			rows.map(async ({ datname }) => {
-				const dropper = new pg.Client({ connectionString: databaseUrl });
-				await dropper.connect();
-				try {
-					await dropper.query(
-						`DROP DATABASE IF EXISTS ${dropper.escapeIdentifier(datname)} WITH (FORCE)`,
+			Array.from({ length: dropConcurrency }, async () => {
+				for (let datname = queue.shift(); datname !== undefined; ) {
+					await pgPool.query(
+						`DROP DATABASE IF EXISTS ${pg.escapeIdentifier(datname)} WITH (FORCE)`,
 					);
-				} finally {
-					await dropper.end();
+					datname = queue.shift();
 				}
 			}),
 		);
 	} finally {
-		await pgClient.end();
+		await pgPool.end();
 	}
 };
