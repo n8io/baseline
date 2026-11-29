@@ -150,7 +150,7 @@ const consumerCreate = ({
 			inbox: Inbox,
 		): Promise<Result<undefined, { type: string }>> => {
 			let inserted = false;
-			const result = await postgresTransactionRun({
+			const result = await postgresTransactionRun<undefined, { type: string }>({
 				pgPool: runPool ?? pgPool,
 				work: async (pgClient) => {
 					if (!(await queueInboxInsert(pgClient, inbox))) {
