@@ -29,8 +29,8 @@ const needsRead = (workflow: string, job: string): string[] => {
 		.filter((name) => name !== "");
 };
 
-// automerge is the gate itself, and main-run waits on automerge.
-const exempt = new Set(["automerge", "main-run"]);
+// automerge and ci are the gates themselves, and main-run waits on automerge.
+const exempt = new Set(["automerge", "ci", "main-run"]);
 
 describe("ci.yml automerge", () => {
 	it("needs every job the pipeline defines", () => {

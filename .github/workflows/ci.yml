@@ -317,6 +317,35 @@ jobs:
       contents: write
       pull-requests: write
 
+  # The one required check for the pipeline: the ruleset names only this job. A job gates a merge by
+  # joining `needs` here. It passes when every job passed or was skipped on purpose (a Markdown-only diff).
+  ci:
+    if: ${{ always() }}
+    needs:
+      [
+        api-only,
+        api-only-case,
+        changes,
+        e2e,
+        integration,
+        mutation,
+        packages,
+        render,
+        render-and-test,
+        sast,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A skip passes only when changes found no code (docs-only PRs skip the code jobs on purpose).
+      # Any other skip, or a failure or cancel, fails the gate.
+      - env:
+          CODE: ${{ needs.changes.outputs.code }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r --arg code "$CODE" 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled" or (.value.result == "skipped" and $code != "false")) | .key' <<< "$NEEDS")
+          if [ -n "$failed" ]; then echo "::error::These jobs did not pass: $failed"; exit 1; fi
+
   # automerge merges with GITHUB_TOKEN, whose push starts no run on main; a dispatch is a run it can start.
   main-run:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
