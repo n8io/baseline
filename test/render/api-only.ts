@@ -450,16 +450,23 @@ const main = async () => {
 	];
 	// piece-remove already runs `pnpm check` on the tree it leaves, so a removal here adds no script:
 	// a second check on that same tree would prove nothing new.
-	// all checks every removal; all-serve checks the tree once, after all of them.
+	// all checks every removal; all-serve checks the tree once, after all of them. The loop sets
+	// API_ONLY_LOOP so each removal's check and --changed run follow what the removal touched; the
+	// case's own checks and tests below run on the whole tree.
+	process.env["API_ONLY_LOOP"] = "1";
 	for (const piece of all) {
 		pieceRemove({ checked: run("all"), directory, piece, scripts: [] });
 	}
+	delete process.env["API_ONLY_LOOP"];
 	const removed = head();
 	if (run("all")) {
 		revertTo(directory, before);
 		pnpmInheritRun(directory, ["check"]);
-		treeCleanRequire(directory, "check after the revert");
-		console.log("api-only: every piece removed, then reverted, passes check");
+		pnpmInheritRun(directory, ["test"]);
+		treeCleanRequire(directory, "check and test after the revert");
+		console.log(
+			"api-only: every piece removed, then reverted, passes check and test",
+		);
 	}
 	if (!run("all-serve")) return;
 

@@ -65,7 +65,9 @@ export default defineConfig({
 			"**/.env.schema",
 			"**/.env.test",
 			"**/.node-version",
-			"**/pnpm-lock.yaml",
+			// The api-only render's removal loop (API_ONLY_LOOP) drops the lockfile: a removed dependency only
+			// breaks the files that import it, and the removal changes those, so --changed reruns them.
+			...(process.env["API_ONLY_LOOP"] === "1" ? [] : ["**/pnpm-lock.yaml"]),
 			"**/pnpm-workspace.yaml",
 			"**/tsconfig.json",
 		],

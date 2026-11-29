@@ -10,8 +10,10 @@ type Step = { args: string[]; command: string };
 
 // Generators stop the run when they fail (nothing downstream can be trusted); checks never do.
 export const checksPlanCreate = ({
+	biomeTargets = ["."],
 	uiIs,
 }: {
+	biomeTargets?: string[];
 	uiIs: boolean;
 }): { checks: Step[]; generators: Step[] } => ({
 	generators: [
@@ -19,7 +21,10 @@ export const checksPlanCreate = ({
 		...(uiIs ? [{ command: "react-router", args: ["typegen"] }] : []),
 	],
 	checks: [
-		{ command: "biome", args: ["check", "."] },
+		// An empty list means this check changed no file Biome reads, so Biome has nothing to check.
+		...(biomeTargets.length > 0
+			? [{ command: "biome", args: ["check", ...biomeTargets] }]
+			: []),
 		// Incremental: tsc reuses the last run's build info, so a check after one removal type-checks only
 		// what that removal changed. tsc still checks every file it must; a file it can't reuse, it checks.
 		{
@@ -57,11 +62,33 @@ Generates env and route types, then runs Biome and tsc and reports both.
 
   -h, --help  this help`;
 
+// The files git reports as changed or new, for Biome. API_ONLY_LOOP (set by the api-only render's
+// removal loop) limits Biome to them: the loop starts from a clean tree, so a file the removal did not
+// change was already clean. Without it, Biome checks the whole tree.
+const biomeTargetsOf = (): string[] => {
+	if (process.env["API_ONLY_LOOP"] !== "1") return ["."];
+	const status = spawnSync(
+		"git",
+		["status", "--porcelain", "--untracked-files=all"],
+		{
+			encoding: "utf8",
+		},
+	).stdout;
+	return status
+		.split("\n")
+		.filter(
+			(line) =>
+				line.length > 3 && !line.startsWith(" D") && !line.startsWith("D "),
+		)
+		.map((line) => line.slice(3).split(" -> ").at(-1) ?? "")
+		.filter((path) => path !== "");
+};
+
 const main = () => {
 	if (argsParse({ options: {}, usage }) === undefined) return;
 	const uiIs = existsSync("react-router.config.ts");
 	const { failed } = checksRun({
-		plan: checksPlanCreate({ uiIs }),
+		plan: checksPlanCreate({ biomeTargets: biomeTargetsOf(), uiIs }),
 		stepRun: (step) => {
 			if (step.command === "react-router") {
 				rmSync(".react-router/types", { force: true, recursive: true });
