@@ -58,7 +58,6 @@ const sampleRun = async (text: string): Promise<string> => {
 			await execFileAsync(process.execPath, [biomeBin, "lint", "."], {
 				cwd: directory,
 				encoding: "utf8",
-				stdio: "pipe",
 			})
 		).stdout;
 	} catch (error) {
