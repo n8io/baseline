@@ -75,6 +75,7 @@ const removalUndo = (directory: string): boolean => {
 export const pieceRemove = (
 	directory: string,
 	piece: Piece,
+	{ check = true }: { check?: boolean } = {},
 ): PieceRemoveFailure | undefined => {
 	const failure = (
 		output: string,
@@ -131,6 +132,8 @@ export const pieceRemove = (
 		}
 		return failure((error as Error).message);
 	}
+	// --skip-check leaves the check to a later removal or to the caller; the tree is then unproven.
+	if (!check) return undefined;
 	const checked = pnpmRun(directory, ["check"]);
 	return checked.ok ? undefined : failure(checked.output);
 };

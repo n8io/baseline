@@ -16,7 +16,9 @@ import {
 const main = () => {
 	const parsed = argsParse({
 		allowPositionals: true,
-		options: {},
+		options: {
+			"skip-check": { default: false, type: "boolean" },
+		},
 		usage: pieceUsage,
 	});
 	if (parsed === undefined) return;
@@ -36,7 +38,9 @@ const main = () => {
 		process.exitCode = 1;
 		return;
 	}
-	const failed = pieceRemove(directory, piece);
+	const failed = pieceRemove(directory, piece, {
+		check: !parsed.values["skip-check"],
+	});
 	if (failed !== undefined) {
 		const undone =
 			failed.restored === false
