@@ -3,6 +3,7 @@ import { createServer as netServerCreate, type Socket } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import {
+	productionServerBootMs,
 	productionServerHttpStatus,
 	productionServerSpawn,
 	productionServerStart,
@@ -29,39 +30,44 @@ describe("server readiness", () => {
 		expect(response.headers.get("keep-alive")).toBe("timeout=65");
 	});
 
-	it("never answers /readyz 200 and exits 1 when PORT is taken", async () => {
-		const taken = netServerCreate().listen(0);
-		await once(taken, "listening");
-		const address = taken.address();
-		if (address === null || typeof address === "string") {
-			throw new Error("no port");
-		}
-		try {
-			await using server = await productionServerSpawn({
-				databaseUrl: "memory://",
-				env: { LOG_LEVEL: "info", PORT: String(address.port) },
-			});
-			// The wait is the process exit itself; /readyz is only sampled until it comes.
-			const statuses = new Set<number | undefined>();
-			let exited = false;
-			void server.exited.then(() => {
-				exited = true;
-			});
-			while (!exited) {
-				statuses.add(
-					await productionServerHttpStatus(server.healthPort, "/readyz"),
-				);
-				await Promise.race([server.exited, delay(50)]);
+	it(
+		"never answers /readyz 200 and exits 1 when PORT is taken",
+		async () => {
+			const taken = netServerCreate().listen(0);
+			await once(taken, "listening");
+			const address = taken.address();
+			if (address === null || typeof address === "string") {
+				throw new Error("no port");
 			}
+			try {
+				await using server = await productionServerSpawn({
+					databaseUrl: "memory://",
+					env: { LOG_LEVEL: "info", PORT: String(address.port) },
+				});
+				// The wait is the process exit itself; /readyz is only sampled until it comes.
+				const statuses = new Set<number | undefined>();
+				let exited = false;
+				void server.exited.then(() => {
+					exited = true;
+				});
+				while (!exited) {
+					statuses.add(
+						await productionServerHttpStatus(server.healthPort, "/readyz"),
+					);
+					await Promise.race([server.exited, delay(50)]);
+				}
 
-			expect(await server.exited).toBe(1);
-			expect(statuses).not.toContain(200);
-			expect(server.stdout()).toContain("EADDRINUSE");
-			expect(server.stdout()).not.toContain(readyLog);
-		} finally {
-			taken.close();
-		}
-	});
+				expect(await server.exited).toBe(1);
+				expect(statuses).not.toContain(200);
+				expect(server.stdout()).toContain("EADDRINUSE");
+				expect(server.stdout()).not.toContain(readyLog);
+			} finally {
+				taken.close();
+			}
+			// The child boots before it fails to bind, so the wait gets the boot budget, not the 5 s default.
+		},
+		productionServerBootMs,
+	);
 
 	it("never answers /readyz 200 and exits 1 while Postgres is unreachable", async () => {
 		await using server = await productionServerSpawn({
