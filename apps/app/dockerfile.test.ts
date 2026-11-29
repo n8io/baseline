@@ -203,12 +203,18 @@ describe("src/preload.ts", () => {
 	it("is the only file that names the tracing preloads", () => {
 		const skipped = /(^|\/)(node_modules|build|\.git|\.react-router)(\/|$)/;
 		const root = fileURLToPath(new URL("./", import.meta.url));
-		const offenders = readdirSync(root, {
-			recursive: true,
-			withFileTypes: true,
-		})
-			.filter((entry) => entry.isFile())
-			.map((entry) => relative(root, join(entry.parentPath, entry.name)))
+		// Prunes the skipped directories before descending into them: a recursive readdir lists all of
+		// node_modules first, which is what made this test exceed its 5 s budget on CI.
+		const filesUnder = (dir: string): string[] =>
+			readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+				const path = join(dir, entry.name);
+				if (entry.isDirectory()) {
+					return skipped.test(relative(root, path)) ? [] : filesUnder(path);
+				}
+				return entry.isFile() ? [path] : [];
+			});
+		const offenders = filesUnder(root)
+			.map((file) => relative(root, file))
 			.filter(
 				(path) =>
 					!skipped.test(path) &&
