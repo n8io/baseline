@@ -40,11 +40,12 @@ if (import.meta.main) {
 	const { connectionsClose, connectionsOpen } = await import(
 		"./connections.ts"
 	);
-	const { contextsCreate } = await import("./contexts.ts");
 	const connections = await connectionsOpen({ role: "publisher" });
 	await seedsRun([
 		// wiring: contexts-start
-		...Object.values(contextsCreate(connections)),
+		...Object.values(
+			(await import("./contexts.ts")).contextsCreate(connections),
+		),
 		// wiring: contexts-end
 	]);
 	logger.info("seeds done");
