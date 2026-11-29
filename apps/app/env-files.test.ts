@@ -1,10 +1,16 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	copyFileSync,
+	mkdtempDisposableSync,
+	readFileSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { childEnvCreate } from "./scripts/child-env.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
@@ -18,18 +24,35 @@ const keys = (name: string) => Object.keys(parseEnv(fileRead(name)));
 // value has its type. Only the committed files count: no `.local` file, and none of this
 // process's own values of the items.
 // `set` stands for variables the runner sets, which win over the files.
+// A load also writes src/env.d.ts beside the schema it reads (@generateTsTypes), with the docs of the
+// files it loaded: a load of .env.production left that file with .env.production's comments for the
+// next reader. So a load of this app's files runs on a copy of them, never on the app's own tree.
 const varlockLoad = (
 	appEnv: "development" | "production" | "test",
 	{
-		dir = appRoot,
+		dir,
 		set = {},
 	}: { dir?: string; set?: Record<string, string | undefined> } = {},
-) =>
-	spawnSync(
+) => {
+	using scratch = mkdtempDisposableSync(join(tmpdir(), "env-files-load-"));
+	const root = dir ?? scratch.path;
+	if (dir === undefined) {
+		for (const name of [".env.schema", `.env.${appEnv}`])
+			copyFileSync(`${appRoot}${name}`, join(root, name));
+		// The schema's plugin resolves from the node_modules beside it.
+		symlinkSync(`${appRoot}node_modules`, join(root, "node_modules"));
+	}
+	return spawnSync(
 		`${appRoot}node_modules/.bin/varlock`,
-		["load", "-p", join(dir, ".env.schema"), "-p", join(dir, `.env.${appEnv}`)],
+		[
+			"load",
+			"-p",
+			join(root, ".env.schema"),
+			"-p",
+			join(root, `.env.${appEnv}`),
+		],
 		{
-			cwd: dir,
+			cwd: root,
 			encoding: "utf8",
 			env: childEnvCreate({
 				...Object.fromEntries(
@@ -41,6 +64,7 @@ const varlockLoad = (
 			}),
 		},
 	);
+};
 
 // A value of the right type for every item .env.production fetches from Infisical, as a runner
 // that syncs the Infisical project into its own secret store sets them.
@@ -52,6 +76,13 @@ const productionSet = () => {
 };
 
 describe("env files", () => {
+	const typesBefore = fileRead("src/env.d.ts");
+
+	// Every load above runs on a copy: none writes the app's own src/env.d.ts.
+	afterAll(() => {
+		expect(fileRead("src/env.d.ts")).toBe(typesBefore);
+	});
+
 	it.each(["development", "test"] as const)(
 		".env.%s loads against .env.schema",
 		(appEnv) => {
