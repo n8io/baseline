@@ -28,7 +28,7 @@ const seedRun = async (env: Record<string, string | undefined>) => {
 };
 
 describe("src/seed.ts", () => {
-	it("refuses to run in production", async () => {
+	it.concurrent("refuses to run in production", async () => {
 		const { code, output } = await seedRun({
 			APP_ENV: "production",
 			AUTHN_AUDIENCE: "app",
@@ -47,7 +47,7 @@ describe("src/seed.ts", () => {
 		);
 	});
 
-	it("leaves a memory database to the server and exits 0", async () => {
+	it.concurrent("leaves a memory database to the server and exits 0", async () => {
 		const { code, output } = await seedRun({
 			APP_ENV: "development",
 			CACHE_URL: "memory://",
