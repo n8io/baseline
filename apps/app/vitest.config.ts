@@ -4,6 +4,7 @@ import {
 	defineConfig,
 	type TestProjectConfiguration,
 } from "vitest/config";
+import { unitEnv } from "./test/unit-env.ts";
 
 // The template tests drop and create databases on the shared Postgres, and each DROP forces a
 // checkpoint that waits behind every other file's copies. They run alone, first (`test:integration`).
@@ -54,18 +55,6 @@ const e2e: TestProjectConfiguration = {
 	},
 };
 
-// Unit tests run on memory adapters even where the shell exports real URLs, and every one that
-// opens connections keeps analytics, error tracking and feature flags local.
-const unitEnv = {
-	APP_ENV: "test",
-	CACHE_URL: "memory://",
-	DATABASE_URL: "memory://",
-	LAUNCHDARKLY_CLIENT_SIDE_ID: "",
-	LAUNCHDARKLY_SDK_KEY: "",
-	MIXPANEL_TOKEN: "",
-	SENTRY_DSN: "",
-} as const;
-
 export default defineConfig({
 	test: {
 		expect: { requireAssertions: true },
@@ -94,6 +83,7 @@ export default defineConfig({
 						"scripts/*.test.ts",
 						"src/**/*.test.{ts,tsx}",
 					],
+					globalSetup: ["test/unit-env-global-setup.ts"],
 					name: "unit",
 					// Loads .env.schema and .env.test into process.env in every worker; the second fails a
 					// test that prints an error-level line.
@@ -110,6 +100,7 @@ export default defineConfig({
 					// per worker is safe. Isolating each file cost ~96 s on a CI runner (six bounded contexts),
 					// past the unit job's 2 min budget; without it they take a few seconds.
 					isolate: false,
+					globalSetup: ["test/unit-env-global-setup.ts"],
 					name: "unit-contexts",
 					setupFiles: ["varlock/auto-load", "test/unit-quiet-setup.ts"],
 				},
