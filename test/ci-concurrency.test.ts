@@ -37,7 +37,7 @@ describe("ci.yml runs", () => {
 		expect(ci).toMatch(/- uses: actions\/cache\/restore@/);
 		expect(ci).toContain("find .turbo/cache -type f -mtime +7 -delete");
 		expect(ci).toContain(
-			"github.event_name == 'schedule' && '--force --concurrency=2'",
+			"github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--force --concurrency=2'",
 		);
 		expect(ci).toContain(
 			"\n  automerge:\n    if: github.event_name == 'pull_request'\n",
