@@ -451,9 +451,14 @@ const main = async () => {
 	// piece-remove already runs `pnpm check` on the tree it leaves, so a removal here adds no script:
 	// a second check on that same tree would prove nothing new.
 	// all checks every removal; all-serve checks the tree once, after all of them.
+	// API_ONLY_LOOP limits each removal's Biome check to the files it changed. The loop starts from a
+	// clean tree, so a file the removal did not touch was already clean; the case's own check after the
+	// revert still runs Biome on the whole tree.
+	process.env["API_ONLY_LOOP"] = "1";
 	for (const piece of all) {
 		pieceRemove({ checked: run("all"), directory, piece, scripts: [] });
 	}
+	delete process.env["API_ONLY_LOOP"];
 	const removed = head();
 	if (run("all")) {
 		revertTo(directory, before);
