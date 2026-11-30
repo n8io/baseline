@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import lighthouse from "lighthouse";
 import { type Browser, chromium } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -55,6 +57,15 @@ describe("sign-in page performance budget", {
 		});
 		const lhr = result?.lhr;
 		expect(lhr?.runtimeError).toBeUndefined();
+		// CI sets LIGHTHOUSE_REPORT_DIR, so a failed budget comes with its long tasks and requests to read.
+		const reportDir = process.env["LIGHTHOUSE_REPORT_DIR"];
+		if (reportDir !== undefined && reportDir !== "") {
+			mkdirSync(reportDir, { recursive: true });
+			writeFileSync(
+				join(reportDir, "sign-in.json"),
+				JSON.stringify(lhr, null, 2),
+			);
+		}
 		const numberOf = (id: string): number =>
 			lhr?.audits[id]?.numericValue ?? Number.NaN;
 		const requests = lhr?.audits["network-requests"]?.details;
