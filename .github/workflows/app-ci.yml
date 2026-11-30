@@ -361,7 +361,10 @@ jobs:
       - *extract
       # The Dockerfile installs inside the image, so the runner needs no pnpm or Node.
       - name: Build the image (never pushed)
-        run: docker build --tag app:ci .
+        run: |
+          # TEMPORARY repro (not for main): build with no cache 5 times, keep the first log of each failure.
+          for i in 1 2 3 4 5; do docker build --no-cache --progress=plain --tag app:ci-$i . > $RUNNER_TEMP/build-$i.log 2>&1 && echo "build $i ok" || { echo "build $i FAILED"; grep -iE 'ERR_PNPM|not in store|real-require|offline' $RUNNER_TEMP/build-$i.log | head -5; }; done
+          docker image inspect app:ci-1 >/dev/null 2>&1 && docker tag app:ci-1 app:ci
       - name: Image size within image-budget.json
         run: |
           bytes=$(docker image inspect --format '{{.Size}}' app:ci)
