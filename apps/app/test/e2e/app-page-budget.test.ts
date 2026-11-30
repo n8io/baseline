@@ -39,6 +39,7 @@ let page: Page;
 let port: number;
 let userDataDir: string;
 let detailUrl: string;
+let listUrl: string;
 
 const detailPath = /^\/[^/]+\/[^/]+$/;
 
@@ -57,6 +58,8 @@ beforeAll(async () => {
 	await page.goto(`${server.url}/auth/sign-in`);
 	await page.getByRole("button", { name: "Dev user" }).click();
 	await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
+	// Where sign-in lands: the list itself, not the "/" that redirects to it.
+	listUrl = page.url();
 	await page.getByLabel("Name").fill(`budget${Date.now().toString(36)}`);
 	await page.getByRole("button", { name: "Create" }).click();
 	await page.waitForURL((url) => detailPath.test(url.pathname));
@@ -169,8 +172,7 @@ describe("app pages performance budget", {
 	timeout: lighthouseTestTimeoutMs,
 }, () => {
 	it("keeps the list page within the Lighthouse budget", async () => {
-		// Measured at the list itself: "/" only redirects here, and Lighthouse audits the final page.
-		withinBudget(await measure(`${server.url}/foos`));
+		withinBudget(await measure(listUrl));
 	});
 
 	it("keeps an entry's detail page within the Lighthouse budget", async () => {
