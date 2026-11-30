@@ -89,7 +89,8 @@ jobs:
       # Unused files, exports and dependencies; knip.jsonc says how to settle a finding.
       - run: pnpm knip
       # main runs every task from the restored cache, so its cache holds them all; the nightly run ignores it.
-      - run: pnpm turbo run check test build ${{ github.ref != 'refs/heads/main' && '--affected' || (github.event_name == 'schedule' && '--force' || '') }}
+      # The nightly run caps Turborepo at the runner's 2 CPUs: at its default of 10 at once, timing-bound tests (queue-ordered's 5 s budget) time out under contention.
+      - run: pnpm turbo run check test build ${{ github.ref != 'refs/heads/main' && '--affected' || (github.event_name == 'schedule' && '--force --concurrency=2' || '') }}
       # --affected skips the root tests on a diff only inside packages/, such as a new optional peer
       # that leaves the lockfile alone; this one reads every Package's package.json.
       - if: github.ref != 'refs/heads/main'

@@ -36,7 +36,9 @@ describe("ci.yml runs", () => {
 		// main restores the cache too, and prunes entries older than a week before it saves.
 		expect(ci).toMatch(/- uses: actions\/cache\/restore@/);
 		expect(ci).toContain("find .turbo/cache -type f -mtime +7 -delete");
-		expect(ci).toContain("github.event_name == 'schedule' && '--force'");
+		expect(ci).toContain(
+			"github.event_name == 'schedule' && '--force --concurrency=2'",
+		);
 		expect(ci).toContain(
 			"\n  automerge:\n    if: github.event_name == 'pull_request'\n",
 		);
