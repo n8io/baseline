@@ -219,6 +219,20 @@ jobs:
       - *install
       # No browser cache: Chromium downloads in seconds, and the only cache is the Turborepo one.
       - run: pnpm test:e2e:install
+      # TEMPORARY stress run (not for main): saturate both CPUs, then run the sign-in budget 12 times.
+      - name: Stress the sign-in budget
+        env:
+          LIGHTHOUSE_REPORT_DIR: ${{ runner.temp }}/lighthouse
+        run: |
+          for c in 0 1; do (while :; do :; done) & done
+          cd apps/app && pnpm build >/dev/null 2>&1
+          fails=0
+          for i in $(seq 1 12); do
+            timeout 3m pnpm exec vitest run --project e2e test/e2e/sign-in-budget.test.ts > $RUNNER_TEMP/run-$i.log 2>&1 || { fails=$((fails+1)); grep -E 'expected|AssertionError' $RUNNER_TEMP/run-$i.log | head -2; }
+          done
+          echo "sign-in failures: $fails of 12"
+          kill $(jobs -p) 2>/dev/null || true
+          cd -
       - name: Browser tests against the production build
         env:
           LIGHTHOUSE_REPORT_DIR: ${{ runner.temp }}/lighthouse
