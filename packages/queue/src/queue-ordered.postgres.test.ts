@@ -266,12 +266,14 @@ describe("order per key", () => {
 		};
 		// Each worker's Consumer runs on that worker's pool, as in a Worker process, so the 50
 		// publishers below never hold its Events back in a queue for the publishers' pool.
-		for (let index = 0; index < 12; index += 1) {
-			const { queue, workerPool } = await workerCreate(3);
-			await queueEventsCreate(queue).consumersStart([
-				consumerCreate({ ...names, fail, runPool: workerPool }),
-			]);
-		}
+		await Promise.all(
+			Array.from({ length: 12 }, async () => {
+				const { queue, workerPool } = await workerCreate(3);
+				await queueEventsCreate(queue).consumersStart([
+					consumerCreate({ ...names, fail, runPool: workerPool }),
+				]);
+			}),
+		);
 		// After the workers start: each start applies the queue's own retry settings again.
 		await retryFast(names.queueName, 4);
 
