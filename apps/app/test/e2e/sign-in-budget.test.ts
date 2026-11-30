@@ -1,3 +1,4 @@
+// Reads and runs no file of the app; it writes only the Lighthouse report that CI asks for.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import lighthouse from "lighthouse";
