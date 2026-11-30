@@ -15,7 +15,7 @@ export const lighthouseTestTimeoutMs = 30_000;
 // Lighthouse scores one run, and one run on a shared runner varies by a few points of score and tens of
 // milliseconds of TBT. Lighthouse CI's answer is to run each URL several times and assert on the median
 // run, so one noisy run cannot fail a budget and a real regression still does. The median is by score.
-export const lighthouseRuns = 3;
+const lighthouseRuns = 3;
 
 type LighthouseResult = Awaited<ReturnType<typeof lighthouse>>;
 
