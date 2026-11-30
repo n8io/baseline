@@ -169,7 +169,8 @@ describe("app pages performance budget", {
 	timeout: lighthouseTestTimeoutMs,
 }, () => {
 	it("keeps the list page within the Lighthouse budget", async () => {
-		withinBudget(await measure(`${server.url}/`));
+		// Measured at the list itself: "/" only redirects here, and Lighthouse audits the final page.
+		withinBudget(await measure(`${server.url}/foos`));
 	});
 
 	it("keeps an entry's detail page within the Lighthouse budget", async () => {
