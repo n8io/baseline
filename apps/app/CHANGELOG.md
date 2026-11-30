@@ -1,5 +1,11 @@
 # app
 
+## 20.0.2
+
+### Patch Changes
+
+- a574956: The Postgres and Redis images in `compose.yaml` moved to the current digest of their tag.
+
 ## 20.0.1
 
 ### Patch Changes
