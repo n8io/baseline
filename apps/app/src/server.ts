@@ -27,6 +27,7 @@ import {
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
 import { bodyLimit } from "hono/body-limit";
 import { except } from "hono/combine";
+import { compress } from "hono/compress";
 import { createHonoServer } from "react-router-hono-server/node";
 import {
 	actorFromClaims,
@@ -250,6 +251,12 @@ const serverStart = async () => {
 	} = booted;
 	return createHonoServer({
 		app,
+		// Hashed bundles are served uncompressed by default (about 535 KB of JS on the list page). Gzip
+		// cuts that to about a third, so the page's first paint lands sooner. Set before configure, so
+		// the compression wraps the static files that serveStatic sends.
+		beforeAll: (server) => {
+			server.use("/assets/*", compress());
+		},
 		// Mid-rollout, a page from another version's pod asks this one for hashed files it lacks. A
 		// bare 404 nothing may cache, so a retry can reach a pod that has the file.
 		configure: (server) => {

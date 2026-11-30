@@ -21,7 +21,10 @@ WORKDIR /app
 RUN npm install --global pnpm@12.17.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-	pnpm fetch --store-dir /pnpm/store
+	pnpm fetch --store-dir /pnpm/store \
+	&& pnpm store path --store-dir /pnpm/store \
+	&& du -sh /pnpm/store \
+	&& (grep -rl "real-require" /pnpm/store 2>/dev/null | head -3 || true)
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 	pnpm install --frozen-lockfile --offline --store-dir /pnpm/store \
