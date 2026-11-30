@@ -62,6 +62,10 @@ Generates env and route types, then runs Biome and tsc and reports both.
 
   -h, --help  this help`;
 
+// The file types Biome checks. Biome fails when none of the paths it is given is one of these, so a
+// changed lockfile or doc must not reach it.
+const biomeReads = /\.(?:[cm]?[jt]sx?|jsonc?|css)$/;
+
 // The files git reports as changed or new, for Biome. API_ONLY_LOOP (set by the api-only render's
 // removal loop) limits Biome to them: the loop starts from a clean tree, so a file the removal did not
 // change was already clean. Without it, Biome checks the whole tree.
@@ -81,7 +85,7 @@ const biomeTargetsOf = (): string[] => {
 				line.length > 3 && !line.startsWith(" D") && !line.startsWith("D "),
 		)
 		.map((line) => line.slice(3).split(" -> ").at(-1) ?? "")
-		.filter((path) => path !== "");
+		.filter((path) => biomeReads.test(path));
 };
 
 const main = () => {
