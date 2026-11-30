@@ -13,6 +13,7 @@ import {
 } from "../../scripts/ui-server.ts";
 import {
 	lighthouseFlags,
+	lighthouseMedianRun,
 	lighthouseTestTimeoutMs,
 } from "./lighthouse-flags.ts";
 
@@ -111,13 +112,15 @@ const reportWrite = (url: string, lhr: unknown) => {
 // On a failure the report names every metric and each audit that did not score 1, with the long
 // tasks, so the number that moved shows its cause.
 const measure = async (url: string): Promise<Measured> => {
-	const result = await lighthouse(url, {
-		logLevel: "error",
-		onlyCategories: ["performance"],
-		output: "json",
-		port,
-		...lighthouseFlags,
-	});
+	const result = await lighthouseMedianRun(() =>
+		lighthouse(url, {
+			logLevel: "error",
+			onlyCategories: ["performance"],
+			output: "json",
+			port,
+			...lighthouseFlags,
+		}),
+	);
 	const lhr = result?.lhr;
 	expect(lhr?.runtimeError).toBeUndefined();
 	reportWrite(url, lhr);

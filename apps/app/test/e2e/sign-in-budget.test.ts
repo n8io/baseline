@@ -11,6 +11,7 @@ import {
 } from "../../scripts/ui-server.ts";
 import {
 	lighthouseFlags,
+	lighthouseMedianRun,
 	lighthouseTestTimeoutMs,
 } from "./lighthouse-flags.ts";
 
@@ -49,13 +50,15 @@ describe("sign-in page performance budget", {
 	timeout: lighthouseTestTimeoutMs,
 }, () => {
 	it("stays within the Lighthouse budget", async () => {
-		const result = await lighthouse(`${server.url}/auth/sign-in`, {
-			logLevel: "error",
-			onlyCategories: ["performance"],
-			output: "json",
-			port,
-			...lighthouseFlags,
-		});
+		const result = await lighthouseMedianRun(() =>
+			lighthouse(`${server.url}/auth/sign-in`, {
+				logLevel: "error",
+				onlyCategories: ["performance"],
+				output: "json",
+				port,
+				...lighthouseFlags,
+			}),
+		);
 		const lhr = result?.lhr;
 		expect(lhr?.runtimeError).toBeUndefined();
 		// CI sets LIGHTHOUSE_REPORT_DIR, so a failed budget comes with its long tasks and requests to read.
