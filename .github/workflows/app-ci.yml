@@ -256,8 +256,13 @@ jobs:
         run: |
           if [ -n "$BASE" ] && [ -n "$(git diff --name-only --diff-filter=D "$BASE...HEAD")" ]; then BASE=; fi
           status=0
-          timeout 2m pnpm test ${BASE:+--changed "$BASE"} || status=$?
+          vmstat -t -w 1 > "$RUNNER_TEMP/unit.vmstat.txt" &
+          timeout 2m pnpm test ${BASE:+--changed "$BASE"} --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/unit.json" || status=$?
           if [ "$status" -eq 124 ]; then echo "::error::pnpm test went over its 2 min budget (AGENTS.md ## Verify). Make it faster or set a new budget deliberately."; fi
+          kill %1 || true
+          # TEMPORARY (#815 diagnostics): each test's duration, for comparison with the piece jobs.
+          node -e "import('./scripts/piece-check-run.ts').then((m) => console.log(m.diagTestsSummary(process.argv[1])))" "$RUNNER_TEMP/unit.json" || true
+          cat "$RUNNER_TEMP/unit.vmstat.txt"
           exit "$status"
 
   integration:
@@ -333,6 +338,20 @@ jobs:
       - *node
       - *install
       - run: pnpm piece-check --skip-tree ${{ matrix.piece }}
+        env:
+          PIECE_CHECK_DIAG: ${{ runner.temp }}/diag
+      # TEMPORARY (#815 diagnostics): print and keep what the check recorded.
+      - if: ${{ always() }}
+        run: |
+          cd "$RUNNER_TEMP/diag" || exit 0
+          for f in *.txt; do echo "===== $f"; cat "$f"; done
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: ignore
+          name: diag-piece-${{ matrix.piece }}
+          path: ${{ runner.temp }}/diag
+          retention-days: 3
 
   # The one required check for the pieces, as before: it passes when every piece job passed or
   # was skipped (a Markdown-only diff, `skip`), so the ruleset never names a piece.
