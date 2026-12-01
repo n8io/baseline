@@ -231,7 +231,10 @@ const handledNext = (consumer: string): Promise<void> =>
 	});
 
 // Wakes every worker before each wait, so a job just made ready (a released key, the next Event of
-// a key) runs now and not at the next 2 s poll.
+// a key) runs now and not at the next 2 s poll. A failed attempt makes its retry ready with no
+// commit to announce it, and pg-boss marks the job failed only after the handler returns, so the
+// wait also wakes the workers every 50 ms instead of leaving that retry to the 2 s poll.
+const handledWakeMs = 50;
 const handledWait = async (consumer: string, count: number): Promise<void> => {
 	for (;;) {
 		const next = handledNext(consumer);
@@ -239,7 +242,7 @@ const handledWait = async (consumer: string, count: number): Promise<void> => {
 		if ((await handledCount(consumer)) >= count) {
 			break;
 		}
-		await next;
+		await Promise.race([next, sleep(handledWakeMs)]);
 	}
 	expect(await handledCount(consumer)).toBe(count);
 };
