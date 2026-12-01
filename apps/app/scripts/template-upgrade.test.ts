@@ -1,6 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import {
+	appendFileSync,
+	cpSync,
 	type DisposableTempDir,
 	existsSync,
 	mkdtempDisposableSync,
@@ -11,7 +12,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { npmTarballsWait } from "./npm-tarballs-wait.ts";
 import { gitRun } from "./process-run.ts";
 import { filesWrite, type TemplateFile } from "./template-render.ts";
@@ -88,29 +89,43 @@ const tools: UpgradeTools = {
 	finish: () => {},
 };
 
-// A project rendered from 1.0.0 and committed, with `a.ts` as the project left it.
-const projectCreate = (a: string): DisposableTempDir => {
+// One initialised repo for the file, so each test copies it instead of spawning git to init and
+// configure its own; the spawns are what a slow runner multiplies past the timeout.
+const base = mkdtempDisposableSync(join(tmpdir(), "template-upgrade-base-"));
+
+beforeAll(() => {
+	gitRun(base.path, ["init", "--quiet", "--initial-branch=main"]);
+	appendFileSync(
+		join(base.path, ".git/config"),
+		"[user]\n\temail = test@example.com\n\tname = Test\n",
+	);
+});
+
+afterAll(() => base[Symbol.dispose]());
+
+// A copy of the initialised repo with `files` committed as the project.
+const repoCreate = (files: Record<string, string>): DisposableTempDir => {
 	const folder = mkdtempDisposableSync(join(tmpdir(), "template-upgrade-"));
-	const app = folder.path;
-	gitRun(app, ["init", "--quiet", "--initial-branch=main"]);
-	gitRun(app, ["config", "user.email", "test@example.com"]);
-	gitRun(app, ["config", "user.name", "Test"]);
-	const files: Record<string, string> = {
+	cpSync(base.path, folder.path, { recursive: true });
+	filesWrite(
+		folder.path,
+		Object.entries(files).map(([path, text]) => ({ path, text })),
+	);
+	gitRun(folder.path, ["add", "."]);
+	gitRun(folder.path, ["commit", "--quiet", "-m", "project"]);
+	return folder;
+};
+
+// A project rendered from 1.0.0 and committed, with `a.ts` as the project left it.
+const projectCreate = (a: string): DisposableTempDir =>
+	repoCreate({
 		".template.json": '{ "release": "1.0.0", "description": "Invoices." }\n',
 		"CONTEXT.md": "# Invoices.\n",
 		"package.json": manifest,
 		"pnpm-lock.yaml": lockfile,
 		"src/a.ts": a,
 		"src/contexts/.gitkeep": "",
-	};
-	for (const [path, text] of Object.entries(files)) {
-		execFileSync("mkdir", ["-p", join(app, path, "..")]);
-		writeFileSync(join(app, path), text);
-	}
-	gitRun(app, ["add", "."]);
-	gitRun(app, ["commit", "--quiet", "-m", "project"]);
-	return folder;
-};
+	});
 
 describe("droppedImportsFind", () => {
 	const manifestOf = (names: string[]) =>
@@ -212,20 +227,12 @@ describe("templateUpgradeRun", () => {
 			"2.0.0": release("old"),
 			"2.1.0": release("new"),
 		};
-		using folder = mkdtempDisposableSync(join(tmpdir(), "template-upgrade-"));
+		using folder = repoCreate({
+			".template.json": '{ "release": "2.0.0", "description": "Invoices." }\n',
+			"package.json": manifestOf(false),
+			"src/a.ts": 'import a from "a";\nold\n',
+		});
 		const app = folder.path;
-		gitRun(app, ["init", "--quiet", "--initial-branch=main"]);
-		gitRun(app, ["config", "user.email", "test@example.com"]);
-		gitRun(app, ["config", "user.name", "Test"]);
-		execFileSync("mkdir", ["-p", join(app, "src")]);
-		writeFileSync(
-			join(app, ".template.json"),
-			'{ "release": "2.0.0", "description": "Invoices." }\n',
-		);
-		writeFileSync(join(app, "package.json"), manifestOf(false));
-		writeFileSync(join(app, "src/a.ts"), 'import a from "a";\nold\n');
-		gitRun(app, ["add", "."]);
-		gitRun(app, ["commit", "--quiet", "-m", "project"]);
 
 		expect(
 			await templateUpgradeRun({
@@ -274,20 +281,11 @@ describe("templateUpgradeRun", () => {
 				...sdkFiles("3.2"),
 			],
 		};
-		using folder = mkdtempDisposableSync(join(tmpdir(), "template-upgrade-"));
+		using folder = repoCreate({
+			".template.json": '{ "release": "3.0.0", "description": "Invoices." }\n',
+			"package.json": manifestOf(false),
+		});
 		const app = folder.path;
-		gitRun(app, ["init", "--quiet", "--initial-branch=main"]);
-		gitRun(app, ["config", "user.email", "test@example.com"]);
-		gitRun(app, ["config", "user.name", "Test"]);
-		const release = (version: string) =>
-			writeFileSync(
-				join(app, ".template.json"),
-				`{ "release": "${version}", "description": "Invoices." }\n`,
-			);
-		release("3.0.0");
-		writeFileSync(join(app, "package.json"), manifestOf(false));
-		gitRun(app, ["add", "."]);
-		gitRun(app, ["commit", "--quiet", "-m", "project"]);
 		const upgrade = (to: string) =>
 			templateUpgradeRun({
 				appDirectory: app,
@@ -339,19 +337,13 @@ describe("templateUpgradeRun", () => {
 			],
 		};
 		const upgraded = async (sdk: boolean) => {
-			const folder = mkdtempDisposableSync(join(tmpdir(), "template-upgrade-"));
+			const folder = repoCreate({
+				".template.json":
+					'{ "release": "4.0.0", "description": "Invoices." }\n',
+				"package.json": manifestOf(sdk),
+				...(sdk ? { [sdkFile.path]: sdkFile.text } : {}),
+			});
 			const app = folder.path;
-			gitRun(app, ["init", "--quiet", "--initial-branch=main"]);
-			gitRun(app, ["config", "user.email", "test@example.com"]);
-			gitRun(app, ["config", "user.name", "Test"]);
-			writeFileSync(
-				join(app, ".template.json"),
-				'{ "release": "4.0.0", "description": "Invoices." }\n',
-			);
-			writeFileSync(join(app, "package.json"), manifestOf(sdk));
-			if (sdk) filesWrite(app, [sdkFile]);
-			gitRun(app, ["add", "."]);
-			gitRun(app, ["commit", "--quiet", "-m", "project"]);
 			expect(
 				await templateUpgradeRun({
 					appDirectory: app,
@@ -526,23 +518,13 @@ describe("templateUpgradeRun", () => {
 			"3.0.0": release(true, "one\ntwo\nthree\nfour\nfive\n"),
 			"3.1.0": release(false, "one\ntwo\nthree\n4\nfive\n"),
 		};
-		using folder = mkdtempDisposableSync(join(tmpdir(), "template-upgrade-"));
+		using folder = repoCreate({
+			".template.json": '{ "release": "3.0.0", "description": "Invoices." }\n',
+			"package.json": manifestOf(true),
+			"src/a.ts":
+				'import { Check } from "lucide-react";\none\ntwo\nthree\nfour\nfive\n',
+		});
 		const app = folder.path;
-		gitRun(app, ["init", "--quiet", "--initial-branch=main"]);
-		gitRun(app, ["config", "user.email", "test@example.com"]);
-		gitRun(app, ["config", "user.name", "Test"]);
-		execFileSync("mkdir", ["-p", join(app, "src")]);
-		writeFileSync(
-			join(app, ".template.json"),
-			'{ "release": "3.0.0", "description": "Invoices." }\n',
-		);
-		writeFileSync(join(app, "package.json"), manifestOf(true));
-		writeFileSync(
-			join(app, "src/a.ts"),
-			'import { Check } from "lucide-react";\none\ntwo\nthree\nfour\nfive\n',
-		);
-		gitRun(app, ["add", "."]);
-		gitRun(app, ["commit", "--quiet", "-m", "project"]);
 		const run = runCapture();
 
 		expect(
@@ -789,22 +771,12 @@ describe("languageKeep", () => {
 			"3.0.0": release("old", true),
 			"4.0.0": release("new", false),
 		};
-		using folder = mkdtempDisposableSync(join(tmpdir(), "template-upgrade-"));
+		using folder = repoCreate({
+			".template.json": '{ "release": "3.0.0", "description": "Invoices." }\n',
+			"CONTEXT.md": `# Invoices.\n\n## Architecture\n\nold\n\n${language}`,
+			"package.json": manifest,
+		});
 		const app = folder.path;
-		gitRun(app, ["init", "--quiet", "--initial-branch=main"]);
-		gitRun(app, ["config", "user.email", "test@example.com"]);
-		gitRun(app, ["config", "user.name", "Test"]);
-		writeFileSync(
-			join(app, ".template.json"),
-			'{ "release": "3.0.0", "description": "Invoices." }\n',
-		);
-		writeFileSync(join(app, "package.json"), manifest);
-		writeFileSync(
-			join(app, "CONTEXT.md"),
-			`# Invoices.\n\n## Architecture\n\nold\n\n${language}`,
-		);
-		gitRun(app, ["add", "."]);
-		gitRun(app, ["commit", "--quiet", "-m", "project"]);
 
 		expect(
 			await templateUpgradeRun({

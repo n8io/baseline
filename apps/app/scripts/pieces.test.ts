@@ -1,5 +1,6 @@
 import {
 	chmodSync,
+	cpSync,
 	type DisposableTempDir,
 	existsSync,
 	mkdirSync,
@@ -9,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
 	filesNamedIn,
 	type Piece,
@@ -130,19 +131,7 @@ const projectFiles: Record<string, string> = {
 	"vite.config.ts": "react router\n",
 };
 
-const projectCreate = (
-	extra: Record<string, string> = {},
-): DisposableTempDir => {
-	const folder = mkdtempDisposableSync(join(tmpdir(), "piece-remove-"));
-	const directory = folder.path;
-	// Generated, and ignored by git.
-	mkdirSync(join(directory, ".react-router/types"), { recursive: true });
-	writeFileSync(join(directory, ".gitignore"), ".react-router/\n");
-	for (const [path, text] of Object.entries({ ...projectFiles, ...extra })) {
-		mkdirSync(dirname(join(directory, path)), { recursive: true });
-		writeFileSync(join(directory, path), text);
-	}
-	gitRun(directory, ["init", "--quiet"]);
+const commit = (directory: string, message: string) => {
 	gitRun(directory, ["add", "-A"]);
 	gitRun(directory, [
 		"-c",
@@ -152,8 +141,41 @@ const projectCreate = (
 		"commit",
 		"--quiet",
 		"-m",
-		"Create",
+		message,
 	]);
+};
+
+const filesWrite = (directory: string, files: Record<string, string>) => {
+	for (const [path, text] of Object.entries(files)) {
+		mkdirSync(dirname(join(directory, path)), { recursive: true });
+		writeFileSync(join(directory, path), text);
+	}
+};
+
+// The committed project is built once for the file, so each test copies it instead of spawning
+// several git processes of its own; the spawns are what a slow runner multiplies past the timeout.
+const base = mkdtempDisposableSync(join(tmpdir(), "piece-base-"));
+
+beforeAll(() => {
+	// Generated, and ignored by git.
+	mkdirSync(join(base.path, ".react-router/types"), { recursive: true });
+	filesWrite(base.path, { ".gitignore": ".react-router/\n", ...projectFiles });
+	gitRun(base.path, ["init", "--quiet"]);
+	commit(base.path, "Create");
+});
+
+afterAll(() => base[Symbol.dispose]());
+
+// A copy of the committed project; `extra` files are committed on top, and no `extra` spawns no git at all.
+const projectCreate = (
+	extra: Record<string, string> = {},
+): DisposableTempDir => {
+	const folder = mkdtempDisposableSync(join(tmpdir(), "piece-remove-"));
+	cpSync(base.path, folder.path, { recursive: true });
+	if (Object.keys(extra).length > 0) {
+		filesWrite(folder.path, extra);
+		commit(folder.path, "Extra");
+	}
 	return folder;
 };
 
