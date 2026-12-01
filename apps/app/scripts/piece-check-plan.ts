@@ -19,7 +19,7 @@ export const pieceCheckPlanCreate = ({
 	installed: Set<string>;
 	kept: string[];
 	// Why a piece cannot be removed at all, as piece-remove would say.
-	refusal: (piece: Piece) => string | undefined;
+	refusal: (piece: Piece, first: Piece[]) => string | undefined;
 	requested: Piece[];
 }): PieceCheckPlan => {
 	const present = (piece: Piece) => installed.has(pieceSign(piece));
@@ -35,8 +35,9 @@ export const pieceCheckPlanCreate = ({
 		if (keptFirst !== undefined) {
 			return { note: `${piece}: skipped, ${keptFirst} is kept and runs on it` };
 		}
-		// A piece that goes after others is refused only until they go, which the check does itself.
-		const why = first.length === 0 ? refusal(piece) : undefined;
+		// A piece that goes after others is refused only until they go, which the check does itself: the
+		// refusal reads the tree as if they were already gone.
+		const why = refusal(piece, first);
 		return why === undefined
 			? { check: { first, piece } }
 			: { note: `${piece}: skipped, ${why}` };

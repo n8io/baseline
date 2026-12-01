@@ -71,8 +71,12 @@ export const pieceManifest = {
 		packages: ["@n8io/baseline-cache"],
 		paths: ["src/cache-store-open.ts", "src/cache-store-open.test.ts"],
 		srcFiles:
-			/(\/adapters\/outbound\/[^/]*-cache(d|(\.[a-z]+)*)\.ts|-use-cases-cache\.test\.ts)$/,
-		template: { paths: [/^src\/contexts\/foo\/.*-cache(d|\.test)?\.ts$/] },
+			/(\/adapters\/outbound\/[^/]*-cached?(\.[a-z]+)*\.ts|\/(adapters\/inbound\/[^/]*-cache-handlers|application\/[^/]*-cache-invalidate)(\.test)?\.ts|-use-cases-cache\.test\.ts)$/,
+		template: {
+			paths: [
+				/^src\/contexts\/foo\/.*-cache(d|-handlers|-invalidate)?(\.postgres)?(\.test)?\.ts$/,
+			],
+		},
 	},
 	"error-tracking": {
 		envs: [{ envs: ["schema", "production"], lines: [sentryDsnLines] }],
@@ -120,12 +124,16 @@ export const pieceManifest = {
 	live: {
 		packages: ["@n8io/baseline-live"],
 		paths: ["src/live-hub-open.ts", "test/e2e/foo-live-smoke.test.ts"],
-		srcFiles: /-live(-routes)?(\.test)?\.ts$/,
+		srcFiles: /-live(-routes|-handlers|-send)?(\.test)?\.ts$/,
 		template: {
-			paths: [/^src\/contexts\/foo\/.*-live(-routes)?(\.test)?\.ts$/],
+			paths: [
+				/^src\/contexts\/foo\/.*-live(-routes|-handlers|-send)?(\.test)?\.ts$/,
+			],
 		},
 	},
 	queue: {
+		// The cache and the live updates follow each change through its Event.
+		after: ["cache", "live"],
 		envs: [{ envs: ["schema"], lines: [pieceScheduleLines] }],
 		packages: ["@n8io/baseline-queue"],
 		paths: [

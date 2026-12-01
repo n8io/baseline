@@ -30,14 +30,14 @@ const plan = (
 	});
 
 describe("pieceCheckPlanCreate", () => {
-	it("checks every installed piece, redis after the cache and live updates", () => {
+	it("checks every installed piece, the queue and redis after the cache and live updates", () => {
 		expect(plan().checks).toEqual([
 			{ first: [], piece: "analytics" },
 			{ first: [], piece: "api-reference" },
 			{ first: [], piece: "cache" },
 			{ first: [], piece: "error-tracking" },
 			{ first: [], piece: "live" },
-			{ first: [], piece: "queue" },
+			{ first: ["cache", "live"], piece: "queue" },
 			{ first: ["cache", "live"], piece: "redis" },
 			{ first: [], piece: "ui" },
 		]);
@@ -49,13 +49,13 @@ describe("pieceCheckPlanCreate", () => {
 			"api-reference",
 			"cache",
 			"error-tracking",
-			"queue",
 			"ui",
 		]);
 		expect(kept.notes).toContain(
 			"analytics: kept (piecesKept in .template.json)",
 		);
 		expect(kept.notes).toContain("redis: skipped, live is kept and runs on it");
+		expect(kept.notes).toContain("queue: skipped, live is kept and runs on it");
 	});
 
 	it("leaves out a piece that is not installed, and takes redis alone once the others are gone", () => {
@@ -66,18 +66,30 @@ describe("pieceCheckPlanCreate", () => {
 
 	it("skips the queue while an Event handler needs it", () => {
 		const blocked = plan({
+			installed: new Set(["@n8io/baseline-queue"]),
 			refusal: (piece) =>
 				piece === "queue" ? "Remove your Event handlers first." : undefined,
 		});
-		expect(blocked.checks.map((c) => c.piece)).not.toContain("queue");
+		expect(blocked.checks).toEqual([]);
 		expect(blocked.notes).toContain(
 			"queue: skipped, Remove your Event handlers first.",
 		);
 	});
 
+	it("reads a refusal as if the pieces it goes after were already gone", () => {
+		const refusal = (piece: string, first: string[]) =>
+			piece === "queue" && first.length > 0
+				? "Remove your Event handlers first."
+				: undefined;
+		expect(plan({ refusal }).notes).toContain(
+			"queue: skipped, Remove your Event handlers first.",
+		);
+	});
+
 	it("does not take the refusal to remove redis first as a reason to skip it", () => {
-		const refusal = (piece: string) =>
-			piece === "redis"
+		// Refuses redis only while a piece it runs after is still there, as the real refusal does.
+		const refusal = (piece: string, first: string[]) =>
+			piece === "redis" && first.length === 0
 				? "Remove the cache and live updates first."
 				: undefined;
 		expect(plan({ refusal }).checks).toContainEqual({

@@ -114,11 +114,16 @@ export const fooStaleBefore = (now: Date): Date =>
 export const fooCreated = z.object({ fooId: idSchemaCreate("foo") });
 export type FooCreated = Readonly<z.infer<typeof fooCreated>>;
 
+// A change to a foo that is not its creation or deletion: a rename or an archive.
+export const fooUpdated = z.object({ fooId: idSchemaCreate("foo") });
+export type FooUpdated = Readonly<z.infer<typeof fooUpdated>>;
+
 export const fooDeleted = z.object({ fooId: idSchemaCreate("foo") });
 export type FooDeleted = Readonly<z.infer<typeof fooDeleted>>;
 
 export type FooEventMap = {
 	"foo.created": FooCreated;
 	"foo.deleted": FooDeleted;
+	"foo.updated": FooUpdated;
 };
 // piece-end: queue

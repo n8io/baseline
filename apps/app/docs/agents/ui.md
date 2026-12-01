@@ -67,7 +67,7 @@ A page that shows a model others can change reruns its loaders when that model c
 useLiveUpdates({ channel: "baz", id: baz.id });
 ```
 
-- The channel is the Model's name, the id the model's. Its Use case sends on that channel after commit, and `adapters/inbound/<model>-live-routes.ts` serves the stream only to an Actor its read Use case allows.
+- The channel is the Model's name, the id the model's. Its change Use cases publish an Event in their transaction and the live Event handler (`adapters/inbound/<model>-live-handlers.ts`) sends on that channel from the Worker, and `adapters/inbound/<model>-live-routes.ts` serves the stream only to an Actor its read Use case allows.
 - A hook cannot be called conditionally. A page that follows a second model only some of the time passes `id: null` while there is none: no stream opens.
 
 ## Forms

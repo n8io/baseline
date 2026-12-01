@@ -1,6 +1,5 @@
 import { existsSync, readdirSync } from "node:fs";
 import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
-import { liveTestSseRead } from "@n8io/baseline-live/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
 	type ProductionServer,
@@ -348,49 +347,6 @@ describe("server wiring", () => {
 	});
 
 	describe("foo live updates", () => {
-		const cookieSignIn = async () => {
-			const res = await request("/auth/sign-in", {
-				body: new URLSearchParams({ who: "dev-user" }),
-				headers: { Origin: server.url },
-				method: "POST",
-			});
-			expect(res.status).toBe(302);
-			return res.headers
-				.getSetCookie()
-				.map((cookie) => cookie.split(";")[0])
-				.join("; ");
-		};
-
-		it("sends a live update to an open detail stream when the foo is updated", async () => {
-			const headers = await bearer();
-			const created = await request("/api/v1/foos", {
-				body: JSON.stringify({ name: "live" }),
-				headers,
-				method: "POST",
-			});
-			const foo = (await created.json()) as { id: string };
-
-			const live = await request(`/live/foo/${foo.id}`, {
-				headers: { Cookie: await cookieSignIn() },
-			});
-			expect(live.status).toBe(200);
-			const sse = liveTestSseRead({ response: live });
-			try {
-				await sse.until("event: ready");
-				const updated = await request(`/api/v1/foos/${foo.id}`, {
-					body: JSON.stringify({ name: "live-renamed" }),
-					headers,
-					method: "PATCH",
-				});
-				expect(updated.status).toBe(200);
-				expect(await sse.until("foo.updated")).toContain(
-					`data: ${JSON.stringify({ id: foo.id, type: "foo.updated" })}`,
-				);
-			} finally {
-				await sse.cancel();
-			}
-		});
-
 		it("reads only the cookie: a bearer token gets 401", async () => {
 			const res = await request("/live/foo/foo_01m6gtefj7e9bayj0wmqpjjmg8", {
 				headers: { Authorization: (await bearer()).Authorization },

@@ -50,7 +50,7 @@ SCHEDULE_BAZ_STALE_ARCHIVE=
 
 ## The Use case
 
-A Schedule's Use case is an ordinary Use case. It may publish Events inside its transaction and send live updates after commit, like any other. Each tick starts its own trace, and the Events it publishes carry that trace on.
+A Schedule's Use case is an ordinary Use case. It may publish Events inside its transaction, like any other: the cache and live updates follow a changed row through its Event, so a Schedule that changes a row publishes the row's Event too. Each tick starts its own trace, and the Events it publishes carry that trace on.
 
 It handles everything due as of now, not a fixed batch: one run must catch up on any number of missed ticks, and a repeat must change nothing. pg-boss enqueues one run for all the ticks missed during an outage, skips a tick while a run is still active, and retries a failed run, so a run can come late, once for several ticks, or twice.
 
@@ -62,23 +62,19 @@ let total = 0;
 // mutates: a counter local to the run, so a long backlog keeps one frame
 for (;;) {
 	const archived = await ports.bazTransaction<Id<"baz">[], never>(
-		async ({ bazRepository }) =>
-			ok(
-				await bazRepository.archiveStale({
-					before,
-					limit: bazStaleArchiveBatch,
-					now,
-				}),
-			),
-	);
-	if (!archived.ok) return archived;
+		async (transaction) => {
+			const ids = await transaction.bazRepository.archiveStale({
+				before,
+				limit: bazStaleArchiveBatch,
+				now,
+			});
 ```
 
-The loop goes on: it clears the batch's cache entries, adds the batch to `total`, and returns `ok(total)` once a batch holds fewer than `bazStaleArchiveBatch` ids.
+The loop goes on: inside the same transaction it publishes a `baz.updated` Event for each returned id, in id order, then it adds the batch to `total`, and returns `ok(total)` once a batch holds fewer than `bazStaleArchiveBatch` ids.
 
-A Schedule's work is bounded per transaction: every transaction ends at 5 s, so a backlog that outgrows 5 s would fail every run for good. The Use case archives `bazStaleArchiveBatch` (1,000) rows per transaction and repeats until a batch comes back short, so each batch commits alone and a crash keeps the batches already done. It does not use `postgresBatchRun` because the cache entries must be cleared after each batch commits, which that helper has no place for.
+A Schedule's work is bounded per transaction: every transaction ends at 5 s, so a backlog that outgrows 5 s would fail every run for good. The Use case archives `bazStaleArchiveBatch` (50) rows per transaction and repeats until a batch comes back short, so each batch commits alone and a crash keeps the batches already done. It does not use `postgresBatchRun`: each batch also publishes its Events in the same transaction, which that helper has no place for.
 
-After each batch commits, outside the callback, the Use case clears the cache entry of each id `archiveStale` returned: a cached baz would otherwise keep showing no archive date. A Schedule that changes what a cached read returns clears it like `bazUpdate` does.
+Inside each batch's transaction the Use case publishes a `baz.updated` Event for every id `archiveStale` returned, and the cache's Event handler clears each entry once the batch commits: a cached baz would otherwise keep showing no archive date. A Schedule that changes what a cached read returns publishes the Event like `bazUpdate` does.
 
 ## "Due" work is a repository method
 

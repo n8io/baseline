@@ -5,6 +5,8 @@ import type { Actor } from "@n8io/baseline-authn";
 import { telemetryUseCasesTrace } from "@n8io/baseline-telemetry";
 import type { Connections } from "../../connections.ts";
 import { barRoutesCreate } from "./adapters/inbound/bar-routes.ts";
+import { fooCacheHandlersCreate } from "./adapters/inbound/foo-cache-handlers.ts";
+import { fooLiveHandlersCreate } from "./adapters/inbound/foo-live-handlers.ts";
 import { fooLiveRoutesCreate } from "./adapters/inbound/foo-live-routes.ts";
 import { fooRoutesCreate } from "./adapters/inbound/foo-routes.ts";
 import {
@@ -40,6 +42,12 @@ export const fooContextCreate = ({
 		],
 		// piece-start: queue
 		handlers: [
+			// piece-start: cache
+			...fooCacheHandlersCreate(useCases),
+			// piece-end: cache
+			// piece-start: live
+			...fooLiveHandlersCreate(useCases),
+			// piece-end: live
 			// wiring: handlers
 		],
 		schedules: [
@@ -82,8 +90,10 @@ export {
 	type FooCreated,
 	type FooDeleted,
 	type FooEventMap,
+	type FooUpdated,
 	fooCreated,
 	fooDeleted,
+	fooUpdated,
 } from "./domain/foo.ts";
 // wiring: events
 // The Schedules' names and crons: migrate syncs them before any connection opens.

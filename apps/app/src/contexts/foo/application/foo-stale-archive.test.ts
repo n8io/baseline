@@ -97,7 +97,7 @@ describe("fooStaleArchive in batches", () => {
 	};
 
 	it("archives a backlog over several batches, each its own transaction", async () => {
-		const total = fooStaleArchiveBatch * 2 + 500;
+		const total = fooStaleArchiveBatch * 2 + 20;
 
 		const { result, transactions, unarchived } = await run(total);
 

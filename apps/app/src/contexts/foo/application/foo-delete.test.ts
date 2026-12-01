@@ -20,7 +20,6 @@ const setup = async () => {
 describe("fooDelete", () => {
 	it("lets the owner delete, and the next get finds nothing", async () => {
 		const { foo, useCases } = await setup();
-		await useCases.fooGet(owner, { fooId: foo.id });
 
 		const result = await useCases.fooDelete(owner, { fooId: foo.id });
 

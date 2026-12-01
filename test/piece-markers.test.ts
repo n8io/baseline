@@ -6,7 +6,8 @@ import { repoRoot } from "./repo-root.ts";
 // a piece prefers whole files, and the count has a budget. Raise a limit only on purpose.
 // 97: deploy/kubernetes.yaml holds the Worker as one queue block; foo-stale-archive.ts clears the
 // cache after commit, one more block; connections.ts adds the cache's shutdown step, one more.
-const markersMax = 98;
+// 100: the cache and live Event handlers add use-case, handler list and publish blocks (#829).
+const markersMax = 100;
 const markersPerFileMax = 6;
 // It opens every piece, one block each.
 const markersPerFileAllowed: Record<string, number> = {
