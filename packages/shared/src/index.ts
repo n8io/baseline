@@ -1,4 +1,9 @@
 export {
+	type SharedBreaker,
+	type SharedBreakerState,
+	sharedBreakerCreate,
+} from "./shared-breaker.ts";
+export {
 	sharedConnectionSchemeAssert,
 	sharedConnectionSslAssert,
 	sharedConnectionUrlAssert,
