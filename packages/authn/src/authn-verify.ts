@@ -17,7 +17,7 @@ const tokenErrors = [
 	errors.JWKSMultipleMatchingKeys,
 ];
 
-const authnTokenErrorIs = (error: unknown): boolean =>
+export const authnTokenErrorIs = (error: unknown): boolean =>
 	tokenErrors.some((tokenError) => error instanceof tokenError);
 
 // `actorFromClaims` is the Project's pure mapping; a throw means the claims are not an Actor.

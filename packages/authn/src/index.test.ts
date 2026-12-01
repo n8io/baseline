@@ -31,6 +31,7 @@ describe("the testing entry", () => {
 			"./actor-schema.ts",
 			"./actor.ts",
 			"./authn-cookie.ts",
+			"./authn-jwks.ts",
 			"./authn-memory-issuer.ts",
 			"./authn-oidc-issuer.ts",
 			"./authn-secret-key.ts",
