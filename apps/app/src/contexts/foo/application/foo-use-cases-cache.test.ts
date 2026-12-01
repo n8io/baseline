@@ -13,18 +13,20 @@ const connections = await connectionsOpen({ role: "publisher" });
 
 // The context on a memory cache store that counts the gets it answers and the sets it is given.
 const setup = async ({ clock }: { clock?: Clock | null } = {}) => {
-	const store = cacheStoreMemoryCreate();
+	// The store's own clock, moved by hand to end the block an invalidate puts on fills.
+	const storeClock = { at: 0 };
+	const store = cacheStoreMemoryCreate({ now: () => storeClock.at });
 	const counts = { hits: 0, sets: 0 };
 	const cacheStore: CacheStore = {
-		delete: (key) => store.delete(key),
 		get: async (key) => {
 			const json = await store.get(key);
 			if (json !== undefined) counts.hits++;
 			return json;
 		},
-		set: (entry) => {
+		set: (entry) => store.set(entry),
+		setIfAbsent: (entry) => {
 			counts.sets++;
-			return store.set(entry);
+			return store.setIfAbsent(entry);
 		},
 	};
 	const { useCases } = contextsCreate({
@@ -34,7 +36,14 @@ const setup = async ({ clock }: { clock?: Clock | null } = {}) => {
 	}).fooContext;
 	const created = await useCases.fooCreate(actor, { name: "alpha" });
 	if (!created.ok) throw created.error;
-	return { counts, foo: created.value, useCases };
+	return {
+		counts,
+		foo: created.value,
+		storeAdvance: (ms: number) => {
+			storeClock.at += ms;
+		},
+		useCases,
+	};
 };
 
 describe("foo cache", () => {
@@ -52,9 +61,10 @@ describe("foo cache", () => {
 	// model-create-start: schedule
 	it("serves an archived foo from the cache with its archive date intact", async () => {
 		const clock = clockMemoryCreate(new Date("2020-01-01T00:00:00Z"));
-		const { counts, foo, useCases } = await setup({ clock });
+		const { counts, foo, storeAdvance, useCases } = await setup({ clock });
 		clock.set(new Date("2026-06-01T00:00:00Z"));
 		await useCases.fooStaleArchive(actor);
+		storeAdvance(5000);
 
 		const first = await useCases.fooGet(actor, { fooId: foo.id });
 		const second = await useCases.fooGet(actor, { fooId: foo.id });
@@ -104,7 +114,7 @@ describe("foo cache", () => {
 		};
 		const { useCases } = contextsCreate({
 			...connections,
-			cacheStore: { delete: down, get: down, set: down },
+			cacheStore: { get: down, set: down, setIfAbsent: down },
 		}).fooContext;
 		const created = await useCases.fooCreate(actor, { name: "alpha" });
 		if (!created.ok) throw created.error;

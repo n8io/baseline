@@ -14,14 +14,20 @@ import { cacheScope } from "./cache-scope.ts";
  * `onStoreError: "throw"`, no call rejects because the store failed.
  */
 export type Cache<T> = {
-	delete(id: string): Promise<void>;
+	/**
+	 * Stores a value you just read from the source, only when the id holds no entry and was not
+	 * invalidated in the last `tombstoneMs`. A read that began before a write therefore cannot
+	 * put the old value back after the write's `invalidate`.
+	 */
+	fill(id: string, value: T): Promise<void>;
 	get(id: string): Promise<T | undefined>;
-	set(id: string, value: T): Promise<void>;
+	/** Call after every write to the source: drops the entry and blocks fills for `tombstoneMs`. */
+	invalidate(id: string): Promise<void>;
 };
 
-/** A cache that knows each value's id: `set` takes the value alone. */
-export type CacheKeyed<T> = Omit<Cache<T>, "set"> & {
-	set(value: T): Promise<void>;
+/** A cache that knows each value's id: `fill` takes the value alone. */
+export type CacheKeyed<T> = Omit<Cache<T>, "fill"> & {
+	fill(value: T): Promise<void>;
 };
 
 /**
@@ -29,12 +35,17 @@ export type CacheKeyed<T> = Omit<Cache<T>, "set"> & {
  * (`cacheStoreRedisCreate`, `cacheStoreMemoryCreate`) and every cache is built on it.
  */
 export type CacheStore = {
-	delete(key: string): Promise<void>;
 	get(key: string): Promise<string | undefined>;
-	set(entry: { json: string; key: string; ttlMs: number }): Promise<void>;
+	/** Replaces whatever the key holds. */
+	set(entry: CacheStoreEntry): Promise<void>;
+	/** Writes only when the key holds nothing (Redis `SET NX`): atomic across processes. */
+	setIfAbsent(entry: CacheStoreEntry): Promise<void>;
 };
 
-/** What `cacheCreate` takes for a cache whose `set` takes an id and a value. */
+/** One entry written to a `CacheStore`. */
+export type CacheStoreEntry = { json: string; key: string; ttlMs: number };
+
+/** What `cacheCreate` takes for a cache whose `fill` takes an id and a value. */
 export type CacheOptions<T> = {
 	/** Never set here: `CacheKeyedOptions` has it, and its absence picks this overload. */
 	keyOf?: undefined;
@@ -44,13 +55,19 @@ export type CacheOptions<T> = {
 	now?: () => number;
 	/**
 	 * What a store error or timeout does. "miss" (the default) keeps the caller serving: a failed
-	 * get is a miss, and a failed set or delete is logged and counted. "throw" rejects the call.
+	 * get is a miss, and a failed fill or invalidate is logged and counted. "throw" rejects the call.
 	 */
 	onStoreError?: "miss" | "throw" | null;
 	/** Keys are `<prefix>:<id>`, so caches on one store stay apart. */
 	prefix: string;
 	/** Any Standard Schema (https://standardschema.dev): a Zod, Valibot or ArkType schema as it is. */
 	schema: StandardSchemaV1<unknown, T>;
+	/**
+	 * How long `invalidate` blocks fills for the id, in ms. Set it to about twice the longest
+	 * source read, so a read that began before the write cannot land after the block ends.
+	 * Defaults to 5 000.
+	 */
+	tombstoneMs?: number | null;
 	/** How long an entry lives, in ms. Defaults to 60 000. */
 	ttlMs?: number | null;
 };
@@ -62,6 +79,11 @@ export type CacheKeyedOptions<T> = Omit<CacheOptions<T>, "keyOf"> & {
 };
 
 const cacheTtlMsDefault = 60_000;
+
+const cacheTombstoneMsDefault = 5000;
+
+// Not JSON, so no schema reads it as a value; `get` reads it as a miss.
+const cacheTombstone = "tombstone";
 
 const cacheWarnIntervalMs = 30_000;
 
@@ -86,7 +108,7 @@ const cacheJsonParse = (json: string): unknown => {
  * A cache for one kind of value on any store: key `<prefix>:<id>`, JSON,
  * validated by the schema on read. An entry that fails it (an older deploy may have
  * written it) counts as a miss. So does a store that fails, unless `onStoreError` is "throw".
- * Throws `TypeError` on a `ttlMs` that is not a positive integer, an empty `prefix` or an unknown
+ * Throws `TypeError` on a `ttlMs` or `tombstoneMs` that is not a positive integer, an empty `prefix` or an unknown
  * `onStoreError`.
  */
 export function cacheCreate<T>(
@@ -94,10 +116,10 @@ export function cacheCreate<T>(
 	options: CacheKeyedOptions<T>,
 ): CacheKeyed<T>;
 /**
- * A cache for one kind of value on any store, whose `set` takes an id and a value: key
+ * A cache for one kind of value on any store, whose `fill` takes an id and a value: key
  * `<prefix>:<id>`, JSON, validated by the schema on read. An entry that fails it counts as a miss.
- * So does a store that fails, unless `onStoreError` is "throw". Throws `TypeError` on a `ttlMs` that
- * is not a positive integer, an empty `prefix` or an unknown `onStoreError`.
+ * So does a store that fails, unless `onStoreError` is "throw". Throws `TypeError` on a `ttlMs` or
+ * `tombstoneMs` that is not a positive integer, an empty `prefix` or an unknown `onStoreError`.
  */
 export function cacheCreate<T>(
 	store: CacheStore,
@@ -111,9 +133,9 @@ export function cacheCreate<T>(
 	const { keyOf } = options;
 	if (keyOf === undefined) return cache;
 	return {
-		delete: cache.delete,
+		fill: (value: T) => cache.fill(keyOf(value), value),
 		get: cache.get,
-		set: (value: T) => cache.set(keyOf(value), value),
+		invalidate: cache.invalidate,
 	};
 }
 
@@ -126,6 +148,7 @@ const cacheByIdCreate = <T>(
 	const log = options.logger ?? logger();
 	const onStoreError = options.onStoreError ?? "miss";
 	const ttlMs = options.ttlMs ?? cacheTtlMsDefault;
+	const tombstoneMs = options.tombstoneMs ?? cacheTombstoneMsDefault;
 	if (prefix === "") {
 		throw new TypeError("cacheCreate: prefix must not be empty");
 	}
@@ -135,13 +158,19 @@ const cacheByIdCreate = <T>(
 		name: "ttlMs",
 		value: ttlMs,
 	});
+	sharedIntegerAssert({
+		caller: "cacheCreate",
+		min: 1,
+		name: "tombstoneMs",
+		value: tombstoneMs,
+	});
 	if (onStoreError !== "miss" && onStoreError !== "throw") {
 		throw new TypeError(
 			`cacheCreate: onStoreError must be "miss" or "throw", found ${JSON.stringify(onStoreError)}`,
 		);
 	}
 	const key = (id: string): string => `${prefix}:${id}`;
-	// Ids whose set or delete failed, with when the entry the store may still hold has expired.
+	// Ids whose invalidate failed, with when the entry the store may still hold has expired.
 	// Until then this process reads them as misses, so it never serves a value it tried to replace.
 	const staleUntil = new Map<string, number>();
 	const warnThrottled = sharedWarnThrottle({
@@ -176,12 +205,12 @@ const cacheByIdCreate = <T>(
 	};
 
 	return {
-		delete: async (id) => {
+		fill: async (id, value) => {
+			const json = JSON.stringify(value);
 			try {
-				await store.delete(key(id));
+				await store.setIfAbsent({ json, key: key(id), ttlMs });
 			} catch (err) {
-				storeFailed("delete", err);
-				staleMark(id);
+				storeFailed("fill", err);
 			}
 		},
 		get: async (id) => {
@@ -192,16 +221,19 @@ const cacheByIdCreate = <T>(
 			} catch (err) {
 				storeFailed("get", err);
 			}
-			if (json === undefined) return undefined;
+			if (json === undefined || json === cacheTombstone) return undefined;
 			const result = await schema["~standard"].validate(cacheJsonParse(json));
 			return result.issues === undefined ? result.value : undefined;
 		},
-		set: async (id, value) => {
-			const json = JSON.stringify(value);
+		invalidate: async (id) => {
 			try {
-				await store.set({ json, key: key(id), ttlMs });
+				await store.set({
+					json: cacheTombstone,
+					key: key(id),
+					ttlMs: tombstoneMs,
+				});
 			} catch (err) {
-				storeFailed("set", err);
+				storeFailed("invalidate", err);
 				staleMark(id);
 			}
 		},

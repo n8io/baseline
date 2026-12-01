@@ -35,7 +35,7 @@ export const fooUpdate =
 		// After commit, outside the callback.
 		if (result.ok) {
 			// piece-start: cache
-			await ports.fooCache.delete(input.fooId);
+			await ports.fooCache.invalidate(input.fooId);
 			// piece-end: cache
 			// piece-start: live
 			await ports.fooLiveUpdates.send({ type: "foo.updated", id: input.fooId });

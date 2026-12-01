@@ -18,7 +18,9 @@ export const fooStaleArchive =
 		if (!archived.ok) return archived;
 		// After commit, outside the callback: a cached foo still shows no archive date.
 		// piece-start: cache
-		await Promise.all(archived.value.map((id) => ports.fooCache.delete(id)));
+		await Promise.all(
+			archived.value.map((id) => ports.fooCache.invalidate(id)),
+		);
 		// piece-end: cache
 		return ok(archived.value.length);
 	};

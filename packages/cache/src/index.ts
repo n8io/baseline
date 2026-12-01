@@ -4,6 +4,7 @@ export {
 	type CacheKeyedOptions,
 	type CacheOptions,
 	type CacheStore,
+	type CacheStoreEntry,
 	cacheCreate,
 } from "./cache.ts";
 export { cacheStoreMemoryCreate } from "./cache-store-memory.ts";
