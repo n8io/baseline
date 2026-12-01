@@ -1,4 +1,5 @@
 import type { Actor } from "@n8io/baseline-authn";
+import { idCreate } from "@n8io/baseline-id";
 import type { LiveHub } from "@n8io/baseline-live";
 import { queueTestConsumerRun } from "@n8io/baseline-queue/testing";
 import type { RedisClient } from "@n8io/baseline-redis";
@@ -41,18 +42,28 @@ const setup = () => {
 };
 
 describe("foo live updates", () => {
-	it("sends nothing until the Event is handled, then foo.updated for a rename and foo.deleted for a delete", async () => {
-		const { deliver, sent, useCases } = setup();
+	it("sends foo.updated for a rename and foo.deleted for a delete (on memory:// in process)", async () => {
+		const { sent, useCases } = setup();
 		const created = await useCases.fooCreate(owner, { name: "alpha" });
 		if (!created.ok) throw created.error;
 		const fooId = created.value.id;
 
 		await useCases.fooUpdate(owner, { fooId, name: "gamma" });
 		await useCases.fooDelete(owner, { fooId });
-		expect(sent).toEqual([]);
+
+		expect(sent).toEqual([
+			{ channel: "foo", update: { id: fooId, type: "foo.updated" } },
+			{ channel: "foo", update: { id: fooId, type: "foo.deleted" } },
+		]);
+	});
+
+	it("sends the update when the Worker's live handler runs the Event", async () => {
+		const { deliver, sent } = setup();
+		const fooId = idCreate("foo");
 
 		await deliver("foo.updated", { fooId });
 		await deliver("foo.deleted", { fooId });
+
 		expect(sent).toEqual([
 			{ channel: "foo", update: { id: fooId, type: "foo.updated" } },
 			{ channel: "foo", update: { id: fooId, type: "foo.deleted" } },

@@ -61,10 +61,7 @@ describe("the SDK on the production build", () => {
 		});
 		const deleted = await fooDelete(id);
 		expect(deleted.status).toBe(204);
-		// Not a get: on memory:// no Worker runs, so the cache is not cleared and would still answer.
-		const remaining = await fooList();
-		expect(remaining.status).toBe(200);
-		expect(JSON.stringify(remaining)).not.toContain(id);
+		expect((await fooGet(id)).status).toBe(404);
 	});
 
 	it("takes a URL and token for one call over the configured ones", async () => {
