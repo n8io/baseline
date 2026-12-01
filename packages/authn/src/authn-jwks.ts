@@ -6,7 +6,7 @@ import {
 	type JWTVerifyGetKey,
 } from "jose";
 import type { AuthnLogger } from "./authn-types.ts";
-import { authnTokenErrorIs } from "./authn-verify.ts";
+import { authnErrorIsToken } from "./authn-verify.ts";
 
 const hourMs = 3_600_000;
 const authnJwksMaxStaleMs = 24 * hourMs;
@@ -68,7 +68,7 @@ export const authnJwksStaleCreate = ({
 				lastGoodAt = now();
 				return key;
 			} catch (error) {
-				if (authnTokenErrorIs(error)) throw error;
+				if (authnErrorIsToken(error)) throw error;
 				outage = error;
 				retryAt = now() + authnJwksRetryMs;
 				warnThrottled((unlogged) => {
