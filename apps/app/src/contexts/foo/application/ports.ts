@@ -53,8 +53,11 @@ export type FooPorts = {
 	// Never throws when the store is down: a get is then a miss. No catch around it.
 	fooCache: {
 		get(id: Id<"foo">): Promise<Foo | undefined>;
-		fill(foo: Foo): Promise<void>;
+		// Starts the write and returns at once: a slow store never holds the response.
+		fill(foo: Foo): void;
 		invalidate(id: Id<"foo">): Promise<void>;
+		// Resolves when every started fill is done: a test awaits it, shutdown may.
+		settled(): Promise<void>;
 	};
 	// piece-end: cache
 	// piece-start: live

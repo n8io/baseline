@@ -11,10 +11,25 @@ export const fooCached = Foo.extend({
 });
 
 // The foo cache on a store: the one place its key, prefix and schema are set, for the real ports
-// and the memory ones.
-export const fooCacheCreate = (store: CacheStore) =>
-	cacheCreate(store, {
+// and the memory ones. `fill` starts the write and returns at once, so a slow store never holds a
+// response; the write is tracked, and `settled` resolves when every started fill is done. A fill
+// never rejects: the cache logs and counts a store error, and a bad value is a miss.
+export const fooCacheCreate = (store: CacheStore) => {
+	const cache = cacheCreate(store, {
 		keyOf: (foo) => foo.id,
 		prefix: "foo",
 		schema: fooCached,
 	});
+	const pending = new Set<Promise<void>>();
+	return {
+		fill: (foo: Foo): void => {
+			const write = cache.fill(foo).finally(() => pending.delete(write));
+			pending.add(write);
+		},
+		get: cache.get,
+		invalidate: cache.invalidate,
+		settled: async (): Promise<void> => {
+			await Promise.allSettled([...pending]);
+		},
+	};
+};
