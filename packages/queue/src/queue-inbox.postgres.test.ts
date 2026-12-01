@@ -7,7 +7,8 @@ import { err, ok } from "@n8io/baseline-result";
 import type { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test-database.ts";
-import { queueInboxInsert, queueInboxPrune, queueMigrate } from "./index.ts";
+import { queueInboxInsert, queueMigrate } from "./index.ts";
+import { queueInboxPrune } from "./queue-inbox.ts";
 
 let pgPool: PostgresPool;
 
