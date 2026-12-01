@@ -4,9 +4,10 @@ import {
 	postgresTransactionRun,
 } from "@n8io/baseline-postgres";
 import { err, ok } from "@n8io/baseline-result";
+import type { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test-database.ts";
-import { queueInboxInsert, queueMigrate } from "./index.ts";
+import { queueInboxInsert, queueInboxPrune, queueMigrate } from "./index.ts";
 
 let pgPool: PostgresPool;
 
@@ -74,5 +75,42 @@ describe("queueInboxInsert", () => {
 
 		expect(await inboxCount("billing.committed")).toBe(1);
 		expect(await queueInboxInsert(pgPool, inbox)).toBe(false);
+	});
+});
+
+describe("queueInboxPrune", () => {
+	it("deletes 25,000 expired rows in 3 statements and keeps fresh rows", async () => {
+		await pgPool.query(
+			"INSERT INTO queue.inbox (consumer, event_id, created_at) SELECT 'prune.old', g::text, now() - interval '31 days' FROM generate_series(1, 25000) g",
+		);
+		await pgPool.query(
+			"INSERT INTO queue.inbox (consumer, event_id) VALUES ('prune.fresh', 'a')",
+		);
+		let statements = 0;
+		const executeSql = async (text: string, values?: unknown[]) => {
+			statements += 1;
+			return pgPool.query(text, values);
+		};
+		const boss = { getDb: () => ({ executeSql }) } as unknown as PgBoss;
+
+		expect(await queueInboxPrune(boss)).toBe(25_000);
+		expect(statements).toBe(3);
+		expect(await inboxCount("prune.old")).toBe(0);
+		expect(await inboxCount("prune.fresh")).toBe(1);
+	});
+
+	it("indexes created_at, and migrating again is a no-op", async () => {
+		const databaseUrl = await postgresTestDatabaseCreate();
+		await queueMigrate({ databaseUrl });
+		await queueMigrate({ databaseUrl });
+		const pool = postgresPoolCreate({ databaseUrl });
+		const { rows } = await pool.query(
+			"SELECT indexdef FROM pg_indexes WHERE schemaname = 'queue' AND tablename = 'inbox'",
+		);
+		await pool.end();
+
+		expect(
+			rows.some((row) => /\(created_at\)/.test(String(row.indexdef))),
+		).toBe(true);
 	});
 });
