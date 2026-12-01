@@ -30,8 +30,8 @@ export class FooForbiddenError extends Error {
 }
 
 // The Foo already holds the most Bars it may.
-export class FooBarCapError extends Error {
-	readonly type = "FooBarCap";
+export class BarCapError extends Error {
+	readonly type = "BarCap";
 	readonly fooId: Id<"foo">;
 	readonly max: number;
 	constructor({ fooId, max }: { fooId: Id<"foo">; max: number }) {
@@ -45,5 +45,5 @@ export type FooError =
 	| FooNotFoundError
 	| FooNameTakenError
 	| FooForbiddenError
-	| FooBarCapError;
+	| BarCapError;
 // wiring: errors

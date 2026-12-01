@@ -8,7 +8,7 @@ import { contextsCreate } from "../../../contexts.ts";
 import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
 import { barsPerFooMax } from "../domain/bar.ts";
 import {
-	FooBarCapError,
+	BarCapError,
 	FooForbiddenError,
 	FooNotFoundError,
 } from "../domain/errors.ts";
@@ -117,13 +117,13 @@ describe("barCreate cap", () => {
 		expect(state.bars.size).toBe(barsPerFooMax);
 	});
 
-	it("returns FooBarCapError for one more, and adds nothing", async () => {
+	it("returns BarCapError for one more, and adds nothing", async () => {
 		const { create, foo, state } = await seeded(barsPerFooMax);
 
 		const result = await create(owner, { fooId: foo.id, text: "one too many" });
 
 		expect(result).toEqual(
-			err(new FooBarCapError({ fooId: foo.id, max: barsPerFooMax })),
+			err(new BarCapError({ fooId: foo.id, max: barsPerFooMax })),
 		);
 		expect(state.bars.size).toBe(barsPerFooMax);
 	});

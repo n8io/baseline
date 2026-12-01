@@ -3,7 +3,7 @@ import type { Id } from "@n8io/baseline-id";
 import { err, ok, type Result } from "@n8io/baseline-result";
 import { z } from "zod";
 import { idSchemaCreate } from "../../../id-schema.ts";
-import { FooBarCapError, FooForbiddenError } from "./errors.ts";
+import { BarCapError, FooForbiddenError } from "./errors.ts";
 import { type Foo, fooCanUpdate, fooListLimit } from "./foo.ts";
 
 // The context's second Model: a short note on one Foo. A Bar holds its Foo's id, never the
@@ -61,10 +61,10 @@ export const barNew = ({
 	id: Id<"bar">;
 	input: Pick<BarCreateInput, "text">;
 	now: Date;
-}): Result<Bar, FooBarCapError | FooForbiddenError> => {
+}): Result<Bar, BarCapError | FooForbiddenError> => {
 	if (!fooCanUpdate(foo, actor)) return err(new FooForbiddenError(foo.id));
 	if (barCount >= barsPerFooMax) {
-		return err(new FooBarCapError({ fooId: foo.id, max: barsPerFooMax }));
+		return err(new BarCapError({ fooId: foo.id, max: barsPerFooMax }));
 	}
 	return ok({
 		id,

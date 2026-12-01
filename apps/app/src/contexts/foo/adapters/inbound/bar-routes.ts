@@ -70,7 +70,7 @@ const barCreateRoute = createRoute({
 		...httpErrorResponsesCreate(fooErrorStatus, [
 			"FooNotFound",
 			"FooForbidden",
-			"FooBarCap",
+			"BarCap",
 		]),
 	},
 });

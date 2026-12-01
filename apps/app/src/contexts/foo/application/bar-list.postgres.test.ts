@@ -9,7 +9,7 @@ import { type Connections, connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
 import { bar } from "../adapters/outbound/bar-table.ts";
 import { barsPerFooMax } from "../domain/bar.ts";
-import { FooBarCapError } from "../domain/errors.ts";
+import { BarCapError } from "../domain/errors.ts";
 
 // A Bar never outlives its Foo. No read through the interface can show a deleted foo's bars, so
 // this one looks in the table.
@@ -91,7 +91,7 @@ describe("a foo's bars at the cap on Postgres", () => {
 		const deleted = await useCases.fooDelete(owner, { fooId });
 
 		expect(refused).toEqual(
-			err(new FooBarCapError({ fooId, max: barsPerFooMax })),
+			err(new BarCapError({ fooId, max: barsPerFooMax })),
 		);
 		expect(deleted).toEqual({ ok: true, value: undefined });
 		expect(await barsCount(fooId)).toBe(0);

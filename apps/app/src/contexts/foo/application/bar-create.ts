@@ -4,7 +4,7 @@ import { err, type Result } from "@n8io/baseline-result";
 import { telemetrySpanAttributesSet } from "@n8io/baseline-telemetry/span";
 import { type Bar, type BarCreateInput, barNew } from "../domain/bar.ts";
 import {
-	type FooBarCapError,
+	type BarCapError,
 	type FooForbiddenError,
 	FooNotFoundError,
 } from "../domain/errors.ts";
@@ -16,7 +16,7 @@ export const barCreate =
 		actor: Actor,
 		input: BarCreateInput,
 	): Promise<
-		Result<Bar, FooNotFoundError | FooForbiddenError | FooBarCapError>
+		Result<Bar, FooNotFoundError | FooForbiddenError | BarCapError>
 	> => {
 		telemetrySpanAttributesSet({ "baseline.foo.id": input.fooId });
 		// invariant: a Bar names a Foo that exists. The Foo stays locked until the Bar is in, so a
@@ -24,7 +24,7 @@ export const barCreate =
 		// below true until the insert: two creates cannot both take the last place.
 		return ports.fooTransaction<
 			Bar,
-			FooNotFoundError | FooForbiddenError | FooBarCapError
+			FooNotFoundError | FooForbiddenError | BarCapError
 		>(async (transaction) => {
 			const foo = await transaction.fooRepository.findByIdForUpdate(
 				input.fooId,

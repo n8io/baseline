@@ -572,7 +572,7 @@
 						}
 					},
 					"409": {
-						"description": "FooBarCap",
+						"description": "BarCap",
 						"content": {
 							"application/problem+json": {
 								"schema": {
@@ -582,7 +582,7 @@
 										"title": { "type": "string" },
 										"code": {
 											"type": "string",
-											"x-extensible-enum": ["FooBarCap"]
+											"x-extensible-enum": ["BarCap"]
 										},
 										"traceId": { "type": "string" },
 										"errors": {
