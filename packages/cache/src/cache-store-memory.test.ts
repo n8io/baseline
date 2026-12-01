@@ -27,7 +27,7 @@ it("a null ttlMs and onStoreError take the defaults", async () => {
 		schema: z.string(),
 		ttlMs: null,
 	});
-	await cache.set("foo_1", "First");
+	await cache.fill("foo_1", "First");
 	advance(59_999);
 	expect(await cache.get("foo_1")).toBe("First");
 	advance(1);
@@ -40,7 +40,7 @@ it("entries expire after 60 s by default", async () => {
 		prefix: "foo",
 		schema: z.string(),
 	});
-	await cache.set("foo_1", "First");
+	await cache.fill("foo_1", "First");
 	advance(59_999);
 	expect(await cache.get("foo_1")).toBe("First");
 	advance(1);
@@ -79,14 +79,14 @@ describe("cacheStoreMemoryCreate", () => {
 		expect(await own.get("foo:1")).toBeUndefined();
 	});
 
-	it("deletes one key and leaves the others", async () => {
+	it("setIfAbsent writes only when the key holds nothing live", async () => {
 		const own = cacheStoreMemoryCreate({ now });
-		await own.set({ json: "1", key: "foo:1", ttlMs: 10 });
-		await own.set({ json: "2", key: "foo:2", ttlMs: 10 });
+		await own.setIfAbsent({ json: "1", key: "foo:1", ttlMs: 10 });
+		await own.setIfAbsent({ json: "2", key: "foo:1", ttlMs: 10 });
+		expect(await own.get("foo:1")).toBe("1");
 
-		await own.delete("foo:1");
-
-		expect(await own.get("foo:1")).toBeUndefined();
-		expect(await own.get("foo:2")).toBe("2");
+		advance(10);
+		await own.setIfAbsent({ json: "3", key: "foo:1", ttlMs: 10 });
+		expect(await own.get("foo:1")).toBe("3");
 	});
 });
