@@ -77,7 +77,7 @@ const main = async () => {
 	const plan = pieceCheckPlanCreate({
 		installed: pieceSignsFind(directory),
 		kept,
-		refusal: (piece) => pieceRemovals[piece].refusal?.(directory),
+		refusal: (piece, first) => pieceRemovals[piece].refusal?.(directory, first),
 		requested,
 	});
 	for (const note of plan.notes) console.log(`piece-check: ${note}`);

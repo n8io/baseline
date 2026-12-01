@@ -115,7 +115,7 @@ export const connectionsOpen = async ({
 	steps = liveHubOpened.steps;
 	// piece-end: live
 	// piece-start: cache
-	const cacheOpened = cacheStoreOpen({ redis });
+	const cacheOpened = cacheStoreOpen({ enabled: database !== "memory", redis });
 	// A fill is not awaited by its request: its pending writes settle once http stops, before
 	// Redis closes.
 	steps = shutdownStepAdd({

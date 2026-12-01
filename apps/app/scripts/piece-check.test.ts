@@ -76,9 +76,20 @@ describe("pieceCheckPlanCreate", () => {
 		);
 	});
 
+	it("reads a refusal as if the pieces it goes after were already gone", () => {
+		const refusal = (piece: string, first: string[]) =>
+			piece === "queue" && first.length > 0
+				? "Remove your Event handlers first."
+				: undefined;
+		expect(plan({ refusal }).notes).toContain(
+			"queue: skipped, Remove your Event handlers first.",
+		);
+	});
+
 	it("does not take the refusal to remove redis first as a reason to skip it", () => {
-		const refusal = (piece: string) =>
-			piece === "redis"
+		// Refuses redis only while a piece it runs after is still there, as the real refusal does.
+		const refusal = (piece: string, first: string[]) =>
+			piece === "redis" && first.length === 0
 				? "Remove the cache and live updates first."
 				: undefined;
 		expect(plan({ refusal }).checks).toContainEqual({
