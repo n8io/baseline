@@ -114,6 +114,8 @@ export const cliLoginRun = async ({
 			// The Project's CSRF check refuses a form post without its Origin.
 			headers: { origin: new URL(url).origin },
 			method: "POST",
+			// A redirect would re-send the client secret to wherever it points, even plain http.
+			redirect: "manual",
 			timeoutMs: timeoutMs ?? null,
 		},
 	).catch((error: unknown) => ({ error }));
@@ -124,6 +126,11 @@ export const cliLoginRun = async ({
 				? "answered with a body that is not JSON"
 				: `got no answer: ${error instanceof Error ? error.message : String(error)}${error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : ""}`;
 		return { error: `login failed: POST ${url}/auth/token ${reason}` };
+	}
+	if (sent.status >= 300 && sent.status < 400) {
+		return {
+			error: `login failed: POST ${url}/auth/token answered ${sent.status}, a redirect; login does not follow redirects, so the client secret goes nowhere else`,
+		};
 	}
 	const body = (
 		typeof sent.data === "object" && sent.data !== null ? sent.data : {}

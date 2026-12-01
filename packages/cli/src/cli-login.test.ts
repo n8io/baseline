@@ -177,6 +177,49 @@ describe("login", () => {
 		});
 	});
 
+	it("refuses a redirect from the token endpoint and sends the secret nowhere else", async () => {
+		const received: string[] = [];
+		const target = createServer((req, res) => {
+			req.on("data", (chunk) => received.push(String(chunk)));
+			req.on("end", () => res.end("{}"));
+		});
+		await new Promise<void>((resolve) =>
+			target.listen(0, "127.0.0.1", resolve),
+		);
+		const targetAddress = target.address();
+		const targetPort =
+			typeof targetAddress === "object" && targetAddress
+				? targetAddress.port
+				: 0;
+		const redirector = createServer((req, res) => {
+			req.resume();
+			res.writeHead(307, {
+				location: `http://127.0.0.1:${targetPort}/auth/token`,
+			});
+			res.end();
+		});
+		await new Promise<void>((resolve) =>
+			redirector.listen(0, "127.0.0.1", resolve),
+		);
+		const redirectorAddress = redirector.address();
+		const home = join(cli.config, "redirected");
+		const login = await cli.run(["login", "--client-id", "ci"], {
+			env: {
+				ACME_APP_CLIENT_SECRET: "s3cret",
+				ACME_APP_URL: `http://127.0.0.1:${typeof redirectorAddress === "object" && redirectorAddress ? redirectorAddress.port : 0}`,
+				XDG_CONFIG_HOME: home,
+			},
+		});
+		await Promise.all([
+			new Promise((resolve) => target.close(resolve)),
+			new Promise((resolve) => redirector.close(resolve)),
+		]);
+		expect(login.code).toBe(1);
+		expect(login.stderr).toContain("answered 307, a redirect");
+		expect(received).toEqual([]);
+		await expect(stat(home)).rejects.toThrow("ENOENT");
+	});
+
 	it("logs in over a login.json it cannot read", async () => {
 		const home = join(cli.config, "corrupt");
 		const file = join(home, "acme-app", "login.json");
