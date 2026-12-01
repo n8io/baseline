@@ -1,4 +1,3 @@
-import type { Id } from "@n8io/baseline-id";
 import { postgresDatabaseCreate } from "@n8io/baseline-postgres";
 import type { Events } from "@n8io/baseline-queue";
 import type { Connections } from "../../../../connections.ts";
@@ -7,7 +6,6 @@ import { barRepositoryPostgresCreate } from "./bar-repository.postgres.ts";
 import { fooCacheCreate } from "./foo-cached.ts";
 import { fooPortsMemoryCreate } from "./foo-ports.memory.ts";
 import { fooRepositoryPostgresCreate } from "./foo-repository.postgres.ts";
-import type { FooMemoryState } from "./foo-transaction.memory.ts";
 import { fooTransactionPostgresCreate } from "./foo-transaction.postgres.ts";
 
 // Picks each port's adapter from the connections the entry point opened: a real one, or
@@ -21,37 +19,10 @@ export const fooPortsCreate = (connections: Connections): FooPorts => {
 		throw new TypeError("database and events must both be real or both memory");
 	}
 	// piece-end: queue
-	// piece-start: cache
-	const fooCache = fooCacheCreate(connections.cacheStore);
-	// piece-end: cache
-	// piece-start: queue
-	// memory:// runs no Worker, so a committed Event is reacted to here, in process, as its handlers do
-	// on a real queue: clear the cache, then tell the watchers.
-	const deliver: FooMemoryState["deliver"] = async (events) => {
-		for (const { data, name } of events) {
-			if (name === "foo.created") continue;
-			const { fooId } = data as { fooId: Id<"foo"> };
-			// piece-start: cache
-			await fooCache.invalidate(fooId);
-			// piece-end: cache
-			// piece-start: live
-			await connections.liveHub.send("foo", {
-				id: fooId,
-				type: name === "foo.deleted" ? "foo.deleted" : "foo.updated",
-			});
-			// piece-end: live
-		}
-	};
-	// piece-end: queue
-	const memory = fooPortsMemoryCreate();
-	// piece-start: queue
-	// mutates: the memory state is built on the line above and used only by this context's ports
-	memory.state.deliver = deliver;
-	// piece-end: queue
 	// A memory database gives every repository and the transaction one shared memory state.
 	const repositories =
 		database === "memory"
-			? memory.ports
+			? fooPortsMemoryCreate().ports
 			: {
 					barReadRepository: barRepositoryPostgresCreate(
 						postgresDatabaseCreate(database),
@@ -79,7 +50,7 @@ export const fooPortsCreate = (connections: Connections): FooPorts => {
 		},
 		// piece-end: analytics
 		// piece-start: cache
-		fooCache,
+		fooCache: fooCacheCreate(connections.cacheStore),
 		// piece-end: cache
 		// piece-start: live
 		fooLiveUpdates: {

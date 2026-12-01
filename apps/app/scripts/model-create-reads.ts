@@ -104,10 +104,13 @@ export const readsApply = ({
 						"(connections: Connections): FooPorts =>",
 						"(\n\tconnections: Connections,\n\tupstream: FooUpstream,\n): FooPorts =>",
 					)
-					.replace("fooPortsMemoryCreate()", "fooPortsMemoryCreate(upstream)");
+					.replace(
+						"fooPortsMemoryCreate().ports",
+						"fooPortsMemoryCreate(upstream).ports",
+					);
 				if (
 					!typed.includes("upstream: FooUpstream") ||
-					!typed.includes("fooPortsMemoryCreate(upstream)")
+					!typed.includes("fooPortsMemoryCreate(upstream).ports")
 				) {
 					throw new Error(
 						`${path}: --reads cannot find fooPortsCreate's signature`,

@@ -22,11 +22,6 @@ export type FooMemoryState = {
 	inbox: Set<string>;
 	// Events reach it only on commit.
 	published: { name: string; data: unknown; key: string }[];
-	// Where each commit's Events go once recorded. On memory:// no Worker runs, so the ports
-	// react here; without it they are only recorded.
-	deliver: (
-		events: { name: string; data: unknown; key: string }[],
-	) => Promise<void>;
 	// piece-end: queue
 };
 
@@ -37,7 +32,6 @@ export const fooMemoryStateCreate = (): FooMemoryState => ({
 	// piece-start: queue
 	inbox: new Set(),
 	published: [],
-	deliver: async () => undefined,
 	// piece-end: queue
 });
 
@@ -95,7 +89,6 @@ export const fooTransactionMemoryCreate = (
 				if (inboxKey !== undefined) state.inbox.add(inboxKey);
 				// mutates: a commit adds its Events to the shared memory state
 				state.published.push(...pending);
-				await state.deliver(pending);
 				// piece-end: queue
 			}
 			return result;
