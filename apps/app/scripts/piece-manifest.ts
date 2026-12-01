@@ -74,7 +74,7 @@ export const pieceManifest = {
 			/(\/adapters\/outbound\/[^/]*-cache(d|(\.[a-z]+)*)\.ts|\/(adapters\/inbound\/[^/]*-cache-handlers|application\/[^/]*-cache-invalidate)(\.test)?\.ts|-use-cases-cache\.test\.ts)$/,
 		template: {
 			paths: [
-				/^src\/contexts\/foo\/.*-cache(d|-handler|-invalidate)?(\.postgres)?(\.test)?\.ts$/,
+				/^src\/contexts\/foo\/.*-cache(d|-handlers|-invalidate)?(\.postgres)?(\.test)?\.ts$/,
 			],
 		},
 	},
@@ -124,10 +124,10 @@ export const pieceManifest = {
 	live: {
 		packages: ["@n8io/baseline-live"],
 		paths: ["src/live-hub-open.ts", "test/e2e/foo-live-smoke.test.ts"],
-		srcFiles: /-live(-routes|-handler|-send)?(\.test)?\.ts$/,
+		srcFiles: /-live(-routes|-handlers|-send)?(\.test)?\.ts$/,
 		template: {
 			paths: [
-				/^src\/contexts\/foo\/.*-live(-routes|-handler|-send)?(\.test)?\.ts$/,
+				/^src\/contexts\/foo\/.*-live(-routes|-handlers|-send)?(\.test)?\.ts$/,
 			],
 		},
 	},
