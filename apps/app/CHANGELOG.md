@@ -1,5 +1,41 @@
 # app
 
+## 20.1.0
+
+### Minor Changes
+
+- 96a7414: The foo Use cases publish `foo.updated` (a rename or an archive) and `foo.deleted` in their transaction, and the cache clear and the live update now run as Event handlers on the Worker, so a process that dies after the commit no longer loses them. The cache and live updates therefore need the queue and the Worker: `pnpm piece-remove queue` is refused until both are removed. New Use cases `fooCacheInvalidate` and `fooLiveSend`; the stale archive batch is 100 foos, since each publishes an Event.
+- d326d41: Bound the Template's batch work. The stale-archive Schedule archives 1,000 foos per transaction until none are left, so a large backlog no longer outgrows the 5 s transaction cap and kills the run for good. `GET /api/v1/foos/{fooId}/bars` takes `limit` (1 to 100, default 50) and `cursor` and answers `{ items, nextCursor }`, like the foo list. A foo holds at most 1,000 bars: bar 1001 answers 409 `BarCap`, which keeps deleting a foo and its bars inside one transaction. The SDK's `barList` takes the new query and `barCreate` can answer 409.
+
+  A Project applies this to each context made from foo by hand: `archiveStale` takes `{ before, limit, now }` and the Schedule's Use case loops over batches (see `docs/agents/schedules.md`); a Model with a list route gets the bar list's `limit`, `cursor` and `nextCursor`; a Model that grows without bound gets a per-parent cap returned as a domain error.
+
+### Patch Changes
+
+- 93e02bd: Pass the server's logger to `authnCreate` so a JWKS outage that falls back to the last good keys is logged.
+- 50900af: fooGet no longer waits on the cache fill: the write starts at once, the cache tracks it (`fooCache.settled()`), and a slow or hung store cannot delay a response. A test reproduces a read that began before an update and fills after it, and the next get returns the new value.
+- Updated dependencies [45a04ae]
+- Updated dependencies [93e02bd]
+- Updated dependencies [a3b1ea8]
+- Updated dependencies [97b8b02]
+- Updated dependencies [d090888]
+- Updated dependencies [6f21677]
+- Updated dependencies [ad714ec]
+- Updated dependencies [d4e6ed0]
+  - @n8io/baseline-analytics@3.1.0
+  - @n8io/baseline-authn@8.1.0
+  - @n8io/baseline-cache@7.0.0
+  - @n8io/baseline-queue@11.0.1
+  - @n8io/baseline-live@7.5.0
+  - @n8io/baseline-postgres@7.1.0
+  - @n8io/baseline-shared@0.2.0
+  - @n8io/baseline-shutdown@3.5.0
+  - @n8io/baseline-error-tracking@2.0.2
+  - @n8io/baseline-feature-flags@3.0.1
+  - @n8io/baseline-feature-flags-browser@1.0.1
+  - @n8io/baseline-feature-flags-server@1.0.1
+  - @n8io/baseline-health@2.1.3
+  - @n8io/baseline-redis@1.2.3
+
 ## 20.0.2
 
 ### Patch Changes

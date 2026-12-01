@@ -1,5 +1,16 @@
 # @n8io/baseline-live
 
+## 7.5.0
+
+### Minor Changes
+
+- d090888: Skip Redis sends after 5 failures in a row for 5 s, then let one probe through, so a hung Redis no longer adds a 1 s wait to every change. `liveHubRedisCreate` takes an optional `now` clock. A skipped send is counted and warned like any other failed send.
+
+### Patch Changes
+
+- Updated dependencies [ad714ec]
+  - @n8io/baseline-shared@0.2.0
+
 ## 7.4.3
 
 ### Patch Changes

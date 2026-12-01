@@ -1,5 +1,16 @@
 # @n8io/baseline-analytics
 
+## 3.1.0
+
+### Minor Changes
+
+- 45a04ae: `analyticsMixpanelCreate` now batches up to 50 events per request (flushed every second, when full and on `close()`), keeps at most 4 requests open, and skips sends through a breaker while Mixpanel keeps failing. A batch that finds no free request, or the breaker open, is dropped and counted; the drops log as one warn per 10 s that carries the count.
+
+### Patch Changes
+
+- Updated dependencies [ad714ec]
+  - @n8io/baseline-shared@0.2.0
+
 ## 3.0.1
 
 ### Patch Changes
