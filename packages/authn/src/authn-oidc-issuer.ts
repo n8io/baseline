@@ -21,6 +21,7 @@ import {
 	tokenRevocation,
 	WWWAuthenticateChallengeError,
 } from "openid-client";
+import { authnJwksStaleCreate } from "./authn-jwks.ts";
 import type {
 	AuthnOidcIssuer,
 	AuthnOptions,
@@ -167,9 +168,12 @@ export const authnOidcIssuerCreate = async (
 	return {
 		issuer: issuerFromConfig(config, options),
 		issuerId: metadata.issuer,
-		jwks: createRemoteJWKSet(
-			new URL(metadata.jwks_uri),
-			fetchOption === null ? undefined : { [joseCustomFetch]: fetchOption },
-		),
+		jwks: authnJwksStaleCreate({
+			logger: options.logger,
+			remote: createRemoteJWKSet(
+				new URL(metadata.jwks_uri),
+				fetchOption === null ? undefined : { [joseCustomFetch]: fetchOption },
+			),
+		}),
 	};
 };

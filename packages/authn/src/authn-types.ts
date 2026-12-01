@@ -1,5 +1,10 @@
 import type { Actor } from "./actor.ts";
 
+/** The one method of a logger that authn needs; the shared logger fits. */
+export type AuthnLogger = {
+	warn: (fields: Record<string, unknown>, message: string) => void;
+};
+
 /** The claims of a verified access token, as the provider sent them. */
 export type AuthnClaims = Record<string, unknown>;
 
@@ -40,6 +45,8 @@ export type AuthnOptions = {
 	memoryClients?: readonly AuthnMemoryClient[] | null;
 	/** Sends every request to an OIDC provider: discovery, key set, token, revocation. `null` means the global `fetch`. Unused with `memory://`. */
 	fetch?: typeof fetch | null;
+	/** Where a key set fetch that fails while the last good keys still serve is warned about, once per 30 s. Unset, the fallback is silent; pass the app's logger. Unused with `memory://`. */
+	logger?: AuthnLogger;
 	/** Must be `true` for `issuerUrl: "memory://"`; pass it only in development and test. */
 	memoryIssuerAllowed?: boolean | null;
 };

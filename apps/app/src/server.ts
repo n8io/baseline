@@ -198,6 +198,7 @@ const serverCreate = async () => {
 	const authn = await authnCreate({
 		...authnProviderOptionsCreate(ENV),
 		actorFromClaims,
+		logger,
 		memoryClients: authnMemoryClientsCreate(scopes),
 		memoryUsers: authnMemoryUsersCreate(scopes),
 		memoryIssuerAllowed: envLocal,
