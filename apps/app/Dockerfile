@@ -26,30 +26,22 @@ COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 	pnpm install --frozen-lockfile --offline --store-dir /pnpm/store \
 	&& pnpm run build
-# Production dependencies only, cut from the node_modules pnpm fetch already linked, so the store index is
-# read once: a second install from the store reads it again, and that read fails intermittently
-# (ERR_PNPM_NO_OFFLINE_TARBALL). `pnpm ls --prod` names the production closure from the lockfile, offline,
-# so build-only peers stay out (autoInstallPeers: false in pnpm-workspace.yaml). Everything else goes: its
-# directories, the links and shims left dangling, source maps and type declarations (Node reads neither,
-# no --enable-source-maps).
-RUN pnpm ls --prod --depth Infinity --parseable \
-		| sed -n 's#.*/node_modules/\.pnpm/\([^/]*\)/.*#\1#p' | sort -u > /tmp/keep \
-	&& pnpm ls --prod --depth 0 --parseable \
-		| sed -n 's#.*/node_modules/\.pnpm/[^/]*/node_modules/##p' > /tmp/direct \
-	&& cd node_modules \
-	&& rm -f .modules.yaml .pnpm-workspace-state-v1.json .pnpm/lock.yaml \
-	&& (cd .pnpm && for dir in *; do [ "$dir" = node_modules ] || grep -qxF "$dir" /tmp/keep || rm -rf "$dir"; done) \
-	&& find . -maxdepth 2 -type l ! -path './.*' | while read -r link; do grep -qxF "${link#./}" /tmp/direct || rm "$link"; done \
-	&& find . -type l | while read -r link; do [ -e "$link" ] || rm "$link"; done \
-	&& for shim in .bin/*; do [ -e ".bin/$(sed -n 's/^# cmd-shim-target=//p' "$shim")" ] || rm "$shim"; done \
-	&& find . -type d -empty -delete \
-	&& find . -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete
+# Production dependencies only, without build-only peers (autoInstallPeers: false in pnpm-workspace.yaml),
+# and without source maps and type declarations: Node reads neither (no --enable-source-maps).
+# --prefer-offline, not --offline: this is the only step that reads pnpm's store index (fetch already linked
+# /app's node_modules), and that index sometimes misses an entry fetch just wrote (#815), so a miss downloads.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+	mkdir /prod \
+	&& cp package.json pnpm-lock.yaml pnpm-workspace.yaml /prod/ \
+	&& cd /prod \
+	&& pnpm install --prod --frozen-lockfile --prefer-offline --store-dir /pnpm/store --package-import-method copy \
+	&& find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete
 
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
 WORKDIR /app
 ENV NODE_ENV=production APP_ENV=production
 ENV NODE_OPTIONS="--import /app/src/preload.ts"
-COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /prod/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY --from=build /app/src ./src
 COPY --from=build /app/migrations ./migrations

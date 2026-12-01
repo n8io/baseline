@@ -165,25 +165,12 @@ describe("Dockerfile", () => {
 		).toBe(false);
 	});
 
-	it("cuts the production node_modules from the installed tree and leaves source maps and type declarations out", () => {
+	it("leaves source maps and type declarations out of the production node_modules", () => {
 		const production = instructions.find(
-			({ args, keyword }) =>
-				keyword === "RUN" && args.includes("pnpm ls --prod"),
+			({ args, keyword }) => keyword === "RUN" && args.includes("--prod"),
 		);
 		expect(production?.args).toMatch(
-			/ && find \. -type f \\\( -name '\*\.map' -o -name '\*\.d\.ts' -o -name '\*\.d\.mts' -o -name '\*\.d\.cts' \\\) -delete$/,
-		);
-		// A second `pnpm install` reads the store index again, and that read fails intermittently.
-		expect(
-			instructions.filter(
-				({ args, keyword }) =>
-					keyword === "RUN" &&
-					/pnpm install/.test(args) &&
-					args.includes("--prod"),
-			),
-		).toEqual([]);
-		expect(dockerfile).toContain(
-			"COPY --from=build /app/node_modules ./node_modules",
+			/ && find node_modules -type f \\\( -name '\*\.map' -o -name '\*\.d\.ts' -o -name '\*\.d\.mts' -o -name '\*\.d\.cts' \\\) -delete$/,
 		);
 	});
 
