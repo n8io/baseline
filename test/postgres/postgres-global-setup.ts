@@ -58,11 +58,22 @@ export default async function postgresGlobalSetup(
 		"POSTGRES_PASSWORD=postgres",
 		"--publish",
 		"127.0.0.1::5432",
+		// The data lives in memory: the container is thrown away, so nothing needs to reach a disk.
+		"--tmpfs",
+		"/var/lib/postgresql",
 		"postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
 		"timeout",
 		String(lifetimeSeconds),
 		"docker-entrypoint.sh",
 		"postgres",
+		// No durability for a throwaway database: without these, each commit waits on a WAL flush,
+		// and on a CI runner's disk that wait dominates the queue's many small transactions.
+		"-c",
+		"fsync=off",
+		"-c",
+		"synchronous_commit=off",
+		"-c",
+		"full_page_writes=off",
 	);
 	const teardown = (): void => {
 		docker("rm", "--force", "--volumes", name);
