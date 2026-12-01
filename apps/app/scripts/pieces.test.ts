@@ -1,4 +1,5 @@
 import {
+	appendFileSync,
 	chmodSync,
 	cpSync,
 	type DisposableTempDir,
@@ -161,6 +162,12 @@ beforeAll(() => {
 	mkdirSync(join(base.path, ".react-router/types"), { recursive: true });
 	filesWrite(base.path, { ".gitignore": ".react-router/\n", ...projectFiles });
 	gitRun(base.path, ["init", "--quiet"]);
+	// Newer git runs auto maintenance detached after a commit, writing and removing files under
+	// .git/objects while a test copies the base (ENOENT in cpSync); the copies inherit this too.
+	appendFileSync(
+		join(base.path, ".git/config"),
+		"[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n",
+	);
 	commit(base.path, "Create");
 });
 
