@@ -13,6 +13,10 @@ export type ContextMounts = {
 	schedules: Schedule[];
 	// piece-end: queue
 	seeds: ((actor: Actor) => Promise<unknown>)[];
+	// piece-start: cache
+	// Resolves when the context's started cache fills are done.
+	settled: () => Promise<void>;
+	// piece-end: cache
 };
 
 // Builds every bounded context from the connections an entry point opened, each after the

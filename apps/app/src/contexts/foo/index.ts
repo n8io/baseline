@@ -22,11 +22,14 @@ export const fooContextCreate = ({
 }: {
 	connections: Connections;
 }) => {
-	const useCases = telemetryUseCasesTrace(
-		fooUseCasesCreate(fooPortsCreate(connections)),
-	);
+	const ports = fooPortsCreate(connections);
+	const useCases = telemetryUseCasesTrace(fooUseCasesCreate(ports));
 	return {
 		useCases,
+		// piece-start: cache
+		// Resolves when every started cache fill is done; shutdown waits on it before Redis closes.
+		settled: () => ports.fooCache.settled(),
+		// piece-end: cache
 		routes: [
 			{ path: "/api/v1/foos", router: fooRoutesCreate(useCases) },
 			{ path: "/api/v1/foos", router: barRoutesCreate(useCases) },
