@@ -114,6 +114,17 @@ export const connectionsOpen = async ({
 	const liveHubOpened = liveHubOpen({ redis, role, steps });
 	steps = liveHubOpened.steps;
 	// piece-end: live
+	// piece-start: cache
+	const cacheOpened = cacheStoreOpen({ redis });
+	// A fill is not awaited by its request: its pending writes settle once http stops, before
+	// Redis closes.
+	steps = shutdownStepAdd({
+		at: "last",
+		group: "intakes",
+		step: cacheOpened.step,
+		steps,
+	});
+	// piece-end: cache
 	// piece-start: queue
 	const { steps: queueSteps, ...queueConnections } = await queueOpen({
 		database,
@@ -128,7 +139,7 @@ export const connectionsOpen = async ({
 		analytics: analyticsOpened.analytics,
 		// piece-end: analytics
 		// piece-start: cache
-		cacheStore: cacheStoreOpen({ redis }),
+		cacheStore: cacheOpened.cacheStore,
 		// piece-end: cache
 		// The time every context reads. A test replaces it with clockMemoryCreate to set the time.
 		clock: clockSystemCreate(),

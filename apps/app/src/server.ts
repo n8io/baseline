@@ -223,15 +223,6 @@ const serverCreate = async () => {
 				drainDelayMs: ENV.SHUTDOWN_DRAIN_DELAY_MS ?? 5_000,
 				intakes: [
 					{ close: () => httpServerClose(server), name: "http" },
-					// piece-start: cache
-					// After http stops taking requests, before the resources (Redis) close.
-					{
-						close: async () => {
-							await Promise.all(mounts.map((m) => m.settled()));
-						},
-						name: "cache-fills",
-					},
-					// piece-end: cache
 					...connections.intakes,
 				],
 				resources: [
