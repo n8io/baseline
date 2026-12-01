@@ -32,13 +32,19 @@ export const fooRepositoryPostgresCreate = (
 			.update(foo)
 			.set({ archivedAt: now })
 			.where(
-				inArray(
-					foo.id,
-					db
-						.select({ id: foo.id })
-						.from(foo)
-						.where(and(isNull(foo.archivedAt), lt(foo.updatedAt, before)))
-						.limit(limit),
+				and(
+					// Again outside the subquery: a row another run archived, or an update made fresh, while this one waited on its
+					// lock is skipped.
+					isNull(foo.archivedAt),
+					lt(foo.updatedAt, before),
+					inArray(
+						foo.id,
+						db
+							.select({ id: foo.id })
+							.from(foo)
+							.where(and(isNull(foo.archivedAt), lt(foo.updatedAt, before)))
+							.limit(limit),
+					),
 				),
 			)
 			.returning({ id: foo.id });

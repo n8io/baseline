@@ -91,13 +91,19 @@ archiveStale: async ({ before, limit, now }) => {
 		.update(baz)
 		.set({ archivedAt: now })
 		.where(
-			inArray(
-				baz.id,
-				db
-					.select({ id: baz.id })
-					.from(baz)
-					.where(and(isNull(baz.archivedAt), lt(baz.updatedAt, before)))
-					.limit(limit),
+			and(
+				// Again outside the subquery: a row another run archived, or an update made fresh, while this one waited on its
+				// lock is skipped.
+				isNull(baz.archivedAt),
+				lt(baz.updatedAt, before),
+				inArray(
+					baz.id,
+					db
+						.select({ id: baz.id })
+						.from(baz)
+						.where(and(isNull(baz.archivedAt), lt(baz.updatedAt, before)))
+						.limit(limit),
+				),
 			),
 		)
 		.returning({ id: baz.id });

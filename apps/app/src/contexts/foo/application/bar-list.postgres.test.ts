@@ -97,3 +97,32 @@ describe("a foo's bars at the cap on Postgres", () => {
 		expect(await barsCount(fooId)).toBe(0);
 	});
 });
+
+describe("two bar creates at the last place on Postgres", () => {
+	it("let exactly one in", async () => {
+		if (connections.database === "memory") throw new Error("needs Postgres");
+		const { useCases } = contextsCreate(connections).fooContext;
+		const created = await useCases.fooCreate(owner, { name: "almost" });
+		if (!created.ok) throw created.error;
+		const fooId = created.value.id;
+		await postgresDatabaseCreate(connections.database)
+			.insert(bar)
+			.values(
+				Array.from({ length: barsPerFooMax - 1 }, (_, n) => ({
+					createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 0, n)),
+					createdBy: owner.id,
+					fooId,
+					id: idCreate("bar"),
+					text: `bar ${n}`,
+				})),
+			);
+
+		const results = await Promise.all([
+			useCases.barCreate(owner, { fooId, text: "a" }),
+			useCases.barCreate(owner, { fooId, text: "b" }),
+		]);
+
+		expect(results.filter((result) => result.ok)).toHaveLength(1);
+		expect(await barsCount(fooId)).toBe(barsPerFooMax);
+	});
+});
