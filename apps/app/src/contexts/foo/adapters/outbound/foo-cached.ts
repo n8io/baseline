@@ -23,7 +23,12 @@ export const fooCacheCreate = (store: CacheStore) => {
 	const pending = new Set<Promise<void>>();
 	return {
 		fill: (foo: Foo): void => {
-			const write = cache.fill(foo).finally(() => pending.delete(write));
+			// A store error is logged inside the cache; the catch keeps a "throw" option from ever
+			// leaving an unhandled rejection behind a fill nobody awaits.
+			const write = cache
+				.fill(foo)
+				.catch(() => undefined)
+				.finally(() => pending.delete(write));
 			pending.add(write);
 		},
 		get: cache.get,
