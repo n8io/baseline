@@ -17,7 +17,7 @@ const tokenErrors = [
 	errors.JWKSMultipleMatchingKeys,
 ];
 
-const authnTokenErrorIs = (error: unknown): boolean =>
+export const authnErrorIsToken = (error: unknown): boolean =>
 	tokenErrors.some((tokenError) => error instanceof tokenError);
 
 // `actorFromClaims` is the Project's pure mapping; a throw means the claims are not an Actor.
@@ -57,7 +57,7 @@ export const authnVerifyCreate =
 			}));
 		} catch (error) {
 			if (error instanceof errors.JWTExpired) return { status: "expired" };
-			if (authnTokenErrorIs(error)) return { status: "invalid" };
+			if (authnErrorIsToken(error)) return { status: "invalid" };
 			throw error;
 		}
 		if (

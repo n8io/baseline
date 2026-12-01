@@ -444,6 +444,9 @@ importers:
 
   packages/authn:
     dependencies:
+      '@n8io/baseline-shared':
+        specifier: workspace:^
+        version: link:../shared
       jose:
         specifier: ^6.2.17
         version: 6.2.17
