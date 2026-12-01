@@ -29,5 +29,21 @@ export class FooForbiddenError extends Error {
 	}
 }
 
-export type FooError = FooNotFoundError | FooNameTakenError | FooForbiddenError;
+// The Foo already holds the most Bars it may.
+export class BarCapError extends Error {
+	readonly type = "BarCap";
+	readonly fooId: Id<"foo">;
+	readonly max: number;
+	constructor({ fooId, max }: { fooId: Id<"foo">; max: number }) {
+		super(`Foo ${fooId} already has ${max} bars`);
+		this.fooId = fooId;
+		this.max = max;
+	}
+}
+
+export type FooError =
+	| FooNotFoundError
+	| FooNameTakenError
+	| FooForbiddenError
+	| BarCapError;
 // wiring: errors

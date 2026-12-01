@@ -1,9 +1,12 @@
 import type { Actor } from "@n8io/baseline-authn";
-import type { Id } from "@n8io/baseline-id";
+import { type Id, idCreate } from "@n8io/baseline-id";
 import { describe, expect, it } from "vitest";
 import { clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
+import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
+import { fooStaleArchive, fooStaleArchiveBatch } from "./foo-stale-archive.ts";
+import type { FooTransaction } from "./ports.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 const system: Actor = { id: "system", kind: "client", scopes: [] };
@@ -62,5 +65,53 @@ describe("fooStaleArchive", () => {
 			ok: true,
 			value: 0,
 		});
+	});
+});
+
+describe("fooStaleArchive in batches", () => {
+	// Foos go straight into the committed state: thousands of creates would test the clone.
+	const run = async (count: number) => {
+		const { clock, ports, state } = fooPortsMemoryCreate();
+		clock.set(now);
+		for (let n = 0; n < count; n += 1) {
+			const id = idCreate("foo");
+			state.foos.set(id, {
+				archivedAt: null,
+				createdAt: daysAgo(60),
+				createdBy: owner.id,
+				id,
+				name: `foo ${n}`,
+				updatedAt: daysAgo(60),
+			});
+		}
+		let transactions = 0;
+		const fooTransaction: FooTransaction = (...args) => {
+			transactions += 1;
+			return ports.fooTransaction(...args);
+		};
+		const result = await fooStaleArchive({ ...ports, fooTransaction })(system);
+		const unarchived = [...state.foos.values()].filter(
+			(foo) => foo.archivedAt === null,
+		).length;
+		return { result, transactions, unarchived };
+	};
+
+	it("archives a backlog over several batches, each its own transaction", async () => {
+		const total = fooStaleArchiveBatch * 2 + 500;
+
+		const { result, transactions, unarchived } = await run(total);
+
+		expect(result).toEqual({ ok: true, value: total });
+		expect(unarchived).toBe(0);
+		expect(transactions).toBe(3);
+	});
+
+	it("ends with an empty batch when the backlog is a whole number of batches", async () => {
+		const { result, transactions, unarchived } =
+			await run(fooStaleArchiveBatch);
+
+		expect(result).toEqual({ ok: true, value: fooStaleArchiveBatch });
+		expect(unarchived).toBe(0);
+		expect(transactions).toBe(2);
 	});
 });

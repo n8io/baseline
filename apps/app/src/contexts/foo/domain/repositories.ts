@@ -1,6 +1,6 @@
 import type { Id } from "@n8io/baseline-id";
 import type { Result } from "@n8io/baseline-result";
-import type { Bar } from "./bar.ts";
+import type { Bar, BarList, BarListInput } from "./bar.ts";
 import type { FooNameTakenError, FooNotFoundError } from "./errors.ts";
 import type { Foo, FooList, FooListInput } from "./foo.ts";
 
@@ -24,21 +24,27 @@ export type FooRepository = FooReadRepository & {
 	update(foo: Foo): Promise<Result<Foo, FooRepositoryUpdateError>>;
 	delete(id: Id<"foo">): Promise<Result<void, FooRepositoryDeleteError>>;
 	// model-create-start: schedule
-	// Archives every foo with updatedAt < before and archivedAt null; returns their ids, so the
-	// caller can clear what it cached of them.
-	archiveStale(before: Date, now: Date): Promise<Id<"foo">[]>;
+	// Archives at most `limit` foos with updatedAt < before and archivedAt null; returns their ids,
+	// so the caller can clear what it cached of them. Fewer than `limit` means none are left.
+	archiveStale(input: {
+		before: Date;
+		limit: number;
+		now: Date;
+	}): Promise<Id<"foo">[]>;
 	// model-create-end: schedule
 };
 // wiring: repositories
 
 export type BarReadRepository = {
-	// Oldest first.
-	listByFooId(fooId: Id<"foo">): Promise<readonly Bar[]>;
+	// One page of a foo's bars, oldest first.
+	list(input: BarListInput): Promise<BarList>;
 };
 
 // Writes happen only through this, and only fooTransaction hands it out.
 export type BarRepository = BarReadRepository & {
 	insert(bar: Bar): Promise<void>;
+	// How many bars the foo holds: at most barsPerFooMax, so the delete below stays bounded.
+	countByFooId(fooId: Id<"foo">): Promise<number>;
 	// Returns how many it deleted.
 	deleteByFooId(fooId: Id<"foo">): Promise<number>;
 };

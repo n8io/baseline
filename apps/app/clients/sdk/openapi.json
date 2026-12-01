@@ -88,9 +88,10 @@
 					"items": {
 						"type": "array",
 						"items": { "$ref": "#/components/schemas/BarResponse" }
-					}
+					},
+					"nextCursor": { "type": ["string", "null"] }
 				},
-				"required": ["items"]
+				"required": ["items", "nextCursor"]
 			}
 		},
 		"parameters": {}
@@ -569,12 +570,43 @@
 								}
 							}
 						}
+					},
+					"409": {
+						"description": "BarCap",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": { "type": "integer" },
+										"title": { "type": "string" },
+										"code": {
+											"type": "string",
+											"x-extensible-enum": ["BarCap"]
+										},
+										"traceId": { "type": "string" },
+										"errors": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"pointer": { "type": "string" },
+													"detail": { "type": "string" }
+												},
+												"required": ["pointer", "detail"]
+											}
+										}
+									},
+									"required": ["status", "title", "code"]
+								}
+							}
+						}
 					}
 				}
 			},
 			"get": {
 				"operationId": "barList",
-				"summary": "List one foo's bars, oldest first",
+				"summary": "List one foo's bars, oldest first, one page at a time",
 				"tags": ["bar"],
 				"parameters": [
 					{
@@ -585,11 +617,28 @@
 						"required": true,
 						"name": "fooId",
 						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100,
+							"default": 50
+						},
+						"required": false,
+						"name": "limit",
+						"in": "query"
+					},
+					{
+						"schema": { "type": "string" },
+						"required": false,
+						"name": "cursor",
+						"in": "query"
 					}
 				],
 				"responses": {
 					"200": {
-						"description": "The foo's bars, oldest first",
+						"description": "A page of the foo's bars",
 						"content": {
 							"application/json": {
 								"schema": { "$ref": "#/components/schemas/BarListResponse" }

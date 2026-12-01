@@ -1,8 +1,10 @@
 import { idCreate, idToUuid } from "@n8io/baseline-id";
 import { err, ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
+import { cursorEncode } from "../../../../cursor.ts";
+import { cursorTestPagesCheck } from "../../../../cursor-test-pages-check.ts";
 import type { FooTransaction } from "../../application/ports.ts";
-import type { Bar } from "../../domain/bar.ts";
+import { type Bar, BarListInput } from "../../domain/bar.ts";
 import type { BarReadRepository } from "../../domain/repositories.ts";
 
 export type BarRepositoryContractPorts = {
@@ -34,6 +36,11 @@ export const barRepositoryContract = (
 		});
 	};
 
+	const list = (
+		{ barReadRepository }: BarRepositoryContractPorts,
+		input: { cursor?: string | undefined; fooId: Bar["fooId"]; limit?: number },
+	) => barReadRepository.list(BarListInput.parse(input));
+
 	describe("BarRepository", () => {
 		it("lists a foo's bars oldest first, and no other foo's", async () => {
 			const ports = await create();
@@ -45,10 +52,7 @@ export const barRepositoryContract = (
 			const earlier = barBuild({ fooId });
 			await insert(ports, [later, earlier, barBuild()]);
 
-			expect(await ports.barReadRepository.listByFooId(fooId)).toEqual([
-				earlier,
-				later,
-			]);
+			expect((await list(ports, { fooId })).items).toEqual([earlier, later]);
 		});
 
 		it("lists bars made at the same time by id, as Postgres orders the uuid", async () => {
@@ -62,7 +66,60 @@ export const barRepositoryContract = (
 			// Inserted last id first, so insertion order cannot pass for id order.
 			await insert(ports, byId.toReversed());
 
-			expect(await ports.barReadRepository.listByFooId(fooId)).toEqual(byId);
+			expect((await list(ports, { fooId })).items).toEqual(byId);
+		});
+
+		it("pages a foo's bars with a cursor, each once, ties by id", async () => {
+			const ports = await create();
+			const fooId = idCreate("foo");
+			const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+			// Ties on createdAt, so the id tie-break counts.
+			const bars = [1, 1, 2, 2, 2, 3, 4].map((n) =>
+				barBuild({ createdAt: day(n), fooId }),
+			);
+			await insert(ports, [...bars, barBuild()]);
+
+			await cursorTestPagesCheck({
+				items: bars,
+				list: ({ cursor, limit }) => list(ports, { cursor, fooId, limit }),
+				sorts: ["createdAt"],
+				sortValues: { createdAt: (bar) => bar.createdAt.toISOString() },
+			});
+		});
+
+		it("reads a cursor that is mangled or from another model as the first page", async () => {
+			const ports = await create();
+			const fooId = idCreate("foo");
+			const bars = [barBuild({ fooId }), barBuild({ fooId })];
+			await insert(ports, bars);
+			const foreign = cursorEncode({
+				id: idCreate("foo"),
+				kind: "date",
+				value: "2026-01-01T00:00:00.000Z",
+			});
+
+			for (const cursor of ["mangled", foreign]) {
+				expect((await list(ports, { cursor, fooId })).items).toHaveLength(2);
+			}
+		});
+
+		it("counts a foo's bars, and no other foo's", async () => {
+			const ports = await create();
+			const fooId = idCreate("foo");
+			await insert(ports, [
+				barBuild({ fooId }),
+				barBuild({ fooId }),
+				barBuild(),
+			]);
+
+			const counted = await ports.fooTransaction(async ({ barRepository }) =>
+				ok([
+					await barRepository.countByFooId(fooId),
+					await barRepository.countByFooId(idCreate("foo")),
+				]),
+			);
+
+			expect(counted).toEqual(ok([2, 0]));
 		});
 
 		it("deletes a foo's bars and says how many", async () => {
@@ -76,8 +133,8 @@ export const barRepositoryContract = (
 			);
 
 			expect(deleted).toEqual(ok(2));
-			expect(await ports.barReadRepository.listByFooId(fooId)).toEqual([]);
-			expect(await ports.barReadRepository.listByFooId(other.fooId)).toEqual([
+			expect((await list(ports, { fooId })).items).toEqual([]);
+			expect((await list(ports, { fooId: other.fooId })).items).toEqual([
 				other,
 			]);
 		});
@@ -92,7 +149,7 @@ export const barRepositoryContract = (
 			});
 
 			expect(result).toEqual(err("stop"));
-			expect(await ports.barReadRepository.listByFooId(bar.fooId)).toEqual([]);
+			expect((await list(ports, { fooId: bar.fooId })).items).toEqual([]);
 		});
 	});
 };

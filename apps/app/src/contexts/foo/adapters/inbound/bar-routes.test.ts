@@ -80,7 +80,30 @@ describe("GET /{fooId}/bars", () => {
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({
 			items: [expect.objectContaining({ fooId, text: "first" })],
+			nextCursor: null,
 		});
+	});
+
+	it("pages with limit and cursor, and answers 400 over the limit max", async () => {
+		const { fooId, send } = await setup();
+		for (const text of ["a", "b", "c"]) {
+			await send(`/${fooId}/bars`, { text });
+		}
+
+		const first = await (await send(`/${fooId}/bars?limit=2`)).json();
+		const second = await (
+			await send(`/${fooId}/bars?limit=2&cursor=${first.nextCursor}`)
+		).json();
+
+		expect(first.items).toHaveLength(2);
+		expect(first.nextCursor).toEqual(expect.any(String));
+		expect(second.items).toHaveLength(1);
+		expect(second.nextCursor).toBeNull();
+		expect(
+			[...first.items, ...second.items].map((bar) => bar.text).toSorted(),
+		).toEqual(["a", "b", "c"]);
+		expect((await send(`/${fooId}/bars?limit=101`)).status).toBe(400);
+		expect((await send(`/${fooId}/bars?limit=0`)).status).toBe(400);
 	});
 
 	it("answers 404 for a foo that does not exist", async () => {

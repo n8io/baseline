@@ -33,11 +33,60 @@ describe("barList", () => {
 		}
 		await useCases.barCreate(owner, { fooId: beta.id, text: "other" });
 
-		const result = await useCases.barList(owner, { fooId: alpha.id });
+		const result = await useCases.barList(owner, {
+			fooId: alpha.id,
+			limit: 50,
+		});
 
-		expect(result.ok && result.value.map((bar) => bar.text)).toEqual([
+		expect(result.ok && result.value.items.map((bar) => bar.text)).toEqual([
 			"one",
 			"two",
+		]);
+	});
+
+	it("pages through the bars with nextCursor, each bar once", async () => {
+		const { clock, useCases } = setup();
+		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		if (!created.ok) throw created.error;
+		const fooId = created.value.id;
+		// Two bars share a createdAt: the id breaks the tie, and no page may skip or repeat one.
+		for (const text of ["1", "2", "3", "4", "5"]) {
+			await useCases.barCreate(owner, { fooId, text });
+			if (text !== "2" && text !== "4") clock.advance(1000);
+		}
+		const texts: string[] = [];
+		const sizes: number[] = [];
+		let cursor: string | undefined;
+		// mutates: the page cursor, local to the test
+		do {
+			const page = await useCases.barList(owner, { cursor, fooId, limit: 2 });
+			if (!page.ok) throw page.error;
+			texts.push(...page.value.items.map((bar) => bar.text));
+			sizes.push(page.value.items.length);
+			cursor = page.value.nextCursor ?? undefined;
+		} while (cursor);
+
+		expect(sizes).toEqual([2, 2, 1]);
+		// Oldest first; the two bars made at the same instant swap by id.
+		expect(texts[0]).toBe("1");
+		expect(texts.slice(1, 3).toSorted()).toEqual(["2", "3"]);
+		expect(texts.slice(3).toSorted()).toEqual(["4", "5"]);
+	});
+
+	it("reads a cursor that is not a bar cursor as the first page", async () => {
+		const { useCases } = setup();
+		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		if (!created.ok) throw created.error;
+		await useCases.barCreate(owner, { fooId: created.value.id, text: "one" });
+
+		const result = await useCases.barList(owner, {
+			cursor: "not-a-cursor",
+			fooId: created.value.id,
+			limit: 2,
+		});
+
+		expect(result.ok && result.value.items.map((bar) => bar.text)).toEqual([
+			"one",
 		]);
 	});
 
@@ -46,16 +95,16 @@ describe("barList", () => {
 		const created = await useCases.fooCreate(owner, { name: "alpha" });
 		if (!created.ok) throw created.error;
 
-		expect(await useCases.barList(owner, { fooId: created.value.id })).toEqual(
-			ok([]),
-		);
+		expect(
+			await useCases.barList(owner, { fooId: created.value.id, limit: 50 }),
+		).toEqual(ok({ items: [], nextCursor: null }));
 	});
 
 	it("returns FooNotFoundError for a foo that does not exist", async () => {
 		const { useCases } = setup();
 
-		expect(await useCases.barList(owner, { fooId: idCreate("foo") })).toEqual(
-			err(expect.any(FooNotFoundError)),
-		);
+		expect(
+			await useCases.barList(owner, { fooId: idCreate("foo"), limit: 50 }),
+		).toEqual(err(expect.any(FooNotFoundError)));
 	});
 });
