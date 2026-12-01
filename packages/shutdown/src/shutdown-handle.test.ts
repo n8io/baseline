@@ -239,12 +239,57 @@ describe("shutdownHandleCreate", () => {
 		await clock.advance(1);
 		expect(events).toEqual(["http:start", "postgres:start"]);
 
-		await clock.advance(4999);
+		await clock.advance(3999);
 		expect(exits).toEqual([]);
 
 		await clock.advance(1);
 		expect(logs.error).toEqual([
-			["Resource postgres still open at the deadline"],
+			["Resource postgres still open at the last resource's reserve"],
+		]);
+		expect(events).toEqual([
+			"http:start",
+			"postgres:start",
+			"telemetry:start",
+			"telemetry:done",
+		]);
+		expect(exits).toEqual([1]);
+	});
+
+	it("still closes the last resource when an earlier one never closes, and exits 1", async () => {
+		shutdownHandleCreate({
+			host,
+			intakes: [],
+			resources: [hanging("postgres"), step("telemetry", 500)],
+		});
+
+		emit("SIGTERM");
+		await clock.advance(5000);
+		expect(events).toEqual(["postgres:start"]);
+
+		await clock.advance(19_000);
+		expect(events).toEqual(["postgres:start", "telemetry:start"]);
+
+		await clock.advance(500);
+		expect(events).toEqual([
+			"postgres:start",
+			"telemetry:start",
+			"telemetry:done",
+		]);
+		expect(exits).toEqual([1]);
+	});
+
+	it("logs a last resource that hangs at the deadline", async () => {
+		shutdownHandleCreate({
+			host,
+			drainDelayMs: 0,
+			intakes: [],
+			resources: [step("postgres"), hanging("telemetry")],
+		});
+
+		emit("SIGTERM");
+		await clock.runAll();
+
+		expect(logs.error).toEqual([
 			["Resource telemetry still open at the deadline"],
 		]);
 		expect(exits).toEqual([1]);
@@ -293,7 +338,7 @@ describe("shutdownHandleCreate", () => {
 		expect(exits).toEqual([1]);
 	});
 
-	it("logs only the resource that hung and those after it at the deadline", async () => {
+	it("logs the earlier resource that hung, then still closes the last one", async () => {
 		shutdownHandleCreate({
 			host,
 			drainDelayMs: 0,
@@ -305,10 +350,15 @@ describe("shutdownHandleCreate", () => {
 		await clock.runAll();
 
 		expect(logs.error).toEqual([
-			["Resource health still open at the deadline"],
-			["Resource telemetry still open at the deadline"],
+			["Resource health still open at the last resource's reserve"],
 		]);
-		expect(events).toEqual(["postgres:start", "postgres:done", "health:start"]);
+		expect(events).toEqual([
+			"postgres:start",
+			"postgres:done",
+			"health:start",
+			"telemetry:start",
+			"telemetry:done",
+		]);
 		expect(exits).toEqual([1]);
 	});
 

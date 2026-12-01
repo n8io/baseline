@@ -61,7 +61,7 @@ The steps, counted from the signal:
 
 1. Waits `drainDelayMs` (default 5 s; the Template sets 0 in development) while readiness answers 503.
 2. Closes every intake (HTTP server, live streams, Event handlers) at once. One still open at the cutoff (`deadlineMs` minus 5 s) is logged at warn, and shutdown moves on.
-3. Closes each resource (queue, pools, clients, health, telemetry last) in order. One still open at the deadline is logged at error, with every resource after it.
+3. Closes each resource (queue, pools, clients, health, telemetry last) in order. One still open 1 s before the deadline is logged at error, with every resource before the last that follows it, and shutdown moves on to the last resource, which always gets the final 1 s. If the last one is still open at the deadline, it is logged at error too.
 4. Gives up at `deadlineMs` (default 25 s), keeping the last 5 s for the resources, and logs `Shutdown finished` with the exit code.
 
 </details>
