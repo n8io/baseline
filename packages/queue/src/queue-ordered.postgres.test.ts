@@ -230,9 +230,12 @@ const handledNext = (consumer: string): Promise<void> =>
 		handledListeners.set(consumer, listeners);
 	});
 
+// Wakes every worker before each wait, so a job just made ready (a released key, the next Event of
+// a key) runs now and not at the next 2 s poll.
 const handledWait = async (consumer: string, count: number): Promise<void> => {
 	for (;;) {
 		const next = handledNext(consumer);
+		workersWakeAll();
 		if ((await handledCount(consumer)) >= count) {
 			break;
 		}
