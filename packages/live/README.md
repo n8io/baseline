@@ -100,6 +100,7 @@ export const liveHubOpen = ({
 A Live update is a hint to reread, not data, so losing one never fails the change that caused it:
 
 - `send` resolves when Redis fails or does not answer within 1 s. Each lost update is counted on `baseline.live.sends_failed` (by `baseline.live.channel`), and logged as one warning per 30 s per hub.
+- After 5 sends in a row fail, the Redis hub skips Redis for 5 s: each `send` resolves at once, counted and logged like a failed one, instead of waiting out the 1 s. Then one send goes through as a probe. Its success resumes sends; its failure skips for another 5 s.
 - Redis pub/sub does not replay what a subscriber missed. When a hub's subscriber connection comes back, every stream it holds sends `ready` again, spread over 1 to 5 s, and each page reruns its loaders. So a page is stale for the length of the outage and then catches up, without a reload.
 
 </details>

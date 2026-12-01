@@ -1,4 +1,4 @@
-import { sharedTimeLimit } from "@n8io/baseline-shared";
+import { sharedBreakerCreate, sharedTimeLimit } from "@n8io/baseline-shared";
 import { type LiveHub, liveHubCreate } from "./live-hub.ts";
 import { liveLoggerDefault as logger } from "./live-logger-default.ts";
 
@@ -27,6 +27,8 @@ const liveCommandTimeoutMs = 1000;
 export type LiveHubRedisOptions = {
 	/** A connected node-redis client, such as one from `redisClientCreate` in `@n8io/baseline-redis`. */
 	redisClient: LiveRedisClient;
+	/** The clock the send breaker reads. Tests pass a fake one. Default `Date.now`. */
+	now?: () => number;
 };
 
 /**
@@ -34,13 +36,17 @@ export type LiveHubRedisOptions = {
  * the update. The subscriber connection, a duplicate of `redisClient`, opens
  * with the first stream; a Worker that only sends never opens it. Redis pub/sub
  * does not replay, so each time that connection comes back every open stream
- * is told to resync. Any connected node-redis client works.
+ * is told to resync. Any connected node-redis client works. After 5 failed
+ * sends in a row, sends skip Redis for 5 s, then one probe decides whether to
+ * resume, so an outage does not add a wait to every change.
  */
 export const liveHubRedisCreate = ({
+	now,
 	redisClient,
 }: LiveHubRedisOptions): LiveHub => {
 	let subscriber: Promise<LiveRedisClient> | undefined;
 	let resync = (): void => {};
+	const publishBreaker = sharedBreakerCreate({ now: now ?? Date.now });
 
 	const subscriberConnect = async (): Promise<LiveRedisClient> => {
 		const connection: LiveRedisClient = redisClient.duplicate();
@@ -86,11 +92,13 @@ export const liveHubRedisCreate = ({
 			resync = listener;
 		},
 		publish: async (channel, message) => {
-			await sharedTimeLimit({
-				message: `Redis did not answer within ${liveCommandTimeoutMs} ms`,
-				ms: liveCommandTimeoutMs,
-				work: redisClient.publish(`live:${channel}`, message),
-			});
+			await publishBreaker.run(() =>
+				sharedTimeLimit({
+					message: `Redis did not answer within ${liveCommandTimeoutMs} ms`,
+					ms: liveCommandTimeoutMs,
+					work: redisClient.publish(`live:${channel}`, message),
+				}),
+			);
 		},
 		subscribe: async (channel, deliver) => {
 			const connection = await subscriberGet();
