@@ -104,13 +104,11 @@ describe("queueInboxPrune", () => {
 		await queueMigrate({ databaseUrl });
 		await queueMigrate({ databaseUrl });
 		const pool = postgresPoolCreate({ databaseUrl });
-		const { rows } = await pool.query(
+		const { rows } = await pool.query<{ indexdef: string }>(
 			"SELECT indexdef FROM pg_indexes WHERE schemaname = 'queue' AND tablename = 'inbox'",
 		);
 		await pool.end();
 
-		expect(
-			rows.some((row) => /\(created_at\)/.test(String(row.indexdef))),
-		).toBe(true);
+		expect(rows.some((row) => /\(created_at\)/.test(row.indexdef))).toBe(true);
 	});
 });
