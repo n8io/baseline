@@ -175,8 +175,15 @@ const consumerCreate = ({
 		schema: z.object({ key: z.string(), seq: z.number() }),
 	});
 
-// Wakes the workers as each publish commits, so a drain waits on the commit, not a poll.
-const publish = async (name: string, events: Moved[]): Promise<unknown> => {
+// Wakes the workers as each publish commits, so a drain waits on the commit, not a poll. A test
+// that publishes hundreds of Events to many workers passes `wake: false`: a wake per publish has
+// every worker poll at once, and on a 2-CPU runner those polls cost more than the work. Its
+// handledWait wakes them instead.
+const publish = async (
+	name: string,
+	events: Moved[],
+	{ wake = true }: { wake?: boolean | null } = {},
+): Promise<unknown> => {
 	const committed = await postgresTransactionRun({
 		pgPool,
 		work: async (pgClient) => {
@@ -188,7 +195,9 @@ const publish = async (name: string, events: Moved[]): Promise<unknown> => {
 			return ok(undefined);
 		},
 	});
-	workersWakeAll();
+	if (wake) {
+		workersWakeAll();
+	}
 	return committed;
 };
 
@@ -231,7 +240,10 @@ const handledNext = (consumer: string): Promise<void> =>
 	});
 
 // Wakes every worker before each wait, so a job just made ready (a released key, the next Event of
-// a key) runs now and not at the next 2 s poll.
+// a key) runs now and not at the next 2 s poll. Some jobs become ready with no commit to announce
+// them (a failed attempt's retry, an Event published with `wake: false`), so the wait also wakes
+// the workers every 50 ms.
+const handledWakeMs = 50;
 const handledWait = async (consumer: string, count: number): Promise<void> => {
 	for (;;) {
 		const next = handledNext(consumer);
@@ -239,7 +251,7 @@ const handledWait = async (consumer: string, count: number): Promise<void> => {
 		if ((await handledCount(consumer)) >= count) {
 			break;
 		}
-		await next;
+		await Promise.race([next, sleep(handledWakeMs)]);
 	}
 	expect(await handledCount(consumer)).toBe(count);
 };
@@ -284,7 +296,9 @@ describe("order per key", () => {
 		await Promise.all(
 			Array.from({ length: 50 }, async (_, key) => {
 				for (let seq = 1; seq <= 4; seq += 1) {
-					await publish(names.eventName, [{ key: `foo_${key}`, seq }]);
+					await publish(names.eventName, [{ key: `foo_${key}`, seq }], {
+						wake: false,
+					});
 				}
 			}),
 		);
