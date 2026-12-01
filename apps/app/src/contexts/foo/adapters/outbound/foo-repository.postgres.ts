@@ -4,7 +4,7 @@ import {
 	postgresKeysetCreate,
 } from "@n8io/baseline-postgres";
 import { err, ok } from "@n8io/baseline-result";
-import { and, count, eq, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import { cursorDecode, cursorEncode } from "../../../../cursor.ts";
 import { FooNameTakenError, FooNotFoundError } from "../../domain/errors.ts";
 import type { Foo } from "../../domain/foo.ts";
@@ -27,11 +27,20 @@ export const fooRepositoryPostgresCreate = (
 	db: FooDatabase,
 ): FooRepository => ({
 	// model-create-start: schedule
-	archiveStale: async (before, now) => {
+	archiveStale: async ({ before, limit, now }) => {
 		const archived = await db
 			.update(foo)
 			.set({ archivedAt: now })
-			.where(and(isNull(foo.archivedAt), lt(foo.updatedAt, before)))
+			.where(
+				inArray(
+					foo.id,
+					db
+						.select({ id: foo.id })
+						.from(foo)
+						.where(and(isNull(foo.archivedAt), lt(foo.updatedAt, before)))
+						.limit(limit),
+				),
+			)
 			.returning({ id: foo.id });
 		return archived.map((row) => row.id);
 	},

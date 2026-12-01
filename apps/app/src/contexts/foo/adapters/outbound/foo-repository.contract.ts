@@ -323,7 +323,7 @@ export const fooRepositoryContract = (
 		for (const foo of [stale, fresh, archived]) await insert(ports, foo);
 		expect(
 			await ports.fooTransaction(async ({ fooRepository }) =>
-				ok(await fooRepository.archiveStale(before, now)),
+				ok(await fooRepository.archiveStale({ before, limit: 10, now })),
 			),
 		).toEqual(ok([stale.id]));
 		expect(await ports.fooReadRepository.findById(stale.id)).toEqual({
@@ -334,6 +334,31 @@ export const fooRepositoryContract = (
 		expect(await ports.fooReadRepository.findById(archived.id)).toEqual(
 			archived,
 		);
+	});
+
+	it("archives at most `limit` stale foos, and the rest on the next call", async () => {
+		const ports = await create();
+		const before = new Date("2026-02-01T00:00:00.000Z");
+		const now = new Date("2026-03-03T00:00:00.000Z");
+		const stale = [1, 2, 3].map(() =>
+			fooBuild({ updatedAt: new Date("2026-01-31T00:00:00.000Z") }),
+		);
+		for (const foo of stale) await insert(ports, foo);
+		const archive = () =>
+			ports.fooTransaction(async ({ fooRepository }) =>
+				ok(await fooRepository.archiveStale({ before, limit: 2, now })),
+			);
+
+		const first = await archive();
+		const second = await archive();
+		const third = await archive();
+
+		expect([first, second, third].map((r) => r.ok && r.value.length)).toEqual([
+			2, 1, 0,
+		]);
+		expect(
+			[first, second].flatMap((r) => (r.ok ? r.value : [])).toSorted(),
+		).toEqual(stale.map((foo) => foo.id).toSorted());
 	});
 	// model-create-end: schedule
 };

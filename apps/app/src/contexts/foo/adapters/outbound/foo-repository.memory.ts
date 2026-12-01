@@ -21,10 +21,10 @@ export const fooRepositoryMemoryCreate = (state: {
 
 	return {
 		// model-create-start: schedule
-		archiveStale: async (before, now) => {
-			const stale = [...state.foos.values()].filter(
-				(foo) => foo.archivedAt === null && foo.updatedAt < before,
-			);
+		archiveStale: async ({ before, limit, now }) => {
+			const stale = [...state.foos.values()]
+				.filter((foo) => foo.archivedAt === null && foo.updatedAt < before)
+				.slice(0, limit);
 			for (const foo of stale) {
 				state.foos.set(foo.id, { ...foo, archivedAt: new Date(now) });
 			}

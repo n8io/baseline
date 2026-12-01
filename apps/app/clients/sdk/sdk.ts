@@ -56,6 +56,8 @@ export interface BarCreateBody {
 
 export interface BarListResponse {
 	items: BarResponse[];
+	/** @nullable */
+	nextCursor: string | null;
 }
 
 export type FooCreate409ErrorsItem = {
@@ -186,6 +188,28 @@ export type BarCreate404 = {
 	code: string;
 	traceId?: string;
 	errors?: BarCreate404ErrorsItem[];
+};
+
+export type BarCreate409ErrorsItem = {
+	pointer: string;
+	detail: string;
+};
+
+export type BarCreate409 = {
+	status: number;
+	title: string;
+	code: string;
+	traceId?: string;
+	errors?: BarCreate409ErrorsItem[];
+};
+
+export type BarListParams = {
+	/**
+	 * @minimum 1
+	 * @maximum 100
+	 */
+	limit?: number;
+	cursor?: string;
 };
 
 export type BarList404ErrorsItem = {
@@ -469,12 +493,18 @@ export type barCreateResponse404 = {
 	status: 404;
 };
 
+export type barCreateResponse409 = {
+	data: BarCreate409;
+	status: 409;
+};
+
 export type barCreateResponseSuccess = barCreateResponse201 & {
 	headers: Headers;
 };
 export type barCreateResponseError = (
 	| barCreateResponse403
 	| barCreateResponse404
+	| barCreateResponse409
 ) & {
 	headers: Headers;
 };
@@ -525,18 +555,31 @@ export type barListResponseError = barListResponse404 & {
 
 export type barListResponse = barListResponseSuccess | barListResponseError;
 
-const getBarListUrl = (fooId: string) => {
-	return `/api/v1/foos/${fooId}/bars`;
+const getBarListUrl = (fooId: string, params?: BarListParams) => {
+	const normalizedParams = new URLSearchParams();
+
+	Object.entries(params || {}).forEach(([key, value]) => {
+		if (value !== undefined) {
+			normalizedParams.append(key, value === null ? "null" : String(value));
+		}
+	});
+
+	const stringifiedParams = normalizedParams.toString();
+
+	return stringifiedParams.length > 0
+		? `/api/v1/foos/${fooId}/bars?${stringifiedParams}`
+		: `/api/v1/foos/${fooId}/bars`;
 };
 
 /**
- * @summary List one foo's bars, oldest first
+ * @summary List one foo's bars, oldest first, one page at a time
  */
 export const barList = async (
 	fooId: string,
+	params?: BarListParams,
 	options?: Parameters<typeof sdkFetch>[1],
 ): Promise<barListResponse> => {
-	return sdkFetch<barListResponse>(getBarListUrl(fooId), {
+	return sdkFetch<barListResponse>(getBarListUrl(fooId, params), {
 		...options,
 		method: "GET",
 	});

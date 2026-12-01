@@ -5,7 +5,14 @@ import { describe, expect, it } from "vitest";
 import { clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
-import { FooForbiddenError, FooNotFoundError } from "../domain/errors.ts";
+import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
+import { barsPerFooMax } from "../domain/bar.ts";
+import {
+	FooBarCapError,
+	FooForbiddenError,
+	FooNotFoundError,
+} from "../domain/errors.ts";
+import { barCreate } from "./bar-create.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 const stranger: Actor = { id: "other", kind: "user", scopes: [] };
@@ -36,7 +43,9 @@ describe("barCreate", () => {
 			text: "first",
 		};
 		expect(result).toEqual(ok(bar));
-		expect(await useCases.barList(owner, { fooId: foo.id })).toEqual(ok([bar]));
+		expect(await useCases.barList(owner, { fooId: foo.id, limit: 50 })).toEqual(
+			ok({ items: [bar], nextCursor: null }),
+		);
 	});
 
 	it("lets a holder of foo:update add one", async () => {
@@ -57,7 +66,9 @@ describe("barCreate", () => {
 		});
 
 		expect(result).toEqual(err(expect.any(FooForbiddenError)));
-		expect(await useCases.barList(owner, { fooId: foo.id })).toEqual(ok([]));
+		expect(await useCases.barList(owner, { fooId: foo.id, limit: 50 })).toEqual(
+			ok({ items: [], nextCursor: null }),
+		);
 	});
 
 	it("returns FooNotFoundError for a foo that does not exist", async () => {
@@ -68,5 +79,62 @@ describe("barCreate", () => {
 		});
 
 		expect(result).toEqual(err(expect.any(FooNotFoundError)));
+	});
+});
+
+describe("barCreate cap", () => {
+	// Bars go straight into the committed state: a thousand creates would test the clone, not the cap.
+	const seeded = async (count: number) => {
+		const { ports, state } = fooPortsMemoryCreate();
+		const foo = {
+			archivedAt: null,
+			createdAt: ports.fooClock.now(),
+			createdBy: owner.id,
+			id: idCreate("foo"),
+			name: "alpha",
+			updatedAt: ports.fooClock.now(),
+		};
+		state.foos.set(foo.id, foo);
+		for (let n = 0; n < count; n += 1) {
+			const id = idCreate("bar");
+			state.bars.set(id, {
+				createdAt: foo.createdAt,
+				createdBy: owner.id,
+				fooId: foo.id,
+				id,
+				text: `bar ${n}`,
+			});
+		}
+		return { create: barCreate(ports), foo, state };
+	};
+
+	it("adds the last allowed bar", async () => {
+		const { create, foo, state } = await seeded(barsPerFooMax - 1);
+
+		const result = await create(owner, { fooId: foo.id, text: "last" });
+
+		expect(result.ok).toBe(true);
+		expect(state.bars.size).toBe(barsPerFooMax);
+	});
+
+	it("returns FooBarCapError for one more, and adds nothing", async () => {
+		const { create, foo, state } = await seeded(barsPerFooMax);
+
+		const result = await create(owner, { fooId: foo.id, text: "one too many" });
+
+		expect(result).toEqual(
+			err(new FooBarCapError({ fooId: foo.id, max: barsPerFooMax })),
+		);
+		expect(state.bars.size).toBe(barsPerFooMax);
+	});
+
+	it("counts only the foo's own bars", async () => {
+		const { create, foo, state } = await seeded(barsPerFooMax);
+		const other = { ...foo, id: idCreate("foo"), name: "beta" };
+		state.foos.set(other.id, other);
+
+		expect((await create(owner, { fooId: other.id, text: "fits" })).ok).toBe(
+			true,
+		);
 	});
 });

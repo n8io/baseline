@@ -3,7 +3,11 @@ import { idCreate } from "@n8io/baseline-id";
 import { err, type Result } from "@n8io/baseline-result";
 import { telemetrySpanAttributesSet } from "@n8io/baseline-telemetry/span";
 import { type Bar, type BarCreateInput, barNew } from "../domain/bar.ts";
-import { type FooForbiddenError, FooNotFoundError } from "../domain/errors.ts";
+import {
+	type FooBarCapError,
+	type FooForbiddenError,
+	FooNotFoundError,
+} from "../domain/errors.ts";
 import type { FooPorts } from "./ports.ts";
 
 export const barCreate =
@@ -11,25 +15,30 @@ export const barCreate =
 	async (
 		actor: Actor,
 		input: BarCreateInput,
-	): Promise<Result<Bar, FooNotFoundError | FooForbiddenError>> => {
+	): Promise<
+		Result<Bar, FooNotFoundError | FooForbiddenError | FooBarCapError>
+	> => {
 		telemetrySpanAttributesSet({ "baseline.foo.id": input.fooId });
 		// invariant: a Bar names a Foo that exists. The Foo stays locked until the Bar is in, so a
-		// concurrent fooDelete waits and then deletes the new Bar too.
-		return ports.fooTransaction<Bar, FooNotFoundError | FooForbiddenError>(
-			async (transaction) => {
-				const foo = await transaction.fooRepository.findByIdForUpdate(
-					input.fooId,
-				);
-				if (!foo) return err(new FooNotFoundError(input.fooId));
-				const bar = barNew({
-					actor,
-					foo,
-					id: idCreate("bar"),
-					input,
-					now: ports.fooClock.now(),
-				});
-				if (bar.ok) await transaction.barRepository.insert(bar.value);
-				return bar;
-			},
-		);
+		// concurrent fooDelete waits and then deletes the new Bar too. The lock also makes the count
+		// below true until the insert: two creates cannot both take the last place.
+		return ports.fooTransaction<
+			Bar,
+			FooNotFoundError | FooForbiddenError | FooBarCapError
+		>(async (transaction) => {
+			const foo = await transaction.fooRepository.findByIdForUpdate(
+				input.fooId,
+			);
+			if (!foo) return err(new FooNotFoundError(input.fooId));
+			const bar = barNew({
+				actor,
+				barCount: await transaction.barRepository.countByFooId(foo.id),
+				foo,
+				id: idCreate("bar"),
+				input,
+				now: ports.fooClock.now(),
+			});
+			if (bar.ok) await transaction.barRepository.insert(bar.value);
+			return bar;
+		});
 	};

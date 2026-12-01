@@ -5,7 +5,7 @@ import {
 	httpRouterCreate,
 } from "@n8io/baseline-http";
 import type { FooUseCases } from "../../application/foo-use-cases.ts";
-import { Bar } from "../../domain/bar.ts";
+import { Bar, BarListInput, barListLimit } from "../../domain/bar.ts";
 import { Foo } from "../../domain/foo.ts";
 import { fooErrorStatus } from "../../foo-error-status.ts";
 import { fooHttpErrorAnswer, fooHttpJsonCreate } from "./foo-http.ts";
@@ -22,7 +22,7 @@ export const BarResponse = z
 	.openapi("BarResponse");
 
 export const BarListResponse = z
-	.object({ items: z.array(BarResponse) })
+	.object({ items: z.array(BarResponse), nextCursor: z.string().nullable() })
 	.openapi("BarListResponse");
 
 export const BarCreateBody = z
@@ -30,6 +30,17 @@ export const BarCreateBody = z
 	.openapi("BarCreateBody");
 
 const BarParams = z.object({ fooId: Foo.shape.id });
+
+// Query strings arrive as text, so the limit is coerced; its bounds are the Model's.
+export const BarListQuery = z.object({
+	limit: z.coerce
+		.number()
+		.int()
+		.min(barListLimit.min)
+		.max(barListLimit.max)
+		.default(barListLimit.default),
+	cursor: BarListInput.shape.cursor,
+});
 
 const barResponse = (bar: Bar): z.infer<typeof BarResponse> => ({
 	id: bar.id,
@@ -59,19 +70,20 @@ const barCreateRoute = createRoute({
 		...httpErrorResponsesCreate(fooErrorStatus, [
 			"FooNotFound",
 			"FooForbidden",
+			"FooBarCap",
 		]),
 	},
 });
 
 const barListRoute = createRoute({
 	operationId: "barList",
-	summary: "List one foo's bars, oldest first",
+	summary: "List one foo's bars, oldest first, one page at a time",
 	tags: ["bar"],
 	method: "get",
 	path: "/{fooId}/bars",
-	request: { params: BarParams },
+	request: { params: BarParams, query: BarListQuery },
 	responses: {
-		200: fooHttpJsonCreate(BarListResponse, "The foo's bars, oldest first"),
+		200: fooHttpJsonCreate(BarListResponse, "A page of the foo's bars"),
 		...httpErrorResponsesCreate(fooErrorStatus, ["FooNotFound"]),
 	},
 });
@@ -88,10 +100,13 @@ export const barRoutesCreate = (u: FooUseCases) =>
 			return c.json(barResponse(result.value), 201);
 		})
 		.openapi(barListRoute, async (c) => {
-			const result = await u.barList(
-				authnServerActorRequire(c),
-				c.req.valid("param"),
-			);
+			const result = await u.barList(authnServerActorRequire(c), {
+				...c.req.valid("query"),
+				...c.req.valid("param"),
+			});
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
-			return c.json({ items: result.value.map(barResponse) }, 200);
+			return c.json(
+				{ ...result.value, items: result.value.items.map(barResponse) },
+				200,
+			);
 		});

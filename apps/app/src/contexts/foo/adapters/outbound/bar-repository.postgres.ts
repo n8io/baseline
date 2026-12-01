@@ -1,5 +1,9 @@
-import type { PostgresDatabase } from "@n8io/baseline-postgres";
-import { asc, eq } from "drizzle-orm";
+import {
+	type PostgresDatabase,
+	postgresKeysetCreate,
+} from "@n8io/baseline-postgres";
+import { and, count, eq } from "drizzle-orm";
+import { cursorDecode, cursorEncode } from "../../../../cursor.ts";
 import type { BarRepository } from "../../domain/repositories.ts";
 import { bar } from "./bar-table.ts";
 
@@ -9,6 +13,13 @@ type BarDatabase = Omit<PostgresDatabase, "transaction">;
 export const barRepositoryPostgresCreate = (
 	db: BarDatabase,
 ): BarRepository => ({
+	countByFooId: async (fooId) => {
+		const [counted] = await db
+			.select({ total: count() })
+			.from(bar)
+			.where(eq(bar.fooId, fooId));
+		return counted?.total ?? 0;
+	},
 	deleteByFooId: async (fooId) => {
 		const deleted = await db
 			.delete(bar)
@@ -19,10 +30,36 @@ export const barRepositoryPostgresCreate = (
 	insert: async (value) => {
 		await db.insert(bar).values(value);
 	},
-	listByFooId: async (fooId) =>
-		db
+	list: async ({ cursor, fooId, limit }) => {
+		// A cursor that does not read as a bar cursor is none: the first page.
+		const after = cursor
+			? cursorDecode({ cursor, kind: "date", prefix: "bar" })
+			: null;
+		const keyset = postgresKeysetCreate({
+			after,
+			descending: false,
+			idColumn: bar.id,
+			kind: "date",
+			sortColumn: bar.createdAt,
+		});
+		const rows = await db
 			.select()
 			.from(bar)
-			.where(eq(bar.fooId, fooId))
-			.orderBy(asc(bar.createdAt), asc(bar.id)),
+			.where(and(eq(bar.fooId, fooId), keyset.where))
+			.orderBy(...keyset.orderBy)
+			.limit(limit + 1);
+		const items = rows.slice(0, limit);
+		const last = items.at(-1);
+		return {
+			items,
+			nextCursor:
+				rows.length > limit && last
+					? cursorEncode({
+							id: last.id,
+							kind: "date",
+							value: last.createdAt.toISOString(),
+						})
+					: null,
+		};
+	},
 });

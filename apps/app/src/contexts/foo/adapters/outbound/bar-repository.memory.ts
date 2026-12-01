@@ -1,4 +1,5 @@
-import { type Id, idToUuid } from "@n8io/baseline-id";
+import type { Id } from "@n8io/baseline-id";
+import { cursorDecode, cursorMemoryPage } from "../../../../cursor.ts";
 import type { Bar } from "../../domain/bar.ts";
 import type { BarRepository } from "../../domain/repositories.ts";
 
@@ -6,6 +7,8 @@ import type { BarRepository } from "../../domain/repositories.ts";
 export const barRepositoryMemoryCreate = (state: {
 	bars: Map<Id<"bar">, Bar>;
 }): BarRepository => ({
+	countByFooId: async (fooId) =>
+		[...state.bars.values()].filter((bar) => bar.fooId === fooId).length,
 	deleteByFooId: async (fooId) => {
 		let deleted = 0;
 		for (const bar of [...state.bars.values()]) {
@@ -21,14 +24,21 @@ export const barRepositoryMemoryCreate = (state: {
 		}
 		state.bars.set(bar.id, structuredClone(bar));
 	},
-	listByFooId: async (fooId) =>
-		[...state.bars.values()]
-			.filter((bar) => bar.fooId === fooId)
+	list: async ({ cursor, fooId, limit }) => {
+		const page = cursorMemoryPage({
+			after: cursor
+				? cursorDecode({ cursor, kind: "date", prefix: "bar" })
+				: null,
+			descending: false,
 			// Ties go by id as Postgres compares the uuid, so both adapters list in one order.
-			.sort(
-				(a, b) =>
-					a.createdAt.getTime() - b.createdAt.getTime() ||
-					(idToUuid(a.id) < idToUuid(b.id) ? -1 : 1),
-			)
-			.map((bar) => structuredClone(bar)),
+			items: [...state.bars.values()].filter((bar) => bar.fooId === fooId),
+			kind: "date",
+			limit,
+			sortValue: (bar) => bar.createdAt.toISOString(),
+		});
+		return {
+			items: page.items.map((bar) => structuredClone(bar)),
+			nextCursor: page.nextCursor,
+		};
+	},
 });
