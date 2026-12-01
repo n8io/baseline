@@ -12,7 +12,7 @@ export type AnalyticsEvent = {
 export type Analytics = {
 	/** Returns at once and never throws: a send that fails is logged and dropped. */
 	track(event: AnalyticsEvent): void;
-	/** Waits for the sends in flight. */
+	/** Sends what is buffered and waits for the sends in flight. Call it before exit: buffered events are lost without it. */
 	close(): Promise<void>;
 	/** Calls close(), so `await using` closes it when its block ends. */
 	[Symbol.asyncDispose](): Promise<void>;

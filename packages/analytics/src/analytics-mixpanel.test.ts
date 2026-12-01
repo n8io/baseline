@@ -25,6 +25,12 @@ const requestsCatch = () => {
 	return requests;
 };
 
+// Short enough that a test waits it out; the default is 1 s.
+const flushIntervalMs = 5;
+const create = (options: { now?: () => number } = {}) =>
+	analyticsMixpanelCreate({ flushIntervalMs, token: "token", ...options });
+const flushWait = () => setTimeout(flushIntervalMs * 4);
+
 afterEach(() => {
 	globalThis.fetch = fetchOriginal;
 });
@@ -32,13 +38,14 @@ afterEach(() => {
 describe("analyticsMixpanelCreate", () => {
 	it("posts the event to /track with the token and the Actor's id as distinct_id", async () => {
 		const requests = requestsCatch();
-		await using analytics = analyticsMixpanelCreate({ token: "token" });
+		await using analytics = create();
 
 		analytics.track({
 			actorId: "user-1",
 			name: "foo.created",
 			properties: { fooId: "foo_1" },
 		});
+		await flushWait();
 
 		expect(requests.map((r) => r.url)).toEqual([
 			"https://api.mixpanel.com/track?ip=0&strict=1",
@@ -60,11 +67,13 @@ describe("analyticsMixpanelCreate", () => {
 	it("posts to vendor.host when one is given", async () => {
 		const requests = requestsCatch();
 		await using analytics = analyticsMixpanelCreate({
+			flushIntervalMs,
 			token: "token",
 			vendor: { host: "api-eu.mixpanel.com" },
 		});
 
 		analytics.track({ actorId: "user-1", name: "foo.created" });
+		await flushWait();
 
 		expect(requests.map((r) => r.url)).toEqual([
 			"https://api-eu.mixpanel.com/track?ip=0&strict=1",
@@ -85,17 +94,26 @@ describe("analyticsMixpanelCreate", () => {
 		);
 	});
 
-	it("takes a null vendor or vendor.host as left out", () => {
+	it("takes a null vendor or vendor.host as left out", async () => {
 		const requests = requestsCatch();
 
-		analyticsMixpanelCreate({ token: "token", vendor: null }).track({
+		analyticsMixpanelCreate({
+			flushIntervalMs,
+			token: "token",
+			vendor: null,
+		}).track({
 			actorId: "user-1",
 			name: "foo.created",
 		});
-		analyticsMixpanelCreate({ token: "token", vendor: { host: null } }).track({
+		analyticsMixpanelCreate({
+			flushIntervalMs,
+			token: "token",
+			vendor: { host: null },
+		}).track({
 			actorId: "user-1",
 			name: "foo.created",
 		});
+		await flushWait();
 
 		expect(requests.map((r) => r.url)).toEqual([
 			"https://api.mixpanel.com/track?ip=0&strict=1",
@@ -112,13 +130,14 @@ describe("analyticsMixpanelCreate", () => {
 
 	it("sends an event whose properties are null like one without", async () => {
 		const requests = requestsCatch();
-		await using analytics = analyticsMixpanelCreate({ token: "token" });
+		await using analytics = create();
 
 		analytics.track({
 			actorId: "user-1",
 			name: "foo.created",
 			properties: null,
 		});
+		await flushWait();
 
 		expect(JSON.parse(String(requests[0]?.init.body))).toEqual([
 			{
@@ -144,7 +163,7 @@ describe("analyticsMixpanelCreate", () => {
 
 	it("returns before the send ends, and close waits for it", async () => {
 		const requests = requestsCatch();
-		const analytics = analyticsMixpanelCreate({ token: "token" });
+		const analytics = create();
 		analytics.track({ actorId: "user-1", name: "foo.created" });
 		let closed = false;
 
@@ -164,7 +183,7 @@ describe("analyticsMixpanelCreate", () => {
 		let closed = false;
 
 		const block = (async () => {
-			await using analytics = analyticsMixpanelCreate({ token: "token" });
+			await using analytics = create();
 			analytics.track({ actorId: "user-1", name: "foo.created" });
 		})().then(() => {
 			closed = true;
@@ -183,26 +202,25 @@ describe("analyticsMixpanelCreate", () => {
 	])("logs and drops the event on %s", async (_, answer) => {
 		const requests = requestsCatch();
 		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
-		const analytics = analyticsMixpanelCreate({ token: "token" });
+		const analytics = create();
 
 		analytics.track({ actorId: "user-1", name: "foo.created" });
+		await flushWait();
 		requests[0]?.answer(answer);
 		await analytics.close();
 
 		expect(warn.calls).toEqual([
-			[
-				{ err: expect.any(Error), event: "foo.created" },
-				"Dropped an analytics event",
-			],
+			[{ dropped: 1, err: expect.any(Error) }, "Dropped analytics events"],
 		]);
 	});
 
 	it("carries the status of an error answer in the warning", async () => {
 		const requests = requestsCatch();
 		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
-		const analytics = analyticsMixpanelCreate({ token: "token" });
+		const analytics = create();
 
 		analytics.track({ actorId: "user-1", name: "foo.created" });
+		await flushWait();
 		requests[0]?.answer(new Response("{}", { status: 400 }));
 		await analytics.close();
 
@@ -217,12 +235,194 @@ describe("analyticsMixpanelCreate", () => {
 	])("logs nothing when Mixpanel answers ok with %s", async (_, answer) => {
 		const requests = requestsCatch();
 		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
-		const analytics = analyticsMixpanelCreate({ token: "token" });
+		const analytics = create();
 
 		analytics.track({ actorId: "user-1", name: "foo.created" });
+		await flushWait();
 		requests[0]?.answer(answer);
 		await analytics.close();
 
 		expect(warn.calls).toEqual([]);
+	});
+
+	it("sends 120 events as 3 requests: two full batches and the rest on the timer", async () => {
+		const requests = requestsCatch();
+		const analytics = create();
+
+		for (let i = 0; i < 120; i += 1) {
+			analytics.track({ actorId: "user-1", name: `e${i}` });
+		}
+		expect(requests).toHaveLength(2);
+		await flushWait();
+
+		expect(requests).toHaveLength(3);
+		expect(
+			requests.map(
+				(r) => (JSON.parse(String(r.init.body)) as unknown[]).length,
+			),
+		).toEqual([50, 50, 20]);
+		for (const r of requests) r.answer(new Response("{}"));
+		await analytics.close();
+	});
+
+	it("keeps at most 4 requests open against a Mixpanel that never answers, and warns once", async () => {
+		const requests = requestsCatch();
+		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
+		const analytics = create();
+
+		for (let i = 0; i < 400; i += 1) {
+			analytics.track({ actorId: "user-1", name: `e${i}` });
+		}
+		await flushWait();
+
+		expect(requests).toHaveLength(4);
+		expect(warn.calls).toStrictEqual([
+			[{ dropped: 50 }, "Dropped analytics events"],
+		]);
+		for (const r of requests) r.answer(new Error("unreachable"));
+		await analytics.close();
+	});
+
+	it("warns again once the throttle window passes, with the count since the last warn", async () => {
+		requestsCatch();
+		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
+		let clock = 0;
+		const analytics = create({ now: () => clock });
+		const fill = () => {
+			for (let i = 0; i < 250; i += 1) {
+				analytics.track({ actorId: "user-1", name: `e${i}` });
+			}
+		};
+
+		fill();
+		clock += 5000;
+		fill();
+		clock += 6000;
+		fill();
+
+		expect(warn.calls.map(([fields]) => fields)).toEqual([
+			{ dropped: 50 },
+			{ dropped: 300 },
+		]);
+	});
+
+	it("skips sends while the breaker is open, without a request", async () => {
+		const requests = requestsCatch();
+		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
+		const analytics = create();
+
+		for (let i = 0; i < 5; i += 1) {
+			analytics.track({ actorId: "user-1", name: "e" });
+			await flushWait();
+			requests[i]?.answer(new Response("{}", { status: 500 }));
+			await setTimeout(0);
+		}
+		analytics.track({ actorId: "user-1", name: "e" });
+		await flushWait();
+
+		expect(requests).toHaveLength(5);
+		expect(warn.calls).toHaveLength(1);
+		await analytics.close();
+	});
+
+	it("close sends what is buffered", async () => {
+		const requests = requestsCatch();
+		const analytics = create();
+		analytics.track({ actorId: "user-1", name: "foo.created" });
+
+		const closing = analytics.close();
+
+		expect(requests).toHaveLength(1);
+		requests[0]?.answer(new Response("{}"));
+		await closing;
+	});
+
+	it("close waits for a free request instead of dropping the buffer", async () => {
+		const requests = requestsCatch();
+		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
+		const analytics = create();
+		for (let i = 0; i < 200; i += 1) {
+			analytics.track({ actorId: "user-1", name: `e${i}` });
+		}
+		analytics.track({ actorId: "user-1", name: "last" });
+
+		const closing = analytics.close();
+		requests[0]?.answer(new Response("{}"));
+		await setTimeout(0);
+
+		expect(requests).toHaveLength(5);
+		for (const r of requests.slice(1)) r.answer(new Response("{}"));
+		await closing;
+		expect(warn.calls).toEqual([]);
+	});
+
+	it("does not open the breaker on an error status that blames the events", async () => {
+		const requests = requestsCatch();
+		const analytics = create();
+
+		for (let i = 0; i < 6; i += 1) {
+			analytics.track({ actorId: "user-1", name: "e" });
+			await flushWait();
+			requests[i]?.answer(new Response("{}", { status: 400 }));
+			await setTimeout(0);
+		}
+
+		expect(requests).toHaveLength(6);
+		await analytics.close();
+	});
+
+	it.each([
+		["a network failure", () => new Error("connect ECONNREFUSED")],
+		["a 429", () => new Response("{}", { status: 429 })],
+		["a 503", () => new Response("{}", { status: 503 })],
+	])("opens the breaker after five sends that end in %s", async (_, answer) => {
+		const requests = requestsCatch();
+		const analytics = create();
+
+		for (let i = 0; i < 6; i += 1) {
+			analytics.track({ actorId: "user-1", name: "e" });
+			await flushWait();
+			requests[i]?.answer(answer());
+			await setTimeout(0);
+		}
+
+		expect(requests).toHaveLength(5);
+		await analytics.close();
+	});
+
+	it("close reports the drops its throttle held back", async () => {
+		const requests = requestsCatch();
+		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
+		const analytics = create();
+		for (let i = 0; i < 400; i += 1) {
+			analytics.track({ actorId: "user-1", name: `e${i}` });
+		}
+
+		const closing = analytics.close();
+		for (const r of requests) r.answer(new Response("{}"));
+		await closing;
+
+		expect(warn.calls.map(([fields]) => fields)).toStrictEqual([
+			{ dropped: 50 },
+			{ dropped: 150 },
+		]);
+	});
+
+	it("close with nothing buffered does not wait for a free request", async () => {
+		const requests = requestsCatch();
+		const analytics = create();
+		for (let i = 0; i < 200; i += 1) {
+			analytics.track({ actorId: "user-1", name: `e${i}` });
+		}
+		let closed = false;
+
+		const closing = analytics.close().then(() => {
+			closed = true;
+		});
+		await setTimeout(0);
+
+		expect(closed).toBe(false);
+		for (const r of requests) r.answer(new Response("{}"));
+		await closing;
 	});
 });
