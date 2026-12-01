@@ -43,7 +43,7 @@ export type CacheStore = {
 };
 
 /** One entry written to a `CacheStore`. */
-export type CacheStoreEntry = { json: string; key: string; ttlMs: number };
+type CacheStoreEntry = { json: string; key: string; ttlMs: number };
 
 /** What `cacheCreate` takes for a cache whose `fill` takes an id and a value. */
 export type CacheOptions<T> = {
