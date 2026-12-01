@@ -20,6 +20,7 @@ export const fooGet =
 		const foo = await ports.fooReadRepository.findById(input.fooId);
 		if (!foo) return err(new FooNotFoundError(input.fooId));
 		// piece-start: cache
+		// mutates: fill stores the foo in the shared cache, not in ports
 		await ports.fooCache.fill(foo);
 		// piece-end: cache
 		return ok(foo);
