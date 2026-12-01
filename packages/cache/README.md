@@ -34,10 +34,8 @@ const fooCache = cacheCreate(cacheStore, {
 	ttlMs: 30_000,
 });
 
-// After reading foo from the source of truth, on a miss:
-await fooCache.fill(foo.id, foo);
-// After every write to the source of truth:
-await fooCache.invalidate(foo.id);
+await fooCache.fill(foo.id, foo); // after a read from the source of truth
+await fooCache.invalidate(foo.id); // after every write to it
 const cached = await fooCache.get(foo.id); // the Foo, or undefined
 ```
 
