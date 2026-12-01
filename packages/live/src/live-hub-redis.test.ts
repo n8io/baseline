@@ -26,7 +26,7 @@ const fakeRedisClientCreate = () => {
 
 describe("liveHubRedisCreate send breaker", () => {
 	it("skips Redis after 5 failed sends until the cool-down, then a probe closes it", async () => {
-		using _warn = loggerTestRecord({
+		using warn = loggerTestRecord({
 			logger: liveLoggerDefault(),
 			method: "warn",
 		});
@@ -51,6 +51,7 @@ describe("liveHubRedisCreate send breaker", () => {
 
 		await liveHub.send("foo", update);
 		expect(state.publishes).toBe(7);
+		expect(warn.calls.length).toBeGreaterThan(0);
 	});
 
 	it("a failed probe skips again for another cool-down", async () => {
