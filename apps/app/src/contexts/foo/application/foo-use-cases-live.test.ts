@@ -27,7 +27,9 @@ const setup = () => {
 	// Runs one Event through the live handlers, as the Worker does.
 	const deliver = async (name: string, data: { fooId: string }) => {
 		for (const consumer of handlers.filter(
-			(c) => c.eventName === name && c.queueName.endsWith("-live"),
+			(c) =>
+				c.eventName === name &&
+				["foo.foo-updated-live", "foo.foo-deleted-live"].includes(c.queueName),
 		)) {
 			expect(await queueTestConsumerRun({ consumer, data })).toEqual({
 				ok: true,
@@ -77,7 +79,7 @@ describe("foo live updates", () => {
 			await useCases.fooUpdate(owner, { fooId, name: "gamma" }),
 		).toMatchObject({ ok: true, value: { name: "gamma" } });
 		for (const consumer of handlers.filter((c) =>
-			c.queueName.endsWith("-live"),
+			["foo.foo-updated-live", "foo.foo-deleted-live"].includes(c.queueName),
 		)) {
 			expect(await queueTestConsumerRun({ consumer, data: { fooId } })).toEqual(
 				{ ok: true, value: undefined },

@@ -47,17 +47,4 @@ describe("foo Events", () => {
 
 		expect(state.published).toEqual([]);
 	});
-
-	// model-create-start: schedule
-	it("publishes foo.updated for each foo the Schedule archives", async () => {
-		const { clock, foo, state, useCases } = await setup();
-		clock.set(new Date(clock.now().getTime() + 60 * 24 * 60 * 60 * 1000));
-
-		await useCases.fooStaleArchive(stranger);
-
-		expect(state.published).toEqual([
-			{ data: { fooId: foo.id }, key: foo.id, name: "foo.updated" },
-		]);
-	});
-	// model-create-end: schedule
 });

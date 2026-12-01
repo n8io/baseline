@@ -67,7 +67,7 @@ const optionPaths: Record<ModelOption, RegExp[]> = {
 	live: [],
 	pages: [/^src\/ui\/routes\/(foo-(list|detail)|home)(\.test)?\.tsx?$/],
 	schedule: [
-		/^src\/contexts\/foo\/(adapters\/inbound\/foo-schedule|application\/foo-stale-archive)(\.postgres)?(\.test)?\.ts$/,
+		/^src\/contexts\/foo\/(adapters\/inbound\/foo-schedule|application\/foo-stale-archive(-queue)?)(\.postgres)?(\.test)?\.ts$/,
 	],
 	seed: [/^src\/contexts\/foo\/adapters\/inbound\/foo-seed(\.test)?\.ts$/],
 };

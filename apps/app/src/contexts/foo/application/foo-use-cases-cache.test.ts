@@ -157,7 +157,7 @@ describe("foo cache", () => {
 		if (!created.ok) throw created.error;
 		const foo = created.value;
 		for (const consumer of handlers.filter((c) =>
-			c.queueName.endsWith("-cache"),
+			["foo.foo-updated-cache", "foo.foo-deleted-cache"].includes(c.queueName),
 		)) {
 			expect(
 				await queueTestConsumerRun({ consumer, data: { fooId: foo.id } }),
