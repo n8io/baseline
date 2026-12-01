@@ -1,14 +1,16 @@
 // node test/render/api-only.ts <directory> [case]: renders this checkout's apps/app as app-create
 // does, with the customer context, and drives the rendered Project's own `pnpm piece-remove`:
-// - each of ui, live, cache, queue, analytics, error-tracking, feature-flags, api-reference and cli removed alone, and sdk
-//   after cli, passes check, unit tests and build, and git revert of its commits gives back the starting tree;
-// - redis alone is refused, because the cache and live updates run on it, and sdk alone, because the cli runs on it;
+// - each of ui, live, cache, analytics, error-tracking, feature-flags, api-reference and cli removed alone, and sdk
+//   after cli, and queue after live and cache, passes check, unit tests and build, and git revert of its commits gives
+//   back the starting tree;
+// - redis alone is refused, because the cache and live updates run on it, queue alone, because they follow each change
+//   through its Events, and sdk alone, because the cli runs on it;
 // - all eleven removed together, each passing check, then reverted, give back the starting tree,
 //   which passes check unchanged;
 // - all eleven removed, then invoice-line added with context-create and model-create, pass check, unit tests and build
 //   and the built server serves the API with its security guards.
 // With no case, one render serves every check. CI runs one render per case so they run side by side:
-// alone-1 (ui, live, cache, queue), alone-2 (analytics, error-tracking, feature-flags, api-reference, cli then sdk) and
+// alone-1 (ui, live, cache, then queue after them), alone-2 (analytics, error-tracking, feature-flags, api-reference, cli then sdk) and
 // all (the refusals, every piece together, then the revert check) and all-serve (every piece together, then the served API). `pnpm piece-check` is not one of them:
 // render-and-test's `pieces` job runs it on the render that job checks.
 import { spawn, spawnSync } from "node:child_process";
@@ -377,7 +379,7 @@ const main = async () => {
 	const head = () => git(directory, ["rev-parse", "HEAD"]);
 
 	const alone = [
-		...(run("alone-1") ? (["ui", "live", "cache", "queue"] as const) : []),
+		...(run("alone-1") ? (["ui", "live", "cache"] as const) : []),
 		...(run("alone-2")
 			? ([
 					"analytics",
@@ -393,6 +395,18 @@ const main = async () => {
 		revertTo(directory, before);
 		console.log(
 			`api-only: ${piece} alone passes check, its reached tests and build, and reverts`,
+		);
+	}
+
+	if (run("alone-1")) {
+		// The cache and live updates follow each change through its Events: queue after both.
+		const queueBefore = head();
+		for (const piece of ["live", "cache", "queue"] as const) {
+			pieceRemove({ directory, piece, scripts: buildOnly });
+		}
+		revertTo(directory, queueBefore);
+		console.log(
+			"api-only: live, then cache, then queue pass check, their reached tests and build, and revert",
 		);
 	}
 
@@ -419,6 +433,19 @@ const main = async () => {
 			throw new Error(`piece-remove redis was not refused:\n${refused.stderr}`);
 		}
 		treeCleanRequire(directory, "the refused piece-remove redis");
+		const queueRefused = spawnSync("pnpm", ["piece-remove", "queue"], {
+			cwd: directory,
+			encoding: "utf8",
+		});
+		if (
+			queueRefused.status === 0 ||
+			!queueRefused.stderr.includes("Remove the cache")
+		) {
+			throw new Error(
+				`piece-remove queue was not refused:\n${queueRefused.stderr}`,
+			);
+		}
+		treeCleanRequire(directory, "the refused piece-remove queue");
 		const sdkRefused = spawnSync("pnpm", ["piece-remove", "sdk"], {
 			cwd: directory,
 			encoding: "utf8",

@@ -30,14 +30,14 @@ const plan = (
 	});
 
 describe("pieceCheckPlanCreate", () => {
-	it("checks every installed piece, redis after the cache and live updates", () => {
+	it("checks every installed piece, the queue and redis after the cache and live updates", () => {
 		expect(plan().checks).toEqual([
 			{ first: [], piece: "analytics" },
 			{ first: [], piece: "api-reference" },
 			{ first: [], piece: "cache" },
 			{ first: [], piece: "error-tracking" },
 			{ first: [], piece: "live" },
-			{ first: [], piece: "queue" },
+			{ first: ["cache", "live"], piece: "queue" },
 			{ first: ["cache", "live"], piece: "redis" },
 			{ first: [], piece: "ui" },
 		]);
@@ -49,13 +49,13 @@ describe("pieceCheckPlanCreate", () => {
 			"api-reference",
 			"cache",
 			"error-tracking",
-			"queue",
 			"ui",
 		]);
 		expect(kept.notes).toContain(
 			"analytics: kept (piecesKept in .template.json)",
 		);
 		expect(kept.notes).toContain("redis: skipped, live is kept and runs on it");
+		expect(kept.notes).toContain("queue: skipped, live is kept and runs on it");
 	});
 
 	it("leaves out a piece that is not installed, and takes redis alone once the others are gone", () => {
@@ -66,10 +66,11 @@ describe("pieceCheckPlanCreate", () => {
 
 	it("skips the queue while an Event handler needs it", () => {
 		const blocked = plan({
+			installed: new Set(["@n8io/baseline-queue"]),
 			refusal: (piece) =>
 				piece === "queue" ? "Remove your Event handlers first." : undefined,
 		});
-		expect(blocked.checks.map((c) => c.piece)).not.toContain("queue");
+		expect(blocked.checks).toEqual([]);
 		expect(blocked.notes).toContain(
 			"queue: skipped, Remove your Event handlers first.",
 		);

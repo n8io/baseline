@@ -219,18 +219,28 @@ describe("pieceRemoveRefusal", () => {
 		expect(pieceRemoveRefusal(directory, "redis")).toBeUndefined();
 	});
 
-	it("refuses the queue while an Event handler is left, but not for a test that uses one", () => {
+	it("refuses the queue until the cache and live updates are gone, then while an Event handler is left, but not for a test that uses one", () => {
+		const { "@n8io/baseline-cache": _, ...withoutCache } =
+			manifest.dependencies;
+		const { "@n8io/baseline-live": __, ...withoutBoth } = withoutCache;
 		const consumerTest = {
 			"src/contexts/invoice/adapters/outbound/invoice-events.test.ts":
 				"queueConsumerCreate\n",
 		};
-		using withTest = projectCreate(consumerTest);
-		expect(pieceRemoveRefusal(withTest.path, "queue")).toBeUndefined();
+		using withBoth = projectCreate(consumerTest);
+		expect(pieceRemoveRefusal(withBoth.path, "queue")).toBe(
+			"Remove the cache and live updates first: they follow each change through its Events.",
+		);
+		manifestWrite(withBoth.path, withoutCache);
+		expect(pieceRemoveRefusal(withBoth.path, "queue")).toContain("first");
+		manifestWrite(withBoth.path, withoutBoth);
+		expect(pieceRemoveRefusal(withBoth.path, "queue")).toBeUndefined();
 		const consumer = {
 			"src/contexts/invoice/adapters/inbound/invoice-archive-handler.ts":
 				"queueConsumerCreate({})\n",
 		};
 		using withConsumer = projectCreate(consumer);
+		manifestWrite(withConsumer.path, withoutBoth);
 		expect(pieceRemoveRefusal(withConsumer.path, "queue")).toBe(
 			"Remove your Event handlers first: they run only in the Worker.",
 		);

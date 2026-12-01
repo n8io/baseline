@@ -46,8 +46,12 @@ const pieceHooks: Partial<Record<Piece, PieceHook>> = {
 					dev: manifest.scripts["dev"]?.replace(pieceDevWorker, "$1"),
 				},
 			})),
-		refusal: (directory) =>
-			trackedFiles(directory).some(
+		refusal: (directory) => {
+			const removed = piecesRemovedFind(directory);
+			if (!removed.includes("cache") || !removed.includes("live")) {
+				return "Remove the cache and live updates first: they follow each change through its Events.";
+			}
+			return trackedFiles(directory).some(
 				(path) =>
 					path.startsWith("src/") &&
 					!/\.test\.tsx?$/.test(path) &&
@@ -56,7 +60,8 @@ const pieceHooks: Partial<Record<Piece, PieceHook>> = {
 					),
 			)
 				? "Remove your Event handlers first: they run only in the Worker."
-				: undefined,
+				: undefined;
+		},
 	},
 	redis: {
 		refusal: (directory) => {
