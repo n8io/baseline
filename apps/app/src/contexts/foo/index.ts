@@ -26,10 +26,6 @@ export const fooContextCreate = ({
 	const useCases = telemetryUseCasesTrace(fooUseCasesCreate(ports));
 	return {
 		useCases,
-		// piece-start: cache
-		// Resolves when every started cache fill is done; shutdown waits on it before Redis closes.
-		settled: () => ports.fooCache.settled(),
-		// piece-end: cache
 		routes: [
 			{ path: "/api/v1/foos", router: fooRoutesCreate(useCases) },
 			{ path: "/api/v1/foos", router: barRoutesCreate(useCases) },
@@ -55,6 +51,10 @@ export const fooContextCreate = ({
 			(actor: Actor) => fooSeed(useCases, actor),
 			// wiring: seeds
 		],
+		// piece-start: cache
+		// Resolves when every started cache fill is done; shutdown waits on it before Redis closes.
+		settled: () => ports.fooCache.settled(),
+		// piece-end: cache
 	};
 };
 // What the context hands back: a downstream context's ACL reads it through its useCases.
