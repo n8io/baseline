@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 import { type Clock, clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
+import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
+import { fooPortsCreate } from "../adapters/outbound/index.ts";
 import { FooNotFoundError } from "../domain/errors.ts";
+import { fooUseCasesCreate } from "./foo-use-cases.ts";
 
 // The read-through in fooGet and the clears after a change; the cache piece owns this file.
 const actor: Actor = { id: "u1", kind: "user", scopes: [] };
@@ -29,16 +32,18 @@ const setup = async ({ clock }: { clock?: Clock | null } = {}) => {
 			return store.setIfAbsent(entry);
 		},
 	};
-	const { useCases } = contextsCreate({
+	const ports = fooPortsCreate({
 		...connections,
 		cacheStore,
 		clock: clock ?? connections.clock,
-	}).fooContext;
+	});
+	const useCases = fooUseCasesCreate(ports);
 	const created = await useCases.fooCreate(actor, { name: "alpha" });
 	if (!created.ok) throw created.error;
 	return {
 		counts,
 		foo: created.value,
+		settled: () => ports.fooCache.settled(),
 		storeAdvance: (ms: number) => {
 			storeClock.at += ms;
 		},
@@ -48,9 +53,10 @@ const setup = async ({ clock }: { clock?: Clock | null } = {}) => {
 
 describe("foo cache", () => {
 	it("reads the foo, then serves the second get from the cache with its dates intact", async () => {
-		const { counts, foo, useCases } = await setup();
+		const { counts, foo, settled, useCases } = await setup();
 
 		const first = await useCases.fooGet(actor, { fooId: foo.id });
+		await settled();
 		const second = await useCases.fooGet(actor, { fooId: foo.id });
 
 		expect(first).toEqual({ ok: true, value: foo });
@@ -61,12 +67,15 @@ describe("foo cache", () => {
 	// model-create-start: schedule
 	it("serves an archived foo from the cache with its archive date intact", async () => {
 		const clock = clockMemoryCreate(new Date("2020-01-01T00:00:00Z"));
-		const { counts, foo, storeAdvance, useCases } = await setup({ clock });
+		const { counts, foo, settled, storeAdvance, useCases } = await setup({
+			clock,
+		});
 		clock.set(new Date("2026-06-01T00:00:00Z"));
 		await useCases.fooStaleArchive(actor);
 		storeAdvance(5000);
 
 		const first = await useCases.fooGet(actor, { fooId: foo.id });
+		await settled();
 		const second = await useCases.fooGet(actor, { fooId: foo.id });
 
 		expect(first).toMatchObject({
@@ -80,8 +89,9 @@ describe("foo cache", () => {
 
 	it("reads the archive date after the Schedule archives a foo that was already cached", async () => {
 		const clock = clockMemoryCreate(new Date("2020-01-01T00:00:00Z"));
-		const { foo, useCases } = await setup({ clock });
+		const { foo, settled, useCases } = await setup({ clock });
 		await useCases.fooGet(actor, { fooId: foo.id });
+		await settled();
 		clock.set(new Date("2026-06-01T00:00:00Z"));
 		await useCases.fooStaleArchive(actor);
 
@@ -93,14 +103,16 @@ describe("foo cache", () => {
 	// model-create-end: schedule
 
 	it("reads the change after an update and nothing after a delete", async () => {
-		const { foo, useCases } = await setup();
+		const { foo, settled, useCases } = await setup();
 		await useCases.fooGet(actor, { fooId: foo.id });
+		await settled();
 
 		await useCases.fooUpdate(actor, { fooId: foo.id, name: "beta" });
 		expect(await useCases.fooGet(actor, { fooId: foo.id })).toMatchObject({
 			ok: true,
 			value: { name: "beta" },
 		});
+		await settled();
 
 		await useCases.fooDelete(actor, { fooId: foo.id });
 		expect(await useCases.fooGet(actor, { fooId: foo.id })).toEqual(
@@ -130,6 +142,61 @@ describe("foo cache", () => {
 		expect(await useCases.fooDelete(actor, { fooId: foo.id })).toEqual({
 			ok: true,
 			value: undefined,
+		});
+	});
+
+	it("reads v2 after an update commits between a get's read and its fill", async () => {
+		const { clock, ports } = fooPortsMemoryCreate();
+		const useCases = fooUseCasesCreate(ports);
+		const created = await useCases.fooCreate(actor, { name: "v1" });
+		if (!created.ok) throw created.error;
+		const { id } = created.value;
+		// The first read returns v1, then waits; the update commits while it waits.
+		const open: { release?: () => void } = {};
+		const gate = new Promise<void>((resolve) => {
+			open.release = resolve;
+		});
+		const slow = fooUseCasesCreate({
+			...ports,
+			fooReadRepository: {
+				...ports.fooReadRepository,
+				findById: async (fooId) => {
+					const found = await ports.fooReadRepository.findById(fooId);
+					await gate;
+					return found;
+				},
+			},
+		});
+
+		const pendingGet = slow.fooGet(actor, { fooId: id });
+		clock.set(new Date(clock.now().getTime() + 1000));
+		await useCases.fooUpdate(actor, { fooId: id, name: "v2" });
+		open.release?.();
+		await pendingGet;
+		await ports.fooCache.settled();
+
+		expect(await useCases.fooGet(actor, { fooId: id })).toMatchObject({
+			ok: true,
+			value: { name: "v2" },
+		});
+	});
+
+	it("answers a get without waiting on a store that never resolves", async () => {
+		const never = () => new Promise<never>(() => undefined);
+		const { useCases } = contextsCreate({
+			...connections,
+			cacheStore: {
+				get: async () => undefined,
+				set: never,
+				setIfAbsent: never,
+			},
+		}).fooContext;
+		const created = await useCases.fooCreate(actor, { name: "alpha" });
+		if (!created.ok) throw created.error;
+
+		expect(await useCases.fooGet(actor, { fooId: created.value.id })).toEqual({
+			ok: true,
+			value: created.value,
 		});
 	});
 });
