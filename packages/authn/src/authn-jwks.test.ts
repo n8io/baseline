@@ -98,19 +98,24 @@ describe("authnJwksStaleCreate", () => {
 	});
 
 	it("never falls back on a token error", async () => {
+		let tokenWrong = false;
 		const getKey = authnJwksStaleCreate({
-			logger: { warn: () => undefined },
 			now: () => clock,
 			remote: Object.assign(
-				async () => {
-					throw new errors.JWKSNoMatchingKey();
+				async (
+					...args: Parameters<ReturnType<typeof authnJwksStaleCreate>>
+				) => {
+					if (tokenWrong) throw new errors.JWSSignatureVerificationFailed();
+					return createLocalJWKSet(jwks as never)(...args);
 				},
 				{ jwks: () => jwks as never },
 			),
 		});
+		await getKey(header, {} as never);
+		tokenWrong = true;
 
 		await expect(getKey(header, {} as never)).rejects.toBeInstanceOf(
-			errors.JWKSNoMatchingKey,
+			errors.JWSSignatureVerificationFailed,
 		);
 	});
 
