@@ -29,13 +29,13 @@ pnpm add @n8io/baseline-authn
 import { authnCreate } from "@n8io/baseline-authn";
 
 const authn = await authnCreate({
-  actorFromClaims, // your claims to an Actor; see Checking claims with Zod
-  audience: ENV.AUTHN_AUDIENCE,
-  clientId: ENV.AUTHN_CLIENT_ID,
-  clientSecret: ENV.AUTHN_CLIENT_SECRET,
-  issuerUrl: ENV.AUTHN_ISSUER_URL, // https://… or memory://
-  memoryIssuerAllowed: ENV.APP_ENV !== "production", // memory:// needs it
-  secret: ENV.AUTHN_SECRET,
+	actorFromClaims, // your claims to an Actor; see Checking claims with Zod
+	audience: ENV.AUTHN_AUDIENCE,
+	clientId: ENV.AUTHN_CLIENT_ID,
+	clientSecret: ENV.AUTHN_CLIENT_SECRET,
+	issuerUrl: ENV.AUTHN_ISSUER_URL, // https://… or memory://
+	memoryIssuerAllowed: ENV.APP_ENV !== "production", // memory:// needs it
+	secret: ENV.AUTHN_SECRET,
 });
 ```
 
@@ -43,8 +43,8 @@ Then mount the middlewares and the routes from [`@n8io/baseline-authn-server`](.
 
 ```ts
 import {
-  authnServerMiddlewareCreate,
-  authnServerRoutesCreate,
+	authnServerMiddlewareCreate,
+	authnServerRoutesCreate,
 } from "@n8io/baseline-authn-server";
 import { except } from "hono/combine";
 
@@ -60,18 +60,18 @@ Test a route with no provider and no server: `authnTestBearerCreate` gives you a
 
 ```ts
 import {
-  authnServerActorRequire,
-  authnServerMiddlewareCreate,
+	authnServerActorRequire,
+	authnServerMiddlewareCreate,
 } from "@n8io/baseline-authn-server";
 import { authnTestBearerCreate } from "@n8io/baseline-authn/testing";
 import { Hono } from "hono";
 
 const { authn, tokenFor } = await authnTestBearerCreate({ actorFromClaims });
 const app = new Hono()
-  .use("/api/*", authnServerMiddlewareCreate(authn, { source: "bearer" }))
-  .get("/api/me", (c) => c.json(authnServerActorRequire(c)));
+	.use("/api/*", authnServerMiddlewareCreate(authn, { source: "bearer" }))
+	.get("/api/me", (c) => c.json(authnServerActorRequire(c)));
 const res = await app.request("/api/me", {
-  headers: { authorization: `Bearer ${await tokenFor(actor)}` },
+	headers: { authorization: `Bearer ${await tokenFor(actor)}` },
 });
 ```
 
@@ -145,13 +145,13 @@ import type { Actor, AuthnClaims } from "@n8io/baseline-authn";
 import { z } from "zod";
 
 const Claims = z.object({
-  sub: z.string().min(1),
-  scope: z.string().default(""),
+	sub: z.string().min(1),
+	scope: z.string().default(""),
 });
 
 export const actorFromClaims = (claims: AuthnClaims): Actor => {
-  const { sub, scope } = Claims.parse(claims);
-  return { id: sub, kind: "user", scopes: scope.split(" ").filter(Boolean) };
+	const { sub, scope } = Claims.parse(claims);
+	return { id: sub, kind: "user", scopes: scope.split(" ").filter(Boolean) };
 };
 ```
 
@@ -163,11 +163,11 @@ The memory issuer (`issuerUrl` `memory://`) signs in without a password. Its sig
 
 ```ts
 const authn = await authnCreate({
-  // ...the options above
-  memoryUsers: [
-    { id: "dev-user", name: "Dev user", scopes: [] },
-    { id: "dev-admin", name: "Dev admin", scopes: ["invoice:delete"] },
-  ],
+	// ...the options above
+	memoryUsers: [
+		{ id: "dev-user", name: "Dev user", scopes: [] },
+		{ id: "dev-admin", name: "Dev admin", scopes: ["invoice:delete"] },
+	],
 });
 ```
 
@@ -193,13 +193,13 @@ import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
 const baseUrl = "http://<instance>.localhost:<PORT>"; // the Project's origin
 
 const { authorization } = await authnMemoryTokenFetch({
-  baseUrl,
-  clientId: "score-feed",
+	baseUrl,
+	clientId: "score-feed",
 });
 await fetch(`${baseUrl}/api/v1/scores`, {
-  body: JSON.stringify(score),
-  headers: { authorization, "content-type": "application/json" },
-  method: "POST",
+	body: JSON.stringify(score),
+	headers: { authorization, "content-type": "application/json" },
+	method: "POST",
 });
 ```
 
@@ -213,18 +213,18 @@ A memory token lives 15 minutes, and nothing renews it. A script that runs longe
 import { authnMemoryAuthorizationCreate } from "@n8io/baseline-authn";
 
 const authorization = authnMemoryAuthorizationCreate({
-  baseUrl,
-  clientId: "score-feed",
+	baseUrl,
+	clientId: "score-feed",
 });
 const scorePost = async (score: Score) =>
-  fetch(`${baseUrl}/api/v1/scores`, {
-    body: JSON.stringify(score),
-    headers: {
-      authorization: await authorization(),
-      "content-type": "application/json",
-    },
-    method: "POST",
-  });
+	fetch(`${baseUrl}/api/v1/scores`, {
+		body: JSON.stringify(score),
+		headers: {
+			authorization: await authorization(),
+			"content-type": "application/json",
+		},
+		method: "POST",
+	});
 ```
 
 - It holds one token and fetches a new one when the held one expires within `renewMs` (default 60,000, at most half the token's lifetime). Callers that ask while a fetch runs share it, and a failed fetch rejects them all and is tried again on the next call. A failed early fetch (inside the margin) answers with the held token while it still lives.
@@ -242,16 +242,16 @@ import { authnTestSignIn } from "@n8io/baseline-authn/testing";
 const baseUrl = "http://<instance>.localhost:<PORT>"; // the served Project's origin
 
 const signedIn = await authnTestSignIn({
-  baseUrl,
-  secret: ENV.AUTHN_SECRET,
-  who: "dev-admin",
+	baseUrl,
+	secret: ENV.AUTHN_SECRET,
+	who: "dev-admin",
 });
 
 await fetch(`${baseUrl}/api/v1/invoices`, {
-  headers: { authorization: signedIn.authorization },
+	headers: { authorization: signedIn.authorization },
 });
 await fetch(`${baseUrl}/invoices`, {
-  headers: { cookie: signedIn.cookie },
+	headers: { cookie: signedIn.cookie },
 });
 ```
 
