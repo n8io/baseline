@@ -257,7 +257,7 @@ jobs:
           if [ -n "$BASE" ] && [ -n "$(git diff --name-only --diff-filter=D "$BASE...HEAD")" ]; then BASE=; fi
           status=0
           # TEMPORARY (#815 diagnostics): the suite four times with the piece jobs' recordings, as their control.
-          PIECE_CHECK_DIAG="$RUNNER_TEMP/diag" timeout 3m node -e "import('./scripts/piece-check-run.ts').then((m) => { process.exitCode = m.diagUnitRun() ? 0 : 1; })" || status=$?
+          PIECE_CHECK_DIAG="$RUNNER_TEMP/diag" timeout 3m node -e "import('./scripts/piece-check-run.ts').then((m) => m.diagUnitRun())" || status=$?
           for f in "$RUNNER_TEMP"/diag/*.txt; do echo "===== $f"; cat "$f"; done
           exit "$status"
 

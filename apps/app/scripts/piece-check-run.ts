@@ -376,11 +376,11 @@ const diagCreate = (piece: string) => {
 
 // The unit job's control: the same runs and recordings in the checkout, with no worktree, install or
 // check before them.
-export const diagUnitRun = (): boolean => {
+export const diagUnitRun = (): void => {
 	const diag = diagCreate("unit");
-	if (diag === undefined) return false;
+	if (diag === undefined) return;
 	try {
-		return diag.testRuns(process.cwd()).ok;
+		if (!diag.testRuns(process.cwd()).ok) process.exitCode = 1;
 	} finally {
 		diag.stop();
 	}
