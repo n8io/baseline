@@ -372,3 +372,35 @@ jobs:
             echo "::error file=image-budget.json::The image is $size MB, over the $budget MB budget."
             exit 1
           fi
+
+  # The one required check (`ci / gate`): a Project's ruleset names only this job, so no job of this
+  # file can be red and still merge, and a new job joins `needs` here instead of the ruleset.
+  # With `skip` every job skipped on purpose, so the gate passes (baseline's render-and-test).
+  gate:
+    needs:
+      [changes, check, sast, browser, unit, integration, piece, pieces, image]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A skip passes only where this file skips on purpose: `changes` in artifact mode, the code jobs
+      # when changes found no code (a Markdown-only diff), `piece` also when no piece marker moved.
+      # Any other skip, a failure or a cancel fails the gate.
+      - env:
+          ARTIFACT: ${{ inputs.artifact }}
+          CODE: ${{ needs.changes.outputs.code }}
+          NEEDS: ${{ toJSON(needs) }}
+          PIECES: ${{ needs.changes.outputs.pieces }}
+          SKIP: ${{ inputs.skip }}
+        run: |
+          if [ "$SKIP" = true ]; then exit 0; fi
+          failed=$(jq -r --arg artifact "$ARTIFACT" --arg code "$CODE" --arg pieces "$PIECES" '
+            to_entries[]
+            | select(.value.result == "failure" or .value.result == "cancelled"
+              or (.value.result == "skipped" and ((
+                (.key == "changes" and $artifact != "")
+                or ([.key] | inside(["browser", "image", "integration", "piece"]) and $code == "false")
+                or (.key == "piece" and $pieces == "false")
+              ) | not)))
+            | .key' <<< "$NEEDS")
+          if [ -n "$failed" ]; then echo "::error::These jobs did not pass: $failed"; exit 1; fi

@@ -1,15 +1,7 @@
 // The CI ruleset app-create puts on a new Project's default branch, and what makes an existing one match it.
-// The app-ci.yml jobs a pull request must pass: every job there but `changes`, which only reads the
-// diff for the others (glossary aliases warn inside `check`).
-export const requiredJobs = [
-	"check",
-	"unit",
-	"integration",
-	"browser",
-	"pieces",
-	"image",
-	"sast",
-] as const;
+// The one app-ci.yml job a pull request must pass: `gate` needs every other job there, so a failed
+// or cancelled job, or one skipped when it should have run, fails it, and a new job never needs a ruleset change.
+export const requiredJobs = ["gate"] as const;
 
 type Rule = { parameters?: Record<string, unknown>; type: string };
 type Ruleset = {
@@ -23,8 +15,8 @@ type Ruleset = {
 
 // The ruleset on the default branch, the rules baseline's own main has: no deletion, no force
 // push, a pull request with squash as the only merge method and no required approvals (so a
-// Dependabot merge with GITHUB_TOKEN still works), and every required app-ci.yml job as
-// `ci / <job>`. No bypass actors.
+// Dependabot merge with GITHUB_TOKEN still works), and `ci / gate`, the app-ci.yml job that needs every other
+// one. No bypass actors.
 export const rulesetBodyCreate = (): Ruleset => ({
 	bypass_actors: [],
 	conditions: { ref_name: { exclude: [], include: ["~DEFAULT_BRANCH"] } },
