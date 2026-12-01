@@ -53,8 +53,8 @@ export type FooPorts = {
 	// Never throws when the store is down: a get is then a miss. No catch around it.
 	fooCache: {
 		get(id: Id<"foo">): Promise<Foo | undefined>;
-		set(foo: Foo): Promise<void>;
-		delete(id: Id<"foo">): Promise<void>;
+		fill(foo: Foo): Promise<void>;
+		invalidate(id: Id<"foo">): Promise<void>;
 	};
 	// piece-end: cache
 	// piece-start: live

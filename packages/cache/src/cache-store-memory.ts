@@ -11,20 +11,23 @@ export const cacheStoreMemoryCreate = (
 	const now = options.now ?? Date.now;
 	const entries = new Map<string, { expiresAt: number; json: string }>();
 
-	return {
-		delete: async (key) => {
+	const live = (key: string): string | undefined => {
+		const entry = entries.get(key);
+		if (entry === undefined) return undefined;
+		if (entry.expiresAt <= now()) {
 			entries.delete(key);
-		},
-		get: async (key) => {
-			const entry = entries.get(key);
-			if (entry === undefined) return undefined;
-			if (entry.expiresAt <= now()) {
-				entries.delete(key);
-				return undefined;
-			}
-			return entry.json;
-		},
+			return undefined;
+		}
+		return entry.json;
+	};
+
+	return {
+		get: async (key) => live(key),
 		set: async ({ json, key, ttlMs }) => {
+			entries.set(key, { expiresAt: now() + ttlMs, json });
+		},
+		setIfAbsent: async ({ json, key, ttlMs }) => {
+			if (live(key) !== undefined) return;
 			entries.set(key, { expiresAt: now() + ttlMs, json });
 		},
 	};

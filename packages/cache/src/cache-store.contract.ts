@@ -29,41 +29,64 @@ export const cacheStoreContract = (
 	describe("cache store contract", () => {
 		const prefix = `test-${crypto.randomUUID()}`;
 		const foo: Foo = { id: "foo_1", name: "First" };
+		// A prefix no other test has used: a fill does not replace what an earlier test left.
+		const fresh = (): string => `${prefix}-${crypto.randomUUID()}`;
 
 		it("a missing id is a miss", async () => {
-			const cache = cacheCreate(store(), { prefix, schema: Foo });
+			const cache = cacheCreate(store(), { prefix: fresh(), schema: Foo });
 			expect(await cache.get("foo_missing")).toBeUndefined();
 		});
 
-		it("set then get returns the parsed value", async () => {
-			const cache = cacheCreate(store(), { prefix, schema: Foo });
-			await cache.set(foo.id, foo);
+		it("fill then get returns the parsed value", async () => {
+			const cache = cacheCreate(store(), { prefix: fresh(), schema: Foo });
+			await cache.fill(foo.id, foo);
 			expect(await cache.get(foo.id)).toEqual(foo);
 		});
 
-		it("set replaces an existing value", async () => {
-			const cache = cacheCreate(store(), { prefix, schema: Foo });
-			await cache.set(foo.id, foo);
-			await cache.set(foo.id, { ...foo, name: "Second" });
-			expect(await cache.get(foo.id)).toEqual({ ...foo, name: "Second" });
+		it("fill keeps an existing value", async () => {
+			const cache = cacheCreate(store(), { prefix: fresh(), schema: Foo });
+			await cache.fill(foo.id, foo);
+			await cache.fill(foo.id, { ...foo, name: "Second" });
+			expect(await cache.get(foo.id)).toEqual(foo);
 		});
 
-		it("delete removes the value", async () => {
-			const cache = cacheCreate(store(), { prefix, schema: Foo });
-			await cache.set(foo.id, foo);
-			await cache.delete(foo.id);
+		it("invalidate removes the value", async () => {
+			const cache = cacheCreate(store(), { prefix: fresh(), schema: Foo });
+			await cache.fill(foo.id, foo);
+			await cache.invalidate(foo.id);
 			expect(await cache.get(foo.id)).toBeUndefined();
 		});
 
-		it("with keyOf, set takes the value alone and get and delete take the id", async () => {
+		it("a fill after an invalidate does not bring back the old value", async () => {
+			const cache = cacheCreate(store(), { prefix: fresh(), schema: Foo });
+			expect(await cache.get(foo.id)).toBeUndefined();
+			// A read of v1 starts, a write changes the source and invalidates, then the read fills.
+			await cache.invalidate(foo.id);
+			await cache.fill(foo.id, foo);
+			expect(await cache.get(foo.id)).toBeUndefined();
+		});
+
+		it("a fill lands again once the invalidate has expired", async () => {
+			const cache = cacheCreate(store(), {
+				prefix: fresh(),
+				schema: Foo,
+				tombstoneMs: 1_000,
+			});
+			await cache.invalidate(foo.id);
+			await wait(1_100);
+			await cache.fill(foo.id, foo);
+			expect(await cache.get(foo.id)).toEqual(foo);
+		});
+
+		it("with keyOf, fill takes the value alone and get and invalidate take the id", async () => {
 			const cache = cacheCreate(store(), {
 				keyOf: (value: Foo) => value.id,
 				prefix: `${prefix}-keyed`,
 				schema: Foo,
 			});
-			await cache.set(foo);
+			await cache.fill(foo);
 			expect(await cache.get(foo.id)).toEqual(foo);
-			await cache.delete(foo.id);
+			await cache.invalidate(foo.id);
 			expect(await cache.get(foo.id)).toBeUndefined();
 		});
 
@@ -76,7 +99,7 @@ export const cacheStoreContract = (
 				prefix: `${prefix}-b`,
 				schema: Foo,
 			});
-			await fooCache.set(foo.id, foo);
+			await fooCache.fill(foo.id, foo);
 			expect(await barCache.get(foo.id)).toBeUndefined();
 		});
 
@@ -89,7 +112,7 @@ export const cacheStoreContract = (
 				prefix: `${prefix}-old`,
 				schema: Foo,
 			});
-			await oldCache.set(foo.id, { id: foo.id });
+			await oldCache.fill(foo.id, { id: foo.id });
 			expect(await newCache.get(foo.id)).toBeUndefined();
 		});
 
@@ -98,7 +121,7 @@ export const cacheStoreContract = (
 				prefix: `${prefix}-name`,
 				schema: nameSchema,
 			});
-			await cache.set("first", "First");
+			await cache.fill("first", "First");
 			expect(await cache.get("first")).toBe("First");
 
 			await store().set({
@@ -114,14 +137,18 @@ export const cacheStoreContract = (
 				prefix: `${prefix}-date`,
 				schema: z.object({ at: z.date() }),
 			});
-			await cache.set("at", { at: new Date() });
+			await cache.fill("at", { at: new Date() });
 			expect(await cache.get("at")).toBeUndefined();
 		});
 
 		it("an entry expires after its TTL", async () => {
 			// A TTL of a whole second, so a slow runner cannot expire the entry between the set and the first get.
-			const cache = cacheCreate(store(), { prefix, schema: Foo, ttlMs: 1_000 });
-			await cache.set(foo.id, foo);
+			const cache = cacheCreate(store(), {
+				prefix: fresh(),
+				schema: Foo,
+				ttlMs: 1_000,
+			});
+			await cache.fill(foo.id, foo);
 			expect(await cache.get(foo.id)).toEqual(foo);
 			await wait(1_100);
 			expect(await cache.get(foo.id)).toBeUndefined();
