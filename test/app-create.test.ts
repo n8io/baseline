@@ -341,18 +341,21 @@ describe("app-create", () => {
 		});
 	});
 
-	// `changes` is no check to require, and `piece` is a matrix whose checks are `ci / piece (<name>)`:
-	// `pieces` is the one required check that stands for them.
-	it("requires every app-ci.yml job but changes and piece, as ci / <job>", () => {
+	// `gate` is the one required check: it needs every other job, so a new job never changes the ruleset.
+	it("requires only ci / gate, and gate needs every other app-ci.yml job", () => {
 		const workflow = readFileSync(
 			join(import.meta.dirname, "../.github/workflows/app-ci.yml"),
 			"utf8",
 		);
 		const jobs = [...workflow.matchAll(/^ {2}([a-z-]+):$/gm)]
 			.map((m) => m[1])
-			.filter((job) => job !== "changes" && job !== "piece");
+			.filter((job) => job !== "gate");
+		const needs = /^ {2}gate:\n {4}needs:\n +\[(.*)\]$/m
+			.exec(workflow)?.[1]
+			?.split(", ");
 
-		expect([...requiredJobs].sort()).toEqual(jobs.sort());
+		expect([...requiredJobs]).toEqual(["gate"]);
+		expect(needs?.sort()).toEqual(jobs.sort());
 	});
 
 	it("protects main like baseline's own: no deletion, no force push, squash only, the checks, no bypass", () => {
@@ -488,7 +491,7 @@ describe("app-create", () => {
 			});
 
 			expect(rulesetReconcile({ gh, repository: "n8io/x" })).toBe(
-				"Updated the ci ruleset on n8io/x: changed bypass_actors, changed rule required_status_checks (added ci / browser, ci / image, ci / integration, ci / pieces, ci / sast, ci / unit), added rule deletion, added rule non_fast_forward, added rule pull_request",
+				"Updated the ci ruleset on n8io/x: changed bypass_actors, changed rule required_status_checks (added ci / gate; removed ci / check), added rule deletion, added rule non_fast_forward, added rule pull_request",
 			);
 			expect(calls.at(-1)).toEqual({
 				args: [
@@ -518,9 +521,9 @@ describe("app-create", () => {
 			]);
 		});
 
-		// app-ci.yml@v9 folded migrations and oasdiff into check. A v8 Project moves its ruleset
-		// before the upgrade: that only drops checks, so v8's workflow still meets every one.
-		it("only removes checks from a v8 ruleset", () => {
+		// app-ci.yml's next major adds `gate`, which needs every other job. A v9 Project moves its
+		// ruleset when it takes that major: every old check is replaced by the one.
+		it("swaps a v9 ruleset's per-job checks for ci / gate", () => {
 			const current = stored();
 			const checks = current.rules.find(
 				(r) => r.type === "required_status_checks",
@@ -530,8 +533,7 @@ describe("app-create", () => {
 					"check",
 					"unit",
 					"integration",
-					"migrations",
-					"oasdiff",
+					"browser",
 					"pieces",
 					"image",
 					"sast",
@@ -540,7 +542,7 @@ describe("app-create", () => {
 			expect(
 				rulesetChangesFind({ current, wanted: rulesetBodyCreate() }),
 			).toEqual([
-				"changed rule required_status_checks (added ci / browser; removed ci / migrations, ci / oasdiff)",
+				"changed rule required_status_checks (added ci / gate; removed ci / browser, ci / check, ci / image, ci / integration, ci / pieces, ci / sast, ci / unit)",
 			]);
 		});
 
