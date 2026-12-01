@@ -239,7 +239,7 @@ jobs:
   unit:
     if: ${{ !inputs.skip }}
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - *checkout
       - *download
@@ -256,13 +256,9 @@ jobs:
         run: |
           if [ -n "$BASE" ] && [ -n "$(git diff --name-only --diff-filter=D "$BASE...HEAD")" ]; then BASE=; fi
           status=0
-          vmstat -t -w 1 > "$RUNNER_TEMP/unit.vmstat.txt" &
-          timeout 2m pnpm test ${BASE:+--changed "$BASE"} --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/unit.json" || status=$?
-          if [ "$status" -eq 124 ]; then echo "::error::pnpm test went over its 2 min budget (AGENTS.md ## Verify). Make it faster or set a new budget deliberately."; fi
-          kill %1 || true
-          # TEMPORARY (#815 diagnostics): each test's duration, for comparison with the piece jobs.
-          node -e "import('./scripts/piece-check-run.ts').then((m) => console.log(m.diagTestsSummary(process.argv[1])))" "$RUNNER_TEMP/unit.json" || true
-          cat "$RUNNER_TEMP/unit.vmstat.txt"
+          # TEMPORARY (#815 diagnostics): the suite four times with the piece jobs' recordings, as their control.
+          PIECE_CHECK_DIAG="$RUNNER_TEMP/diag" timeout 3m node -e "import('./scripts/piece-check-run.ts').then((m) => { process.exitCode = m.diagUnitRun() ? 0 : 1; })" || status=$?
+          for f in "$RUNNER_TEMP"/diag/*.txt; do echo "===== $f"; cat "$f"; done
           exit "$status"
 
   integration:

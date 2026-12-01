@@ -138,30 +138,10 @@ export const pieceCheck = (
 			tools: {
 				pieceRemove: (tree, name) =>
 					diag.timed(`piece-remove ${name}`, () => pieceRemove(tree, name)),
-				pnpmRun: (tree, args) => {
-					if (args[0] !== "test") {
-						return diag.timed(`pnpm ${args.join(" ")}`, () =>
-							pnpmRun(tree, args),
-						);
-					}
-					diag.snapshot("before test run1");
-					const ran = diag.timed("pnpm test run1", () =>
-						pnpmRun(tree, diag.testArgs("run1")),
-					);
-					diag.write(
-						`run1 ok=${ran.ok}:\n${ran.output.split("\n").slice(-30).join("\n")}`,
-					);
-					diag.testsSummary("run1");
-					diag.snapshot("after test run1");
-					const again = diag.timed("pnpm test run2", () =>
-						pnpmRun(tree, diag.testArgs("run2")),
-					);
-					diag.write(
-						`run2 ok=${again.ok}:\n${again.output.split("\n").slice(-30).join("\n")}`,
-					);
-					diag.testsSummary("run2");
-					return ran;
-				},
+				pnpmRun: (tree, args) =>
+					args[0] === "test"
+						? diag.testRuns(tree)
+						: diag.timed(`pnpm ${args.join(" ")}`, () => pnpmRun(tree, args)),
 			},
 			tree: worktree.path,
 		});
@@ -185,6 +165,45 @@ while true; do
 	echo "  mem $(grep -E '^(MemAvailable|Cached|Dirty|Writeback|AnonPages|SwapFree|Shmem):' /proc/meminfo | tr -s ' ' | tr '\\n' ' ')"
 	sleep 1
 done`;
+
+// Every 100 ms: how late a timer fires (a stalled or starved VM). Every 250 ms: how long a git
+// spawn and a small file write, rename and unlink take. Prints each slow one, and a 5 s maximum.
+const diagProbe = `
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "probe-"));
+const log = (s) => process.stdout.write((Date.now() / 1000).toFixed(2) + " " + s + "\\n");
+let last = performance.now();
+let worst = { fs: 0, spawn: 0, timer: 0 };
+let since = Date.now();
+setInterval(() => {
+	const now = performance.now();
+	const lag = now - last - 100;
+	last = now;
+	if (lag > 200) log("timer-lag " + Math.round(lag) + "ms");
+	worst.timer = Math.max(worst.timer, lag);
+}, 100);
+setInterval(() => {
+	let t = performance.now();
+	spawnSync("git", ["--version"]);
+	const spawn = performance.now() - t;
+	t = performance.now();
+	fs.writeFileSync(path.join(dir, "a"), "x".repeat(4096));
+	fs.renameSync(path.join(dir, "a"), path.join(dir, "b"));
+	fs.unlinkSync(path.join(dir, "b"));
+	const file = performance.now() - t;
+	if (spawn > 300) log("spawn " + Math.round(spawn) + "ms");
+	if (file > 100) log("fs " + Math.round(file) + "ms");
+	worst.spawn = Math.max(worst.spawn, spawn);
+	worst.fs = Math.max(worst.fs, file);
+	if (Date.now() - since >= 5000) {
+		log("max5s timer=" + Math.round(worst.timer) + " spawn=" + Math.round(worst.spawn) + " fs=" + Math.round(worst.fs));
+		worst = { fs: 0, spawn: 0, timer: 0 };
+		since = Date.now();
+	}
+}, 250);
+`;
 
 const diagTop = `top -b -c -d 2 -w 220 | awk '/^top -/{n=0} {n++; if (n<=16) {print; fflush()}}'`;
 
@@ -211,7 +230,7 @@ export const diagTestsSummary = (file: string): string => {
 	const files = report.testResults
 		.map((r) => ({
 			duration: r.endTime - r.startTime,
-			name: r.name.replace(/^.*?\/app\//, ""),
+			name: r.name.replace(/^.*?\/(?:piece-check-\w+|baseline)\//, ""),
 			start: r.startTime - origin,
 		}))
 		.sort((a, b) => a.start - b.start);
@@ -219,7 +238,7 @@ export const diagTestsSummary = (file: string): string => {
 		.flatMap((r) =>
 			r.assertionResults.map((t) => ({
 				duration: t.duration ?? 0,
-				file: r.name.replace(/^.*?\/app\//, ""),
+				file: r.name.replace(/^.*?\/(?:piece-check-\w+|baseline)\//, ""),
 				name: t.fullName,
 				status: t.status,
 			})),
@@ -231,20 +250,27 @@ export const diagTestsSummary = (file: string): string => {
 		),
 	);
 	const total = tests.reduce((sum, t) => sum + t.duration, 0);
+	const slowFiles = new Set(
+		tests.filter((t) => t.duration > 1500).map((t) => t.file),
+	);
 	return [
-		`tests=${tests.length} sum=${Math.round(total)}ms files=${files.length} origin=${origin}`,
-		"-- slowest 40 tests --",
+		`tests=${tests.length} sum=${Math.round(total)}ms files=${files.length} origin=${origin / 1000}`,
+		"-- slowest 15 tests --",
 		...tests
-			.slice(0, 40)
+			.slice(0, 15)
 			.map(
 				(t) => `${Math.round(t.duration)}ms ${t.status} ${t.file} > ${t.name}`,
 			),
-		"-- spawning files' tests --",
-		...spawning.map(
-			(t) => `${Math.round(t.duration)}ms ${t.status} ${t.file} > ${t.name}`,
-		),
-		"-- files by start (offset ms, duration ms) --",
-		...files.map((f) => `+${f.start} ${f.duration}ms ${f.name}`),
+		"-- spawning files' tests over 600 ms --",
+		...spawning
+			.filter((t) => t.duration > 600)
+			.map(
+				(t) => `${Math.round(t.duration)}ms ${t.status} ${t.file} > ${t.name}`,
+			),
+		"-- files with a test over 1.5 s (start offset s, duration ms) --",
+		...files
+			.filter((f) => slowFiles.has(f.name))
+			.map((f) => `+${(f.start / 1000).toFixed(1)}s ${f.duration}ms ${f.name}`),
 	].join("\n");
 };
 
@@ -262,6 +288,7 @@ const diagCreate = (piece: string) => {
 	const samples = openSync(join(diagFolder, `${piece}.samples.txt`), "a");
 	const vmstat = openSync(join(diagFolder, `${piece}.vmstat.txt`), "a");
 	const top = openSync(join(diagFolder, `${piece}.top.txt`), "a");
+	const probe = openSync(join(diagFolder, `${piece}.probe.txt`), "a");
 	const children = [
 		spawn("bash", ["-c", diagSampler], {
 			detached: true,
@@ -270,6 +297,10 @@ const diagCreate = (piece: string) => {
 		spawn("vmstat", ["-t", "-w", "1"], {
 			detached: true,
 			stdio: ["ignore", vmstat, vmstat],
+		}),
+		spawn(process.execPath, ["-e", diagProbe], {
+			detached: true,
+			stdio: ["ignore", probe, probe],
 		}),
 		spawn("bash", ["-c", diagTop], {
 			detached: true,
@@ -299,7 +330,7 @@ const diagCreate = (piece: string) => {
 				[
 					"grep -E '^(MemTotal|MemFree|MemAvailable|Cached|Dirty|Writeback|AnonPages|SwapTotal|SwapFree):' /proc/meminfo",
 					"for f in cpu io memory; do echo \"psi.$f: $(tr '\\n' ' ' < /proc/pressure/$f)\"; done",
-					"echo procs:; ps -eo pid,ppid,stat,etimes,time,pcpu,rss,args --sort=-pcpu | cut -c1-220 | head -40",
+					"echo procs:; ps -eo pid,ppid,stat,etimes,time,pcpu,rss,args --sort=-pcpu | cut -c1-220 | head -15",
 					't=$(date +%s%N); for i in $(seq 20); do git --version > /dev/null; done; echo "20x git --version: $(( ($(date +%s%N) - t) / 1000000 ))ms"',
 					't=$(date +%s%N); for i in $(seq 5); do node -e 0; done; echo "5x node -e 0: $(( ($(date +%s%N) - t) / 1000000 ))ms"',
 					't=$(date +%s%N); d=$(mktemp -d); for i in $(seq 5); do git init -q "$d/$i"; done; rm -rf "$d"; echo "5x git init: $(( ($(date +%s%N) - t) / 1000000 ))ms"',
@@ -316,17 +347,41 @@ const diagCreate = (piece: string) => {
 				} catch {}
 			}
 		},
-		testArgs: (run: string) => [
-			"test",
-			"--reporter=default",
-			"--reporter=json",
-			`--outputFile.json=${join(diagFolder, `${piece}.${run}.json`)}`,
-		],
-		testsSummary: (run: string) =>
-			write(
-				`tests ${run}:\n${diagTestsSummary(join(diagFolder, `${piece}.${run}.json`))}`,
-			),
+		testRuns: (tree: string) => {
+			let first: ReturnType<typeof pnpmRun> | undefined;
+			for (const run of ["run1", "run2", "run3", "run4"]) {
+				snapshot(`before test ${run}`);
+				const ran = timed(`pnpm test ${run}`, () =>
+					pnpmRun(tree, [
+						"test",
+						"--reporter=default",
+						"--reporter=json",
+						`--outputFile.json=${join(diagFolder, `${piece}.${run}.json`)}`,
+					]),
+				);
+				write(
+					`${run} ok=${ran.ok}:\n${ran.output.split("\n").slice(-12).join("\n")}`,
+				);
+				write(
+					`tests ${run}:\n${diagTestsSummary(join(diagFolder, `${piece}.${run}.json`))}`,
+				);
+				first ??= ran;
+			}
+			return first ?? { ok: false, output: "no run" };
+		},
 		timed,
 		write,
 	};
+};
+
+// The unit job's control: the same runs and recordings in the checkout, with no worktree, install or
+// check before them.
+export const diagUnitRun = (): boolean => {
+	const diag = diagCreate("unit");
+	if (diag === undefined) return false;
+	try {
+		return diag.testRuns(process.cwd()).ok;
+	} finally {
+		diag.stop();
+	}
 };
