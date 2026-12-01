@@ -82,7 +82,7 @@ export const checkoutPackagesUse = (directory: string) => {
 		workspaceOverridesAdd(readFileSync(workspace, "utf8"), overrides),
 	);
 	appendFileSync(join(directory, ".git/info/exclude"), `/${folder}/\n`);
-	// The image installs from the manifests before it copies the project, and again in /prod.
+	// The image installs from the manifests before it copies the project.
 	const dockerfile = join(directory, "Dockerfile");
 	let text = readFileSync(dockerfile, "utf8");
 	for (const [from, to] of [
@@ -90,8 +90,6 @@ export const checkoutPackagesUse = (directory: string) => {
 			"pnpm-workspace.yaml ./\n",
 			`pnpm-workspace.yaml ./\nCOPY ${folder} ${folder}\n`,
 		],
-		["cp package.json", "cp -R package.json"],
-		["pnpm-workspace.yaml /prod/", `pnpm-workspace.yaml ${folder} /prod/`],
 	] as const) {
 		if (!text.includes(from)) throw new Error(`Dockerfile has no "${from}"`);
 		text = text.replace(from, to);
