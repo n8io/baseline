@@ -5,9 +5,11 @@ import { integrationSignIn } from "./integration-sign-in.ts";
 import {
 	type ProductionServer,
 	productionServerStart,
+	productionServerWorkerStart,
 } from "./production-server.ts";
 
 const servers: ProductionServer[] = [];
+let worker: AsyncDisposable | undefined;
 let drop: () => Promise<void>;
 
 beforeAll(async () => {
@@ -16,10 +18,12 @@ beforeAll(async () => {
 	const options = {
 		databaseUrl: database.databaseUrl,
 	};
+	// The live update is an Event handler: a Worker sends it once the change commits.
 	const started = await Promise.allSettled([
 		productionServerStart(options),
 		productionServerStart(options),
 	]);
+	worker = await productionServerWorkerStart(options);
 	for (const result of started) {
 		if (result.status === "fulfilled") servers.push(result.value);
 	}
@@ -30,6 +34,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await Promise.all(servers.map((server) => server.stop()));
+	await worker?.[Symbol.asyncDispose]();
 	await drop?.();
 });
 

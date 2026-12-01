@@ -71,7 +71,7 @@ export const pieceManifest = {
 		packages: ["@n8io/baseline-cache"],
 		paths: ["src/cache-store-open.ts", "src/cache-store-open.test.ts"],
 		srcFiles:
-			/(\/adapters\/outbound\/[^/]*-cache(d|(\.[a-z]+)*)\.ts|\/(adapters\/inbound\/[^/]*-cache-handlers|application\/[^/]*-cache-invalidate)(\.test)?\.ts|-use-cases-cache\.test\.ts)$/,
+			/(\/adapters\/outbound\/[^/]*-cached?(\.[a-z]+)*\.ts|\/(adapters\/inbound\/[^/]*-cache-handlers|application\/[^/]*-cache-invalidate)(\.test)?\.ts|-use-cases-cache\.test\.ts)$/,
 		template: {
 			paths: [
 				/^src\/contexts\/foo\/.*-cache(d|-handlers|-invalidate)?(\.postgres)?(\.test)?\.ts$/,

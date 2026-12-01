@@ -36,7 +36,7 @@ const recipes = [
 		title: "No Redis to run",
 	},
 	{
-		removes: ["queue"],
+		removes: ["live", "cache", "queue"],
 		result: "One long-running process: no Worker, Events or Schedules.",
 		title: "No Worker to run",
 	},

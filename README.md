@@ -53,7 +53,7 @@ It asks two questions; pass them as flags instead with `--name --description [--
 
 A Project starts with everything, and most Projects don't need all of it. A **piece** is an optional part of the stack: its files, the code blocks marked for it, its packages, env vars and Docker services. `pnpm piece-remove <piece>` takes all of that out in one step, then runs `pnpm check`. If the check fails, it undoes the removal. Commit each removal on its own; `git revert` and `pnpm install` bring the piece back.
 
-<p><img src="docs/readme/root-pieces.svg" width="880" alt="Pieces are optional parts of the stack. Four recipes play in turn: remove ui for an API with no pages; remove live, cache and redis to run no Redis; remove queue to run no Worker; remove analytics and error-tracking to send no product analytics or error reports."></p>
+<p><img src="docs/readme/root-pieces.svg" width="880" alt="Pieces are optional parts of the stack. Four recipes play in turn: remove ui for an API with no pages; remove live, cache and redis to run no Redis; remove live, cache and queue to run no Worker; remove analytics and error-tracking to send no product analytics or error reports."></p>
 
 | Piece            | What goes                                                          | What you're left with                                                |
 | ---------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |

@@ -5,9 +5,9 @@ import { fooStaleBefore } from "../domain/foo.ts";
 import type { FooPorts } from "./ports.ts";
 
 // Foos archived per transaction. Each batch commits alone, under the 5 s transaction cap, and a
-// crash keeps the batches already committed. Each archived foo also publishes an Event, which
-// locks its Event key until the commit: the batch stays small so the locks and the inserts do too.
-export const fooStaleArchiveBatch = 100;
+// crash keeps the batches already committed. With the queue each archived foo also publishes an
+// Event: a few round trips and a lock held to the commit, so the batch stays small enough for the cap.
+export const fooStaleArchiveBatch = 50;
 
 // The Schedule's Use case: archives every foo that is stale as of now, one batch per transaction,
 // and returns how many. `actor` is unused but required, so every caller states who is asking.
