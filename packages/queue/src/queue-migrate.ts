@@ -2,7 +2,7 @@ import { sharedIntegerAssert, sharedTimerMaxMs } from "@n8io/baseline-shared";
 import { type ConstructorOptions, PgBoss } from "pg-boss";
 import { queueSchema } from "./queue.ts";
 import { queueConnectionAssert } from "./queue-connection-assert.ts";
-import { queueInboxTableSql } from "./queue-inbox.ts";
+import { queueInboxIndexSql, queueInboxTableSql } from "./queue-inbox.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
 import { queueMigrateIndexesWait } from "./queue-migrate-indexes-wait.ts";
 import { queueOrderedName } from "./queue-ordered.ts";
@@ -88,6 +88,8 @@ export const queueMigrate = async (
 			await boss.deleteQueue(`${name}.dead`);
 		}
 		await boss.getDb().executeSql(queueInboxTableSql);
+		// Its own statement: CONCURRENTLY cannot run in a transaction, and avoids locking writes.
+		await boss.getDb().executeSql(queueInboxIndexSql);
 	} finally {
 		await boss.stop(queueStopOptions);
 	}
