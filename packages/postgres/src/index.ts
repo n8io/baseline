@@ -3,6 +3,11 @@ export {
 	postgresAdvisoryLockTake,
 } from "./postgres-advisory-lock-take.ts";
 export {
+	type PostgresBatchRunOptions,
+	type PostgresBatchRunSummary,
+	postgresBatchRun,
+} from "./postgres-batch-run.ts";
+export {
 	type PostgresDatabase,
 	postgresDatabaseCreate,
 } from "./postgres-database.ts";
