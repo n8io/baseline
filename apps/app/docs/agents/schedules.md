@@ -50,7 +50,7 @@ SCHEDULE_BAZ_STALE_ARCHIVE=
 
 ## The Use case
 
-A Schedule's Use case is an ordinary Use case. It may publish Events inside its transaction, like any other: the cache and live updates follow a changed foo through its Event, so a Schedule that changes a row publishes the row's Event too. Each tick starts its own trace, and the Events it publishes carry that trace on.
+A Schedule's Use case is an ordinary Use case. It may publish Events inside its transaction, like any other: the cache and live updates follow a changed row through its Event, so a Schedule that changes a row publishes the row's Event too. Each tick starts its own trace, and the Events it publishes carry that trace on.
 
 It handles everything due as of now, not a fixed batch: one run must catch up on any number of missed ticks, and a repeat must change nothing. pg-boss enqueues one run for all the ticks missed during an outage, skips a tick while a run is still active, and retries a failed run, so a run can come late, once for several ticks, or twice.
 
