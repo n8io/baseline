@@ -1,5 +1,12 @@
 # @n8io/baseline-sdk
 
+## 2.0.3
+
+### Patch Changes
+
+- Updated dependencies [ad714ec]
+  - @n8io/baseline-shared@0.2.0
+
 ## 2.0.2
 
 ### Patch Changes

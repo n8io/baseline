@@ -1,5 +1,13 @@
 # @n8io/baseline-queue
 
+## 11.0.1
+
+### Patch Changes
+
+- 97b8b02: The Worker's daily Inbox prune deletes in batches of 10,000 rows, and `queueMigrate` indexes `queue.inbox(created_at)` without locking writes.
+- Updated dependencies [ad714ec]
+  - @n8io/baseline-shared@0.2.0
+
 ## 11.0.0
 
 ### Major Changes

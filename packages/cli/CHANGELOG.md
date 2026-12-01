@@ -1,5 +1,12 @@
 # @n8io/baseline-cli
 
+## 1.3.1
+
+### Patch Changes
+
+- a90e83d: `login` no longer follows a redirect from the token endpoint. A 3xx now fails the login with an error naming the redirect, so the client secret is never re-sent to another URL.
+- @n8io/baseline-sdk@2.0.3
+
 ## 1.3.0
 
 ### Minor Changes

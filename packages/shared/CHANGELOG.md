@@ -1,5 +1,11 @@
 # @n8io/baseline-shared
 
+## 0.2.0
+
+### Minor Changes
+
+- ad714ec: Add `sharedBreakerCreate`, a consecutive-failure circuit breaker (closed, open for a cool-down, one half-open probe) with an injectable clock, for optional dependencies that an outage would make slow.
+
 ## 0.1.3
 
 ### Patch Changes
