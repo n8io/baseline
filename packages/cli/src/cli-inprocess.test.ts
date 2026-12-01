@@ -1009,7 +1009,7 @@ describe("login in process", () => {
 		});
 		expect(redirect).toEqual({
 			code: 1,
-			stderr: `login failed: POST ${base}/auth/token answered 300\n`,
+			stderr: `login failed: POST ${base}/auth/token answered 300, a redirect; login does not follow redirects, so the client secret goes nowhere else\n`,
 			stdout: "",
 		});
 		const refused = await cliRun(["login", "--client-id", "nope"], { env });

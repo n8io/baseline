@@ -44,7 +44,10 @@ export type ShutdownOptions = {
 	host?: ShutdownHost | null;
 	/** Closed together; each stops accepting, then waits for its active work. */
 	intakes: readonly ShutdownStep[];
-	/** Closed one by one, in order, after every intake is done; telemetry last. */
+	/**
+	 * Closed one by one, in order, after every intake is done; telemetry last. The last one always
+	 * gets the final 1 s before the deadline, so a stuck earlier resource cannot skip it.
+	 */
 	resources: readonly ShutdownStep[];
 };
 
@@ -53,6 +56,8 @@ export type ShutdownHandle = { isShuttingDown(): boolean };
 
 // The last 5 s before the deadline belong to the resources.
 const resourceReserveMs = 5000;
+// The last resource always gets this much of the budget, carved from the resources' 5 s.
+const lastResourceReserveMs = 1000;
 const timedOut = Symbol("timedOut");
 
 const stepClose = async ({
@@ -152,6 +157,7 @@ export const shutdownHandleCreate = ({
 		let clean = true;
 		const cutoff = timeout(deadlineMs - resourceReserveMs);
 		const deadline = timeout(deadlineMs);
+		const lastReserve = timeout(deadlineMs - lastResourceReserveMs);
 
 		// Readiness already answers 503; keep serving while load balancers notice.
 		await Promise.race([timeout(drainMs), cutoff]);
@@ -174,19 +180,37 @@ export const shutdownHandleCreate = ({
 			clean = false;
 		}
 
-		for (const [index, resource] of resources.entries()) {
+		// The last resource (telemetry) keeps its own reserve, so a stuck pool cannot cost the
+		// incident its traces.
+		const last = resources.at(-1);
+		const before = resources.slice(0, -1);
+		for (const [index, resource] of before.entries()) {
 			const closed = await Promise.race([
 				stepClose({ kind: "Resource", out, step: resource }),
-				deadline,
+				lastReserve,
 			]);
 			if (closed === timedOut) {
 				clean = false;
-				for (const left of resources.slice(index)) {
-					out.error(`Resource ${left.name} still open at the deadline`);
+				for (const left of before.slice(index)) {
+					out.error(
+						`Resource ${left.name} still open at the last resource's reserve`,
+					);
 				}
 				break;
 			}
 			if (!closed) {
+				clean = false;
+			}
+		}
+		if (last) {
+			const closed = await Promise.race([
+				stepClose({ kind: "Resource", out, step: last }),
+				deadline,
+			]);
+			if (closed === timedOut) {
+				clean = false;
+				out.error(`Resource ${last.name} still open at the deadline`);
+			} else if (!closed) {
 				clean = false;
 			}
 		}
