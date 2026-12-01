@@ -19,7 +19,7 @@ const remote = Object.assign(
 		if (outage) throw new errors.JOSEError("Expected 200 OK");
 		return createLocalJWKSet(jwks as never)(...args);
 	},
-	{ jwks: () => jwks as never },
+	{ jwks: () => structuredClone(jwks) as never },
 );
 
 const verifier = () =>

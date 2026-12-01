@@ -37,7 +37,7 @@ export const authnJwksStaleCreate = ({
 	let lastGoodAt: number | undefined;
 	let retryAt = Number.NEGATIVE_INFINITY;
 	let outage: unknown;
-	let local: { keys: JSONWebKeySet; get: JWTVerifyGetKey } | undefined;
+	let local: { get: JWTVerifyGetKey; json: string } | undefined;
 
 	const fallback: JWTVerifyGetKey = async (header, token) => {
 		const keys = remote.jwks();
@@ -48,8 +48,10 @@ export const authnJwksStaleCreate = ({
 		) {
 			throw outage;
 		}
+		// jose hands back a fresh copy on every call, so the memo compares content, not identity.
+		const json = JSON.stringify(keys);
 		// mutates: the memo of the local set built from the last good keys
-		if (local?.keys !== keys) local = { get: createLocalJWKSet(keys), keys };
+		if (local?.json !== json) local = { get: createLocalJWKSet(keys), json };
 		try {
 			return await local.get(header, token);
 		} catch (error) {
