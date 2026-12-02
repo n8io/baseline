@@ -10,15 +10,17 @@ export type LoggerErrorListener = (error: unknown) => void;
 const listenersKey = Symbol.for("@n8io/baseline-logger.errorListeners");
 const registry = globalThis as { [listenersKey]?: Set<LoggerErrorListener> };
 registry[listenersKey] ??= new Set();
-export const loggerErrorListenRegistry: Set<LoggerErrorListener> =
-	registry[listenersKey];
+const listeners: Set<LoggerErrorListener> = registry[listenersKey];
+/** The listeners now registered, read by `loggerErrorEmit`. */
+export const loggerErrorListenRegistry: ReadonlySet<LoggerErrorListener> =
+	listeners;
 
 /** Calls `listener` with every error logged at error or fatal; the returned function stops it. */
 export const loggerErrorListen = (
 	listener: LoggerErrorListener,
 ): (() => void) => {
-	loggerErrorListenRegistry.add(listener);
+	listeners.add(listener);
 	return () => {
-		loggerErrorListenRegistry.delete(listener);
+		listeners.delete(listener);
 	};
 };
