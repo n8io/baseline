@@ -146,17 +146,34 @@ jobs:
             fi
           done
           exit $status
+      # The archive is cached by version and checksum, so a GitHub release outage cannot fail the check.
+      # The cache holds only bytes that pass the checksum below, and main saves it once.
+      - name: Restore the oasdiff archive
+        id: oasdiff-cache
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: oasdiff-1.35.0-a8023002fcb2eaa7f5758148a9303cb63d33b939886df312268bc0fc7b939140
+          path: ${{ runner.temp }}/oasdiff.tar.gz
+      - name: Download oasdiff on a cache miss
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.oasdiff-cache.outputs.cache-matched-key == '' }}
+        env:
+          OASDIFF_VERSION: 1.35.0
+        run: curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o "$RUNNER_TEMP/oasdiff.tar.gz" "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
       - name: Install oasdiff
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           OASDIFF_SHA256: a8023002fcb2eaa7f5758148a9303cb63d33b939886df312268bc0fc7b939140
-          OASDIFF_VERSION: 1.35.0
         run: |
-          archive="oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o "$RUNNER_TEMP/$archive" "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/$archive"
-          echo "$OASDIFF_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" oasdiff
+          echo "$OASDIFF_SHA256  $RUNNER_TEMP/oasdiff.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/oasdiff.tar.gz" -C "$RUNNER_TEMP" oasdiff
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Save the oasdiff archive from main
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && github.ref == 'refs/heads/main' && steps.oasdiff-cache.outputs.cache-matched-key == '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: oasdiff-1.35.0-a8023002fcb2eaa7f5758148a9303cb63d33b939886df312268bc0fc7b939140
+          path: ${{ runner.temp }}/oasdiff.tar.gz
       - name: No breaking change inside /api/v1
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm api-check
