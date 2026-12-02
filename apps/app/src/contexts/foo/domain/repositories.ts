@@ -43,7 +43,7 @@ export type BarReadRepository = {
 // Writes happen only through this, and only fooTransaction hands it out.
 export type BarRepository = BarReadRepository & {
 	insert(bar: Bar): Promise<void>;
-	// How many bars the foo holds: at most barsPerFooMax, so the delete below stays bounded.
+	// How many bars the foo holds: at most barPerFooMax, so the delete below stays bounded.
 	countByFooId(fooId: Id<"foo">): Promise<number>;
 	// Returns how many it deleted.
 	deleteByFooId(fooId: Id<"foo">): Promise<number>;

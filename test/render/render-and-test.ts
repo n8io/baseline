@@ -37,21 +37,19 @@ import {
 	templateFinish,
 } from "../../apps/app/scripts/template-render.ts";
 import { templateUpgrade } from "../../apps/app/scripts/template-upgrade.ts";
-import {
-	answersWrite,
-	appRender,
-	gitCommitAll,
-	glossaryTerm,
-	pnpmInheritRun,
-	toolsDirectory,
-} from "../../scripts/app-create.ts";
+import { answersWrite } from "../../scripts/answers-write.ts";
+import { appRender } from "../../scripts/app-render.ts";
+import { gitCommitAll } from "../../scripts/git-commit-all.ts";
+import { glossaryTerm } from "../../scripts/glossary-term.ts";
+import { pnpmInheritRun } from "../../scripts/pnpm-inherit-run.ts";
+import { toolsDirectory } from "../../scripts/tools-directory.ts";
 import {
 	checkoutExport,
 	checkoutPackagesTrack,
 	checkoutPackagesUse,
-	lockfileTemplateRequire,
 } from "./checkout.ts";
 import { glossaryContextMapDefine, glossaryTermAdd } from "./glossary.ts";
+import { lockfileTemplateRequire } from "./lockfile-template-require.ts";
 
 const fixture = join(import.meta.dirname, "second-context");
 

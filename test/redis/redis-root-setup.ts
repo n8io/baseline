@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { redisContainerRun, redisImage } from "./redis-container-run.ts";
+import { redisContainerRun } from "./redis-container-run.ts";
+import { redisImage } from "./redis-image.ts";
 
 // The container the lifetime test ends. Started here, before any test, so its start and pull are not
 // inside the test's budget; the test only kills it and waits for Docker's removal event.

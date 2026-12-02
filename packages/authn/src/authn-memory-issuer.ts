@@ -7,9 +7,9 @@ import type {
 	AuthnOptions,
 	AuthnTokens,
 } from "./authn-types.ts";
+import { memoryAlgorithm } from "./memory-algorithm.ts";
+import { memoryIssuerUrl } from "./memory-issuer-url.ts";
 
-export const memoryIssuerUrl = "memory://";
-export const memoryAlgorithm = "HS256";
 const memoryAccessTtlSeconds = 15 * 60;
 const memoryRefreshTtl = "30d";
 const memoryRefreshAudience = "baseline-authn-memory-refresh";

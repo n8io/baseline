@@ -782,7 +782,7 @@ describe.runIf(template)(
 			analytics: (created) =>
 				created.some((f) => f.text.includes("invoiceLineAnalytics")),
 			cache: (created) =>
-				created.some((f) => f.path.endsWith("/invoice-line-cached.ts")),
+				created.some((f) => f.path.endsWith("/invoice-line-cache.ts")),
 			live: (created) =>
 				created.some(
 					(f) =>

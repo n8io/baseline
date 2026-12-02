@@ -4,8 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import pg from "pg";
 import type { TestProject } from "vitest/node";
+import { integrationDatabasesDrop } from "./integration-databases-drop.ts";
 import {
-	integrationDatabasesDrop,
 	integrationTemplateCreate,
 	integrationTemplateName,
 } from "./integration-template.ts";

@@ -1,14 +1,12 @@
 // A cache read, three times over: a hit the schema accepts, an entry in an older shape the
 // schema refuses, and a store that is down. Serves packages/cache/README.md.
-import {
-	keyframePercent,
-	readmeSvgThemes,
-	svgBox,
-	svgDocument,
-	svgGrid,
-	svgMovingDot,
-	svgText,
-} from "./kit.ts";
+import { keyframePercent } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgBox } from "./parts/svg-box.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgMovingDot } from "./parts/svg-moving-dot.ts";
+import { svgText } from "./parts/svg-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;

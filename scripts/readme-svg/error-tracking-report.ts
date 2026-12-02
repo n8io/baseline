@@ -1,15 +1,13 @@
 // The error-tracking README's diagram (the logger README shows it too): one logger.error call with
 // an error whose message holds input text. The log line and the Error report both carry its class
 // name, code, constraint, frames and trace id; the message reaches neither.
-import {
-	keyframePercent,
-	readmeSvgThemes,
-	svgBox,
-	svgDocument,
-	svgGrid,
-	svgMovingDot,
-	svgText,
-} from "./kit.ts";
+import { keyframePercent } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgBox } from "./parts/svg-box.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgMovingDot } from "./parts/svg-moving-dot.ts";
+import { svgText } from "./parts/svg-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;

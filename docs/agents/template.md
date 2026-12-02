@@ -65,7 +65,7 @@ A Template change that should ship needs an `app` changeset, beside one for each
 
 ## Changing CI
 
-- `app-ci.yml` is the Template's CI, copied into every Project. A job added, renamed or removed there is a Template major, and `requiredJobs` in `scripts/app-create.ts` lists the jobs a new Project's ruleset requires: keep the two equal.
+- `app-ci.yml` is the Template's CI, copied into every Project. A job added, renamed or removed there is a Template major, and `requiredJobs` in `scripts/required-jobs.ts` lists the jobs a new Project's ruleset requires: keep the two equal.
 - `ci.yml`, `release.yml` and `dependabot-automerge.yml` are baseline's own. `test/ci-concurrency.test.ts` holds their triggers, concurrency and token use, and `test/release-workflow.test.ts` the release token.
 - `test/ci-pin.test.ts` holds the `app-ci.yml` pins that move with each Template version (`pnpm run version`), and `test/semgrep-pin.test.ts` the Semgrep snapshot below.
 - Run `pnpm exec vitest run test/` at the root after any change under `.github/workflows/`.

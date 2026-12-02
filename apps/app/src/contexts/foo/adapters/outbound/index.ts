@@ -3,7 +3,7 @@ import type { Events } from "@n8io/baseline-queue";
 import type { Connections } from "../../../../connections.ts";
 import type { FooPorts } from "../../application/ports.ts";
 import { barRepositoryPostgresCreate } from "./bar-repository.postgres.ts";
-import { fooCacheCreate } from "./foo-cached.ts";
+import { fooCacheCreate } from "./foo-cache.ts";
 import { fooPortsMemoryCreate } from "./foo-ports.memory.ts";
 import { fooRepositoryPostgresCreate } from "./foo-repository.postgres.ts";
 import { fooTransactionPostgresCreate } from "./foo-transaction.postgres.ts";

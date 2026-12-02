@@ -10,24 +10,22 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-	answersWrite,
-	appCreateArgsRead,
-	baselinePackagesPinned,
-	ciDispatch,
-	envFilesWrite,
-	glossaryTerm,
-	mergeSettingsCall,
-	npmVersionsWait,
-	piecesRemovalOrder,
-	releaseWarning,
-	repositoryFromRemote,
-	requiredJobs,
-	rulesetBodyCreate,
-	rulesetChangesFind,
-	rulesetReconcile,
-	securityUpdatesCalls,
-} from "../scripts/app-create.ts";
+import { answersWrite } from "../scripts/answers-write.ts";
+import { appCreateArgsRead } from "../scripts/app-create-args.ts";
+import { baselinePackagesPinned } from "../scripts/baseline-packages-pinned.ts";
+import { ciDispatch } from "../scripts/ci-dispatch.ts";
+import { envFilesWrite } from "../scripts/env-files-write.ts";
+import { glossaryTerm } from "../scripts/glossary-term.ts";
+import { mergeSettingsCall } from "../scripts/merge-settings-call.ts";
+import { npmVersionsWait } from "../scripts/npm-versions-wait.ts";
+import { piecesRemovalOrder } from "../scripts/pieces-removal-order.ts";
+import { releaseWarning } from "../scripts/release-warning.ts";
+import { repositoryFromRemote } from "../scripts/repository-from-remote.ts";
+import { requiredJobs } from "../scripts/required-jobs.ts";
+import { rulesetBodyCreate } from "../scripts/ruleset-body-create.ts";
+import { rulesetChangesFind } from "../scripts/ruleset-changes-find.ts";
+import { rulesetReconcile } from "../scripts/ruleset-reconcile.ts";
+import { securityUpdatesCalls } from "../scripts/security-updates-calls.ts";
 import { argsReadCapture } from "./args-read-capture.ts";
 
 const projectCreate = (): DisposableTempDir => {

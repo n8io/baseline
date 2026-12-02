@@ -432,6 +432,9 @@ const frameworkNames = new Set([
 	"clientAction",
 	"clientLoader",
 	"clientMiddleware",
+	"ErrorBoundary",
+	"HydrateFallback",
+	"Layout",
 	"handle",
 	"handleError",
 	"headers",
@@ -462,21 +465,61 @@ const exportedUntypedFunction =
 	/^export (?:const (\w+)\s*=\s*(?:async\s*)?(?:<[^=;]*?>\s*)?\(|(?:async )?function (\w+))/gm;
 const thingWords =
 	/(Acl|Body|Cache|Column|Consumer|Handle|Handler|Hub|Memory|Middleware|Options|PgBoss|Pool|Ports|Postgres|Reader|Redis|Repository|Responses|Routes|Schedule|Schema|Transaction)$/;
-// A23's file names: a file is named after its primary export, or after the subject its exports
-// share. One exported function or value, with or without a trailing Create, is the file's name in
-// camelCase or starts with it; an outbound adapter's dot is a word break
-// (invoice-repository.postgres.ts exports invoiceRepositoryPostgresCreate), React Router's
-// .server/.client suffix is left out, and a test helper or rules file (<area>-test-<thing>.ts)
-// is named after its area. Not checked: tests, index.ts, a Package's subpath entries (named after
-// the subpath, so without the package's name), the repository's and the Template's scripts/
-// (commands named after their pnpm script, and their helpers), the entry points, an <model>-table.ts (the Model's Drizzle
-// table), the generated SDK and files exporting only types, classes, components, hooks and
-// framework names. It reads `export const|let|function` lines, not `export { … }` lists.
-const exportedValue = /^export (?:const|let|(?:async )?function\*?) (\w+)/gm;
+// A23's file names: a file is named after what it exports, so its name and its exports tell you
+// what is inside. Every export, whatever its kind (function, value, type, interface, class, enum,
+// or an `export { … }` list), starts with the file's name in camelCase (invoice-repository.ts
+// exports invoiceRepositoryCreate and InvoiceRepository), so the file holds one subject. A plural
+// name may hold exports that end in its singular (errors.ts: FooError). An outbound adapter's dot
+// is a word break (invoice-repository.postgres.ts exports invoiceRepositoryPostgresCreate), React
+// Router's .server/.client suffix is left out, and a test helper or rules file
+// (<area>-test-<thing>.ts) is named after its area. A grab-bag name (utils, helpers, kit) names
+// nothing, so it is banned. Not checked: tests, index.ts, a Package's subpath entries (named
+// after the subpath, so without the package's name), the Template's scripts/ (commands named
+// after their pnpm script), the entry points, an <model>-table.ts (the Model's Drizzle table),
+// the generated SDK, and framework names.
+const exportedNames =
+	/^export (?:declare )?(?:abstract )?(?:(?:async )?(const|let|function\*?|class|enum|interface|type) (\w+)|(type )?\{([^}]*)\})/gm;
+// A type or interface is a companion of the value it describes (SdkOptions beside sdkFetchCreate),
+// so only a value export has to start with the file's name.
+const exportedValuesOf = (source: string): string[] =>
+	[...source.matchAll(exportedNames)].flatMap((m) => {
+		if (m[2]) return m[1] === "type" || m[1] === "interface" ? [] : [m[2]];
+		return m[3]
+			? []
+			: (m[4] ?? "")
+					.split(",")
+					.map(
+						(part) =>
+							part
+								.trim()
+								.split(/\s+as\s+/)
+								.pop() ?? "",
+					)
+					.filter((name) => name !== "" && !name.startsWith("type "));
+	});
+const vagueStems = new Set([
+	"common",
+	"constants",
+	"helper",
+	"helpers",
+	"kit",
+	"lib",
+	"misc",
+	"shared",
+	"tools",
+	"types",
+	"util",
+	"utils",
+]);
 const fileNameRoots = new Set([...roots, "src/flags.ts", "src/preload.ts"]);
 const fileNamesAllowed: Record<string, string> = {
 	"src/ui/context.ts":
 		"React Router's context keys, one per bounded context, beside the load context that fills them",
+	"clients/sdk/sdk-fetch.ts":
+		"one SDK made once, and the typed sdkConfigure and orval's sdkFetch mutator both come from it",
+	"src/env.ts": "varlock's generated ENV, imported everywhere as #env",
+	"src/ui/lib/utils.ts":
+		"shadcn/ui's own path: every component its CLI generates imports cn from @/lib/utils",
 };
 const fileNameChecked = (p: string): boolean => {
 	const base = /([^/]+)\.tsx?$/.exec(p)?.[1] ?? "";
@@ -493,41 +536,58 @@ const fileNameChecked = (p: string): boolean => {
 		Object.hasOwn(fileNamesAllowed, p)
 	);
 };
+const lowerFirst = (name: string): string =>
+	name.charAt(0).toLowerCase() + name.slice(1);
+const capFirst = (name: string): string =>
+	name.charAt(0).toUpperCase() + name.slice(1);
+const singularOf = (stem: string): string =>
+	stem.endsWith("ies") ? `${stem.slice(0, -3)}y` : stem.replace(/s$/, "");
 export const architectureFileNamesCheck = (
 	files: ArchitectureFile[],
 ): string[] =>
 	files
 		.filter((f) => fileNameChecked(f.path))
 		.flatMap((f) => {
-			const names = [...f.source.matchAll(exportedValue)]
-				.map((m) => m[1] ?? "")
-				.filter((name) => !exemptIs(name) && !unscopedNames.has(name));
-			if (names.length === 0) return [];
+			const names = exportedValuesOf(f.source).filter(
+				(name) => !frameworkNames.has(name) && !unscopedNames.has(name),
+			);
 			const [, base = "", extension = ".ts"] =
 				/([^/]+?)(?:\.server|\.client)?(\.tsx?)$/.exec(f.path) ?? [];
 			// A test helper or rules file (<area>-test-<thing>.ts) is named after its area.
 			const stem = camel(
-				base.replace(/^(.+?)-test-.+$/, "$1").replaceAll(".", "-"),
+				base
+					.replace(/^(.+?)-test-.+$/, "$1")
+					.replace(/-types$/, "")
+					.replaceAll(".", "-"),
 			);
+			if (vagueStems.has(stem)) {
+				return [
+					`${f.path}: ${base} names nothing; name the file after what it exports (${names.map(lowerFirst).join(", ") || "its subject"})`,
+				];
+			}
 			const startsWithStem = (name: string) =>
-				name.startsWith(stem) && /^([A-Z0-9]|$)/.test(name.slice(stem.length));
-			const named = names.some(
+				lowerFirst(name).startsWith(stem) &&
+				/^([A-Z0-9]|$)/.test(lowerFirst(name).slice(stem.length));
+			const lastWord = /[A-Z]?[a-z0-9]+$/.exec(stem)?.[0] ?? stem;
+			const plural = lastWord.endsWith("s")
+				? [capFirst(lastWord), capFirst(singularOf(lastWord))]
+				: [];
+			const offenders = names.filter(
 				(name) =>
-					startsWithStem(name) || startsWithStem(name.replace(/Create$/, "")),
+					!startsWithStem(name) &&
+					!plural.some((suffix) => name.endsWith(suffix)),
 			);
-			const first = names[0] ?? "";
+			if (offenders.length === 0) return [];
 			// A Use case keeps its verb (invoice-create.ts); a factory drops Create.
 			const primary = /\/application\//.test(f.path)
-				? first
-				: first.replace(/Create$/, "");
+				? (offenders[0] ?? "")
+				: (offenders[0] ?? "").replace(/Create$/, "");
 			const kebab = primary
 				.replaceAll(/([a-z0-9])([A-Z])/g, "$1-$2")
 				.toLowerCase();
-			return named
-				? []
-				: [
-						`${f.path}: named after none of its exports (${names.join(", ")}); name the file after its primary export (${kebab}${extension}), or start its exports with ${stem}`,
-					];
+			return [
+				`${f.path}: exports that do not start with ${stem} (${offenders.join(", ")}); move each into a file named after it (${kebab}${extension}), or rename it to start with ${stem}`,
+			];
 		});
 
 // The scope a file's exports start with: its package (packages/<name>/src) or context.

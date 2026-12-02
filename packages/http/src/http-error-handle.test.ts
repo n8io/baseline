@@ -186,20 +186,6 @@ describe("httpErrorHandle with Hono's HTTPException", () => {
 	});
 });
 
-describe("httpNotFoundHandle", () => {
-	it("answers an unknown path with a JSON 404 NotFound", async () => {
-		const res = await appThrowing(new Error()).request("/nope");
-
-		expect(res.status).toBe(404);
-		expect(res.headers.get("Content-Type")).toBe("application/problem+json");
-		expect(await res.json()).toStrictEqual({
-			code: "NotFound",
-			status: 404,
-			title: "Not Found",
-		});
-	});
-});
-
 describe("problem traceId", () => {
 	const appTraced = (error: unknown) => {
 		const app = new Hono();

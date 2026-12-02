@@ -1,6 +1,6 @@
 import { STATUS_CODES } from "node:http";
 import type { Logger } from "@n8io/baseline-logger";
-import type { ErrorHandler, NotFoundHandler } from "hono";
+import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { httpLoggerDefault as logger } from "./http-logger-default.ts";
@@ -81,7 +81,3 @@ export const httpErrorHandleCreate = (
 
 /** `app.onError`: answers a thrown 4xx Package error or Hono HTTPException with its status, anything else with a logged 500. */
 export const httpErrorHandle: ErrorHandler = httpErrorHandleCreate();
-
-/** Answers an unknown path with a JSON 404 `NotFound`, never HTML. */
-export const httpNotFoundHandle: NotFoundHandler = (c) =>
-	c.json(httpProblemCreate(404, "NotFound"), 404, httpProblemHeaders);

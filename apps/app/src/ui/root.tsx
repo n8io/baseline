@@ -17,10 +17,8 @@ import appCss from "./app.css?url";
 import { assetReloadListen } from "./asset-reload-listen.ts";
 import { PageTitle } from "./components/page.tsx";
 import { CspNonce } from "./csp-nonce.ts";
-import {
-	featureFlagsClientConfigGet,
-	featureFlagsClientSideIdContext,
-} from "./feature-flags-client-config.ts";
+import { featureFlagsClientConfigGet } from "./feature-flags-client-config.ts";
+import { featureFlagsClientSideIdContext } from "./feature-flags-client-side-id-context.ts";
 import { FeatureFlagsConfigScript } from "./feature-flags-config-script.tsx";
 
 export const links: Route.LinksFunction = () => [

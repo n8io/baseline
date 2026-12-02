@@ -9,33 +9,9 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-
-export const semgrepPacks = ["typescript", "nodejs", "react", "secrets"];
-
-// The registry answers in YAML or JSON (p/nodejs and p/secrets come as JSON). Each rule id is its file path with dots, then the
-// rule's own id: `javascript.jose.security.jwt-hardcode.jwt-hardcode`.
-export const semgrepRuleIdsRead = (text: string): string[] =>
-	text.trimStart().startsWith("{")
-		? (JSON.parse(text) as { rules: { id: string }[] }).rules.map(
-				(rule) => rule.id,
-			)
-		: [...text.matchAll(/^- id: (\S+)$/gm)].map((match) => String(match[1]));
-
-export const semgrepRulePathsRead = (input: {
-	ids: string[];
-	tree: string[];
-}): string[] => {
-	const files = new Set(input.tree);
-	const paths = input.ids.map((id) => {
-		const stem = id.split(".").slice(0, -1).join("/");
-		const path = [`${stem}.yaml`, `${stem}.yml`].find((file) =>
-			files.has(file),
-		);
-		if (!path) throw new Error(`no rule file in semgrep-rules for ${id}`);
-		return path;
-	});
-	return [...new Set(paths)].sort();
-};
+import { semgrepPacks } from "./semgrep-packs.ts";
+import { semgrepRuleIdsRead } from "./semgrep-rule-ids-read.ts";
+import { semgrepRulePathsRead } from "./semgrep-rule-paths-read.ts";
 
 // Blobless and one commit deep, so it reads the tree without downloading the rules.
 const semgrepRulesTreeRead = (commit: string): string[] => {

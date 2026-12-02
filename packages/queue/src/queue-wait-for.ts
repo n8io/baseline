@@ -1,15 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { PgBoss } from "pg-boss";
-
-/**
- * Wakes every worker of `boss` to poll now, instead of waiting out its poll delay, so a test
- * waits for the job and not for the clock.
- */
-export const queueWorkersWake = (boss: PgBoss): void => {
-	for (const wip of boss.getWipData()) {
-		boss.notifyWorker(wip.id);
-	}
-};
+import { queueWorkersWake } from "./queue-workers-wake.ts";
 
 /**
  * Runs `check` every `interval` ms until it returns without throwing, and rejects with its last

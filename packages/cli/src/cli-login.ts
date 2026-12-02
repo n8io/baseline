@@ -8,6 +8,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import { sdkFetchCreate } from "@n8io/baseline-sdk";
+import { cliEnvPrefix } from "./cli-env-prefix.ts";
 
 type CliLogin = { expiresAt: string; token: string };
 
@@ -26,13 +27,6 @@ const loginsRead = async (name: string): Promise<Record<string, CliLogin>> => {
 
 // The SDK's fetch, so the token request has the same timeouts; a POST is never retried.
 const { sdkFetch } = sdkFetchCreate();
-
-/** `fantasy-golf` becomes `FANTASY_GOLF`, the prefix of the CLI's env vars. */
-export const cliEnvPrefix = (name: string): string =>
-	name
-		.replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-		.replace(/\W/g, "_")
-		.toUpperCase();
 
 const configDirectory = (): string => {
 	const xdg = process.env["XDG_CONFIG_HOME"];

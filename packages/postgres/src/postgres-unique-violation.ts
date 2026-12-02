@@ -9,7 +9,7 @@ export type PostgresUniqueViolation = {
 
 // The first Postgres unique violation (23505) in `error` or its `.cause` chain. Drizzle wraps
 // driver errors in DrizzleQueryError, so the pg error is a cause.
-const violationFind = (
+export const postgresUniqueViolationFind = (
 	error: unknown,
 ): { constraint: string; detail: unknown } | undefined => {
 	const seen = new Set<unknown>();
@@ -36,12 +36,6 @@ const violationFind = (
 	return undefined;
 };
 
-/** True when `error` or any error in its `.cause` chain is a unique violation on `constraint`. */
-export const postgresErrorIsUniqueViolation = (
-	error: unknown,
-	constraint: string,
-): boolean => violationFind(error)?.constraint === constraint;
-
 /**
  * Postgres words the detail `Key (a, b)=(1, x) already exists.` and quotes nothing, so a value
  * that holds ", " in a key of two or more columns cannot be split: then both lists are empty
@@ -50,7 +44,7 @@ export const postgresErrorIsUniqueViolation = (
 export const postgresUniqueViolationRead = (
 	error: unknown,
 ): PostgresUniqueViolation | undefined => {
-	const found = violationFind(error);
+	const found = postgresUniqueViolationFind(error);
 	if (!found) return undefined;
 	const match =
 		typeof found.detail === "string"

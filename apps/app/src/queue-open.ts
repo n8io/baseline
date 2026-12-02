@@ -3,7 +3,8 @@
 import type { PostgresPool } from "@n8io/baseline-postgres";
 import { type Events, type Queue, queueCreate } from "@n8io/baseline-queue";
 import { eventsOpen } from "./events-open.ts";
-import { resourceOpen, type ShutdownSteps } from "./shutdown-step-add.ts";
+import { resourceOpen } from "./resource-open.ts";
+import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
 // The steps it returns close the queue at shutdown before what is already in them: the Worker's
 // intakes, since it brings work in there, else the resources.

@@ -105,6 +105,7 @@ export const pieceManifest = {
 			"happy-dom",
 		],
 		paths: [
+			"src/feature-flags-for-actor.ts",
 			"src/feature-flags-open.ts",
 			"src/feature-flags-open.test.ts",
 			"src/flags.ts",
@@ -115,6 +116,7 @@ export const pieceManifest = {
 			"src/ui/feature-flags-browser.test.tsx",
 			"src/ui/feature-flags-browser.tsx",
 			"src/ui/feature-flags-client-config.test.ts",
+			"src/ui/feature-flags-client-side-id-context.ts",
 			"src/ui/feature-flags-client-config.ts",
 			"src/ui/feature-flags.ts",
 			"test/e2e/feature-flags-smoke.test.ts",

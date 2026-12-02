@@ -11,9 +11,9 @@ import {
 } from "../../scripts/ui-server.ts";
 import {
 	lighthouseFlags,
-	lighthouseMedianRun,
-	lighthouseTestTimeoutMs,
+	lighthouseFlagsTestTimeoutMs,
 } from "./lighthouse-flags.ts";
+import { lighthouseMedianRun } from "./lighthouse-median-run.ts";
 import { teardownLane, teardownRun } from "./teardown.ts";
 
 // The sign-in page's performance budget. Lighthouse drives the Chromium Playwright launched, over its
@@ -50,7 +50,7 @@ afterAll(async () => {
 });
 
 describe("sign-in page performance budget", {
-	timeout: lighthouseTestTimeoutMs,
+	timeout: lighthouseFlagsTestTimeoutMs,
 }, () => {
 	it("stays within the Lighthouse budget", async () => {
 		const result = await lighthouseMedianRun(() =>

@@ -8,7 +8,8 @@
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
 import { ENV } from "#env";
 import { blockedKeysRun } from "./blocked-keys-run.ts";
-import { connectionsClose, databaseOpen } from "./connections.ts";
+import { connectionsClose } from "./connections.ts";
+import { databaseOpen } from "./database-open.ts";
 import { queueOpen } from "./queue-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
 

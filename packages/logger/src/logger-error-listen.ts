@@ -10,34 +10,15 @@ export type LoggerErrorListener = (error: unknown) => void;
 const listenersKey = Symbol.for("@n8io/baseline-logger.errorListeners");
 const registry = globalThis as { [listenersKey]?: Set<LoggerErrorListener> };
 registry[listenersKey] ??= new Set();
-const listeners = registry[listenersKey];
-
-// True while listeners run, so an error a listener logs is not heard again in a loop.
-let emitting = false;
+export const loggerErrorListenRegistry: Set<LoggerErrorListener> =
+	registry[listenersKey];
 
 /** Calls `listener` with every error logged at error or fatal; the returned function stops it. */
 export const loggerErrorListen = (
 	listener: LoggerErrorListener,
 ): (() => void) => {
-	listeners.add(listener);
+	loggerErrorListenRegistry.add(listener);
 	return () => {
-		listeners.delete(listener);
+		loggerErrorListenRegistry.delete(listener);
 	};
-};
-
-/** Hands `error` to every listener; the logger calls it, nothing else does. */
-export const loggerErrorEmit = (error: unknown): void => {
-	if (emitting) return;
-	emitting = true;
-	try {
-		for (const listener of listeners) {
-			try {
-				listener(error);
-			} catch {
-				// A listener's failure must never fail the log call.
-			}
-		}
-	} finally {
-		emitting = false;
-	}
 };

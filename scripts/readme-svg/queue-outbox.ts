@@ -1,13 +1,11 @@
 // The queue README's outbox diagram: a publish writes the Event in the caller's transaction. On
 // COMMIT it reaches the queue and the Event handler; on ROLLBACK neither the row nor the Event exists.
 // The resting frame is the committed state.
-import {
-	readmeSvgThemes,
-	svgBox,
-	svgDocument,
-	svgGrid,
-	svgText,
-} from "./kit.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgBox } from "./parts/svg-box.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgText } from "./parts/svg-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;

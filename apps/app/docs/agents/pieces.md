@@ -2,7 +2,7 @@
 
 Read when a Project should remove a piece of the stack it does not use, or take one back, or when writing code that uses a piece. Remove one with `pnpm piece-remove <piece>`. Add one to the Template with `pnpm piece-add <piece>` (see [Adding a piece](#adding-a-piece)).
 
-A piece's code sits mostly in whole files: `src/connections.ts` opens each piece's connection through the piece's own file (`src/redis-open.ts`, `src/cache-store-open.ts`, `src/live-hub-open.ts`, `src/queue-open.ts` (which opens `src/events-open.ts`), `src/analytics-open.ts`, `src/error-tracking-open.ts`, `src/feature-flags-open.ts`; the API reference page is `src/api-reference.ts`), and each Model's piece behaviour is tested in a file of its own (`application/<model>-use-cases-<piece>.test.ts`; the queue's Events in `adapters/outbound/<model>-transaction.postgres.test.ts`). The rest sits in blocks that run from a `// piece-start: <piece>` line to its `// piece-end: <piece>` line (`#` in YAML and ignore files). Removing a piece deletes those files and blocks, its dependencies, and the imports nothing uses any more. `pnpm context-create` and `pnpm model-create` see that a piece's package is gone and leave the piece out of every new context and Model.
+A piece's code sits mostly in whole files: `src/connections.ts` opens each piece's connection through the piece's own file (`src/database-open.ts` for Postgres, `src/redis-open.ts`, `src/cache-store-open.ts`, `src/live-hub-open.ts`, `src/queue-open.ts` (which opens `src/events-open.ts`), `src/analytics-open.ts`, `src/error-tracking-open.ts`, `src/feature-flags-open.ts`; the API reference page is `src/api-reference.ts`), and each Model's piece behaviour is tested in a file of its own (`application/<model>-use-cases-<piece>.test.ts`; the queue's Events in `adapters/outbound/<model>-transaction.postgres.test.ts`). The rest sits in blocks that run from a `// piece-start: <piece>` line to its `// piece-end: <piece>` line (`#` in YAML and ignore files). Removing a piece deletes those files and blocks, its dependencies, and the imports nothing uses any more. `pnpm context-create` and `pnpm model-create` see that a piece's package is gone and leave the piece out of every new context and Model.
 
 ## How to remove a piece
 
@@ -70,7 +70,7 @@ Add live updates back: `git revert` the "Remove live" commit. For each Model cre
 
 `pnpm piece-remove cache`
 
-The cache store (`src/cache-store-open.ts`), each Model's cache port and its adapter (`adapters/outbound/<model>-cached.ts`), the read-through in its get Use case, the clear Use case (`application/<model>-cache-invalidate.ts`) and the Event handlers that call it after a change (`adapters/inbound/<model>-cache-handlers.ts`). Every get then reads the database. Live updates and Redis stay.
+The cache store (`src/cache-store-open.ts`), each Model's cache port and its adapter (`adapters/outbound/<model>-cache.ts`), the read-through in its get Use case, the clear Use case (`application/<model>-cache-invalidate.ts`) and the Event handlers that call it after a change (`adapters/inbound/<model>-cache-handlers.ts`). Every get then reads the database. Live updates and Redis stay.
 
 While you keep it: how a cached read can be stale, and why a failed cache call needs no catch, is in [data.md](data.md#cached-reads).
 

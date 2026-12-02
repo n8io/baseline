@@ -368,6 +368,7 @@ describe("architecture", () => {
 			"export const invoiceLineCreate = () => 1;\nexport const noteCreate = () => 1;\n",
 		);
 		expect(architectureRules["A23"]?.([table, model, useCase])).toEqual([
+			expect.stringContaining("(noteCreate)"),
 			expect.stringContaining("noteCreate is exported from billing"),
 		]);
 	});
@@ -440,13 +441,45 @@ describe("architecture", () => {
 		]);
 	});
 
-	it("A23 fails a file named after none of its exports", async () => {
+	it("A23 fails a value export that does not start with the file's name", async () => {
 		const file = await architectureFileCreate(
 			"packages/telemetry/src/telemetry-sdk.ts",
-			"export const telemetryStart = () => 1;\nexport const telemetryShutdown = () => 1;\n",
+			"export const telemetrySdkStart = () => 1;\nexport const telemetryShutdown = () => 1;\nexport type TelemetrySdkOptions = {};\n",
 		);
 		expect(architectureRules["A23"]?.([file])).toEqual([
-			"packages/telemetry/src/telemetry-sdk.ts: named after none of its exports (telemetryStart, telemetryShutdown); name the file after its primary export (telemetry-start.ts), or start its exports with telemetrySdk",
+			"packages/telemetry/src/telemetry-sdk.ts: exports that do not start with telemetrySdk (telemetryShutdown); move each into a file named after it (telemetry-shutdown.ts), or rename it to start with telemetrySdk",
+		]);
+	});
+
+	it("A23 lets a type or interface sit beside the value it describes", async () => {
+		const file = await architectureFileCreate(
+			"packages/sdk/src/sdk-fetch.ts",
+			"export type SdkOptions = {};\nexport interface SdkResult {}\nexport const sdkFetchCreate = () => 1;\n",
+		);
+		expect(architectureFileNamesCheck([file])).toEqual([]);
+	});
+
+	it("A23 reads an export list", async () => {
+		const file = await architectureFileCreate(
+			"packages/sdk/src/sdk-fetch.ts",
+			"const a = 1;\nconst b = 2;\nexport { a as sdkFetchCreate, b as sdkRetry };\n",
+		);
+		expect(architectureFileNamesCheck([file])).toEqual([
+			expect.stringContaining("(sdkRetry)"),
+		]);
+	});
+
+	it.each([
+		"src/ui/utils.ts",
+		"src/ui/helpers.ts",
+		"src/contexts/billing/domain/common.ts",
+	])("A23 fails a name that names nothing: %s", async (path) => {
+		const file = await architectureFileCreate(
+			path,
+			"export const sharedUtils = () => 1;\n",
+		);
+		expect(architectureFileNamesCheck([file])).toEqual([
+			expect.stringContaining("names nothing"),
 		]);
 	});
 

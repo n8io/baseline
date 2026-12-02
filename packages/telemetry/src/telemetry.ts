@@ -23,14 +23,12 @@ import {
 	ConsoleSpanExporter,
 	type SpanProcessor,
 } from "@opentelemetry/sdk-trace";
+import { SimpleLogRecordProcessorFlushed } from "./simple-log-record-processor-flushed.ts";
+import { SimpleSpanProcessorFlushed } from "./simple-span-processor-flushed.ts";
 import {
 	telemetryCleanupLogRecordProcessorCreate,
 	telemetryCleanupSpanProcessorCreate,
 } from "./telemetry-cleanup.ts";
-import {
-	SimpleLogRecordProcessorFlushed,
-	SimpleSpanProcessorFlushed,
-} from "./telemetry-processors-flushed.ts";
 
 // Probes are never traced.
 const pathsHealth = new Set(["/livez", "/readyz"]);

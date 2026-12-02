@@ -2,14 +2,12 @@
 // that types `pnpm app-create`, then `pnpm dev`, each followed by the lines it really prints
 // (scripts/app-create.ts, Vite's dev server), except the dim `#` line, which sums up the steps
 // `pnpm dev` runs before the server starts. The release reads x.y.z so the file never goes stale.
-import {
-	keyframePercent,
-	readmeSvgThemes,
-	svgDocument,
-	svgEscape,
-	svgText,
-	svgTypedText,
-} from "./kit.ts";
+import { keyframePercent } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgEscape } from "./parts/svg-escape.ts";
+import { svgText } from "./parts/svg-text.ts";
+import { svgTypedText } from "./parts/svg-typed-text.ts";
 
 const theme = readmeSvgThemes.marquee;
 const width = 880;

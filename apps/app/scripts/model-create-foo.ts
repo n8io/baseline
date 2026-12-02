@@ -25,6 +25,7 @@ export const contextFilePaths = new Set(
 		"application/ports.ts",
 		"domain/errors.ts",
 		"domain/repositories.ts",
+		"adapters/outbound/foo-memory-state.ts",
 		"adapters/outbound/foo-ports.memory.ts",
 		"adapters/outbound/foo-transaction.memory.ts",
 		"adapters/outbound/foo-transaction.postgres.ts",
@@ -45,7 +46,7 @@ export const lineIsBar = (line: string): boolean =>
 // A foo that names the context, not the Foo Model: its interface, ports, transaction, Use
 // cases, ACLs and upstream, Schedules list and memory state, its Postgres schema, and the paths of its folder and its own files.
 const contextFooPattern =
-	/\b(foo|Foo)(?=(?:Context|ContextCreate|Ports|PortsCreate|PortsMemoryCreate|Upstream|TestUpstreamCreate|Schedules|Transaction|TransactionPorts|TransactionMemoryCreate|TransactionPostgresCreate|Clock|UseCases|UseCasesCreate|UseCasesContext|MemoryState|MemoryStateCreate|[A-Z][A-Za-z0-9]*(?:Acl(?:Create|Actor)?|Upstream))\b)|(?<=contexts\/)foo(?=\/)|(?<=pgSchema\(")foo(?=")|\bfoo(?=-(?:use-cases|ports\.memory|test-upstream|transaction\.(?:memory|postgres))\.ts\b|-[a-z0-9-]+-acl(?:\.test)?\.ts\b)/g;
+	/\b(foo|Foo)(?=(?:Context|ContextCreate|Ports|PortsCreate|PortsMemoryCreate|Upstream|TestUpstreamCreate|Schedules|Transaction|TransactionPorts|TransactionMemoryCreate|TransactionPostgresCreate|Clock|UseCases|UseCasesCreate|UseCasesContext|MemoryState|MemoryStateCreate|[A-Z][A-Za-z0-9]*(?:Acl(?:Create|Actor)?|Upstream))\b)|(?<=contexts\/)foo(?=\/)|(?<=pgSchema\(")foo(?=")|\bfoo(?=-(?:use-cases|memory-state|ports\.memory|test-upstream|transaction\.(?:memory|postgres))\.ts\b|-[a-z0-9-]+-acl(?:\.test)?\.ts\b)/g;
 const contextPlaceholder = (text: string): string =>
 	text.replace(contextFooPattern, (foo) => (foo === "Foo" ? "Qqctx" : "qqctx"));
 

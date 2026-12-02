@@ -1,15 +1,6 @@
 import type { LoggerErr } from "@n8io/baseline-logger/err-serialize";
-import {
-	createStackParser,
-	type Exception,
-	type StackParser,
-} from "@sentry/core";
-import { nodeStackLineParser } from "@sentry/core/server";
-
-/** Parses a stack string into frames, as the report and the client both need. */
-export const errorTrackingStackParser: StackParser = createStackParser(
-	nodeStackLineParser(),
-);
+import type { Exception } from "@sentry/core";
+import { errorTrackingStackParser } from "./error-tracking-stack-parser.ts";
 
 // The report is built from loggerErrSerialize's safe shape, the one definition of what may leave
 // the process: class names, codes, constraints and stack frames, innermost cause first, as Sentry

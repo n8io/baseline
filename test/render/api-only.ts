@@ -29,19 +29,14 @@ import {
 import type { Piece } from "../../apps/app/scripts/pieces.ts";
 import { gitRun, processRun } from "../../apps/app/scripts/process-run.ts";
 import { filesWrite } from "../../apps/app/scripts/template-render.ts";
-import {
-	answersWrite,
-	appRender,
-	gitCommitAll,
-	glossaryTerm,
-	pnpmInheritRun,
-} from "../../scripts/app-create.ts";
-import {
-	checkoutExport,
-	checkoutPackagesUse,
-	lockfileTemplateRequire,
-} from "./checkout.ts";
+import { answersWrite } from "../../scripts/answers-write.ts";
+import { appRender } from "../../scripts/app-render.ts";
+import { gitCommitAll } from "../../scripts/git-commit-all.ts";
+import { glossaryTerm } from "../../scripts/glossary-term.ts";
+import { pnpmInheritRun } from "../../scripts/pnpm-inherit-run.ts";
+import { checkoutExport, checkoutPackagesUse } from "./checkout.ts";
 import { glossaryContextMapDefine, glossaryTermAdd } from "./glossary.ts";
+import { lockfileTemplateRequire } from "./lockfile-template-require.ts";
 
 const answers = { description: "An API without pages.", name: "api-only" };
 const customer = {

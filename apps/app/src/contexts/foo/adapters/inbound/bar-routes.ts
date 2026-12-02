@@ -11,7 +11,7 @@ import { fooErrorStatus } from "../../foo-error-status.ts";
 import { fooHttpErrorAnswer, fooHttpJsonCreate } from "./foo-http.ts";
 
 // The API's own schemas: Model schemas carry no OpenAPI metadata. Dates go out as RFC 3339 UTC strings.
-export const BarResponse = z
+const BarResponse = z
 	.object({
 		id: Bar.shape.id,
 		fooId: Foo.shape.id,
@@ -21,18 +21,18 @@ export const BarResponse = z
 	})
 	.openapi("BarResponse");
 
-export const BarListResponse = z
+const BarListResponse = z
 	.object({ items: z.array(BarResponse), nextCursor: z.string().nullable() })
 	.openapi("BarListResponse");
 
-export const BarCreateBody = z
+const BarCreateBody = z
 	.strictObject({ text: Bar.shape.text })
 	.openapi("BarCreateBody");
 
 const BarParams = z.object({ fooId: Foo.shape.id });
 
 // Query strings arrive as text, so the limit is coerced; its bounds are the Model's.
-export const BarListQuery = z.object({
+const BarListQuery = z.object({
 	limit: z.coerce
 		.number()
 		.int()
