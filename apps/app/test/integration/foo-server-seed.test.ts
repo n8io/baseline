@@ -1,6 +1,9 @@
 import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
 import { describe, expect, it } from "vitest";
-import { productionServerStart } from "./production-server.ts";
+import {
+	productionServerBootMs,
+	productionServerStart,
+} from "./production-server.ts";
 
 const fooNames = async (appEnv: string): Promise<string[]> => {
 	await using server = await productionServerStart({
@@ -19,11 +22,19 @@ const fooNames = async (appEnv: string): Promise<string[]> => {
 };
 
 describe("the Server's seeding", () => {
-	it("seeds a memory database at every development start", async () => {
-		expect(await fooNames("development")).toEqual(["Alpha", "Beta", "Gamma"]);
-	});
+	it(
+		"seeds a memory database at every development start",
+		async () => {
+			expect(await fooNames("development")).toEqual(["Alpha", "Beta", "Gamma"]);
+		},
+		productionServerBootMs,
+	);
 
-	it("never seeds in test", async () => {
-		expect(await fooNames("test")).toEqual([]);
-	});
+	it(
+		"never seeds in test",
+		async () => {
+			expect(await fooNames("test")).toEqual([]);
+		},
+		productionServerBootMs,
+	);
 });

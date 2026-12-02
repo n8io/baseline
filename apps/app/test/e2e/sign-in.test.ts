@@ -2,6 +2,7 @@ import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
 import { axeBlocking } from "./axe-blocking.ts";
+import { teardownLane, teardownRun } from "./teardown.ts";
 
 // The sign-in page is the memory issuer's, in development and test. One Server and one browser serve
 // every test here; Playwright records no trace unless a test starts one.
@@ -16,8 +17,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await browser?.close();
-	await server?.[Symbol.asyncDispose]();
+	await teardownRun([
+		teardownLane("browser", () => browser?.close()),
+		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
+	]);
 });
 
 describe("sign-in page", () => {

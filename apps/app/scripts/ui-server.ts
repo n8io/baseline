@@ -50,7 +50,12 @@ const stop = async (child: ChildProcess): Promise<void> => {
 	if (child.exitCode !== null || child.signalCode !== null) return;
 	const exited = once(child, "close");
 	child.kill("SIGTERM");
-	const timer = setTimeout(() => child.kill("SIGKILL"), 10_000);
+	const timer = setTimeout(() => {
+		console.warn(
+			`ui-server: pid ${child.pid} still running 10 s after SIGTERM, sending SIGKILL`,
+		);
+		child.kill("SIGKILL");
+	}, 10_000);
 	try {
 		await exited;
 	} finally {

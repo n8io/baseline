@@ -1,6 +1,7 @@
 import { type Browser, chromium } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
+import { teardownLane, teardownRun } from "./teardown.ts";
 
 // The api-reference Piece's page renders: Swagger UI at /api/v1/docs, with no sign-in. Its own file so
 // `pnpm piece-remove api-reference` deletes it with the page.
@@ -13,8 +14,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await browser?.close();
-	await server?.[Symbol.asyncDispose]();
+	await teardownRun([
+		teardownLane("browser", () => browser?.close()),
+		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
+	]);
 });
 
 describe("api reference page", () => {
