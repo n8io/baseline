@@ -1,12 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-	ciPinFiles,
-	ciPinRewrite,
-	ciPinsRead,
-	templateMajorRead,
-} from "../scripts/ci-pin-write.ts";
+import { ciPinFiles } from "../scripts/ci-pin-files.ts";
+import { ciPinRewrite } from "../scripts/ci-pin-rewrite.ts";
+import { ciPinsRead } from "../scripts/ci-pins-read.ts";
+import { templateMajorRead } from "../scripts/template-major-read.ts";
 
 const root = resolve(import.meta.dirname, "..");
 

@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type CliOperation, cliCreate } from "./cli.ts";
 import type { CliDocument } from "./cli-commands-read.ts";
-import { cliEnvPrefix } from "./cli-login.ts";
+import { cliEnvPrefix } from "./cli-env-prefix.ts";
 import { cliTestDocument, cliTestOperations } from "./cli-test-app.ts";
 import { cliTestUrl } from "./cli-test-run.ts";
 

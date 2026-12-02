@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	featureFlagsForActor,
-	featureFlagsOpen,
-} from "./feature-flags-open.ts";
+import { featureFlagsForActor } from "./feature-flags-for-actor.ts";
+import { featureFlagsOpen } from "./feature-flags-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
 const steps: ShutdownSteps = { intakes: [], resources: [] };

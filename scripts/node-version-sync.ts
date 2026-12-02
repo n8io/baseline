@@ -2,37 +2,13 @@
 // Package and the Template, and copies it to the Template's own apps/app/.node-version (which
 // Projects inherit), so a Node bump is one edit to .node-version plus
 // `pnpm node-version-sync`. test/node-version.test.ts fails when any of them drifts.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-
-export const nodeMajorRead = (root: string): string => {
-	const major = readFileSync(join(root, ".node-version"), "utf8")
-		.trim()
-		.replace(/^v/, "")
-		.split(".")[0];
-	if (!major || !/^\d+$/.test(major)) {
-		throw new Error(".node-version must start with a Node major, such as 26");
-	}
-	return major;
-};
-
-export const templateNodeVersion = "apps/app/.node-version";
-
-export const manifestsList = (root: string): string[] => [
-	"package.json",
-	...readdirSync(join(root, "packages")).map(
-		(dir) => `packages/${dir}/package.json`,
-	),
-	"apps/app/package.json",
-];
-
-const enginesPattern = /("engines":\s*\{\s*"node":\s*)"[^"]*"/;
-
-export const enginesRead = (text: string): string | undefined =>
-	(JSON.parse(text) as { engines?: { node?: string } }).engines?.node;
-
-export const enginesRewrite = (text: string, major: string): string =>
-	text.replace(enginesPattern, `$1">=${major}"`);
+import { enginesPattern } from "./engines-pattern.ts";
+import { enginesRewrite } from "./engines-rewrite.ts";
+import { manifestsList } from "./manifests-list.ts";
+import { nodeMajorRead } from "./node-major-read.ts";
+import { templateNodeVersion } from "./template-node-version.ts";
 
 export const nodeVersionSync = (root: string): void => {
 	const major = nodeMajorRead(root);

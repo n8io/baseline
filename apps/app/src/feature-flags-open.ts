@@ -1,10 +1,8 @@
 // Feature flags for an entry point: LaunchDarkly with an SDK key, else every flag answers its
 // declared fallback, so code never asks whether flags are on. `pnpm piece-remove feature-flags`
 // deletes this file.
-import type { Actor } from "@n8io/baseline-authn";
 import {
 	type FeatureFlags,
-	type FeatureFlagsHandle,
 	featureFlagsFallbackCreate,
 } from "@n8io/baseline-feature-flags";
 import {
@@ -56,14 +54,3 @@ export const featureFlagsOpen = ({
 		}),
 	};
 };
-
-// The flags for one request's Actor. Build it per request and drop it: a context is complete and
-// never kept or merged.
-export const featureFlagsForActor = ({
-	actor,
-	featureFlags,
-}: {
-	actor: Actor;
-	featureFlags: AppFeatureFlags;
-}): FeatureFlagsHandle<typeof flagDefs> =>
-	featureFlags.context({ actor: { id: actor.id } });

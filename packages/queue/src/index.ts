@@ -23,11 +23,15 @@ export {
 } from "./queue-migrate.ts";
 export {
 	type QueueScheduleOptions,
-	type QueueSchedulesStartOptions,
-	type QueueSchedulesSyncOptions,
 	queueScheduleCreate,
-	queueSchedulesStart,
-	queueSchedulesSync,
 	type Schedule,
 } from "./queue-schedule.ts";
+export {
+	type QueueSchedulesStartOptions,
+	queueSchedulesStart,
+} from "./queue-schedules-start.ts";
+export {
+	type QueueSchedulesSyncOptions,
+	queueSchedulesSync,
+} from "./queue-schedules-sync.ts";
 export type { QueueSql } from "./queue-sql.ts";

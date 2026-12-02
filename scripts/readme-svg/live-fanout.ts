@@ -3,15 +3,13 @@
 // loaders. Second half: Redis goes down, `send` still resolves and the pages go stale; when the
 // subscriber connection returns, each stream sends `ready` and the pages catch up. The resting
 // frame is the first half's end.
-import {
-	keyframePercentFor,
-	readmeSvgThemes,
-	svgBox,
-	svgDocument,
-	svgGrid,
-	svgMovingDot,
-	svgText,
-} from "./kit.ts";
+import { keyframePercentFor } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgBox } from "./parts/svg-box.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgMovingDot } from "./parts/svg-moving-dot.ts";
+import { svgText } from "./parts/svg-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;

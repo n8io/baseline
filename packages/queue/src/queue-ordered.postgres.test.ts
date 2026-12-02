@@ -29,7 +29,8 @@ import {
 	queueOrderedBlockedKeyRetry,
 	queueOrderedBlockedKeysWatch,
 } from "./queue-ordered.ts";
-import { queueWaitFor, queueWorkersWake } from "./queue-wait-for.ts";
+import { queueWaitFor } from "./queue-wait-for.ts";
+import { queueWorkersWake } from "./queue-workers-wake.ts";
 
 // A hand-written meter provider, set before the queue takes its instruments: each counter add and
 // gauge record lands here, whichever worker made it.

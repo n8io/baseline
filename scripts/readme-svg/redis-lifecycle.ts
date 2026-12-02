@@ -1,15 +1,13 @@
 // redisClientCreate's two rules: at startup the connect either succeeds within 3 s or throws,
 // never retrying; once connected, a dropped connection reconnects for good, every
 // min(retries × 100 ms, 2 s). Serves packages/redis/README.md.
-import {
-	keyframePercent,
-	readmeSvgThemes,
-	svgBox,
-	svgDocument,
-	svgGrid,
-	svgMovingDot,
-	svgText,
-} from "./kit.ts";
+import { keyframePercent } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgBox } from "./parts/svg-box.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgMovingDot } from "./parts/svg-moving-dot.ts";
+import { svgText } from "./parts/svg-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;

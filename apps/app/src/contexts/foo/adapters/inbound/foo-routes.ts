@@ -15,7 +15,7 @@ import { fooHttpErrorAnswer, fooHttpJsonCreate } from "./foo-http.ts";
 fooErrorStatus satisfies HttpErrorStatus<FooError>;
 
 // The API's own schemas: Model schemas carry no OpenAPI metadata. Dates go out as RFC 3339 UTC strings.
-export const FooResponse = z
+const FooResponse = z
 	.object({
 		id: Foo.shape.id,
 		name: z.string(),
@@ -26,7 +26,7 @@ export const FooResponse = z
 	})
 	.openapi("FooResponse");
 
-export const FooListResponse = z
+const FooListResponse = z
 	.object({
 		items: z.array(FooResponse),
 		nextCursor: z.string().nullable(),
@@ -34,11 +34,11 @@ export const FooListResponse = z
 	})
 	.openapi("FooListResponse");
 
-export const FooCreateBody = z
+const FooCreateBody = z
 	.strictObject({ name: Foo.shape.name })
 	.openapi("FooCreateBody");
 
-export const FooUpdateBody = z
+const FooUpdateBody = z
 	.strictObject({ name: Foo.shape.name })
 	.openapi("FooUpdateBody");
 
@@ -48,7 +48,7 @@ const queryBoolean = z
 	.stringbool({ falsy: ["false"], truthy: ["true"] })
 	.default(false)
 	.openapi({ default: false, type: "boolean" });
-export const FooListQuery = z.object({
+const FooListQuery = z.object({
 	limit: z.coerce
 		.number()
 		.int()

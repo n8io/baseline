@@ -103,11 +103,11 @@ export const fooRename = (
 		: err(new FooForbiddenError(foo.id));
 
 // model-create-start: schedule
-export const FOO_STALE_DAYS = 30;
+export const fooStaleDays = 30;
 
 // A foo nobody has changed since this cut-off, and that is not archived yet, is stale.
 export const fooStaleBefore = (now: Date): Date =>
-	new Date(now.getTime() - FOO_STALE_DAYS * 86_400_000);
+	new Date(now.getTime() - fooStaleDays * 86_400_000);
 // model-create-end: schedule
 
 // piece-start: queue

@@ -1,10 +1,8 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { RouterContextProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import {
-	actorContext,
-	authnClientPageActorRequire,
-} from "./authn-client-page.ts";
+import { actorContext } from "./actor-context.ts";
+import { authnClientPageActorRequire } from "./authn-client-page.ts";
 
 const actor: Actor = { id: "user_1", kind: "user", scopes: [] };
 

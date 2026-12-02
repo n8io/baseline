@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prPreCheck } from "../scripts/pre-pr.ts";
+import { prPreCheck } from "../scripts/pr-pre-check.ts";
 
 const file = (path: string, added = 1, deleted = 0) => ({
 	added,

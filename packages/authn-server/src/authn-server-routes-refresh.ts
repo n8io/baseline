@@ -1,10 +1,8 @@
 import { type AuthnState, authnReturnToSafe } from "@n8io/baseline-authn";
 import type { Context } from "hono";
 import { authnServerCookieGet } from "./authn-server-cookie.ts";
-import {
-	authnServerRoutesAccessFreshFor,
-	authnServerRoutesTokensStore,
-} from "./authn-server-routes-tokens.ts";
+import { authnServerRoutesAccessFreshFor } from "./authn-server-routes-access-fresh-for.ts";
+import { authnServerRoutesTokensStore } from "./authn-server-routes-tokens.ts";
 
 const refreshSkipMs = 60_000;
 

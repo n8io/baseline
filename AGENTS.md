@@ -33,7 +33,7 @@ Run with the `.node-version` Node (`fnm use`), pnpm from `packageManager`. Bump:
 
 ## Naming
 
-Names follow the Template's rule in [apps/app/AGENTS.md](apps/app/AGENTS.md#where-new-work-goes): generic to specific (`postgresPoolCreate`, never `createPostgresPool`). `test/naming.test.ts` checks it (A23) outside `apps/app`.
+Names follow [apps/app/AGENTS.md](apps/app/AGENTS.md#where-new-work-goes): generic to specific (`postgresPoolCreate`); one file, one subject: each value export starts with the file's name (A23, `test/naming.test.ts`).
 
 ## Function inputs
 

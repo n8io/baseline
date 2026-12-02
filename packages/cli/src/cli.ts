@@ -5,9 +5,10 @@ import {
 	type CliDocument,
 	type CliField,
 	cliCommandsRead,
-	cliKebab,
 } from "./cli-commands-read.ts";
-import { cliEnvPrefix, cliLoginRun, cliLoginTokenRead } from "./cli-login.ts";
+import { cliEnvPrefix } from "./cli-env-prefix.ts";
+import { cliKebab } from "./cli-kebab.ts";
+import { cliLoginRun, cliLoginTokenRead } from "./cli-login.ts";
 
 /** What an SDK function resolves to: the HTTP status and the parsed body. */
 export type CliOperationResponse = { data?: unknown; status: number };

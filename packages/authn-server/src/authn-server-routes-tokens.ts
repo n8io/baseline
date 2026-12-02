@@ -1,12 +1,7 @@
-import {
-	type AuthnState,
-	type AuthnTokens,
-	authnTokenExpiresAt,
-} from "@n8io/baseline-authn";
+import type { AuthnState, AuthnTokens } from "@n8io/baseline-authn";
 import type { Context } from "hono";
 import {
 	authnServerCookieClear,
-	authnServerCookieGet,
 	authnServerCookieSet,
 } from "./authn-server-cookie.ts";
 
@@ -42,28 +37,4 @@ export const authnServerRoutesTokensStore = async ({
 		value: tokens.accessToken,
 	});
 	return verified.expiresAt;
-};
-
-// Another tab may have refreshed already; its cookie is then fresh and needs no grant.
-export const authnServerRoutesAccessFreshFor = async ({
-	authn,
-	c,
-	minimumMs,
-}: {
-	authn: AuthnState;
-	c: Context;
-	minimumMs: number;
-}): Promise<number | undefined> => {
-	const accessToken = await authnServerCookieGet({
-		c,
-		key: authn.cookieKey,
-		name: "access",
-	});
-	// Read `exp` before verifying, so an expiring token costs no JWKS lookup. An absent or
-	// unreadable cookie has none, and is never fresh.
-	const token = accessToken ?? "";
-	const expiresAt = authnTokenExpiresAt(token) ?? 0;
-	if (expiresAt - Date.now() < minimumMs) return undefined;
-	const verified = await authn.verify(token);
-	return verified.status === "valid" ? verified.expiresAt : undefined;
 };

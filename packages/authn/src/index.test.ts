@@ -31,11 +31,14 @@ describe("the testing entry", () => {
 			"./actor-schema.ts",
 			"./actor.ts",
 			"./authn-cookie.ts",
+			"./authn-error-is-token.ts",
+			"./authn-from-state.ts",
 			"./authn-jwks.ts",
 			"./authn-memory-issuer.ts",
 			"./authn-oidc-issuer.ts",
 			"./authn-secret-key.ts",
 			"./authn-state.ts",
+			"./authn-states.ts",
 			"./authn-test-bearer.ts",
 			"./authn-test-oidc-provider.ts",
 			"./authn-test-sign-in.ts",
@@ -43,6 +46,8 @@ describe("the testing entry", () => {
 			"./authn-types.ts",
 			"./authn-verify.ts",
 			"./authn.ts",
+			"./memory-algorithm.ts",
+			"./memory-issuer-url.ts",
 			"./testing.ts",
 		]);
 	});

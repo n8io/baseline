@@ -2,13 +2,13 @@ import { type LiveHub, liveHubStreams } from "./live-hub.ts";
 import { liveLoggerDefault as logger } from "./live-logger-default.ts";
 
 /** How often a stream sends a comment to keep the connection open. */
-export const liveHeartbeatMs: number = 20_000;
+export const liveStreamHeartbeatMs: number = 20_000;
 /** The longest a stream stays open before it asks the page to reconnect. */
 export const liveStreamMaxMs: number = 5 * 60_000;
 
 // Spread reconnects over 1–5 s so a restart or a token expiry wave does not
 // bring every page back at once.
-export const liveRetryMs = (random: () => number = Math.random): number =>
+export const liveStreamRetryMs = (random: () => number = Math.random): number =>
 	1000 + Math.floor(random() * 4001);
 
 /** The clock and timings of a stream; a test shortens them. `liveStreamCreate` uses the defaults. */
@@ -56,10 +56,10 @@ export const liveStreamBuild = (
 	{ channel, expiresAt, id, liveHub, signal }: LiveStreamOptions,
 	timing: Partial<LiveStreamTiming> = {},
 ): Response => {
-	const heartbeatMs = timing.heartbeatMs ?? liveHeartbeatMs;
+	const heartbeatMs = timing.heartbeatMs ?? liveStreamHeartbeatMs;
 	const maxMs = timing.maxMs ?? liveStreamMaxMs;
 	const now = timing.now ?? Date.now;
-	const retryMs = timing.retryMs ?? liveRetryMs;
+	const retryMs = timing.retryMs ?? liveStreamRetryMs;
 	if (typeof expiresAt !== "number" || Number.isNaN(expiresAt)) {
 		throw new TypeError(
 			`liveStreamCreate: expiresAt must be a number of epoch ms, found ${String(expiresAt)}`,

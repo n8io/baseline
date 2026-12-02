@@ -5,7 +5,8 @@ import {
 	analyticsLoggerCreate,
 	analyticsMixpanelCreate,
 } from "@n8io/baseline-analytics";
-import { resourceOpen, type ShutdownSteps } from "./shutdown-step-add.ts";
+import { resourceOpen } from "./resource-open.ts";
+import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
 // With Mixpanel, the steps it returns add one that waits for the sends in flight at shutdown.
 export const analyticsOpen = ({

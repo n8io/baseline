@@ -16,7 +16,8 @@ import { queueBossGet } from "./queue.ts";
 import { queueDateNowPin } from "./queue-date-now-pin.ts";
 import { queueLoggerDefault } from "./queue-logger-default.ts";
 import type { QueueSql } from "./queue-sql.ts";
-import { queueWaitFor, queueWorkersWake } from "./queue-wait-for.ts";
+import { queueWaitFor } from "./queue-wait-for.ts";
+import { queueWorkersWake } from "./queue-workers-wake.ts";
 
 // The tests are the caller here.
 const bossGet = (queue: Queue) => queueBossGet(queue, "test");

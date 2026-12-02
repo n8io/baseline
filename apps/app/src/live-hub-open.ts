@@ -6,7 +6,8 @@ import {
 	liveHubRedisCreate,
 } from "@n8io/baseline-live";
 import type { RedisClient } from "@n8io/baseline-redis";
-import { resourceOpen, type ShutdownSteps } from "./shutdown-step-add.ts";
+import { resourceOpen } from "./resource-open.ts";
+import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
 // The steps it returns close the hub at shutdown, before what is already in them: with the
 // resources in the Worker, else with the intakes, since the hub streams out.

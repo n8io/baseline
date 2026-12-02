@@ -8,17 +8,15 @@ import {
 } from "@sentry/core/server";
 import type { ErrorTracking } from "./error-tracking.ts";
 import { errorTrackingAllowlist } from "./error-tracking-allowlist.ts";
-import { errorTrackingStackParser } from "./error-tracking-exceptions.ts";
 import { errorTrackingLoggerDefault as logger } from "./error-tracking-logger-default.ts";
 import {
 	errorTrackingReportEventCreate,
 	errorTrackingReportScopeTrace,
 } from "./error-tracking-report.ts";
 import { errorTrackingSend } from "./error-tracking-send.ts";
-import {
-	errorTrackingVendorKeyRefused,
-	errorTrackingVendorKeys,
-} from "./error-tracking-vendor-keys.ts";
+import { errorTrackingStackParser } from "./error-tracking-stack-parser.ts";
+import { errorTrackingVendorKeyRefused } from "./error-tracking-vendor-key-refused.ts";
+import { errorTrackingVendorKeys } from "./error-tracking-vendor-keys.ts";
 
 // Bounds close(), so shutdown never waits on Sentry much longer than this.
 const closeTimeoutMs = 2000;
