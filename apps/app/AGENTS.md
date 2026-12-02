@@ -134,12 +134,12 @@ Other hard rules: no `any`; every Biome suppression states a reason, and so does
 ## Privacy
 
 - Logs, spans, metrics, analytics events and Error reports carry only ids, error codes, class names, counts and timings. Never a Model, an input or error message text.
-- Paths and queries never carry personal data. Path params are ids.
+- Paths and queries carry no personal data. Path params are ids.
 - Card numbers never enter the app.
 
 ## Read when
 
-Read the match first.
+Read the match.
 
 - A role, a scope, a dev user or a machine-only Use case: [docs/agents/authn.md](docs/agents/authn.md)
 - A new context, Model, Seed, model function or Use case; one Model per transaction: [docs/agents/context-create.md](docs/agents/context-create.md)
