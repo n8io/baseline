@@ -1,5 +1,12 @@
 # @n8io/baseline-health
 
+## 2.1.4
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+
 ## 2.1.3
 
 ### Patch Changes

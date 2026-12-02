@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-feature-flags-browser",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"description": "Browser feature flags read from LaunchDarkly through OpenFeature with live updates, falling back to each flag's declared value when the flag service is slow or down.",
 	"license": "MIT",
 	"type": "module",

@@ -1,5 +1,25 @@
 # app
 
+## 21.0.3
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+  - @n8io/baseline-cache@8.0.0
+  - @n8io/baseline-live@8.0.0
+  - @n8io/baseline-redis@2.0.0
+  - @n8io/baseline-analytics@3.1.1
+  - @n8io/baseline-authn@8.1.1
+  - @n8io/baseline-error-tracking@2.0.3
+  - @n8io/baseline-feature-flags@3.0.2
+  - @n8io/baseline-feature-flags-browser@1.0.2
+  - @n8io/baseline-feature-flags-server@1.0.2
+  - @n8io/baseline-health@2.1.4
+  - @n8io/baseline-postgres@7.1.1
+  - @n8io/baseline-queue@11.0.2
+  - @n8io/baseline-shutdown@3.5.1
+
 ## 21.0.2
 
 ### Patch Changes
