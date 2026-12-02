@@ -29,7 +29,7 @@ One rule for each thing that drifted between Packages. Function inputs follow th
 
 ## Schemas
 
-A Package may use Zod inside, as a regular dependency. A caller never needs it: no export names a Zod type, and `zod` is never a peer dependency. Where a caller passes a schema, take any Standard Schema (`StandardSchemaV1` from `@standard-schema/spec`, as `cacheCreate` and `queueConsumerCreate` do), and show a Zod example in the README. `@n8io/baseline-http` is the one exception: it is built on `@hono/zod-openapi` ([ADR 0006](../adr/0006-zod-inside-packages.md)).
+A Package may use Zod inside, as a regular dependency. A caller never needs it: no export names a Zod type, and `zod` is never a peer dependency. Where a caller passes a schema, take any Standard Schema (`StandardSchemaV1` from `@standard-schema/spec`, as `cacheCreate` and `queueConsumerCreate` do), and show a Zod example in the README. `@n8io/baseline-http` is the one exception: it is built on `@hono/zod-openapi` ([ADR 0006](../adr/0006-zod-inside-packages.md)). `test/vendor-public-types.test.ts` enforces this: it fails on an export whose signature names a type from `zod`, `valibot`, `arktype` or `@hono/zod-openapi`, and lists http's two.
 
 ## Dependencies
 
