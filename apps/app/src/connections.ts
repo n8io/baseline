@@ -143,14 +143,13 @@ export const connectionsOpen = async ({
 
 // The entry points' startup check: connectionsOpen, and when it throws (Postgres unreachable, a
 // memory database in the Worker) the process logs why and exits 1 instead of booting half-open.
+const logger = loggerCreate();
+
 export const connectionsBootOpen = (
 	options: Parameters<typeof connectionsOpen>[0],
 ) =>
 	connectionsOpen(options).catch((error) => {
-		loggerCreate().fatal(
-			{ err: error },
-			"Boot failed: a connection did not open",
-		);
+		logger.fatal({ err: error }, "Boot failed: a connection did not open");
 		process.exit(1);
 	});
 

@@ -134,12 +134,12 @@ Other hard rules: no `any`; every Biome suppression states a reason, and so does
 ## Privacy
 
 - Logs, spans, metrics, analytics events and Error reports carry only ids, error codes, class names, counts and timings. Never a Model, an input or error message text.
-- Paths and queries never carry personal data. Path parameters are ids.
+- Paths and queries carry no personal data. Path params are ids.
 - Card numbers never enter the app.
 
 ## Read when
 
-Read the one that matches before you start.
+Read the match.
 
 - A role, a scope, a dev user or a machine-only Use case: [docs/agents/authn.md](docs/agents/authn.md)
 - A new context, Model, Seed, model function or Use case; one Model per transaction: [docs/agents/context-create.md](docs/agents/context-create.md)
@@ -148,7 +148,7 @@ Read the one that matches before you start.
 - A table, a repository, a list, a migration, SQL or a cached read: [docs/agents/data.md](docs/agents/data.md)
 - Adding, testing or removing a Schedule: [docs/agents/schedules.md](docs/agents/schedules.md)
 - Adding, changing, testing or removing a page: [docs/agents/ui.md](docs/agents/ui.md)
-- Adding a log line, a span, a span attribute or a metric: [docs/agents/tracing.md](docs/agents/tracing.md)
+- A log line: [docs/agents/logging.md](docs/agents/logging.md); a span, attribute or metric: [docs/agents/tracing.md](docs/agents/tracing.md)
 - Deploying a Project or changing how it runs: [docs/agents/deploy.md](docs/agents/deploy.md)
 - Running on Kubernetes or several instances (probes, PgBouncer, rollouts): [docs/agents/deploy-kubernetes.md](docs/agents/deploy-kubernetes.md)
 - Running a Template upgrade or walking someone through one: [docs/agents/template-upgrade.md](docs/agents/template-upgrade.md)
