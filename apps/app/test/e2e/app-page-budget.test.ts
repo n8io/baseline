@@ -16,7 +16,7 @@ import {
 	lighthouseMedianRun,
 	lighthouseTestTimeoutMs,
 } from "./lighthouse-flags.ts";
-import { teardownLane, teardownRun, teardownStageTimed } from "./teardown.ts";
+import { teardownLane, teardownRun, teardownStepTimed } from "./teardown.ts";
 
 // Reads and runs no file of the app, only a temporary browser profile and pgrep.
 // The app's own pages' performance budget: the list page and an entry's detail page. They sit behind
@@ -72,18 +72,18 @@ beforeAll(async () => {
 // child processes are still exiting and keep writing there, so on a loaded 2-CPU runner it took up to
 // 10 s and hit the hook timeout. Killing the browser's process group, and removing the profile this file
 // owns once, takes about 0.2 s. Lighthouse has finished with the browser by then. The Server's stop is
-// independent of all that, so it runs beside it, and a teardown over 1 s logs each stage's duration.
+// independent of all that, so it runs beside it, and a teardown over 1 s logs each step's duration.
 afterAll(async () => {
 	await teardownRun([
 		async () => {
-			const pgrep = await teardownStageTimed("pgrep", async () => {
+			const pgrep = await teardownStepTimed("pgrep", async () => {
 				const { stdout } = await promisify(execFile)("pgrep", [
 					"-f",
 					`--remote-debugging-port=${port}`,
 				]).catch(() => ({ stdout: "" }));
 				return stdout.split("\n").filter((line) => line !== "");
 			});
-			const kill = await teardownStageTimed("kill", () => {
+			const kill = await teardownStepTimed("kill", () => {
 				for (const pid of pgrep.value) {
 					try {
 						process.kill(-Number(pid), "SIGKILL");
@@ -92,7 +92,7 @@ afterAll(async () => {
 					}
 				}
 			});
-			const rm = await teardownStageTimed("rmSync", () => {
+			const rm = await teardownStepTimed("rmSync", () => {
 				rmSync(userDataDir, { force: true, recursive: true });
 			});
 			return [pgrep.timing, kill.timing, rm.timing];
