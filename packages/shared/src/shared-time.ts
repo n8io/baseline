@@ -65,8 +65,10 @@ const isTimedOut = (value: unknown): value is typeof timedOut =>
 	value === timedOut;
 
 /**
- * Settles like `work`, or rejects with a `DOMException` named `TimeoutError` (carrying `message`)
- * once `ms` passes first. It does not cancel `work`.
+ * Runs `work` with an `AbortSignal`, and settles like it, or rejects with a `DOMException` named
+ * `TimeoutError` (carrying `message`) once `ms` passes first. On a timeout the signal is aborted
+ * with that same error before the call rejects, so `work` can cancel what it started (a Redis command not yet sent is dropped; one already sent still runs on the server and its reply is discarded); it stays
+ * un-aborted when `work` settles first, however it settles.
  */
 export const sharedTimeLimit = async <T>({
 	message,
@@ -75,13 +77,18 @@ export const sharedTimeLimit = async <T>({
 }: {
 	message: string;
 	ms: number;
-	work: Promise<T>;
+	work: (signal: AbortSignal) => Promise<T>;
 }): Promise<Awaited<T>> => {
+	const controller = new AbortController();
 	const result = await sharedTimeRace<T, typeof timedOut>({
 		ms,
 		value: timedOut,
-		work,
+		work: work(controller.signal),
 	});
-	if (isTimedOut(result)) throw new DOMException(message, "TimeoutError");
+	if (isTimedOut(result)) {
+		const error = new DOMException(message, "TimeoutError");
+		controller.abort(error);
+		throw error;
+	}
 	return result;
 };

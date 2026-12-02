@@ -1,5 +1,12 @@
 # @n8io/baseline-feature-flags
 
+## 3.0.2
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+
 ## 3.0.1
 
 ### Patch Changes

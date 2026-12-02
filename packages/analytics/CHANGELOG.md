@@ -1,5 +1,12 @@
 # @n8io/baseline-analytics
 
+## 3.1.1
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+
 ## 3.1.0
 
 ### Minor Changes
