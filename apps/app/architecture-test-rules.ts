@@ -466,8 +466,8 @@ const exportedUntypedFunction =
 const thingWords =
 	/(Acl|Body|Cache|Column|Consumer|Handle|Handler|Hub|Memory|Middleware|Options|PgBoss|Pool|Ports|Postgres|Reader|Redis|Repository|Responses|Routes|Schedule|Schema|Transaction)$/;
 // A23's file names: a file is named after what it exports, so its name and its exports tell you
-// what is inside. Every export, whatever its kind (function, value, type, interface, class, enum,
-// or an `export { … }` list), starts with the file's name in camelCase (invoice-repository.ts
+// what is inside. Every value export (function, const, class, enum, or a name in an `export { … }`
+// list; a type or interface is a companion of the value it describes and is not checked) starts with the file's name in camelCase (invoice-repository.ts
 // exports invoiceRepositoryCreate and InvoiceRepository), so the file holds one subject. A plural
 // name may hold exports that end in its singular (errors.ts: FooError). An outbound adapter's dot
 // is a word break (invoice-repository.postgres.ts exports invoiceRepositoryPostgresCreate), React
@@ -488,14 +488,9 @@ const exportedValuesOf = (source: string): string[] =>
 			? []
 			: (m[4] ?? "")
 					.split(",")
-					.map(
-						(part) =>
-							part
-								.trim()
-								.split(/\s+as\s+/)
-								.pop() ?? "",
-					)
-					.filter((name) => name !== "" && !name.startsWith("type "));
+					.map((part) => part.trim())
+					.filter((part) => part !== "" && !part.startsWith("type "))
+					.map((part) => part.split(/\s+as\s+/).pop() ?? "");
 	});
 const vagueStems = new Set([
 	"common",

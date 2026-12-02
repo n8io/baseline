@@ -470,6 +470,50 @@ describe("architecture", () => {
 	});
 
 	it.each([
+		[
+			"a plural name holding its singular",
+			"src/contexts/billing/domain/errors.ts",
+			"export class InvoiceNotFoundError {}",
+		],
+		[
+			"a name ending in -types",
+			"packages/authn/src/authn-types.ts",
+			"export type AuthnClaims = {};\nexport const authnTypesVersion = 1;",
+		],
+		["an allowed file", "src/env.ts", "export const ENV = {};"],
+		[
+			"React Router's ErrorBoundary and Layout",
+			"src/ui/root.tsx",
+			"export const Layout = () => null;\nexport const ErrorBoundary = () => null;\nexport const HydrateFallback = () => null;",
+		],
+		[
+			"a type-only export list",
+			"packages/sdk/src/sdk-fetch.ts",
+			"type A = {};\nexport const sdkFetchCreate = 1;\nexport { type A as Other };",
+		],
+	])("A23 passes %s", async (_name, path, source) => {
+		expect(
+			architectureFileNamesCheck([await architectureFileCreate(path, source)]),
+		).toEqual([]);
+	});
+
+	it.each([
+		["a class", "export class Other {}"],
+		["an enum", "export enum Other { A }"],
+	])(
+		"A23 fails %s that does not start with the file's name",
+		async (_name, source) => {
+			const file = await architectureFileCreate(
+				"packages/sdk/src/sdk-fetch.ts",
+				`export const sdkFetchCreate = 1;\n${source}\n`,
+			);
+			expect(architectureFileNamesCheck([file])).toEqual([
+				expect.stringContaining("(Other)"),
+			]);
+		},
+	);
+
+	it.each([
 		"src/ui/utils.ts",
 		"src/ui/helpers.ts",
 		"src/contexts/billing/domain/common.ts",
