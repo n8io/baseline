@@ -52,6 +52,14 @@
 			}
 		},
 		{
+			"includes": ["**"],
+			"plugins": ["./apps/app/lint-plugins/log-message-literal.grit"]
+		},
+		{
+			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
+			"plugins": ["./apps/app/lint-plugins/log-secret-field.grit"]
+		},
+		{
 			"includes": [
 				"**",
 				"!packages/telemetry/**",

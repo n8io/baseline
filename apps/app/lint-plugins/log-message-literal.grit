@@ -1,0 +1,26 @@
+// A log's message is a fixed string. A template with a value or a `+` puts that value in the message, where the logger cannot redact it; values go in fields.
+language js
+
+or {
+	`$logger.$level($_, $message)`,
+	`$logger.$level($message)`
+} as $call where {
+	$logger <: or {
+		`logger`,
+		`log`,
+		`ctx.logger`
+	},
+	$level <: or {
+		`fatal`,
+		`error`,
+		`warn`,
+		`info`,
+		`debug`,
+		`trace`
+	},
+	$message <: or {
+		r"(?s)`.*\$\{.*`",
+		r"(?s).*\+.*"
+	},
+	register_diagnostic(span=$call, message="A log's message is a fixed string: put a value in the fields, never in a template literal or a + in the message", severity="error")
+}

@@ -883,6 +883,14 @@
 		{
 			"includes": ["src/**", "!**/*.test.ts", "!**/*.test.tsx"],
 			"plugins": ["./lint-plugins/error-message-attribute.grit"]
+		},
+		{
+			"includes": ["**"],
+			"plugins": ["./lint-plugins/log-message-literal.grit"]
+		},
+		{
+			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
+			"plugins": ["./lint-plugins/log-secret-field.grit"]
 		}
 	],
 	"linter": {
