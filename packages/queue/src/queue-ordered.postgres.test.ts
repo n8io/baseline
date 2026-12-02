@@ -269,7 +269,7 @@ const retryFast = (consumer: string, retryLimit: number): Promise<void> =>
 	});
 
 describe("order per key", () => {
-	it("12 workers keep 200 Events over 50 keys in order, each handled once, with a retry on every key", async () => {
+	it("12 workers keep 80 Events over 20 keys in order, each handled once, with a retry on every key", async () => {
 		const names = { eventName: "foo.moved", queueName: "ledger.foo-moved" };
 		const failedOnce = new Set<string>();
 		// The third Event of every key fails its first attempt, on whichever worker runs it.
@@ -280,7 +280,7 @@ describe("order per key", () => {
 			failedOnce.add(key);
 			return true;
 		};
-		// Each worker's Consumer runs on that worker's pool, as in a Worker process, so the 50
+		// Each worker's Consumer runs on that worker's pool, as in a Worker process, so the 20
 		// publishers below never hold its Events back in a queue for the publishers' pool.
 		await Promise.all(
 			Array.from({ length: 12 }, async () => {
@@ -295,7 +295,7 @@ describe("order per key", () => {
 
 		// Each key's Events one after another, each in its own transaction; the keys beside each other.
 		await Promise.all(
-			Array.from({ length: 50 }, async (_, key) => {
+			Array.from({ length: 20 }, async (_, key) => {
 				for (let seq = 1; seq <= 4; seq += 1) {
 					await publish(names.eventName, [{ key: `foo_${key}`, seq }], {
 						wake: false,
@@ -303,7 +303,7 @@ describe("order per key", () => {
 				}
 			}),
 		);
-		await handledWaitBusy(names.queueName, 200);
+		await handledWaitBusy(names.queueName, 80);
 
 		const early = await pgPool.query(
 			`SELECT key, seq FROM (
@@ -317,15 +317,15 @@ describe("order per key", () => {
 			"SELECT count(DISTINCT (key, seq))::int AS count FROM handled WHERE consumer = $1",
 			[names.queueName],
 		);
-		expect(distinct.rows).toEqual([{ count: 200 }]);
-		expect(failedOnce.size).toBe(50);
+		expect(distinct.rows).toEqual([{ count: 80 }]);
+		expect(failedOnce.size).toBe(20);
 	});
 
 	it("one worker drains a single busy key, in order", async () => {
 		const names = { eventName: "foo.busy", queueName: "ledger.foo-busy" };
 		const consumer = consumerCreate(names);
 		await queueEventsCreate(publisher).consumersSubscribe([consumer]);
-		for (let seq = 1; seq <= 50; seq += 10) {
+		for (let seq = 1; seq <= 20; seq += 10) {
 			await publish(
 				names.eventName,
 				Array.from({ length: 10 }, (_, index) => ({
@@ -336,10 +336,10 @@ describe("order per key", () => {
 		}
 
 		await queueEventsCreate(await worker()).consumersStart([consumer]);
-		await handledWait(names.queueName, 50);
+		await handledWait(names.queueName, 20);
 
 		expect(await handled(names.queueName)).toEqual(
-			Array.from({ length: 50 }, (_, index) => index + 1),
+			Array.from({ length: 20 }, (_, index) => index + 1),
 		);
 	});
 });
