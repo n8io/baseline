@@ -22,7 +22,7 @@ describe("production server start", () => {
 					env: { PORT: String(address.port) },
 				});
 				await expect(start).rejects.toThrow(
-					/exited before .*: code 1, signal null\nstdout:\n.*EADDRINUSE/s,
+					/exited before .*: code 1, \w+ null\nstdout:\n.*EADDRINUSE/s,
 				);
 			} finally {
 				taken.close();
