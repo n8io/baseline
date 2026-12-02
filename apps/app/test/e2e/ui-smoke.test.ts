@@ -1,6 +1,7 @@
 import { type Browser, chromium } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
+import { teardownLane, teardownRun } from "./teardown.ts";
 
 // The ui Piece's pages each render: the home redirect, the foo list and a foo's detail page. One
 // page per test, a signed-in Actor, and no console errors. `pnpm piece-remove ui` deletes this file.
@@ -13,8 +14,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await browser?.close();
-	await server?.[Symbol.asyncDispose]();
+	await teardownRun([
+		teardownLane("browser", () => browser?.close()),
+		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
+	]);
 });
 
 describe("ui pages render", () => {

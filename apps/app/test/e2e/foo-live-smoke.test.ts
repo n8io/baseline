@@ -1,6 +1,7 @@
 import { type Browser, chromium } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
+import { teardownLane, teardownRun } from "./teardown.ts";
 
 // The live Piece's hook on foo's detail page: the page opens its live stream once it renders, and the
 // stream answers 200. foo is the Template's first Model and the one with live updates; a Project's first
@@ -15,8 +16,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await browser?.close();
-	await server?.[Symbol.asyncDispose]();
+	await teardownRun([
+		teardownLane("browser", () => browser?.close()),
+		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
+	]);
 });
 
 describe("live updates on a foo's detail page", () => {

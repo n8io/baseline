@@ -1,6 +1,7 @@
 import { type Browser, chromium } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
+import { teardownLane, teardownRun } from "./teardown.ts";
 
 // The feature-flags Piece's page renders and its client hydrates. A form submitted on a hydrated page
 // navigates without a full load, so a marker set on the window survives it. Without a client-side ID
@@ -15,8 +16,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await browser?.close();
-	await server?.[Symbol.asyncDispose]();
+	await teardownRun([
+		teardownLane("browser", () => browser?.close()),
+		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
+	]);
 });
 
 describe("feature flags on the page", () => {
