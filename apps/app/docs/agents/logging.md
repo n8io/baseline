@@ -2,7 +2,7 @@
 
 Read when adding, changing or removing a log line or a logger call. Spans and metrics come first: [tracing.md](tracing.md) covers them and the trace ids a log line already carries.
 
-A log line records one event that an operator or a later investigation needs and that no other signal carries.
+A log line records one event that an operator or a later investigation needs and that nothing else in the trace or metrics records.
 
 ## Log or not
 
