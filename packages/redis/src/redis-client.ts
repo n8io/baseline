@@ -37,6 +37,8 @@ export type RedisConnection = {
 		channel: string,
 		listener: (message: string) => void,
 	): Promise<unknown>;
+	/** The same connection whose commands reject once `signal` aborts. */
+	withAbortSignal(signal: AbortSignal): RedisConnection;
 };
 
 /** What `redisClientCreate` resolves with: a connected {@link RedisConnection} that `await using` closes. */
@@ -171,7 +173,7 @@ export const redisClientCreate = async ({
 		await sharedTimeLimit({
 			message: `Redis not ready within ${redisConnectTimeoutMs} ms`,
 			ms: redisConnectTimeoutMs,
-			work: redisClient.connect(),
+			work: () => redisClient.connect(),
 		});
 	} catch (err) {
 		// A refused connect has closed the client already.

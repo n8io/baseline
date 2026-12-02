@@ -9,7 +9,45 @@ const clientFailing = () => {
 		calls.count += 1;
 		throw new Error("Redis is down");
 	};
-	return { calls, get: fail, set: fail };
+	const commands = { get: fail, set: fail };
+	return { calls, withAbortSignal: () => commands };
+};
+
+// A Redis client whose commands never answer, and records the signal each was given.
+const clientHung = () => {
+	const signals: AbortSignal[] = [];
+	const hung = () => new Promise<never>(() => undefined);
+	return {
+		signals,
+		withAbortSignal: (signal: AbortSignal) => {
+			signals.push(signal);
+			return { get: hung, set: hung };
+		},
+	};
+};
+
+// A Redis client that answers at once, and records the signal each command was given.
+const clientAnswering = () => {
+	const signals: AbortSignal[] = [];
+	return {
+		signals,
+		withAbortSignal: (signal: AbortSignal) => {
+			signals.push(signal);
+			return { get: async () => "x", set: async () => "OK" };
+		},
+	};
+};
+
+// Runs `body` with every timer firing on the next tick, so a 1 s command timeout passes at once.
+const timersHurried = async (body: () => Promise<void>): Promise<void> => {
+	const real = globalThis.setTimeout;
+	globalThis.setTimeout = ((run: () => void) =>
+		real(run, 0)) as unknown as typeof setTimeout;
+	try {
+		await body();
+	} finally {
+		globalThis.setTimeout = real;
+	}
 };
 
 describe("cacheStoreRedisCreate breaker", () => {
@@ -61,5 +99,40 @@ describe("cacheStoreRedisCreate breaker", () => {
 		await cache.fill("1", "x");
 		await cache.invalidate("1");
 		expect(client.calls.count).toBe(5);
+	});
+});
+
+describe("cacheStoreRedisCreate cancellation", () => {
+	const entry = { json: '"x"', key: "foo:1", ttlMs: 1000 };
+
+	it("aborts the command's signal when Redis does not answer in time", async () => {
+		await timersHurried(async () => {
+			const client = clientHung();
+			const store = cacheStoreRedisCreate({ redisClient: client });
+
+			const errors = await Promise.all(
+				[store.get("foo:1"), store.set(entry), store.setIfAbsent(entry)].map(
+					(call) => call.catch((error: unknown) => error),
+				),
+			);
+
+			for (const error of errors) {
+				expect(error).toHaveProperty("name", "TimeoutError");
+			}
+			expect(client.signals).toHaveLength(3);
+			for (const signal of client.signals) expect(signal.aborted).toBe(true);
+		});
+	});
+
+	it("leaves the signal alone when Redis answers", async () => {
+		const client = clientAnswering();
+		const store = cacheStoreRedisCreate({ redisClient: client });
+
+		expect(await store.get("foo:1")).toBe("x");
+		await store.set(entry);
+		await store.setIfAbsent(entry);
+
+		expect(client.signals).toHaveLength(3);
+		for (const signal of client.signals) expect(signal.aborted).toBe(false);
 	});
 });
