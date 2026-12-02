@@ -16,14 +16,14 @@ export type QueueMigrateIndexesBoss = Pick<
  * hanging it. A caller that wants a longer wait passes `indexesDeadlineMs`; there is no unlimited
  * value.
  */
-export const queueMigrateIndexesDeadlineMsDefault = 600_000;
+export const queueMigrateIndexesWaitDeadlineMsDefault = 600_000;
 
 /**
  * Waits for pg-boss's background index builds (bam) to finish, polling every `pollMs` (default
  * 1000). A build that failed, in this run or an earlier one, is retried by the next migrate run;
  * the schema version is already current, so it only costs speed, and boot goes on with a warning.
  * Throws an `Error` that starts `queueMigrate:` when the builds are still busy after `deadlineMs`
- * (default `queueMigrateIndexesDeadlineMsDefault`, 10 minutes).
+ * (default `queueMigrateIndexesWaitDeadlineMsDefault`, 10 minutes).
  */
 export const queueMigrateIndexesWait = async ({
 	boss,
@@ -33,7 +33,7 @@ export const queueMigrateIndexesWait = async ({
 	startMs,
 }: {
 	boss: QueueMigrateIndexesBoss;
-	/** Give up after this many ms. Default: `queueMigrateIndexesDeadlineMsDefault`. */
+	/** Give up after this many ms. Default: `queueMigrateIndexesWaitDeadlineMsDefault`. */
 	deadlineMs?: number | null;
 	/** The clock, in ms. Default `Date.now`; tests pass their own to skip the real wait. */
 	nowMs?: (() => number) | null;
@@ -41,7 +41,8 @@ export const queueMigrateIndexesWait = async ({
 	/** How long to wait before the first poll. Default 100. */
 	startMs?: number | null;
 }): Promise<void> => {
-	const deadlineMs = deadlineMsOption ?? queueMigrateIndexesDeadlineMsDefault;
+	const deadlineMs =
+		deadlineMsOption ?? queueMigrateIndexesWaitDeadlineMsDefault;
 	const now = nowMs ?? Date.now;
 	const startedAt = now();
 	// The first bam poll starts on the next turn of the event loop after start().

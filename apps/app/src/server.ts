@@ -30,7 +30,6 @@ import { except } from "hono/combine";
 import { compress } from "hono/compress";
 import { createHonoServer } from "react-router-hono-server/node";
 import {
-	actorFromClaims,
 	authnMemoryClientsCreate,
 	authnMemoryUsersCreate,
 	authnProviderOptionsCreate,
@@ -38,9 +37,10 @@ import {
 import { fooScopes } from "#contexts/foo/index.ts";
 import { ENV, envLocal } from "#env";
 import { uiLoadContextCreate } from "#ui/context.ts";
-import { featureFlagsClientSideIdContext } from "#ui/feature-flags-client-config.ts";
+import { featureFlagsClientSideIdContext } from "#ui/feature-flags-client-side-id-context.ts";
 import { serverDevCloseCreate } from "#ui/server-dev-close.ts";
 import packageJson from "../package.json" with { type: "json" };
+import { actorFromClaims } from "./actor-from-claims.ts";
 import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
 import { apiReferenceRoutesCreate } from "./api-reference.ts";
 import { connectionsBootOpen } from "./connections.ts";

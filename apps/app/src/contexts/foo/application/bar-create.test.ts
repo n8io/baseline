@@ -6,7 +6,7 @@ import { clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
 import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
-import { barsPerFooMax } from "../domain/bar.ts";
+import { barPerFooMax } from "../domain/bar.ts";
 import {
 	BarCapError,
 	FooForbiddenError,
@@ -109,27 +109,27 @@ describe("barCreate cap", () => {
 	};
 
 	it("adds the last allowed bar", async () => {
-		const { create, foo, state } = await seeded(barsPerFooMax - 1);
+		const { create, foo, state } = await seeded(barPerFooMax - 1);
 
 		const result = await create(owner, { fooId: foo.id, text: "last" });
 
 		expect(result.ok).toBe(true);
-		expect(state.bars.size).toBe(barsPerFooMax);
+		expect(state.bars.size).toBe(barPerFooMax);
 	});
 
 	it("returns BarCapError for one more, and adds nothing", async () => {
-		const { create, foo, state } = await seeded(barsPerFooMax);
+		const { create, foo, state } = await seeded(barPerFooMax);
 
 		const result = await create(owner, { fooId: foo.id, text: "one too many" });
 
 		expect(result).toEqual(
-			err(new BarCapError({ fooId: foo.id, max: barsPerFooMax })),
+			err(new BarCapError({ fooId: foo.id, max: barPerFooMax })),
 		);
-		expect(state.bars.size).toBe(barsPerFooMax);
+		expect(state.bars.size).toBe(barPerFooMax);
 	});
 
 	it("counts only the foo's own bars", async () => {
-		const { create, foo, state } = await seeded(barsPerFooMax);
+		const { create, foo, state } = await seeded(barPerFooMax);
 		const other = { ...foo, id: idCreate("foo"), name: "beta" };
 		state.foos.set(other.id, other);
 

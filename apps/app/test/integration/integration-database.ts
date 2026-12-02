@@ -1,9 +1,7 @@
 import pg from "pg";
 import { inject } from "vitest";
-import {
-	integrationDatabaseNameCreate,
-	integrationTemplateName,
-} from "./integration-template.ts";
+import { integrationDatabaseNameCreate } from "./integration-database-name.ts";
+import { integrationTemplateName } from "./integration-template.ts";
 
 const adminQuery = async (text: string): Promise<void> => {
 	const pgClient = new pg.Client({

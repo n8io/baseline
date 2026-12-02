@@ -1,10 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-	semgrepRuleIdsRead,
-	semgrepRulePathsRead,
-} from "../scripts/semgrep-rules-write.ts";
+import { semgrepRuleIdsRead } from "../scripts/semgrep-rule-ids-read.ts";
+import { semgrepRulePathsRead } from "../scripts/semgrep-rule-paths-read.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(join(root, file), "utf8");

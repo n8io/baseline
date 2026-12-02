@@ -7,10 +7,10 @@ import { type LiveHub, liveHubMemoryCreate } from "./index.ts";
 import { liveHubCreate, liveHubStreams } from "./live-hub.ts";
 import { liveLoggerDefault } from "./live-logger-default.ts";
 import {
-	liveHeartbeatMs,
-	liveRetryMs,
 	liveStreamCreate,
+	liveStreamHeartbeatMs,
 	liveStreamMaxMs,
+	liveStreamRetryMs,
 } from "./live-stream.ts";
 import { liveTestAppCreate } from "./live-test-app.ts";
 import { liveTestSseRead } from "./live-test-sse.ts";
@@ -50,7 +50,7 @@ describe("liveStreamCreate", () => {
 	});
 
 	it("sends a comment every 20 s", () => {
-		expect(liveHeartbeatMs).toBe(20_000);
+		expect(liveStreamHeartbeatMs).toBe(20_000);
 	});
 
 	it("sends a comment on each heartbeat", async () => {
@@ -98,7 +98,7 @@ describe("liveStreamCreate", () => {
 
 	it("picks the retry between 1000 and 5000 ms", () => {
 		expect(
-			[0, 0.5, 0.999_999].map((random) => liveRetryMs(() => random)),
+			[0, 0.5, 0.999_999].map((random) => liveStreamRetryMs(() => random)),
 		).toEqual([1000, 3000, 5000]);
 	});
 

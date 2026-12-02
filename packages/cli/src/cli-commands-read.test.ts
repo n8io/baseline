@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cliCommandsRead, cliKebab } from "./cli-commands-read.ts";
+import { cliCommandsRead } from "./cli-commands-read.ts";
 import { cliTestDocument } from "./cli-test-app.ts";
 
 const operationDocument = (operation: Record<string, unknown>) => ({
@@ -243,16 +243,6 @@ describe("cliCommandsRead refusals", () => {
 				"cliCreate: document fooCreate has a header parameter, x-tenant; the CLI sends only path, query and body fields",
 			),
 		);
-	});
-});
-
-describe("cliKebab", () => {
-	it("splits camelCase and snake_case", () => {
-		expect(["invoiceLine", "client_id", "v2Items"].map(cliKebab)).toEqual([
-			"invoice-line",
-			"client-id",
-			"v2-items",
-		]);
 	});
 });
 

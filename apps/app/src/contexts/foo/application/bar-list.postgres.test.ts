@@ -8,7 +8,7 @@ import { integrationDatabaseCreate } from "../../../../test/integration/integrat
 import { type Connections, connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
 import { bar } from "../adapters/outbound/bar-table.ts";
-import { barsPerFooMax } from "../domain/bar.ts";
+import { barPerFooMax } from "../domain/bar.ts";
 import { BarCapError } from "../domain/errors.ts";
 
 // A Bar never outlives its Foo. No read through the interface can show a deleted foo's bars, so
@@ -78,7 +78,7 @@ describe("a foo's bars at the cap on Postgres", () => {
 		await postgresDatabaseCreate(connections.database)
 			.insert(bar)
 			.values(
-				Array.from({ length: barsPerFooMax }, (_, n) => ({
+				Array.from({ length: barPerFooMax }, (_, n) => ({
 					createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 0, n)),
 					createdBy: owner.id,
 					fooId,
@@ -90,9 +90,7 @@ describe("a foo's bars at the cap on Postgres", () => {
 		const refused = await useCases.barCreate(owner, { fooId, text: "1001" });
 		const deleted = await useCases.fooDelete(owner, { fooId });
 
-		expect(refused).toEqual(
-			err(new BarCapError({ fooId, max: barsPerFooMax })),
-		);
+		expect(refused).toEqual(err(new BarCapError({ fooId, max: barPerFooMax })));
 		expect(deleted).toEqual({ ok: true, value: undefined });
 		expect(await barsCount(fooId)).toBe(0);
 	});
@@ -108,7 +106,7 @@ describe("two bar creates at the last place on Postgres", () => {
 		await postgresDatabaseCreate(connections.database)
 			.insert(bar)
 			.values(
-				Array.from({ length: barsPerFooMax - 1 }, (_, n) => ({
+				Array.from({ length: barPerFooMax - 1 }, (_, n) => ({
 					createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 0, n)),
 					createdBy: owner.id,
 					fooId,
@@ -123,6 +121,6 @@ describe("two bar creates at the last place on Postgres", () => {
 		]);
 
 		expect(results.filter((result) => result.ok)).toHaveLength(1);
-		expect(await barsCount(fooId)).toBe(barsPerFooMax);
+		expect(await barsCount(fooId)).toBe(barPerFooMax);
 	});
 });

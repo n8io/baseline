@@ -13,9 +13,9 @@ import {
 } from "../../scripts/ui-server.ts";
 import {
 	lighthouseFlags,
-	lighthouseMedianRun,
-	lighthouseTestTimeoutMs,
+	lighthouseFlagsTestTimeoutMs,
 } from "./lighthouse-flags.ts";
+import { lighthouseMedianRun } from "./lighthouse-median-run.ts";
 import { teardownLane, teardownRun, teardownStepTimed } from "./teardown.ts";
 
 // Reads and runs no file of the app, only a temporary browser profile and pgrep.
@@ -187,7 +187,7 @@ const withinBudget = (measured: Measured) => {
 };
 
 describe("app pages performance budget", {
-	timeout: lighthouseTestTimeoutMs,
+	timeout: lighthouseFlagsTestTimeoutMs,
 }, () => {
 	it("keeps the list page within the Lighthouse budget", async () => {
 		withinBudget(await measure(listUrl));

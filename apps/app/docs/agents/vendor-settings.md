@@ -13,7 +13,7 @@ Where the vendor hands out an object to talk to it, your file builds that object
 Where the Package has to build that object itself, its factory takes one more option, always named `vendor`, typed as the vendor's own settings and passed straight through:
 
 ```ts
-// src/connections.ts
+// src/database-open.ts
 postgresPoolCreate({
 	databaseUrl: ENV.DATABASE_URL,
 	vendor: { idleTimeoutMillis: 30_000, ssl: { ca } },
@@ -22,7 +22,7 @@ postgresPoolCreate({
 
 | Factory                                | `vendor` is                                            | Where to call it             |
 | -------------------------------------- | ------------------------------------------------------ | ---------------------------- |
-| `postgresPoolCreate`                   | pg's pool settings                                     | `src/connections.ts`         |
+| `postgresPoolCreate`                   | pg's pool settings                                     | `src/database-open.ts`       |
 | `postgresMigrate`                      | pg's client settings, for its own connection           | `src/migrate.ts`             |
 | `queueMigrate`, `queueSchedulesSync`   | pg-boss's `ssl`, `application_name`, `options`         | `src/migrate.ts`             |
 | `queueCreate`                          | pg-boss's intervals, warnings and retention            | `src/queue-open.ts`          |

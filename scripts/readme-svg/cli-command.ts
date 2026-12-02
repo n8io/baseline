@@ -1,15 +1,13 @@
 // The cli README's diagram: a command is typed, then a dot carries it from the OpenAPI document
 // through the command and the SDK function to the JSON it prints.
-import {
-	keyframePercent,
-	readmeSvgThemes,
-	svgBox,
-	svgDocument,
-	svgGrid,
-	svgMovingDot,
-	svgText,
-	svgTypedText,
-} from "./kit.ts";
+import { keyframePercent } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgBox } from "./parts/svg-box.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgMovingDot } from "./parts/svg-moving-dot.ts";
+import { svgText } from "./parts/svg-text.ts";
+import { svgTypedText } from "./parts/svg-typed-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;

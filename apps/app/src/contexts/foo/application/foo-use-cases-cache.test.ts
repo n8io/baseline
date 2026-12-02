@@ -7,7 +7,7 @@ import { type Clock, clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
 import { fooCacheHandlersCreate } from "../adapters/inbound/foo-cache-handlers.ts";
-import { fooCacheCreate } from "../adapters/outbound/foo-cached.ts";
+import { fooCacheCreate } from "../adapters/outbound/foo-cache.ts";
 import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
 import { FooNotFoundError } from "../domain/errors.ts";
 import { fooUseCasesCreate } from "./foo-use-cases.ts";

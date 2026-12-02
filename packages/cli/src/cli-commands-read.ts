@@ -1,5 +1,7 @@
 // Reads an OpenAPI document into the commands the CLI offers: one per operation, grouped by its tag.
 
+import { cliKebab } from "./cli-kebab.ts";
+
 /** The parts of an OpenAPI document the CLI reads. */
 export type CliDocument = {
 	readonly info?: {
@@ -66,13 +68,6 @@ const reservedCommands = new Set(["help", "login"]);
 
 const nodeIs = (value: unknown): value is Node =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** `invoiceLine` and `client_id` become `invoice-line` and `client-id`. */
-export const cliKebab = (text: string): string =>
-	text
-		.replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-		.replaceAll("_", "-")
-		.toLowerCase();
 
 // Follows a local `$ref` (`#/components/schemas/Foo`) until it reaches a node.
 const refResolve = (document: CliDocument, value: unknown): Node => {

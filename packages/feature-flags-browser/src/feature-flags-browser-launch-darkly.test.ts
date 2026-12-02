@@ -18,13 +18,13 @@ import {
 } from "@openfeature/web-sdk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { FakeProvider } from "./fake-provider.ts";
 import {
 	featureFlagsBrowserLaunchDarklyCreate,
 	featureFlagsBrowserLaunchDarklyProviderCreate,
 } from "./feature-flags-browser-launch-darkly.ts";
 import { featureFlagsBrowserLaunchDarklyContextTranslate } from "./feature-flags-browser-launch-darkly-context.ts";
 import { featureFlagsBrowserLaunchDarklySourceCreate } from "./feature-flags-browser-launch-darkly-source.ts";
-import { FakeProvider } from "./feature-flags-browser-launch-darkly-test-provider.ts";
 
 const actorA = featureFlagsContextFreeze({ actor: { id: "a1" } });
 

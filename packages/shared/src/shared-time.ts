@@ -1,5 +1,4 @@
-/** The longest wait a timer takes (2^31 - 1 ms, about 24.8 days); Postgres refuses a longer one too. */
-export const sharedTimerMaxMs = 2_147_483_647;
+import { sharedTimerMaxMs } from "./shared-timer-max-ms.ts";
 
 /** A running timer from `sharedTimeTimer`: its promise and the call that stops it. */
 export type SharedTimeTimer<V> = {

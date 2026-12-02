@@ -1,13 +1,12 @@
 import { authnCookieKey } from "./authn-cookie.ts";
-import {
-	authnMemoryIssuerCreate,
-	memoryAlgorithm,
-	memoryIssuerUrl,
-} from "./authn-memory-issuer.ts";
+import { authnFromState } from "./authn-from-state.ts";
+import { authnMemoryIssuerCreate } from "./authn-memory-issuer.ts";
 import { authnOidcIssuerCreate } from "./authn-oidc-issuer.ts";
-import { authnFromState } from "./authn-state.ts";
+
 import type { Authn, AuthnOptions } from "./authn-types.ts";
 import { authnVerifyCreate } from "./authn-verify.ts";
+import { memoryAlgorithm } from "./memory-algorithm.ts";
+import { memoryIssuerUrl } from "./memory-issuer-url.ts";
 
 export { authnState } from "./authn-state.ts";
 export type {

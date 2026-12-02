@@ -2,12 +2,10 @@ import { cacheStoreMemoryCreate } from "@n8io/baseline-cache";
 import { type ClockMemory, clockMemoryCreate } from "../../../../clock.ts";
 import type { FooPorts } from "../../application/ports.ts";
 import { barRepositoryMemoryCreate } from "./bar-repository.memory.ts";
-import { fooCacheCreate } from "./foo-cached.ts";
+import { fooCacheCreate } from "./foo-cache.ts";
+import { fooMemoryStateCreate } from "./foo-memory-state.ts";
 import { fooRepositoryMemoryCreate } from "./foo-repository.memory.ts";
-import {
-	fooMemoryStateCreate,
-	fooTransactionMemoryCreate,
-} from "./foo-transaction.memory.ts";
+import { fooTransactionMemoryCreate } from "./foo-transaction.memory.ts";
 
 // Every port of the context in memory, plus the state they share: committed rows and, with the
 // queue, committed events. The clock stands still until the test moves it. A context test builds

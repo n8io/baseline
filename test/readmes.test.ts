@@ -1,10 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-	readmeSvgDirectory,
-	readmeSvgsRender,
-} from "../scripts/readme-svg-write.ts";
+import { readmeSvgDirectory } from "../scripts/readme-svg-directory.ts";
+import { readmeSvgsRender } from "../scripts/readme-svgs-render.ts";
 
 // The rules these check are in docs/agents/readmes.md.
 const root = resolve(import.meta.dirname, "..");

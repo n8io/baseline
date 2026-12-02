@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { queueLoggerDefault } from "./queue-logger-default.ts";
 import {
 	type QueueMigrateIndexesBoss,
-	queueMigrateIndexesDeadlineMsDefault,
 	queueMigrateIndexesWait,
+	queueMigrateIndexesWaitDeadlineMsDefault,
 } from "./queue-migrate-indexes-wait.ts";
 
 // A plain stand-in for the two pg-boss reads, which answers from a list of statuses.
@@ -82,7 +82,7 @@ describe("queueMigrateIndexesWait", () => {
 			).rejects.toThrow(
 				new Error("queueMigrate: index builds still running after 600000 ms"),
 			);
-			expect(queueMigrateIndexesDeadlineMsDefault).toBe(600_000);
+			expect(queueMigrateIndexesWaitDeadlineMsDefault).toBe(600_000);
 			expect(polls).toBe(10);
 		},
 	);

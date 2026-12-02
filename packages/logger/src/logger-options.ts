@@ -1,6 +1,6 @@
 import type { LoggerOptions } from "pino";
 import { loggerErrSerialize } from "./logger-err-serialize.ts";
-import { loggerErrorEmit } from "./logger-error-listen.ts";
+import { loggerErrorEmit } from "./logger-error-emit.ts";
 
 // A second line of defence behind the allowlist: credentials at the top level,
 // one level down, and in request or response headers.

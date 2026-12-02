@@ -22,7 +22,7 @@ export const BarCreateInput = Bar.pick({ fooId: true, text: true });
 export type BarCreateInput = Readonly<z.infer<typeof BarCreateInput>>;
 
 // The most Bars one Foo holds, so listing, counting and deleting a Foo's Bars stay bounded.
-export const barsPerFooMax = 1_000;
+export const barPerFooMax = 1_000;
 
 // The page size bounds: the foo list's, so both lists page alike.
 export const barListLimit = fooListLimit;
@@ -45,7 +45,7 @@ export type BarList = {
 };
 
 // A new Bar on a Foo. Taking the Foo, not its id, means a Bar is only ever built for a Foo that was
-// found; whoever may change the Foo may add a Bar to it, until the Foo holds barsPerFooMax.
+// found; whoever may change the Foo may add a Bar to it, until the Foo holds barPerFooMax.
 // `barCount` is how many it holds now, read while the Foo is locked.
 export const barNew = ({
 	actor,
@@ -63,8 +63,8 @@ export const barNew = ({
 	now: Date;
 }): Result<Bar, BarCapError | FooForbiddenError> => {
 	if (!fooCanUpdate(foo, actor)) return err(new FooForbiddenError(foo.id));
-	if (barCount >= barsPerFooMax) {
-		return err(new BarCapError({ fooId: foo.id, max: barsPerFooMax }));
+	if (barCount >= barPerFooMax) {
+		return err(new BarCapError({ fooId: foo.id, max: barPerFooMax }));
 	}
 	return ok({
 		id,
