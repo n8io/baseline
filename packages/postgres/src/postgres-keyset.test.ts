@@ -348,6 +348,7 @@ describe("postgresKeysetCreate", () => {
 			{ kind: "date", value: "2026" },
 			{ kind: "date", value: "2026-02-30T00:00:00.000Z" },
 			{ kind: "date", value: "2026-01-01T00:00:00" },
+			{ kind: "date", value: "0000-01-01T00:00:00.000Z" },
 			{ kind: "date", value: 3 },
 		] as const)(
 			"throws a TypeError for a $kind keyset after $value",

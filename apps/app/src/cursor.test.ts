@@ -109,6 +109,8 @@ describe("cursor", () => {
 		expect(read("date", "2026-02-30T00:00:00.000Z")).toBeNull();
 		expect(read("date", "2026-11-03")).toBeNull();
 		expect(read("date", "+010000-01-01T00:00:00.000Z")).toBeNull();
+		expect(read("date", "0000-01-01T00:00:00.000Z")).toBeNull();
+		expect(read("date", "0001-01-01T00:00:00.000Z")).not.toBeNull();
 		expect(read("text", "a\u0000b")).toBeNull();
 		expect(read("number", "3")).toBeNull();
 		expect(read("number", null)).toBeNull();

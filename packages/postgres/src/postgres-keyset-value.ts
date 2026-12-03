@@ -14,9 +14,9 @@ const postgresKeysetKinds: readonly string[] = [
 ];
 
 // An instant: ISO 8601 with a time and an offset, as Date#toISOString writes it. Without the
-// offset Postgres would read it in the session's time zone.
+// offset Postgres would read it in the session's time zone. Postgres has no year 0000.
 const isoInstantPattern =
-	/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
+	/^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
 
 const isoInstantIs = (value: string): boolean => {
 	if (!isoInstantPattern.test(value) || Number.isNaN(Date.parse(value))) {

@@ -258,6 +258,8 @@ describe("QUERY /", () => {
 		["a quoted field", ['"name"']],
 		["an unknown field", ["title"]],
 		["a double minus", ["--name"]],
+		["a prototype key", ["__proto__"]],
+		["an object method", ["-constructor"]],
 		["a plus", ["+name"]],
 		["another case", ["NAME"]],
 		["an empty string", [""]],

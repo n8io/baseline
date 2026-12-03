@@ -29,11 +29,12 @@ const valueIs = (kind: CursorKind, value: unknown): value is number | string =>
 		: kind === "number"
 			? typeof value === "number" && Number.isFinite(value)
 			: typeof value === "string" &&
-				// Postgres refuses a NUL in text, and reads only a four-digit year as an instant: a date is
-				// exactly what Date#toISOString writes for such a year.
+				// Postgres refuses a NUL in text and the year 0000, and reads only a four-digit year as an
+				// instant: a date is exactly what Date#toISOString writes for the years 0001 to 9999.
 				(kind === "text"
 					? !value.includes("\0")
-					: /^\d{4}-/.test(value) && new Date(value).toISOString() === value);
+					: /^(?!0000)\d{4}-/.test(value) &&
+						new Date(value).toISOString() === value);
 
 // A cursor that does not decode, comes from other sorts (its kinds differ, in length or in order),
 // holds a value that is not its kind's, or whose id has another prefix, reads as none, so a mangled
