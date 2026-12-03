@@ -26,7 +26,7 @@ pnpm add @n8io/baseline-http
 | **Docs that match the code**                  | `httpErrorResponsesCreate` declares a route's error responses from the same table it answers with; a business error missing from the table fails type-checking.     |
 | **New error codes are not breaking**          | Codes are an `x-extensible-enum`, so the API diff accepts a new code on a status a route already declares.                                                          |
 | **Secure headers and a nonce CSP**            | HSTS, `nosniff`, `Referrer-Policy` and an enforced CSP whose `script-src` takes a fresh nonce per request.                                                          |
-| **CSRF refused on cookie routes**             | A cross-site form, multipart or text POST answers 403; JSON and bearer requests pass. Works behind a TLS proxy.                                                     |
+| **CSRF refused on cookie routes**             | A cross-site form, multipart or text POST answers 403; JSON and bearer requests pass. Checks the configured public origin, never the request's Host.                |
 | **No 502s from stale keep-alive connections** | Idle connections stay open 65 s, longer than a balancer's usual 60 s.                                                                                               |
 | **A close that finishes requests**            | `httpServerClose` stops accepting connections and resolves once open requests finish.                                                                               |
 | **Spans named after routes**                  | `POST /api/v1/foos`, not `POST`.                                                                                                                                    |
@@ -37,7 +37,7 @@ Wire the app once:
 
 ```ts
 import {
-	httpCsrf,
+	httpCsrfCreate,
 	httpErrorHandle,
 	httpNotFoundHandle,
 	httpRouterCreate,
@@ -48,7 +48,7 @@ import { except } from "hono/combine";
 export const app = httpRouterCreate();
 app.onError(httpErrorHandle);
 app.use(httpSecureHeadersCreate());
-app.use("*", except(["/api/*"], httpCsrf));
+app.use("*", except(["/api/*"], httpCsrfCreate({ origin: ENV.APP_URL })));
 app.route("/api/v1/foos", fooRoutesCreate(useCases.fooUseCases));
 app.all("/api/*", httpNotFoundHandle);
 ```
@@ -74,7 +74,7 @@ Test a route with Hono's `app.request()`: the problem body comes back as JSON, w
 | `HttpErrorStatus<E>`                                                              | A bounded context's map from error `type` to status; a missing type fails type-checking.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `httpErrorResponsesCreate(table, types)`, `HttpErrorResponses`                    | A route's OpenAPI error responses: one `application/problem+json` entry per status, listing the error types that answer with it, typed so the handler may return those statuses.                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `httpRouteName`                                                                   | Middleware that names the HTTP server span after the route that answered and sets `http.route`. Catch-all routes (a pattern ending in `*`) keep the name something else gave them.                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `httpCsrf`                                                                        | Hono's `csrf()` for cookie-authenticated routes. A form, multipart or text POST answers 403 unless `Sec-Fetch-Site` is `same-origin` or `Origin` is the Server's public origin, which is https when `x-forwarded-proto` says so.                                                                                                                                                                                                                                                                                                                                                         |
+| `httpCsrfCreate({ origin })`                                                      | Hono's `csrf()` for cookie-authenticated routes. A form, multipart or text POST answers 403 unless `Sec-Fetch-Site` is `same-origin` or `Origin` is the configured public `origin` (`https://app.example`, no path; anything else throws a `TypeError`). The request's Host and `X-Forwarded-Proto` are never read.                                                                                                                                                                                                                                                                      |
 | `httpSecureHeadersCreate({ connectSrc? })`, `HttpSecureHeadersOptions`            | Hono's secure headers plus an enforced CSP (`default-src 'self'`, `connect-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `upgrade-insecure-requests`) plus a deny-all Permissions-Policy, whose `script-src` takes a fresh nonce per request: `c.get("secureHeadersNonce")`. `connectSrc` adds origins the page's own scripts may reach (an API, a stream); `httpSecureHeadersCreate()` with no `connectSrc` adds none.                                                                                                                                 |
 | `httpServerClose(server)`                                                         | Stops accepting connections, closes idle keep-alive sockets every 100 ms, and resolves once every open request finishes. It never cuts a running request off.                                                                                                                                                                                                                                                                                                                                                                                                                            |
 

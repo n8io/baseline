@@ -12,7 +12,7 @@ Read when deploying a Project or changing how it runs.
 - Run `pnpm migrate` once before the new version starts, with the Worker's variables. The Server and the Worker may then start in any order, and each scales to many instances.
 - The load balancer must speak HTTP/2 and allow long-lived responses (live updates use SSE).
 - Probe `/livez` and `/readyz` on `HEALTH_PORT` (9000).
-- A TLS-terminating proxy must set `x-forwarded-proto: https`, or browsers without `Sec-Fetch-Site` get 403 on form posts.
+- Set `APP_URL` to the Server's public origin (`https://app.example`, no path): sign-in redirect URIs and the CSRF check use it, and the request's Host and `x-forwarded-proto` are ignored. In production it is an `infisical()` reference; whatever starts the Server on another `PORT` sets a matching `APP_URL`.
 - The load balancer or edge rate-limits requests; the app does not.
 - `image-budget.json` caps the production image; CI's `image` job prints `Image: N MB` and fails above it. Set it to that size plus about 10%, and lower it after `pnpm piece-remove`. The Dockerfile deletes source maps and type declarations from the production `node_modules`. A Project whose production dependency reads either at run time (the TypeScript compiler reads its `lib.*.d.ts`) excludes that package in the `find` line. The image is Alpine (musl): a production dependency with a native binary needs a musl build, or the Project keeps `node:26-slim`.
 - `.github/workflows/image-publish.yml` pushes the image to ghcr.io on a `v*` tag or by hand, and `deploy/kubernetes.yaml` is the smallest manifest that runs it (migrate Job, Server, Worker). Delete either to deploy another way.

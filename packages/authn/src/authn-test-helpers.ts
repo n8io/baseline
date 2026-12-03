@@ -34,5 +34,6 @@ export const authnTestMemoryOptions: AuthnOptions = {
 		},
 	],
 	memoryIssuerAllowed: true,
+	origin: "https://app.test",
 	secret: authnTestSecret,
 };

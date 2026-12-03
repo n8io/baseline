@@ -34,6 +34,7 @@ const authn = await authnCreate({
 	clientId: ENV.AUTHN_CLIENT_ID,
 	clientSecret: ENV.AUTHN_CLIENT_SECRET,
 	issuerUrl: ENV.AUTHN_ISSUER_URL, // https://… or memory://
+	origin: ENV.APP_URL, // the public origin, https://app.example
 	memoryIssuerAllowed: ENV.APP_ENV !== "production", // memory:// needs it
 	secret: ENV.AUTHN_SECRET,
 });
@@ -113,28 +114,29 @@ What `@n8io/baseline-authn-server` and `@n8io/baseline-authn-client` build on. A
 | `authnCookieKey(secret)`, `authnCookieSeal({ key, name, value })`, `authnCookieOpen({ key, name, sealed })` | Encrypts a cookie's value (A256GCM, bound to its name) and opens it again: `"invalid"` for one that is expired, from another secret or for another name.                                                             |
 | `authnTokenExpiresAt(accessToken)`                                                                          | A token's `exp` in epoch ms, read without verifying, to skip work on a token about to lapse.                                                                                                                         |
 | `authnReturnToSafe(returnTo)`                                                                               | Keeps only a same-site path, else `/`.                                                                                                                                                                               |
-| `authnRequestUrlPagePath(url)`, `authnRequestUrlIsData(url)`, `authnRequestUrlPublic(request, path)`        | The page a request is for without React Router's `.data` suffix; whether it is a data request; the public URL of `path`, https behind a TLS proxy.                                                                   |
+| `authnRequestUrlPagePath(url)`, `authnRequestUrlIsData(url)`, `authnRequestUrlPublic(origin, path)`         | The page a request is for without React Router's `.data` suffix; whether it is a data request; the URL of `path` on the configured public origin, never on the request's Host.                                       |
 
 </details>
 
 <details><summary><b>Options</b></summary>
 
-| Option                     | Does                                                                                                                                                                                                  |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `issuerUrl`                | The provider's issuer, `https://…`, or `memory://` for the memory issuer. Any other scheme throws.                                                                                                    |
-| `clientId`, `clientSecret` | The Project's client at the provider.                                                                                                                                                                 |
-| `audience`                 | The `aud` every access token must carry.                                                                                                                                                              |
-| `secret`                   | Base64url, at least 32 bytes. Encrypts every authn cookie and keys the memory issuer.                                                                                                                 |
-| `actorFromClaims(claims)`  | Maps the verified token's claims to an Actor; a throw means "not an Actor".                                                                                                                           |
-| `authorizeParams`          | Extra authorization request params, such as `{ audience }` for a provider that asks for one. Sign-in asks for `openid offline_access` unless this sets `scope`; the provider must return an id token. |
-| `audienceClaim`            | `"client_id"` for a provider that names the client in `client_id` instead of `aud`: that claim must then equal `audience`. Default `"aud"`.                                                           |
-| `accessTokenAlgorithms`    | The signature algorithms an OIDC access token may use. Default `RS256`, `PS256`, `ES256`, `EdDSA`, so an HS256 token never verifies. Unused with `memory://`.                                         |
-| `accessTokenType`          | The `typ` header every OIDC access token must carry, such as `"at+jwt"` (RFC 9068), so an ID token cannot stand in for one. Default no check, because not every provider sets it.                     |
-| `memoryIssuerAllowed`      | Must be `true` for `memory://`; pass it only in development and test.                                                                                                                                 |
-| `memoryUsers`              | The people the memory issuer's sign-in page offers. Default one `dev-user` without scopes.                                                                                                            |
-| `memoryClients`            | The machine clients the memory issuer's `POST /auth/token` serves. Default none.                                                                                                                      |
+| Option                     | Does                                                                                                                                                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`                   | The Server's public origin, such as `https://app.example`: no path, `http://` only for development and test. Sign-in redirect and post-logout URIs are built on it, never on the request's Host or `X-Forwarded-Proto`. Anything else throws. |
+| `issuerUrl`                | The provider's issuer, `https://…`, or `memory://` for the memory issuer. Any other scheme throws.                                                                                                                                            |
+| `clientId`, `clientSecret` | The Project's client at the provider.                                                                                                                                                                                                         |
+| `audience`                 | The `aud` every access token must carry.                                                                                                                                                                                                      |
+| `secret`                   | Base64url, at least 32 bytes. Encrypts every authn cookie and keys the memory issuer.                                                                                                                                                         |
+| `actorFromClaims(claims)`  | Maps the verified token's claims to an Actor; a throw means "not an Actor".                                                                                                                                                                   |
+| `authorizeParams`          | Extra authorization request params, such as `{ audience }` for a provider that asks for one. Sign-in asks for `openid offline_access` unless this sets `scope`; the provider must return an id token.                                         |
+| `audienceClaim`            | `"client_id"` for a provider that names the client in `client_id` instead of `aud`: that claim must then equal `audience`. Default `"aud"`.                                                                                                   |
+| `accessTokenAlgorithms`    | The signature algorithms an OIDC access token may use. Default `RS256`, `PS256`, `ES256`, `EdDSA`, so an HS256 token never verifies. Unused with `memory://`.                                                                                 |
+| `accessTokenType`          | The `typ` header every OIDC access token must carry, such as `"at+jwt"` (RFC 9068), so an ID token cannot stand in for one. Default no check, because not every provider sets it.                                                             |
+| `memoryIssuerAllowed`      | Must be `true` for `memory://`; pass it only in development and test.                                                                                                                                                                         |
+| `memoryUsers`              | The people the memory issuer's sign-in page offers. Default one `dev-user` without scopes.                                                                                                                                                    |
+| `memoryClients`            | The machine clients the memory issuer's `POST /auth/token` serves. Default none.                                                                                                                                                              |
 
-`authnCreate` throws on a secret under 32 bytes, a scheme other than `https://` or `memory://`, `memory://` without `memoryIssuerAllowed`, an id listed twice in `memoryUsers` or `memoryClients`, a provider it cannot reach, or one that advertises no `jwks_uri`. It also throws a `TypeError` on an empty `accessTokenAlgorithms` or an empty `accessTokenType`. Access tokens are verified with 5 seconds of clock tolerance. `authnCreate` also throws a `TypeError` on an `audienceClaim` that is neither `"aud"` nor `"client_id"`. `authnMemoryAuthorizationCreate` throws a `TypeError` on a negative or non-finite `renewMs`.
+`authnCreate` throws on a secret under 32 bytes, a scheme other than `https://` or `memory://`, an `origin` that is not an http(s) origin, `memory://` without `memoryIssuerAllowed`, an id listed twice in `memoryUsers` or `memoryClients`, a provider it cannot reach, or one that advertises no `jwks_uri`. It also throws a `TypeError` on an empty `accessTokenAlgorithms` or an empty `accessTokenType`. Access tokens are verified with 5 seconds of clock tolerance. `authnCreate` also throws a `TypeError` on an `audienceClaim` that is neither `"aud"` nor `"client_id"`. `authnMemoryAuthorizationCreate` throws a `TypeError` on a negative or non-finite `renewMs`.
 
 </details>
 

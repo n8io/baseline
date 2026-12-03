@@ -263,6 +263,7 @@ const apiServe = async (directory: string) => {
 			env: {
 				...process.env,
 				APP_ENV: "test",
+				APP_URL: `http://localhost:${port}`,
 				HEALTH_PORT: String(port + 1),
 				PORT: String(port),
 			},

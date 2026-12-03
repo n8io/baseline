@@ -48,6 +48,20 @@ const authnAccessTokenCheck = (options: AuthnOptions): void => {
 	}
 };
 
+const authnOriginCheck = (options: AuthnOptions): void => {
+	const parsed = URL.canParse(options.origin) ? new URL(options.origin) : null;
+	if (
+		parsed !== null &&
+		(parsed.protocol === "https:" || parsed.protocol === "http:") &&
+		parsed.origin === options.origin
+	) {
+		return;
+	}
+	throw new TypeError(
+		`authnCreate: origin must be an http(s) origin with no path, such as https://app.example, found "${options.origin}"`,
+	);
+};
+
 const authnIssuerUrlCheck = (options: AuthnOptions): void => {
 	if (options.issuerUrl === memoryIssuerUrl) {
 		if (options.memoryIssuerAllowed === true) return;
@@ -64,10 +78,11 @@ const authnIssuerUrlCheck = (options: AuthnOptions): void => {
 /**
  * Discovers the provider (or starts the memory issuer for `memory://`) and returns what the
  * routes and middleware of `@n8io/baseline-authn-server` and `authnTestTokenCreate` need. Throws on a secret under 32 bytes, a
- * URL scheme other than https:// or memory://, memory:// without `memoryIssuerAllowed`, an id
+ * URL scheme other than https:// or memory://, an `origin` that is not an http(s) origin, memory:// without `memoryIssuerAllowed`, an id
  * listed twice in `memoryUsers` or `memoryClients`, or an unreachable provider.
  */
 export const authnCreate = async (options: AuthnOptions): Promise<Authn> => {
+	authnOriginCheck(options);
 	authnIssuerUrlCheck(options);
 	authnAudienceClaimCheck(options);
 	authnAccessTokenCheck(options);
@@ -78,6 +93,7 @@ export const authnCreate = async (options: AuthnOptions): Promise<Authn> => {
 			clientId: options.clientId,
 			cookieKey,
 			issuer,
+			origin: options.origin,
 			verify: authnVerifyCreate({
 				algorithms: [memoryAlgorithm],
 				issuer: memoryIssuerUrl,
@@ -91,6 +107,7 @@ export const authnCreate = async (options: AuthnOptions): Promise<Authn> => {
 		clientId: options.clientId,
 		cookieKey,
 		issuer,
+		origin: options.origin,
 		verify: authnVerifyCreate({
 			algorithms: options.accessTokenAlgorithms ?? authnVerifyAlgorithms,
 			issuer: issuerId,

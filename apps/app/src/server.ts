@@ -10,7 +10,7 @@ import {
 import { featureFlagsBrowserLaunchDarklyOrigins } from "@n8io/baseline-feature-flags-browser/origins";
 import { healthServerCreate } from "@n8io/baseline-health";
 import {
-	httpCsrf,
+	httpCsrfCreate,
 	httpErrorHandle,
 	httpNotFoundHandle,
 	httpRouteName,
@@ -99,7 +99,7 @@ const appCreate = ({
 	app.use("/api/*", bodyLimit({ maxSize: 1024 * 1024 }));
 	app.use("*", except(["/api/*"], bodyLimit({ maxSize: 5 * 1024 * 1024 })));
 	// Cookies ride along on a cross-site request, so cookie routes refuse one; /api uses bearer tokens.
-	app.use("*", except(["/api/*"], httpCsrf));
+	app.use("*", except(["/api/*"], httpCsrfCreate({ origin: ENV.APP_URL })));
 	app.use(
 		"*",
 		except(

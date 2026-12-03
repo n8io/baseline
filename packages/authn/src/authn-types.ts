@@ -23,6 +23,8 @@ export type AuthnMemoryClient = {
 
 /** What `authnCreate` takes. */
 export type AuthnOptions = {
+	/** The Server's public origin, such as `https://app.example`: the redirect and post-logout URIs are built on it, never on the request's Host. Origin only, no path; `http://` is for development and test. */
+	origin: string;
 	/** The provider's issuer, `https://…`, or `memory://` for the memory issuer. */
 	issuerUrl: string;
 	/** The Project's client at the provider. */
@@ -141,5 +143,6 @@ export type AuthnState = {
 	readonly clientId: string;
 	readonly cookieKey: Uint8Array;
 	readonly issuer: AuthnMemoryIssuer | AuthnOidcIssuer;
+	readonly origin: string;
 	readonly verify: (accessToken: string) => Promise<AuthnVerified>;
 };

@@ -1,4 +1,4 @@
-export { httpCsrf } from "./http-csrf.ts";
+export { httpCsrfCreate } from "./http-csrf.ts";
 export { httpErrorBodyCreate } from "./http-error-body.ts";
 export {
 	type HttpErrorHandleOptions,

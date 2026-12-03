@@ -74,6 +74,7 @@ export const documentSave = async ({
 			env: {
 				...process.env,
 				APP_ENV: "test",
+				APP_URL: `http://localhost:${port}`,
 				CACHE_URL: "memory://",
 				DATABASE_URL: "memory://",
 				HEALTH_PORT: String(port + 6000),

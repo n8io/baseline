@@ -6,9 +6,10 @@ import {
 } from "./authn.ts";
 
 describe("authnProviderOptionsCreate", () => {
-	it("maps the AUTHN_* values", () => {
+	it("maps the AUTHN_* values and APP_URL", () => {
 		expect(
 			authnProviderOptionsCreate({
+				APP_URL: "https://app.example.com",
 				AUTHN_AUDIENCE: "api",
 				AUTHN_CLIENT_ID: "web",
 				AUTHN_CLIENT_SECRET: "shh",
@@ -22,6 +23,7 @@ describe("authnProviderOptionsCreate", () => {
 			clientId: "web",
 			clientSecret: "shh",
 			issuerUrl: "https://issuer.example.com",
+			origin: "https://app.example.com",
 			secret: "key",
 		});
 	});

@@ -54,7 +54,7 @@ Each function throws a `TypeError` for an `authn` that `authnCreate` did not ret
 
 <details><summary><b>Routes and cookies</b></summary>
 
-Every route answers `Cache-Control: no-store`. Register `<public origin>/auth/callback` as the redirect URI and `<public origin>/` as the post-logout redirect at your provider; behind a TLS proxy the origin is https when `x-forwarded-proto` says so.
+Every route answers `Cache-Control: no-store`. Register `<public origin>/auth/callback` as the redirect URI and `<public origin>/` as the post-logout redirect at your provider; the public origin is the `origin` you gave `authnCreate`, never the request's Host or `x-forwarded-proto`.
 
 - `GET /auth/sign-in?returnTo=…`: starts the code flow (PKCE, `state`, `nonce`), or shows the memory issuer's sign-in page. `returnTo` keeps only a same-site path, else `/`.
 - `GET /auth/callback`: finishes the code flow, sets the cookies and redirects to `returnTo`. A refused flow shows a "sign-in failed" page (400).

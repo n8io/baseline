@@ -84,6 +84,7 @@ const uiServerBoot = async ({
 		{
 			env: childEnvCreate({
 				APP_ENV: "test",
+				APP_URL: `http://127.0.0.1:${port}`,
 				CACHE_URL: "memory://",
 				DATABASE_URL: "memory://",
 				HEALTH_PORT: String(healthPort),

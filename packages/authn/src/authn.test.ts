@@ -66,6 +66,17 @@ describe("authnCreate", () => {
 		).rejects.toThrow("pass memoryIssuerAllowed: true");
 	});
 
+	it.each([
+		"app.test",
+		"ftp://app.test",
+		"https://app.test/path",
+		"https://app.test/",
+	])("refuses the origin %s, naming what a valid one is", async (origin) => {
+		await expect(
+			authnCreate({ ...authnTestMemoryOptions, origin }),
+		).rejects.toThrow("origin must be an http(s) origin with no path");
+	});
+
 	it("refuses an audienceClaim that is neither aud nor client_id", async () => {
 		await expect(
 			authnCreate({

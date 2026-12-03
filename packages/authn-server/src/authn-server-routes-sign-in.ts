@@ -35,7 +35,7 @@ export const authnServerRoutesSignInStart = async ({
 	returnTo: string;
 }): Promise<Response> => {
 	const { flow, url } = await issuer.signInStart(
-		authnRequestUrlPublic(c.req.raw, callbackPath).href,
+		authnRequestUrlPublic(authn.origin, callbackPath).href,
 	);
 	await authnServerCookieSet({
 		c,
@@ -66,7 +66,7 @@ export const authnServerRoutesSignInCallback = async ({
 			? undefined
 			: FlowState.safeParse(JSON.parse(flowCookie)).data;
 	if (flow === undefined) return c.html(authnServerSignInPageFailed("/"), 400);
-	const callbackUrl = authnRequestUrlPublic(c.req.raw, callbackPath);
+	const callbackUrl = authnRequestUrlPublic(authn.origin, callbackPath);
 	callbackUrl.search = new URL(c.req.url).search;
 	const finished = await issuer.signInFinish({ callbackUrl, flow });
 	if (finished.status === "refused") {
