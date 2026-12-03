@@ -301,7 +301,11 @@ describe("sharedIntegerAssert", () => {
 
 describe("sharedKeepAlive", () => {
 	it("keeps idle connections open for 65 s with the headers timeout above", () => {
-		const server = { headersTimeout: 0, keepAliveTimeout: 0, requestTimeout: 0 };
+		const server = {
+			headersTimeout: 0,
+			keepAliveTimeout: 0,
+			requestTimeout: 0,
+		};
 
 		sharedKeepAlive(server);
 
