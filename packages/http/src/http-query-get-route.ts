@@ -24,8 +24,9 @@ export const httpQueryGetRouteCreate = (
 		return undefined;
 	}
 	const schema = bodySchemaRead(route);
-	const read = schema && httpQueryGetInputCreate(schema);
-	if (schema === undefined || read === undefined) return undefined;
+	if (schema === undefined) return undefined;
+	const read = httpQueryGetInputCreate(schema);
+	if (read === undefined) return undefined;
 	const { body: _, ...request } = route.request ?? {};
 	return {
 		...route,

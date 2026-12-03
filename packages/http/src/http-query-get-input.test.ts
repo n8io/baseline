@@ -45,6 +45,20 @@ describe("httpQueryGetInputCreate", () => {
 		});
 	});
 
+	it("reads a nullable enum as text, and text that says false as text", () => {
+		const reader = httpQueryGetInputCreate(
+			z.strictObject({
+				note: z.string().optional(),
+				status: z.enum(["open", "done"]).nullable().optional(),
+			}),
+		);
+
+		expect(reader?.({ note: "false", status: "open" })).toStrictEqual({
+			note: "false",
+			status: "open",
+		});
+	});
+
 	it("reads false, and leaves out what the query string leaves out", () => {
 		expect(read({ archived: "false" })).toStrictEqual({ archived: false });
 		expect(read({})).toStrictEqual({});

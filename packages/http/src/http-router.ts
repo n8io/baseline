@@ -4,9 +4,6 @@ import { HTTPException } from "hono/http-exception";
 import { httpQueryGetRouteCreate } from "./http-query-get-route.ts";
 import { httpValidationHook } from "./http-validation-hook.ts";
 
-// `application/json`, or a `+json` type, with any parameters.
-const jsonType = /^application\/([a-z0-9.-]+\+)?json(\s*;.*)?$/i;
-
 /**
  * A router whose failed request validation answers 400 `ValidationFailed` with one JSON Pointer per
  * issue.
@@ -20,10 +17,13 @@ const jsonType = /^application\/([a-z0-9.-]+\+)?json(\s*;.*)?$/i;
 export const httpRouterCreate = (): OpenAPIHono => {
 	const router = new OpenAPIHono({ defaultHook: httpValidationHook });
 	router.use(async (c, next) => {
-		if (c.req.method === "QUERY") {
-			const type = c.req.header("Content-Type");
-			if (type === undefined) throw new HTTPException(400);
-			if (!jsonType.test(type.trim())) throw new HTTPException(415);
+		// RFC 10008: a QUERY without a media type fails. A media type its route does not take
+		// already answers 415.
+		if (
+			c.req.method === "QUERY" &&
+			c.req.header("Content-Type") === undefined
+		) {
+			throw new HTTPException(400);
 		}
 		await next();
 	});

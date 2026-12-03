@@ -362,6 +362,30 @@ describe("httpRouterCreate answering a QUERY route as a GET", () => {
 		expect((await app.request("/texts")).status).toBe(404);
 	});
 
+	it("adds no GET to a QUERY route with no request, or with one that has no body", async () => {
+		const app = httpRouterCreate()
+			.openapi(
+				createRoute({
+					method: "query",
+					path: "/bare",
+					responses: { 200: { description: "ok" } },
+				}),
+				(c) => c.body(null, 200),
+			)
+			.openapi(
+				createRoute({
+					method: "query",
+					path: "/bare/{bareId}",
+					request: { params: z.object({ bareId: z.string() }) },
+					responses: { 200: { description: "ok" } },
+				}),
+				(c) => c.body(null, 200),
+			);
+
+		expect((await app.request("/bare")).status).toBe(404);
+		expect((await app.request("/bare/1")).status).toBe(404);
+	});
+
 	it("still answers x-query-only: false as a GET", async () => {
 		const app = appCreate(routeCreate({ "x-query-only": false }));
 

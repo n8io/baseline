@@ -31,10 +31,8 @@ const kindRead = (schema: unknown): Kind | undefined => {
 const fieldRead = (schema: unknown): Field | undefined => {
 	const kind = kindRead(schema);
 	if (kind !== undefined) return { kind, list: false };
-	const items =
-		nodeIs(schema) && schema["type"] === "array"
-			? kindRead(schema["items"])
-			: undefined;
+	// Only a list has `items`; anything else reads as no field.
+	const items = kindRead(nodeIs(schema) ? schema["items"] : undefined);
 	return items === undefined ? undefined : { kind: items, list: true };
 };
 
