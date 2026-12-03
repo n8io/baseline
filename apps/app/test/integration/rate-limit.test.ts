@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
 	type ProductionServer,
+	productionServerBootMs,
 	productionServerStart,
 } from "./production-server.ts";
 
@@ -12,24 +13,27 @@ import {
 let behindProxy: ProductionServer;
 let direct: ProductionServer;
 
+// The two Servers boot side by side, so the hook waits for one boot, not two.
 beforeAll(async () => {
 	const limits = {
 		RATE_LIMIT_API_PER_MINUTE: "1000",
 		RATE_LIMIT_AUTH_PER_MINUTE: "2",
 	};
-	behindProxy = await productionServerStart({
-		databaseUrl: "memory://",
-		env: { ...limits, TRUSTED_PROXY_COUNT: "1" },
-	});
-	direct = await productionServerStart({
-		databaseUrl: "memory://",
-		env: {
-			CACHE_URL: "memory://",
-			RATE_LIMIT_API_PER_MINUTE: "2",
-			RATE_LIMIT_AUTH_PER_MINUTE: "1000",
-		},
-	});
-});
+	[behindProxy, direct] = await Promise.all([
+		productionServerStart({
+			databaseUrl: "memory://",
+			env: { ...limits, TRUSTED_PROXY_COUNT: "1" },
+		}),
+		productionServerStart({
+			databaseUrl: "memory://",
+			env: {
+				CACHE_URL: "memory://",
+				RATE_LIMIT_API_PER_MINUTE: "2",
+				RATE_LIMIT_AUTH_PER_MINUTE: "1000",
+			},
+		}),
+	]);
+}, productionServerBootMs);
 
 afterAll(async () => {
 	await Promise.all([behindProxy?.stop(), direct?.stop()]);
