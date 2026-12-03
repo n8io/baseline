@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-authn-client",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "The signed-in Actor in a React Router UI: loaders and actions read it or send the browser to sign-in, and the browser refreshes the token before it lapses.",
 	"license": "MIT",
 	"type": "module",

@@ -1,5 +1,12 @@
 # @n8io/baseline-shared
 
+## 1.1.0
+
+### Minor Changes
+
+- c91b401: `sdkFetch` refuses to send a token over http except to loopback and does not follow redirects on a call with a token; the CLI warns when `--token` is used and points to `<NAME>_TOKEN` or `login`.
+- c91b401: `sharedKeepAlive` also sets the server's `requestTimeout` to 30 s (Node's default is 300 s), so a client that sends a request too slowly gets a 408; a response that streams is not cut by it. The server it takes now needs a `requestTimeout` field.
+
 ## 1.0.0
 
 ### Major Changes

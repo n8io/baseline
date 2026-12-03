@@ -1,5 +1,21 @@
 # @n8io/baseline-http
 
+## 6.0.0
+
+### Major Changes
+
+- be8078d: `httpCsrf` is now `httpCsrfCreate({ origin })`: it checks `Origin` against the configured public origin (`https://app.example`, no path; a `TypeError` otherwise) and no longer reads the request's Host or `X-Forwarded-Proto`, which a client could set.
+- be8078d: `httpRouterCreate` answers a QUERY route as a GET only when its route config sets `"x-query-get": true`; before, every flat QUERY also answered GET unless it set `"x-query-only": true`. The opt-out `x-query-only` is gone. Input in a URL lands in proxy logs and history, so a route that forgets the flag now stays QUERY only.
+
+### Minor Changes
+
+- c91b401: `httpSecureHeadersCreate` also sends `upgrade-insecure-requests` in the CSP, and a deny-all `Permissions-Policy` for the camera, microphone, geolocation, payment and USB.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+  - @n8io/baseline-logger@4.2.1
+
 ## 5.2.0
 
 ### Minor Changes
