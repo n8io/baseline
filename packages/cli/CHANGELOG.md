@@ -1,5 +1,18 @@
 # @n8io/baseline-cli
 
+## 1.5.0
+
+### Minor Changes
+
+- c91b401: `sdkFetch` refuses to send a token over http except to loopback and does not follow redirects on a call with a token; the CLI warns when `--token` is used and points to `<NAME>_TOKEN` or `login`.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-sdk@2.2.0
+  - @n8io/baseline-shared@1.1.0
+
 ## 1.4.1
 
 ### Patch Changes

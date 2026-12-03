@@ -1,5 +1,46 @@
 # app
 
+## 24.0.0
+
+### Major Changes
+
+- be8078d: New required `APP_URL`: the Server's public origin (`https://app.example`, no path), an `infisical()` reference in production. Sign-in redirect URIs and the CSRF check are built on it; the request's Host and `X-Forwarded-Proto` are ignored, so a TLS proxy no longer has to set the header. Set `APP_URL` wherever a Server starts, including on a non-default `PORT`.
+- c91b401: `APP_ENV` has no default now: a Server started with it unset fails at boot naming `APP_ENV`, and boot refuses the committed dev `AUTHN_SECRET` unless `APP_ENV` is development or test. `pnpm dev`, `pnpm migrate`, `pnpm seed`, `pnpm blocked-keys` and `pnpm api-smoke` set `APP_ENV=development` themselves; anything else that starts the app (a deploy, a script, a CI step) must set `APP_ENV`.
+- c91b401: Production refuses a `CACHE_URL` that is not `rediss://` and a `DATABASE_URL` or `DATABASE_MIGRATE_URL` without `sslmode=require`, `verify-ca` or `verify-full`; set `NETWORK_TLS_REQUIRED=false` to allow plain connections on a private network.
+- be8078d: The foo and bar list routes set `"x-query-get": true` to keep their GET form, now that a QUERY route answers GET only when it opts in.
+- be8078d: The Server rate limits itself with `hono-rate-limiter`: 20 requests a minute per client IP on `/auth/*` and 300 per Actor (per IP when anonymous) on `/api/*`, then 429 `RateLimited` with `RateLimit`, `RateLimit-Policy` and `Retry-After` headers. The counts live in Redis when `CACHE_URL` is Redis, else in the process. Behind a proxy set the new `TRUSTED_PROXY_COUNT` to how many proxies sit in front of the Server, or every caller shares one limit, since `X-Forwarded-For` is never trusted on its own; `RATE_LIMIT_AUTH_PER_MINUTE` and `RATE_LIMIT_API_PER_MINUTE` tune the numbers, and `.env.test` raises them. A Live route passes `owner` (the Actor's id) to `liveStreamCreate`, which caps one Actor at 5 open streams per Server.
+
+### Minor Changes
+
+- c91b401: Every route has a body limit: 1 MB on `/api`, 5 MB elsewhere (a page's form post), both answering 413 `PayloadTooLarge`. The security headers add `upgrade-insecure-requests` and a deny-all Permissions-Policy, and `GET /auth/refresh` ignores a cross-site request.
+- c91b401: The Kubernetes manifest now meets the restricted pod security profile: every pod runs with a read-only root filesystem (an `emptyDir` on `/tmp`), the `RuntimeDefault` seccomp profile, resource requests and limits and no service account token, and a `NetworkPolicy` denies all traffic except the Server and health ports in and DNS, Postgres, Redis and HTTPS out. `compose.yaml` binds every published port to `127.0.0.1`, and `.dockerignore` leaves `.env.development` and `.env.test` out of the build context. To upgrade a Project: copy `deploy/kubernetes.yaml`, `compose.yaml` and `.dockerignore` from the Template, and narrow the `NetworkPolicy` egress to your services.
+- c91b401: A NUL in a Model's text now answers 400, not a 500 from Postgres, and a list's `cursor` is capped at 2048 characters (a longer one answers 400 through the schema and reads as the first page in `cursorDecode`). To upgrade a Project: copy `src/text-schema.ts` and `src/cursor-schema.ts` from the Template, build each Model's text fields from `textSchema` (`textSchema.trim().min(1).max(100)`) and each list's `cursor` from `cursorSchema`, and add `../../../cursor-schema.ts` and `../../../text-schema.ts` to the A2 import exception for `domain/` in `biome.json`. The Template's foo and bar tables also gain the indexes their sorted lists read (`name COLLATE "C"`, `created_at` and `updated_at`, each ending in `id`; bar's led by `foo_id`), in the `sort_indexes` migration: index each sort you allow the same way, with the id last and a text column as `COLLATE "C"`.
+
+### Patch Changes
+
+- c91b401: The Dependabot `automerge` job no longer merges GitHub Actions updates: they wait for a person, because workflows hold the release key and npm publishing.
+- 7325ade: The Template's foo and bar tables drop the single-column `created_at` and `updated_at` indexes (and bar's `foo_id, created_at`) that the sort indexes ending in `id` already cover, in the `foo_sort_indexes_dedupe` migration. To upgrade a Project: drop any index whose columns lead another index of the same table, as the sort indexes do.
+- Updated dependencies [be8078d]
+- Updated dependencies [be8078d]
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+- Updated dependencies [be8078d]
+- Updated dependencies [be8078d]
+- Updated dependencies [c91b401]
+- Updated dependencies [be8078d]
+- Updated dependencies [c91b401]
+- Updated dependencies [be8078d]
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-authn@9.0.0
+  - @n8io/baseline-authn-server@2.0.0
+  - @n8io/baseline-http@6.0.0
+  - @n8io/baseline-live@8.1.0
+  - @n8io/baseline-logger@4.2.1
+  - @n8io/baseline-redis@2.1.0
+  - @n8io/baseline-shared@1.1.0
+  - @n8io/baseline-authn-client@1.0.1
+
 ## 23.0.0
 
 ### Major Changes

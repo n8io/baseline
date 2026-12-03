@@ -1,5 +1,19 @@
 # @n8io/baseline-live
 
+## 8.1.0
+
+### Minor Changes
+
+- be8078d: `liveStreamCreate` takes an `owner` (such as the Actor's id): past 5 open streams for one owner on an instance it answers 429 `RateLimited` as a problem body with `Retry-After`, and opens nothing.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-logger@4.2.1
+  - @n8io/baseline-shared@1.1.0
+
 ## 8.0.0
 
 ### Major Changes

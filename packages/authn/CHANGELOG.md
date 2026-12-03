@@ -1,5 +1,21 @@
 # @n8io/baseline-authn
 
+## 9.0.0
+
+### Major Changes
+
+- be8078d: `authnCreate` takes a required `origin`, the Server's public origin (`https://app.example`, no path; a `TypeError` otherwise). Sign-in redirect and post-logout URIs are built on it, and `authnRequestUrlPublic(origin, path)` takes it in place of the request: a client's Host or `X-Forwarded-Proto` can no longer change them.
+
+### Minor Changes
+
+- c91b401: OIDC access tokens are now verified against an algorithm allow-list (`RS256`, `PS256`, `ES256`, `EdDSA`, overridable with `accessTokenAlgorithms`), with 5 seconds of clock tolerance, and an optional `accessTokenType` (such as `"at+jwt"`) checks the `typ` header so an ID token cannot pass as an access token.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-shared@1.1.0
+
 ## 8.1.1
 
 ### Patch Changes

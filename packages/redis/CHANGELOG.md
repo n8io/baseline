@@ -1,5 +1,19 @@
 # @n8io/baseline-redis
 
+## 2.1.0
+
+### Minor Changes
+
+- be8078d: `RedisConnection` adds `decr`, `evalSha` and `scriptLoad`, the commands a Lua-script rate limit store sends.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-logger@4.2.1
+  - @n8io/baseline-shared@1.1.0
+
 ## 2.0.0
 
 ### Major Changes
