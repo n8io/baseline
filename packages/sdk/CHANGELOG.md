@@ -1,5 +1,11 @@
 # @n8io/baseline-sdk
 
+## 2.1.0
+
+### Minor Changes
+
+- 3bdbda0: `sdkFetch` retries every idempotent method: PUT and QUERY are now sent again like GET, HEAD and DELETE (RFC 9110 section 9.2.2, RFC 10008). POST and PATCH are still sent once.
+
 ## 2.0.4
 
 ### Patch Changes
