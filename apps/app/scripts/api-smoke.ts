@@ -13,7 +13,7 @@ const openapiPath = "/api/v1/openapi.json";
 const usage = `Usage: pnpm api-smoke [--url <origin>] [--wait <seconds>]
 
 Calls GET ${openapiPath} and every other read of the API that takes no path
-parameter (a GET, or a QUERY with an empty body), with the dev client's token, and
+parameter (a GET, or a QUERY whose body needs no field, sent empty), with the dev client's token, and
 exits 1 when any call does not answer 2xx.
 The app must run with the memory issuer (AUTHN_ISSUER_URL=memory://).
 
@@ -21,16 +21,30 @@ The app must run with the memory issuer (AUTHN_ISSUER_URL=memory://).
   --wait <seconds>  how long to wait for the app to answer (default 30)
   -h, --help        this help`;
 
-type Operation = { parameters?: { required?: boolean }[] };
+type Schema = { $ref?: string; required?: string[] };
+type Operation = {
+	parameters?: { required?: boolean }[];
+	requestBody?: { content?: Record<string, { schema?: Schema }> };
+};
 
 /** A read `api-smoke` calls: a GET, or a QUERY sent with an empty JSON body. */
 export type ApiSmokeRoute = { method: "GET" | "QUERY"; path: string };
 
 // The API's reads that need no input (no path parameter, no required parameter), from its
-// OpenAPI document: GET routes, and QUERY routes, whose every field is taken as optional.
+// OpenAPI document: GET routes, and QUERY routes whose JSON body has no required field.
 export const apiSmokeRoutesFind = (document: unknown): ApiSmokeRoute[] => {
-	const { paths = {} } = (document ?? {}) as {
+	const { components, paths = {} } = (document ?? {}) as {
+		components?: { schemas?: Record<string, Schema> };
 		paths?: Record<string, { get?: Operation; query?: Operation }>;
+	};
+	// A body schema is inline or a `#/components/schemas/<name>` reference.
+	const bodyRequires = (operation: Operation): boolean => {
+		const schema = operation.requestBody?.content?.["application/json"]?.schema;
+		const resolved =
+			schema?.$ref === undefined
+				? schema
+				: components?.schemas?.[schema.$ref.split("/").at(-1) ?? ""];
+		return (resolved?.required?.length ?? 0) > 0;
 	};
 	return Object.entries(paths)
 		.filter(([path]) => !path.includes("{"))
@@ -39,7 +53,9 @@ export const apiSmokeRoutesFind = (document: unknown): ApiSmokeRoute[] => {
 			!get.parameters?.some((parameter) => parameter.required)
 				? [{ method: "GET" as const, path }]
 				: []),
-			...(query === undefined ? [] : [{ method: "QUERY" as const, path }]),
+			...(query === undefined || bodyRequires(query)
+				? []
+				: [{ method: "QUERY" as const, path }]),
 		])
 		.sort((a, b) => a.path.localeCompare(b.path));
 };
