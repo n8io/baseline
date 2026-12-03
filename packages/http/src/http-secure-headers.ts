@@ -14,7 +14,8 @@ export type HttpSecureHeadersOptions = {
  * `app.use(httpSecureHeadersCreate({ connectSrc }))`: Hono's secure headers (HSTS, nosniff,
  * Referrer-Policy and the rest) plus an enforced CSP whose `script-src` takes a fresh nonce per
  * request, read with `c.get("secureHeadersNonce")`, and whose `connect-src` is `'self'` plus the
- * origins given.
+ * origins given. The CSP also upgrades insecure requests, and a deny-all Permissions-Policy turns
+ * off the camera, microphone, geolocation, payment and USB.
  */
 export const httpSecureHeadersCreate = ({
 	connectSrc,
@@ -27,5 +28,16 @@ export const httpSecureHeadersCreate = ({
 			frameAncestors: ["'none'"],
 			objectSrc: ["'none'"],
 			scriptSrc: ["'self'", NONCE],
+			// No form-action: a sign-out form posts here and is redirected to the IdP's end-session URL,
+			// which form-action 'self' would block.
+			upgradeInsecureRequests: [],
+		},
+		// Deny-all: nothing here uses these, and a script injected into a page cannot either.
+		permissionsPolicy: {
+			camera: [],
+			geolocation: [],
+			microphone: [],
+			payment: [],
+			usb: [],
 		},
 	});
