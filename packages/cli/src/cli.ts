@@ -8,7 +8,8 @@ import {
 } from "./cli-commands-read.ts";
 import { cliEnvPrefix } from "./cli-env-prefix.ts";
 import { cliKebab } from "./cli-kebab.ts";
-import { cliLoginRun, cliLoginTokenRead } from "./cli-login.ts";
+import { cliLoginRun } from "./cli-login.ts";
+import { cliTokenRead } from "./cli-token-read.ts";
 
 /** What an SDK function resolves to: the HTTP status and the parsed body. */
 export type CliOperationResponse = { data?: unknown; status: number };
@@ -223,26 +224,6 @@ const urlRead = ({
 	return url.replace(/\/+$/, "");
 };
 
-const tokenRead = async ({
-	name,
-	options,
-	url,
-}: {
-	name: string;
-	options: Options;
-	url: string;
-}): Promise<string | undefined> => {
-	const fromEnv = process.env[`${cliEnvPrefix(name)}_TOKEN`];
-	if (typeof options["token"] === "string") {
-		process.stderr.write(
-			`Warning: --token is visible in the process list and shell history. Set ${cliEnvPrefix(name)}_TOKEN or run \`${name} login\` instead.\n`,
-		);
-		return options["token"];
-	}
-	if (fromEnv !== undefined && fromEnv !== "") return fromEnv;
-	return cliLoginTokenRead({ name, url });
-};
-
 const loginAdd = ({
 	document,
 	name,
@@ -329,7 +310,7 @@ const programCreate = ({
 		sub.action(async (_options: Options, self: Command) => {
 			const options = self.optsWithGlobals<Options>();
 			const url = urlRead({ document, name, options });
-			const token = await tokenRead({ name, options, url });
+			const token = await cliTokenRead({ name, options, url });
 			const operation = operations[command.operationId] as unknown as (
 				...args: unknown[]
 			) => Promise<unknown>;
