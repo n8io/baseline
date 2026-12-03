@@ -4,47 +4,50 @@ import { describe, expect, it } from "vitest";
 import {
 	type Cursor,
 	type CursorKind,
+	type CursorMemorySort,
 	cursorDecode,
 	cursorEncode,
 	cursorMemoryPage,
 } from "./cursor.ts";
 
-type Item = { id: Id<"item">; rank: number };
+type Item = { id: Id<"item">; rank: number; tag: string };
 
 const idArbitrary = fc.uuid().map((uuid) => idFromUuid("item", uuid));
 
 // A value each kind accepts: text without NUL, an instant a four-digit year writes, an int4, a finite number.
-const cursorArbitrary: fc.Arbitrary<Cursor<"item">> = fc.oneof(
-	fc.record({
-		id: idArbitrary,
-		kind: fc.constant<CursorKind>("text"),
-		value: fc.string().map((text) => text.replaceAll("\0", "")),
-	}),
-	fc.record({
-		id: idArbitrary,
-		kind: fc.constant<CursorKind>("date"),
-		value: fc
-			.date({
-				noInvalidDate: true,
-				max: new Date("9999-12-31"),
-				min: new Date("1000-01-01"),
-			})
-			.map((date) => date.toISOString()),
-	}),
-	fc.record({
-		id: idArbitrary,
-		kind: fc.constant<CursorKind>("integer"),
-		value: fc.integer({ max: 2 ** 31 - 1, min: -(2 ** 31) }),
-	}),
-	fc.record({
-		id: idArbitrary,
-		kind: fc.constant<CursorKind>("number"),
-		value: fc
-			// JSON has no -0: it writes it as 0.
-			.double({ noNaN: true, noDefaultInfinity: true })
-			.map((number) => (Object.is(number, -0) ? 0 : number)),
-	}),
+const valueArbitrary: Record<CursorKind, fc.Arbitrary<number | string>> = {
+	date: fc
+		.date({
+			noInvalidDate: true,
+			max: new Date("9999-12-31"),
+			min: new Date("1000-01-01"),
+		})
+		.map((date) => date.toISOString()),
+	integer: fc.integer({ max: 2 ** 31 - 1, min: -(2 ** 31) }),
+	number: fc
+		// JSON has no -0: it writes it as 0.
+		.double({ noNaN: true, noDefaultInfinity: true })
+		.map((number) => (Object.is(number, -0) ? 0 : number)),
+	text: fc.string().map((text) => text.replaceAll("\0", "")),
+};
+
+const kindArbitrary = fc.constantFrom<CursorKind>(
+	"date",
+	"integer",
+	"number",
+	"text",
 );
+
+// One to three sorts, each with a value of its kind.
+const cursorArbitrary: fc.Arbitrary<Cursor<"item">> = fc
+	.array(kindArbitrary, { maxLength: 3, minLength: 1 })
+	.chain((kinds) =>
+		fc.record({
+			id: idArbitrary,
+			kinds: fc.constant(kinds),
+			values: fc.tuple(...kinds.map((kind) => valueArbitrary[kind])),
+		}),
+	);
 
 describe("cursor properties", () => {
 	it("cursorDecode returns what cursorEncode wrote, for every kind", () => {
@@ -53,7 +56,7 @@ describe("cursor properties", () => {
 				expect(
 					cursorDecode({
 						cursor: cursorEncode(cursor),
-						kind: cursor.kind,
+						kinds: cursor.kinds,
 						prefix: "item",
 					}),
 				).toEqual(cursor);
@@ -61,21 +64,19 @@ describe("cursor properties", () => {
 		);
 	});
 
-	it("cursorDecode reads a cursor of another kind as none", () => {
-		const kinds: CursorKind[] = ["date", "integer", "number", "text"];
-
+	it("cursorDecode reads a cursor of other kinds as none", () => {
 		fc.assert(
 			fc.property(
 				cursorArbitrary,
-				fc.constantFrom(...kinds),
-				(cursor, kind) => {
+				fc.array(kindArbitrary, { maxLength: 3, minLength: 1 }),
+				(cursor, kinds) => {
 					const decoded = cursorDecode({
 						cursor: cursorEncode(cursor),
-						kind,
+						kinds,
 						prefix: "item",
 					});
 
-					expect(decoded === null).toBe(kind !== cursor.kind);
+					expect(decoded === null).toBe(kinds.join() !== cursor.kinds.join());
 				},
 			),
 		);
@@ -85,7 +86,21 @@ describe("cursor properties", () => {
 		fc.assert(
 			fc.property(fc.string(), (cursor) => {
 				expect(() =>
-					cursorDecode({ cursor, kind: "text", prefix: "item" }),
+					cursorDecode({ cursor, kinds: ["text"], prefix: "item" }),
+				).not.toThrow();
+			}),
+		);
+	});
+
+	it("cursorDecode never throws on any JSON the cursor could hold", () => {
+		fc.assert(
+			fc.property(fc.json(), (json) => {
+				expect(() =>
+					cursorDecode({
+						cursor: Buffer.from(json).toString("base64url"),
+						kinds: ["text", "integer"],
+						prefix: "item",
+					}),
 				).not.toThrow();
 			}),
 		);
@@ -93,7 +108,11 @@ describe("cursor properties", () => {
 
 	it("paging through items returns each once, in sort order, whatever the page size", () => {
 		const items = fc.uniqueArray(
-			fc.record({ id: idArbitrary, rank: fc.integer({ max: 20, min: 0 }) }),
+			fc.record({
+				id: idArbitrary,
+				rank: fc.integer({ max: 5, min: 0 }),
+				tag: fc.constantFrom("a", "B", "b", "ab"),
+			}),
 			{ selector: (item) => item.id },
 		);
 
@@ -102,33 +121,43 @@ describe("cursor properties", () => {
 				items,
 				fc.integer({ max: 7, min: 1 }),
 				fc.boolean(),
-				(all, limit, descending) => {
+				fc.boolean(),
+				(all, limit, rankDescending, tagDescending) => {
+					const sorts: CursorMemorySort<Item>[] = [
+						{
+							descending: rankDescending,
+							kind: "integer",
+							value: (item) => item.rank,
+						},
+						{
+							descending: tagDescending,
+							kind: "text",
+							value: (item) => item.tag,
+						},
+					];
+					const kinds = sorts.map((sort) => sort.kind);
 					const seen: string[] = [];
 					let after: Cursor<"item"> | null = null;
 					for (let page = 0; page <= all.length; page++) {
 						const result: { items: Item[]; nextCursor: string | null } =
 							cursorMemoryPage<"item", Item>({
 								after,
-								descending,
 								items: all,
-								kind: "integer",
 								limit,
-								sortValue: (item) => item.rank,
+								sorts,
 							});
 						seen.push(...result.items.map((item) => item.id));
 						if (result.nextCursor === null) break;
 						after = cursorDecode({
 							cursor: result.nextCursor,
-							kind: "integer",
+							kinds,
 							prefix: "item",
 						});
 					}
 					const once = cursorMemoryPage({
-						descending,
 						items: all,
-						kind: "integer",
 						limit: all.length + 1,
-						sortValue: (item) => item.rank,
+						sorts,
 					});
 
 					expect(seen).toEqual(once.items.map((item) => item.id));

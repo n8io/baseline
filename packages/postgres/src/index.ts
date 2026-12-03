@@ -14,10 +14,11 @@ export {
 export { postgresErrorIsUniqueViolation } from "./postgres-error-is-unique-violation.ts";
 export { postgresIdColumnCreate } from "./postgres-id-column.ts";
 export {
-	type PostgresKeysetKind,
 	type PostgresKeysetOptions,
+	type PostgresKeysetSort,
 	postgresKeysetCreate,
 } from "./postgres-keyset.ts";
+export type { PostgresKeysetKind } from "./postgres-keyset-value.ts";
 export {
 	type PostgresMigrateOptions,
 	postgresMigrate,

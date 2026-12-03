@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { apiCheckReadsAsQueries } from "./api-check-reads.ts";
+import {
+	apiCheckReadsAsQueries,
+	apiCheckReadsSortAsList,
+} from "./api-check-reads.ts";
 
 describe("apiCheckReadsAsQueries", () => {
 	const limit = { in: "query", name: "limit", schema: { type: "integer" } };
@@ -94,5 +97,100 @@ describe("apiCheckReadsAsQueries", () => {
 			openapi: "3.2.0",
 			paths: {},
 		});
+	});
+});
+
+describe("apiCheckReadsSortAsList", () => {
+	const oldSort = {
+		default: "-createdAt",
+		description: "The order",
+		enum: ["createdAt", "-createdAt", "name", "-name"],
+		type: "string",
+	};
+
+	it("reads a body's sort of one enum string as the array of one it became", () => {
+		expect(
+			apiCheckReadsSortAsList({
+				components: {
+					schemas: {
+						FooListBody: {
+							properties: { limit: { type: "integer" }, sort: oldSort },
+							type: "object",
+						},
+					},
+				},
+				openapi: "3.2.0",
+			}),
+		).toStrictEqual({
+			components: {
+				schemas: {
+					FooListBody: {
+						properties: {
+							limit: { type: "integer" },
+							sort: {
+								default: ["-createdAt"],
+								description: "The order",
+								items: {
+									enum: ["createdAt", "-createdAt", "name", "-name"],
+									type: "string",
+								},
+								maxItems: 1,
+								minItems: 1,
+								type: "array",
+							},
+						},
+						type: "object",
+					},
+				},
+			},
+			openapi: "3.2.0",
+		});
+	});
+
+	it("reads one inline in a QUERY's body too, with no default", () => {
+		const { default: _default, description: _description, ...bare } = oldSort;
+		const document = (sort: unknown) => ({
+			paths: {
+				"/foos": {
+					query: {
+						requestBody: {
+							content: {
+								"application/json": {
+									schema: { properties: { sort }, type: "object" },
+								},
+							},
+						},
+					},
+				},
+			},
+		});
+
+		expect(apiCheckReadsSortAsList(document(bare))).toStrictEqual(
+			document({
+				items: { enum: bare.enum, type: "string" },
+				maxItems: 1,
+				minItems: 1,
+				type: "array",
+			}),
+		);
+	});
+
+	it.each([
+		[
+			"a sort that is already an array",
+			{ items: { type: "string" }, type: "array" },
+		],
+		["a sort that is a string with no enum", { type: "string" }],
+		["a property of another name", undefined],
+	])("leaves %s alone", (_name, sort) => {
+		const document = {
+			properties: {
+				other: oldSort,
+				...(sort === undefined ? {} : { sort }),
+			},
+			tags: [{ name: "foo" }],
+		};
+
+		expect(apiCheckReadsSortAsList(document)).toStrictEqual(document);
 	});
 });

@@ -187,7 +187,11 @@ describe("QUERY /", () => {
 	it("answers a GET with the fields in the query string as it does the QUERY", async () => {
 		const { create, send } = setup();
 		for (const name of ["a", "b", "c"]) await create(name);
-		const queried = await list(send, { count: true, limit: 2, sort: "name" });
+		const queried = await list(send, {
+			count: true,
+			limit: 2,
+			sort: ["name"],
+		});
 		const got = await send({ path: "/?count=true&limit=2&sort=name" });
 
 		expect(got.status).toBe(200);
@@ -196,10 +200,144 @@ describe("QUERY /", () => {
 		expect((await send({ path: "/?count=yes" })).status).toBe(400);
 	});
 
+	// A list repeats its key in a query string: `sort=-updatedAt&sort=name` is two sorts, in order.
+	it("answers a GET with a repeated sort key as it does the QUERY's list of sorts", async () => {
+		const { create, send } = setup();
+		for (const name of ["b", "a", "d", "c"]) await create(name);
+		for (const [sort, path] of [
+			[["name"], "/?limit=3&sort=name"],
+			[["-name"], "/?limit=3&sort=-name"],
+			[["-updatedAt", "name"], "/?limit=3&sort=-updatedAt&sort=name"],
+			[["name", "-createdAt"], "/?limit=3&sort=name&sort=-createdAt"],
+			[
+				["-createdAt", "updatedAt", "-name"],
+				"/?limit=3&sort=-createdAt&sort=updatedAt&sort=-name",
+			],
+		] as const) {
+			const queried = await (await list(send, { limit: 3, sort })).json();
+			const got = await send({ path });
+
+			expect(got.status, path).toBe(200);
+			expect(await got.json(), path).toStrictEqual(queried);
+		}
+	});
+
+	it("sorts by several fields and pages through them with nextCursor", async () => {
+		const { create, send } = setup();
+		for (const name of ["b", "a", "d", "c", "e"]) await create(name);
+		const sort = ["-updatedAt", "name"];
+		const names: string[] = [];
+		let cursor: string | undefined;
+		for (let page = 0; page < 5; page += 1) {
+			const body = (await (
+				await list(send, { cursor, limit: 2, sort })
+			).json()) as {
+				items: { name: string }[];
+				nextCursor: string | null;
+			};
+			names.push(...body.items.map((item) => item.name));
+			if (body.nextCursor === null) break;
+			cursor = body.nextCursor;
+		}
+		const whole = (await (await list(send, { sort })).json()) as {
+			items: { name: string }[];
+		};
+
+		expect(names).toHaveLength(5);
+		expect(names).toStrictEqual(whole.items.map((item) => item.name));
+	});
+
+	// A sort value is an enum member, or the request is refused before any repository runs: nothing a
+	// client sends is ever read as SQL.
+	const hostileSorts: [string, string[]][] = [
+		["SQL after a field", ["name; DROP TABLE foo"]],
+		["a subquery", ["name DESC, (SELECT pg_sleep(5))"]],
+		["a condition", ["1=1"]],
+		["a comment", ["name--"]],
+		["an injection in the second sort", ["name", "-name' OR '1'='1"]],
+		["a quoted field", ['"name"']],
+		["an unknown field", ["title"]],
+		["a double minus", ["--name"]],
+		["a prototype key", ["__proto__"]],
+		["an object method", ["-constructor"]],
+		["a plus", ["+name"]],
+		["another case", ["NAME"]],
+		["an empty string", [""]],
+		["a bare minus", ["-"]],
+		["a repeated field", ["name", "name"]],
+		["a field in both directions", ["name", "-name"]],
+		[
+			"a list longer than the fields",
+			["name", "createdAt", "updatedAt", "-name"],
+		],
+		[
+			"a list of every value",
+			["name", "-name", "createdAt", "-createdAt", "updatedAt", "-updatedAt"],
+		],
+	];
+
+	it.each(hostileSorts)(
+		"refuses %s with 400 on a QUERY and a GET",
+		async (_name, sort) => {
+			const { create, send } = setup();
+			await create("alpha");
+			const queried = await list(send, { sort });
+			const query = sort
+				.map((value) => `sort=${encodeURIComponent(value)}`)
+				.join("&");
+			const got = await send({ path: `/?${query}` });
+
+			expect(queried.status).toBe(400);
+			expect(await queried.json()).toMatchObject({ code: "ValidationFailed" });
+			expect(got.status).toBe(400);
+		},
+	);
+
+	// A query string only carries text, so a value that is not a list of strings is a QUERY's alone.
+	it.each([
+		["the old string", "name"],
+		["a number", 1],
+		["null", null],
+		["a boolean", true],
+		["an object", { name: "asc" }],
+		["a list with a number", [1]],
+		["a list with null", [null]],
+		["a list with an object", [{ field: "name" }]],
+		["a list with a list", [["name"]]],
+		["a list with a boolean", [true]],
+	])("refuses %s as the sort with 400", async (_name, sort) => {
+		const { send } = setup();
+		const res = await list(send, { sort });
+
+		expect(res.status).toBe(400);
+		expect(await res.json()).toMatchObject({ code: "ValidationFailed" });
+	});
+
+	it("refuses an empty list of sorts in a QUERY, and reads none in a query string as the default", async () => {
+		const { create, send } = setup();
+		await create("alpha");
+
+		expect((await list(send, { sort: [] })).status).toBe(400);
+		expect((await send({ path: "/" })).status).toBe(200);
+	});
+
+	it("refuses a sort of the wrong shape in a query string", async () => {
+		const { send } = setup();
+
+		for (const path of [
+			"/?sort[]=name",
+			"/?sort[0]=name",
+			"/?sort=a,b",
+			"/?sort=",
+		]) {
+			expect((await send({ path })).status, path).toBe(400);
+		}
+	});
+
 	it("sorts, filters and pages with nextCursor", async () => {
 		const { create, send } = setup();
 		for (const name of ["a", "b", "c"]) await create(name);
-		const input = { archived: false, limit: 2, sort: "name" };
+		const input = { archived: false, limit: 2, sort: ["name"] };
 		const first = (await (await list(send, input)).json()) as {
 			items: { name: string }[];
 			nextCursor: string;

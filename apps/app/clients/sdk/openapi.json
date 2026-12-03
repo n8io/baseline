@@ -62,9 +62,22 @@
 					"count": { "type": "boolean", "default": false },
 					"archived": { "type": "boolean", "default": false },
 					"sort": {
-						"type": "string",
-						"enum": ["createdAt", "-createdAt", "name", "-name"],
-						"default": "-createdAt"
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"createdAt",
+								"-createdAt",
+								"name",
+								"-name",
+								"updatedAt",
+								"-updatedAt"
+							]
+						},
+						"minItems": 1,
+						"maxItems": 3,
+						"default": ["-createdAt"],
+						"description": "Fields to sort by, the first most important. Prefix a field with - for descending. Each field once. One or more of: createdAt, name, updatedAt."
 					}
 				},
 				"additionalProperties": false

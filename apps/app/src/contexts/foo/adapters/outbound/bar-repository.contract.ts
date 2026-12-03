@@ -82,7 +82,7 @@ export const barRepositoryContract = (
 			await cursorTestPagesCheck({
 				items: bars,
 				list: ({ cursor, limit }) => list(ports, { cursor, fooId, limit }),
-				sorts: ["createdAt"],
+				sorts: [["createdAt"]],
 				sortValues: { createdAt: (bar) => bar.createdAt.toISOString() },
 			});
 		});
@@ -94,8 +94,8 @@ export const barRepositoryContract = (
 			await insert(ports, bars);
 			const foreign = cursorEncode({
 				id: idCreate("foo"),
-				kind: "date",
-				value: "2026-01-01T00:00:00.000Z",
+				kinds: ["date"],
+				values: ["2026-01-01T00:00:00.000Z"],
 			});
 
 			for (const cursor of ["mangled", foreign]) {
