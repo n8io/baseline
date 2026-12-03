@@ -174,10 +174,10 @@ index 6c4f928..5724ee3 100644
  		],
  		schedules: [
 diff --git a/src/env.d.ts b/src/env.d.ts
-index 33bdff6..689b453 100644
+index 3c71100..7662574 100644
 --- a/src/env.d.ts
 +++ b/src/env.d.ts
-@@ -208,13 +208,32 @@ export type CoercedEnvSchema = {
+@@ -235,13 +235,32 @@ export type CoercedEnvSchema = {
     */
    INFISICAL_CLIENT_ID?: string;
    
@@ -202,36 +202,36 @@ index 33bdff6..689b453 100644
 +  
  };
  
--type _CoercedEnvSchema_10e476a8 = CoercedEnvSchema;
-+type _CoercedEnvSchema_b9dd8d19 = CoercedEnvSchema;
+-type _CoercedEnvSchema_8f206514 = CoercedEnvSchema;
++type _CoercedEnvSchema_626845f1 = CoercedEnvSchema;
  
  declare module 'varlock/env' {
--  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_10e476a8> {}
--  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_10e476a8, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID'>> {}
-+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_b9dd8d19> {}
-+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_b9dd8d19, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_PAYMENT_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_CONTACT_STALE_ARCHIVE'>> {}
+-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_8f206514> {}
+-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_8f206514, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID'>> {}
++  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_626845f1> {}
++  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_626845f1, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_PAYMENT_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_CONTACT_STALE_ARCHIVE'>> {}
  }
  
  
-@@ -224,17 +243,17 @@ export type EnvSchemaAsStrings = {
+@@ -251,17 +270,17 @@ export type EnvSchemaAsStrings = {
        : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
  };
  
--type _EnvSchemaAsStrings_10e476a8 = EnvSchemaAsStrings;
-+type _EnvSchemaAsStrings_b9dd8d19 = EnvSchemaAsStrings;
+-type _EnvSchemaAsStrings_8f206514 = EnvSchemaAsStrings;
++type _EnvSchemaAsStrings_626845f1 = EnvSchemaAsStrings;
  declare global {
  
    // add types for global import.meta.env
--  interface ImportMetaEnv extends _EnvSchemaAsStrings_10e476a8 {}
-+  interface ImportMetaEnv extends _EnvSchemaAsStrings_b9dd8d19 {}
+-  interface ImportMetaEnv extends _EnvSchemaAsStrings_8f206514 {}
++  interface ImportMetaEnv extends _EnvSchemaAsStrings_626845f1 {}
    interface ImportMeta {
      readonly env: ImportMetaEnv;
    }
  
    // add types for global process.env
    namespace NodeJS {
--    interface ProcessEnv extends _EnvSchemaAsStrings_10e476a8 {}
-+    interface ProcessEnv extends _EnvSchemaAsStrings_b9dd8d19 {}
+-    interface ProcessEnv extends _EnvSchemaAsStrings_8f206514 {}
++    interface ProcessEnv extends _EnvSchemaAsStrings_626845f1 {}
    }
  }
 \ No newline at end of file
