@@ -68,4 +68,36 @@ describe("the CLI on the production build", () => {
 			(JSON.parse(listed.stdout) as { items: { id: string }[] }).items,
 		).toContainEqual(expect.objectContaining({ id: foo.id, name: "x" }));
 	});
+
+	// The flag repeats for each sort: the first is the primary one.
+	it("lists by several sorts with a repeated --sort, and refuses a value outside the fields", async () => {
+		for (const name of ["sort-b", "sort-a", "sort-c"]) {
+			expect((await cli(["foo", "create", "--name", name])).code).toBe(0);
+		}
+		const names = async (...sort: string[]) =>
+			(
+				JSON.parse(
+					(
+						await cli([
+							"foo",
+							"list",
+							...sort.flatMap((value) => ["--sort", value]),
+						])
+					).stdout,
+				) as { items: { name: string }[] }
+			).items
+				.map((foo) => foo.name)
+				.filter((name) => name.startsWith("sort-"));
+
+		expect(await names("-name")).toEqual(["sort-c", "sort-b", "sort-a"]);
+		expect(await names("-updatedAt", "name")).toHaveLength(3);
+		const refused = await cli([
+			"foo",
+			"list",
+			"--sort",
+			"name; DROP TABLE foo",
+		]);
+		expect(refused.code).toBe(1);
+		expect(refused.stderr).toContain("Allowed choices are");
+	});
 });

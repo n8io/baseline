@@ -3,6 +3,7 @@ import type { Id } from "@n8io/baseline-id";
 import { err, ok, type Result } from "@n8io/baseline-result";
 import { z } from "zod";
 import { idSchemaCreate } from "../../../id-schema.ts";
+import { sortListSchemaCreate } from "../../../sort-list.ts";
 import { FooForbiddenError } from "./errors.ts";
 
 // Schema casing: a schema that doubles as its type is PascalCase (Foo, FooCreateInput, and the
@@ -36,6 +37,11 @@ export type FooDeleteInput = Readonly<z.infer<typeof FooDeleteInput>>;
 // The page size bounds. The API's query schema reuses them: it coerces text, so it cannot reuse the schema.
 export const fooListLimit = { default: 50, max: 100, min: 1 } as const;
 
+// The fields a foo list sorts by. Every one is a NOT NULL column. Each is contract: narrowing the
+// list is a breaking change, and so is adding a field no repository adapter knows.
+export const fooSortFields = ["createdAt", "name", "updatedAt"] as const;
+export type FooSortField = (typeof fooSortFields)[number];
+
 export const FooListInput = z.object({
 	limit: z
 		.number()
@@ -47,9 +53,12 @@ export const FooListInput = z.object({
 	count: z.boolean().default(false),
 	// Named filter: false lists foos still in use, true lists archived ones.
 	archived: z.boolean().default(false),
-	sort: z
-		.enum(["createdAt", "-createdAt", "name", "-name"])
-		.default("-createdAt"),
+	// An ordered list: `["-updatedAt", "name"]` is newest change first, then name A to Z. The id
+	// breaks the last tie.
+	sort: sortListSchemaCreate({
+		fallback: ["-createdAt"],
+		fields: fooSortFields,
+	}),
 });
 export type FooListInput = Readonly<z.infer<typeof FooListInput>>;
 

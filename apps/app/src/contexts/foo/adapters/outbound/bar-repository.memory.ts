@@ -27,14 +27,18 @@ export const barRepositoryMemoryCreate = (state: {
 	list: async ({ cursor, fooId, limit }) => {
 		const page = cursorMemoryPage({
 			after: cursor
-				? cursorDecode({ cursor, kind: "date", prefix: "bar" })
+				? cursorDecode({ cursor, kinds: ["date"], prefix: "bar" })
 				: null,
-			descending: false,
 			// Ties go by id as Postgres compares the uuid, so both adapters list in one order.
 			items: [...state.bars.values()].filter((bar) => bar.fooId === fooId),
-			kind: "date",
 			limit,
-			sortValue: (bar) => bar.createdAt.toISOString(),
+			sorts: [
+				{
+					descending: false,
+					kind: "date",
+					value: (bar) => bar.createdAt.toISOString(),
+				},
+			],
 		});
 		return {
 			items: page.items.map((bar) => structuredClone(bar)),

@@ -28,7 +28,13 @@ export interface FooListResponse {
 	total?: number;
 }
 
-export type FooListBodySort = "createdAt" | "-createdAt" | "name" | "-name";
+export type FooListBodySortItem =
+	| "createdAt"
+	| "-createdAt"
+	| "name"
+	| "-name"
+	| "updatedAt"
+	| "-updatedAt";
 export interface FooListBody {
 	/**
 	 * @minimum 1
@@ -38,7 +44,12 @@ export interface FooListBody {
 	cursor?: string;
 	count?: boolean;
 	archived?: boolean;
-	sort?: FooListBodySort;
+	/**
+	 * Fields to sort by, the first most important. Prefix a field with - for descending. Each field once. One or more of: createdAt, name, updatedAt.
+	 * @minItems 1
+	 * @maxItems 3
+	 */
+	sort?: FooListBodySortItem[];
 }
 
 export interface FooUpdateBody {

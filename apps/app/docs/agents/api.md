@@ -8,7 +8,7 @@ Read when a change adds, renames or removes a field, an error or a route under `
 - A new response field.
 - A new error code on a status the route already answers, or a new status. Problem `code` is an extensible enum, so a client treats an unknown code as its status's general failure.
 - A removed response field, but only one release after it was marked `deprecated: true`.
-- Every `sort` value is contract: narrowing the list is breaking.
+- Every `sort` value is contract: narrowing the list is breaking. A list's `sort` is an array of enum strings (`["-updatedAt", "name"]`, [ADR 0015](https://github.com/n8io/baseline/blob/main/docs/adr/0015-a-list-sorts-by-an-ordered-list-of-fields.md)): adding a field to the enum is not breaking, removing one is.
 
 ## Expand, then contract
 
@@ -51,6 +51,7 @@ Each method has one job ([ADR 0013](https://github.com/n8io/baseline/blob/main/d
 - A QUERY's body schema is a `z.strictObject` of the Use case's input fields with their real types (`z.number()`, `z.boolean()`, `z.array(...)`): nothing is coerced from text. A list with every field left out is `QUERY` with `{}`.
 - `httpRouterCreate` also answers each QUERY route as a GET with the same fields in the query string (`?limit=2&archived=true&tag=a&tag=b`), through the same schema and handler. Write nothing for it: no second route, no test of its own beyond one that shows both forms agree. It is not in the OpenAPI document, so the SDK and CLI send QUERY.
 - A route stays QUERY only when a field is nested (an object, a list of objects), which the router sees by itself, or when it sets `"x-query-only": true` in `createRoute`. Set it when a field may hold personal data: a URL is logged, and paths and queries carry none (AGENTS.md, Privacy).
+- A list's `sort` is an ordered list of `field` or `-field`, each from the route's enum, the first the primary sort, a field at most once, the default `["-createdAt"]` (`sortListSchemaCreate`, `data.md`). In the GET form the key repeats: `?sort=-updatedAt&sort=name`. Build the schema with the helper, so a value outside the enum is a 400 before any repository code runs.
 - A QUERY needs `Content-Type: application/json`: without one it answers 400, with another type 415 (RFC 10008).
 - The SDK sends a failed GET, HEAD, QUERY, PUT or DELETE again, since each is idempotent. It never repeats a POST or a PATCH.
 

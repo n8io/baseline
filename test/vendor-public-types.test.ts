@@ -51,6 +51,7 @@ const documentedExceptions: Readonly<Record<string, string>> = {
 		"takes the Drizzle database or transaction a Project already holds, and runs a Drizzle SQL value",
 	"postgres:PostgresKeysetOptions":
 		"names the Drizzle column a Project sorts by, and returns Drizzle SQL for its query",
+	"postgres:PostgresKeysetSort": "names the Drizzle column a Project sorts by",
 };
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ");

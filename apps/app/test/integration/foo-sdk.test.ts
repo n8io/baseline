@@ -64,6 +64,26 @@ describe("the SDK on the production build", () => {
 		expect((await fooGet(id)).status).toBe(404);
 	});
 
+	it("lists by several sorts, typed as a list of fields", async () => {
+		for (const name of ["Sort B", "Sort A", "Sort C"]) {
+			await fooCreate({ name });
+		}
+
+		const listed = await fooList({ limit: 100, sort: ["-updatedAt", "name"] });
+		const byName = await fooList({ limit: 100, sort: ["-name"] });
+		const refused = await fooList({ sort: ["name", "-name"] });
+
+		expect(listed.status).toBe(200);
+		expect(byName.status).toBe(200);
+		if (byName.status !== 200) return;
+		expect(
+			byName.data.items
+				.map((foo) => foo.name)
+				.filter((name) => name.startsWith("Sort ")),
+		).toEqual(["Sort C", "Sort B", "Sort A"]);
+		expect(refused.status).toBe(400);
+	});
+
 	it("takes a URL and token for one call over the configured ones", async () => {
 		const refused = await fooList({}, { token: "not-a-token" });
 		expect(refused.status).toBe(401);

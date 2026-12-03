@@ -17,8 +17,15 @@ Read when touching a table, a repository, a list, a migration, SQL or a cached r
 
 A list pages by keyset: `cursorDecode` reads the cursor, `postgresKeysetCreate` (Postgres) or `cursorMemoryPage` (memory) takes the page after it, and `cursorEncode` writes the next one (see a context's `adapters/outbound/` repositories). A cursor that does not decode reads as none: the first page.
 
+A list's `sort` is an ordered list of fields, `["-updatedAt", "name"]` ([ADR 0015](https://github.com/n8io/baseline/blob/main/docs/adr/0015-a-list-sorts-by-an-ordered-list-of-fields.md)). The id is always the last tie-breaker, in the direction of the last sort.
+
+- Build the schema with `sortListSchemaCreate({ fallback, fields })` (`src/sort-list.ts`): an enum of each field and `-field`, at least one, at most one per field, the default when left out. A repository reads each value with `sortListParse(value, fields)`, which gives the field from your own list, then looks it up in one fixed record per adapter: field to column and kind in Postgres, field to kind and value getter in memory (`<model>-repository.postgres.ts` and `.memory.ts`). Never build SQL from the sort string, never `sql.raw`, never cast the string to a field.
+- Every sort field is a `NOT NULL` column. Each field you allow is contract: narrowing the enum is a breaking change.
 - Give each sort the `CursorKind` of its column: `integer` for an `integer` column, so a cursor with a fraction or past int4 reads as none: the first page, not a 500. `number` is for `real` and `double precision`. Sort on an `integer` column, not `smallint`: `postgresKeysetCreate` refuses kind `integer` on any other column.
-- The repository contract test pages every value of the sort enum with `cursorTestPagesCheck` (`src/cursor-test-pages-check.ts`), on items with ties on each sort value that allows them.
+- A cursor holds `{ id, kinds, values }`, one kind and value per sort. `cursorDecode` takes the kinds the current sorts have and reads any other cursor as none: other kinds, another number or order of them, a wrong value type or a NUL in text.
+- Every cursor value and id is a bound parameter. A hostile cursor is data: it reaches `postgresKeysetCreate` only after `cursorDecode`, and the keyset never writes a value into SQL text.
+- When every sort runs the same way, the keyset is one row-value comparison, which Postgres can use as one index condition. With mixed directions it is the expanded `OR` form, which it cannot. An allow-list of n fields permits many orders and only some have an index: on a large table allow only the fields whose orders you index, or narrow the enum.
+- The repository contract test pages single sorts and sorts of two and three fields, mixed directions included, with `cursorTestPagesCheck` (`src/cursor-test-pages-check.ts`): it takes a list of sort orders, each a list of sort strings, on items with ties on the sort values, so the later sorts and the id tie-break count.
 
 ## Locking and limits
 

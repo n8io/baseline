@@ -64,11 +64,11 @@ const insertRows = (
 const pagesRead = async ({
 	db,
 	sorts,
-	valueOf,
+	valuesOf,
 }: {
 	db: PostgresDatabase;
 	sorts: readonly PostgresKeysetSort[];
-	valueOf: readonly ((row: Item) => string | number)[];
+	valuesOf: readonly ((row: Item) => string | number)[];
 }): Promise<Id<"item">[]> => {
 	const seen: Id<"item">[] = [];
 	let after: { id: string; values: (string | number)[] } | null = null;
@@ -83,7 +83,7 @@ const pagesRead = async ({
 		seen.push(...found.map((row) => row.id));
 		const last = found.at(-1);
 		if (found.length < 2 || !last) break;
-		after = { id: last.id, values: valueOf.map((value) => value(last)) };
+		after = { id: last.id, values: valuesOf.map((value) => value(last)) };
 	}
 	return seen;
 };
@@ -122,7 +122,7 @@ describe("postgresKeysetCreate", () => {
 			const seen = await pagesRead({
 				db,
 				sorts: [{ column, descending, kind }],
-				valueOf: [value],
+				valuesOf: [value],
 			});
 
 			expect(seen).toEqual(expected);
@@ -222,7 +222,7 @@ describe("postgresKeysetCreate", () => {
 				const seen = await pagesRead({
 					db,
 					sorts,
-					valueOf: picked.map(({ field }) => field.value),
+					valuesOf: picked.map(({ field }) => field.value),
 				});
 
 				expect(expected, `${order} ${directions}`).toHaveLength(

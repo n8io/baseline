@@ -47,7 +47,7 @@ const integerRanges: Record<string, readonly [number, number]> = {
  * int4 or serial: on any other column a cursor that cursorDecode lets through could still fail,
  * so the mismatch throws on every page, the first included.
  */
-export const postgresKeysetKindAssert = ({
+export const postgresKeysetValueKindAssert = ({
 	column,
 	index,
 	kind,

@@ -159,7 +159,7 @@ describe("foo list action", () => {
 			archived: false,
 			count: false,
 			limit: 50,
-			sort: "-createdAt",
+			sort: ["-createdAt"],
 		});
 		expect(
 			listed.ok && listed.value.items.map((foo) => `/foos/${foo.id}`),

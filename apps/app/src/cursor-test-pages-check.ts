@@ -15,10 +15,12 @@ const compare = (a: number | string, b: number | string): number =>
 				? 1
 				: 0;
 
-// A repository contract test helper: for every sort, pages through `list` two items at a time and
-// expects every item once, in keyset order (sort value, then id as Postgres compares the uuid).
-// Pass the sort enum's every value, and items with ties on each sort value that allows them, so
-// the id tie-break counts. `list` pages the same items `items` lists, filters applied.
+// A repository contract test helper: for every sort order, pages through `list` two items at a
+// time and expects every item once, in keyset order: each sort in turn, then the id as Postgres
+// compares the uuid, in the direction of the last sort. A sort order is a list of sort strings
+// (`["-updatedAt", "name"]`); pass mixed directions too. Pass items with ties on the sort values,
+// so the later sorts and the id tie-break count. `list` pages the same items `items` lists,
+// filters applied.
 export const cursorTestPagesCheck = async <
 	P extends string,
 	T extends { id: Id<P> },
@@ -33,13 +35,13 @@ export const cursorTestPagesCheck = async <
 	list: (input: {
 		cursor?: string | undefined;
 		limit: number;
-		sort: S;
+		sort: S[];
 	}) => Promise<{
 		items: readonly T[];
 		nextCursor: string | null;
 		total?: number;
 	}>;
-	sorts: readonly S[];
+	sorts: readonly (readonly S[])[];
 	sortValues: Record<CursorTestSortField<S>, (item: T) => number | string>;
 }): Promise<void> => {
 	const limit = 2;
@@ -53,34 +55,39 @@ export const cursorTestPagesCheck = async <
 		),
 		"no tie on any sort value",
 	).toBe(true);
-	for (const sort of sorts) {
-		const descending = sort.startsWith("-");
-		const sortValue =
-			sortValues[sort.replace(/^-/, "") as CursorTestSortField<S>];
+	for (const order of sorts) {
+		const label = order.join(",");
+		expect(order.length, label).toBeGreaterThan(0);
+		const keys = order.map((sort) => ({
+			descending: sort.startsWith("-"),
+			sortValue: sortValues[sort.replace(/^-/, "") as CursorTestSortField<S>],
+		}));
+		const lastDirection = keys.at(-1)?.descending ? -1 : 1;
 		const expected = items
-			.toSorted(
-				(a, b) =>
-					(descending ? -1 : 1) *
-					(compare(sortValue(a), sortValue(b)) ||
-						compare(idToUuid(a.id), idToUuid(b.id))),
-			)
+			.toSorted((a, b) => {
+				for (const { descending, sortValue } of keys) {
+					const found = compare(sortValue(a), sortValue(b));
+					if (found !== 0) return (descending ? -1 : 1) * found;
+				}
+				return lastDirection * compare(idToUuid(a.id), idToUuid(b.id));
+			})
 			.map((item) => item.id);
 		const seen: Id<P>[] = [];
 		let cursor: string | undefined;
 		for (let pages = 0; ; pages += 1) {
-			if (pages > items.length) throw new Error(`${sort} never ended`);
-			const page = await list({ cursor, limit, sort });
+			if (pages > items.length) throw new Error(`${label} never ended`);
+			const page = await list({ cursor, limit, sort: [...order] });
 			// Without `count` there is no total.
-			expect(page.total, sort).toBeUndefined();
+			expect(page.total, label).toBeUndefined();
 			seen.push(...page.items.map((item) => item.id));
 			if (page.nextCursor === null) {
-				expect(page.items.length, sort).toBeLessThanOrEqual(limit);
+				expect(page.items.length, label).toBeLessThanOrEqual(limit);
 				break;
 			}
 			// Every page before the last is full.
-			expect(page.items.length, sort).toBe(limit);
+			expect(page.items.length, label).toBe(limit);
 			cursor = page.nextCursor;
 		}
-		expect(seen, sort).toEqual(expected);
+		expect(seen, label).toEqual(expected);
 	}
 };

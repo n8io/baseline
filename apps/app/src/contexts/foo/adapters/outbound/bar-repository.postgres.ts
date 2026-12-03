@@ -33,14 +33,12 @@ export const barRepositoryPostgresCreate = (
 	list: async ({ cursor, fooId, limit }) => {
 		// A cursor that does not read as a bar cursor is none: the first page.
 		const after = cursor
-			? cursorDecode({ cursor, kind: "date", prefix: "bar" })
+			? cursorDecode({ cursor, kinds: ["date"], prefix: "bar" })
 			: null;
 		const keyset = postgresKeysetCreate({
 			after,
-			descending: false,
 			idColumn: bar.id,
-			kind: "date",
-			sortColumn: bar.createdAt,
+			sorts: [{ column: bar.createdAt, descending: false, kind: "date" }],
 		});
 		const rows = await db
 			.select()
@@ -56,8 +54,8 @@ export const barRepositoryPostgresCreate = (
 				rows.length > limit && last
 					? cursorEncode({
 							id: last.id,
-							kind: "date",
-							value: last.createdAt.toISOString(),
+							kinds: ["date"],
+							values: [last.createdAt.toISOString()],
 						})
 					: null,
 		};

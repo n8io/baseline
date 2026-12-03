@@ -6,7 +6,10 @@ import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import { apiCheckReadsAsQueries } from "./api-check-reads.ts";
+import {
+	apiCheckReadsAsQueries,
+	apiCheckReadsSortAsList,
+} from "./api-check-reads.ts";
 import { argsParse } from "./args.ts";
 import { gitRun, processRun } from "./process-run.ts";
 
@@ -144,7 +147,9 @@ const main = async () => {
 			file: baseFile,
 			port: 3101,
 			prepare: (document) =>
-				apiCheckReadsAsQueries(queryBooleansTyped(document)),
+				apiCheckReadsSortAsList(
+					apiCheckReadsAsQueries(queryBooleansTyped(document)),
+				),
 		});
 		processRun({
 			command: "oasdiff",

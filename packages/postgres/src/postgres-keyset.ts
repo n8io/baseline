@@ -1,8 +1,8 @@
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
 import {
 	type PostgresKeysetKind,
-	postgresKeysetKindAssert,
 	postgresKeysetValueCheck,
+	postgresKeysetValueKindAssert,
 } from "./postgres-keyset-value.ts";
 
 /** One column a page is sorted by. */
@@ -110,7 +110,7 @@ export const postgresKeysetCreate = ({
 		throw new TypeError("postgresKeysetCreate: sorts needs at least one sort");
 	}
 	sorts.forEach(({ column, kind }, index) => {
-		postgresKeysetKindAssert({ column, index, kind });
+		postgresKeysetValueKindAssert({ column, index, kind });
 	});
 	const idDescending = (sorts.at(-1) ?? first).descending;
 	const direction = (descending: boolean): SQL =>
