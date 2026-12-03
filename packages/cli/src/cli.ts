@@ -140,10 +140,10 @@ const argsBuild = async ({
 			"--data is not a JSON object, so body flags cannot add to it.",
 		);
 	}
-	// A body that is not an object (an array, a string) goes as --data gave it.
+	// A non-object --data (an array, a string) goes as given; no flag and no --data sends `{}`.
 	const body =
-		flagged || dataIsObject
-			? { ...(fromData as Options), ...bodyFields }
+		flagged || dataIsObject || fromData === undefined
+			? { ...(fromData as Options | undefined), ...bodyFields }
 			: fromData;
 	const query = picked("query");
 	return [

@@ -5,7 +5,7 @@ import {
 	httpRouterCreate,
 } from "@n8io/baseline-http";
 import type { FooUseCases } from "../../application/foo-use-cases.ts";
-import { Bar, BarListInput, barListLimit } from "../../domain/bar.ts";
+import { Bar, BarListInput } from "../../domain/bar.ts";
 import { Foo } from "../../domain/foo.ts";
 import { fooErrorStatus } from "../../foo-error-status.ts";
 import { fooHttpErrorAnswer, fooHttpJsonCreate } from "./foo-http.ts";
@@ -31,16 +31,14 @@ const BarCreateBody = z
 
 const BarParams = z.object({ fooId: Foo.shape.id });
 
-// Query strings arrive as text, so the limit is coerced; its bounds are the Model's.
-const BarListQuery = z.object({
-	limit: z.coerce
-		.number()
-		.int()
-		.min(barListLimit.min)
-		.max(barListLimit.max)
-		.default(barListLimit.default),
-	cursor: BarListInput.shape.cursor,
-});
+// A read that takes input is a QUERY: a JSON body, so nothing is coerced from text. The Foo comes
+// from the path.
+const BarListBody = z
+	.strictObject({
+		limit: BarListInput.shape.limit,
+		cursor: BarListInput.shape.cursor,
+	})
+	.openapi("BarListBody");
 
 const barResponse = (bar: Bar): z.infer<typeof BarResponse> => ({
 	id: bar.id,
@@ -79,9 +77,16 @@ const barListRoute = createRoute({
 	operationId: "barList",
 	summary: "List one foo's bars, oldest first, one page at a time",
 	tags: ["bar"],
-	method: "get",
+	method: "query",
 	path: "/{fooId}/bars",
-	request: { params: BarParams, query: BarListQuery },
+	request: {
+		body: {
+			content: { "application/json": { schema: BarListBody } },
+			// Without it, a request with no body or Content-Type skips validation.
+			required: true,
+		},
+		params: BarParams,
+	},
 	responses: {
 		200: fooHttpJsonCreate(BarListResponse, "A page of the foo's bars"),
 		...httpErrorResponsesCreate(fooErrorStatus, ["FooNotFound"]),
@@ -101,7 +106,7 @@ export const barRoutesCreate = (u: FooUseCases) =>
 		})
 		.openapi(barListRoute, async (c) => {
 			const result = await u.barList(authnServerActorRequire(c), {
-				...c.req.valid("query"),
+				...c.req.valid("json"),
 				...c.req.valid("param"),
 			});
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);

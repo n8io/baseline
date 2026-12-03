@@ -1,6 +1,6 @@
 {
 	"info": { "title": "app", "version": "1" },
-	"openapi": "3.1.0",
+	"openapi": "3.2.0",
 	"security": [{ "bearer": [] }],
 	"components": {
 		"securitySchemes": {
@@ -49,6 +49,26 @@
 				},
 				"required": ["items", "nextCursor"]
 			},
+			"FooListBody": {
+				"type": "object",
+				"properties": {
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100,
+						"default": 50
+					},
+					"cursor": { "type": "string" },
+					"count": { "type": "boolean", "default": false },
+					"archived": { "type": "boolean", "default": false },
+					"sort": {
+						"type": "string",
+						"enum": ["createdAt", "-createdAt", "name", "-name"],
+						"default": "-createdAt"
+					}
+				},
+				"additionalProperties": false
+			},
 			"FooUpdateBody": {
 				"type": "object",
 				"properties": {
@@ -92,6 +112,19 @@
 					"nextCursor": { "type": ["string", "null"] }
 				},
 				"required": ["items", "nextCursor"]
+			},
+			"BarListBody": {
+				"type": "object",
+				"properties": {
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100,
+						"default": 50
+					},
+					"cursor": { "type": "string" }
+				},
+				"additionalProperties": false
 			}
 		},
 		"parameters": {}
@@ -152,51 +185,18 @@
 					}
 				}
 			},
-			"get": {
+			"query": {
 				"operationId": "fooList",
 				"summary": "List foos, one page at a time",
 				"tags": ["foo"],
-				"parameters": [
-					{
-						"schema": {
-							"type": "integer",
-							"minimum": 1,
-							"maximum": 100,
-							"default": 50
-						},
-						"required": false,
-						"name": "limit",
-						"in": "query"
-					},
-					{
-						"schema": { "type": "string" },
-						"required": false,
-						"name": "cursor",
-						"in": "query"
-					},
-					{
-						"schema": { "type": "boolean", "default": false },
-						"required": false,
-						"name": "count",
-						"in": "query"
-					},
-					{
-						"schema": { "type": "boolean", "default": false },
-						"required": false,
-						"name": "archived",
-						"in": "query"
-					},
-					{
-						"schema": {
-							"type": "string",
-							"enum": ["createdAt", "-createdAt", "name", "-name"],
-							"default": "-createdAt"
-						},
-						"required": false,
-						"name": "sort",
-						"in": "query"
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/FooListBody" }
+						}
 					}
-				],
+				},
 				"responses": {
 					"200": {
 						"description": "A page of foos",
@@ -604,7 +604,7 @@
 					}
 				}
 			},
-			"get": {
+			"query": {
 				"operationId": "barList",
 				"summary": "List one foo's bars, oldest first, one page at a time",
 				"tags": ["bar"],
@@ -617,25 +617,16 @@
 						"required": true,
 						"name": "fooId",
 						"in": "path"
-					},
-					{
-						"schema": {
-							"type": "integer",
-							"minimum": 1,
-							"maximum": 100,
-							"default": 50
-						},
-						"required": false,
-						"name": "limit",
-						"in": "query"
-					},
-					{
-						"schema": { "type": "string" },
-						"required": false,
-						"name": "cursor",
-						"in": "query"
 					}
 				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/BarListBody" }
+						}
+					}
+				},
 				"responses": {
 					"200": {
 						"description": "A page of the foo's bars",

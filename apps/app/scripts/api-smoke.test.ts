@@ -6,11 +6,13 @@ import { apiSmokeRoutesFind } from "./api-smoke.ts";
 import.meta.glob(["./api-smoke.ts"], { query: "?raw" });
 
 describe("apiSmokeRoutesFind", () => {
-	it("keeps the GET routes without a path parameter, sorted", () => {
+	it("keeps the GET and QUERY routes without a path parameter, sorted by path", () => {
 		expect(
 			apiSmokeRoutesFind({
 				paths: {
-					"/things": { get: {}, post: {} },
+					"/things": { get: {}, post: {}, query: {} },
+					"/lists": { query: {} },
+					"/lists/{listId}/items": { query: {} },
 					"/things/{thingId}": { get: {} },
 					"/reports": { get: { parameters: [{ required: true }] } },
 					"/search": { get: { parameters: [{ required: false }] } },
@@ -18,7 +20,13 @@ describe("apiSmokeRoutesFind", () => {
 					"/jobs": { post: {} },
 				},
 			}),
-		).toEqual(["/parts", "/search", "/things"]);
+		).toEqual([
+			{ method: "QUERY", path: "/lists" },
+			{ method: "GET", path: "/parts" },
+			{ method: "GET", path: "/search" },
+			{ method: "GET", path: "/things" },
+			{ method: "QUERY", path: "/things" },
+		]);
 	});
 
 	it("finds nothing in a document without paths", () => {

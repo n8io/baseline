@@ -23,18 +23,19 @@ const setup = async () => {
 		await next();
 	});
 	for (const { path, router } of routes) app.route(path, router);
-	const send = (path: string, body?: unknown) =>
+	const request = (method: string) => (path: string, body: unknown) =>
 		app.request(`/api/v1/foos${path}`, {
-			body: body === undefined ? null : JSON.stringify(body),
+			body: JSON.stringify(body),
 			headers: { "Content-Type": "application/json" },
-			method: body === undefined ? "GET" : "POST",
+			method,
 		});
 	return {
 		as: (next: Actor) => {
 			actor = next;
 		},
 		fooId: foo.value.id,
-		send,
+		list: request("QUERY"),
+		send: request("POST"),
 	};
 };
 
@@ -70,12 +71,12 @@ describe("POST /{fooId}/bars", () => {
 	});
 });
 
-describe("GET /{fooId}/bars", () => {
+describe("QUERY /{fooId}/bars", () => {
 	it("lists the foo's bars", async () => {
-		const { fooId, send } = await setup();
+		const { fooId, list, send } = await setup();
 		await send(`/${fooId}/bars`, { text: "first" });
 
-		const res = await send(`/${fooId}/bars`);
+		const res = await list(`/${fooId}/bars`, {});
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({
@@ -85,14 +86,14 @@ describe("GET /{fooId}/bars", () => {
 	});
 
 	it("pages with limit and cursor, and answers 400 over the limit max", async () => {
-		const { fooId, send } = await setup();
+		const { fooId, list, send } = await setup();
 		for (const text of ["a", "b", "c"]) {
 			await send(`/${fooId}/bars`, { text });
 		}
 
-		const first = await (await send(`/${fooId}/bars?limit=2`)).json();
+		const first = await (await list(`/${fooId}/bars`, { limit: 2 })).json();
 		const second = await (
-			await send(`/${fooId}/bars?limit=2&cursor=${first.nextCursor}`)
+			await list(`/${fooId}/bars`, { cursor: first.nextCursor, limit: 2 })
 		).json();
 
 		expect(first.items).toHaveLength(2);
@@ -102,13 +103,15 @@ describe("GET /{fooId}/bars", () => {
 		expect(
 			[...first.items, ...second.items].map((bar) => bar.text).toSorted(),
 		).toEqual(["a", "b", "c"]);
-		expect((await send(`/${fooId}/bars?limit=101`)).status).toBe(400);
-		expect((await send(`/${fooId}/bars?limit=0`)).status).toBe(400);
+		expect((await list(`/${fooId}/bars`, { limit: 101 })).status).toBe(400);
+		expect((await list(`/${fooId}/bars`, { limit: 0 })).status).toBe(400);
+		// The body is JSON, so a number sent as text is refused, not coerced.
+		expect((await list(`/${fooId}/bars`, { limit: "2" })).status).toBe(400);
 	});
 
 	it("answers 404 for a foo that does not exist", async () => {
-		const { send } = await setup();
+		const { list } = await setup();
 
-		expect((await send(`/${idCreate("foo")}/bars`)).status).toBe(404);
+		expect((await list(`/${idCreate("foo")}/bars`, {})).status).toBe(404);
 	});
 });

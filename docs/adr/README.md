@@ -4,4 +4,4 @@ Each file records one decision Nate made between options, which an agent might o
 
 Write a new one when such a decision is made: the next number, a title that states the decision, `Status: accepted, <the day it was decided>`, and one paragraph on the options, the choice and why, in three or four sentences. A decision that replaces an earlier one gets a new file, and the old one's status names it.
 
-The newest decision is [0012, plain terms](0012-plain-terms.md); it supersedes parts of 0001 and 0002.
+The newest decisions are [0013](0013-reads-with-input-are-query.md) and [0014](0014-post-put-patch-one-job-each.md), which set the shape of an HTTP request. [0012, plain terms](0012-plain-terms.md) supersedes parts of 0001 and 0002.

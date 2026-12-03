@@ -275,11 +275,21 @@ describe("cliCommandsRead methods", () => {
 						patch: operation("fooPatch"),
 						post: operation("fooPost"),
 						put: operation("fooPut"),
+						query: operation("fooQuery"),
 						trace: operation("fooTrace"),
 					},
 				},
 			}).map(({ name }) => name),
-		).toEqual(["delete", "get", "head", "options", "patch", "post", "put"]);
+		).toEqual([
+			"delete",
+			"get",
+			"head",
+			"options",
+			"patch",
+			"post",
+			"put",
+			"query",
+		]);
 	});
 
 	it("reads an operation's missing summary and description as empty text", () => {

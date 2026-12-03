@@ -7,7 +7,7 @@ import {
 } from "@n8io/baseline-http";
 import type { FooUseCases } from "../../application/foo-use-cases.ts";
 import type { FooError } from "../../domain/errors.ts";
-import { Foo, FooListInput, fooListLimit } from "../../domain/foo.ts";
+import { Foo, FooListInput } from "../../domain/foo.ts";
 import { fooErrorStatus } from "../../foo-error-status.ts";
 import { fooHttpErrorAnswer, fooHttpJsonCreate } from "./foo-http.ts";
 
@@ -42,24 +42,9 @@ const FooUpdateBody = z
 	.strictObject({ name: Foo.shape.name })
 	.openapi("FooUpdateBody");
 
-// Query strings arrive as text: numbers are coerced, and booleans accept only "true" or "false".
-// The document says boolean, which is how the SDK sends one (`?count=true`).
-const queryBoolean = z
-	.stringbool({ falsy: ["false"], truthy: ["true"] })
-	.default(false)
-	.openapi({ default: false, type: "boolean" });
-const FooListQuery = z.object({
-	limit: z.coerce
-		.number()
-		.int()
-		.min(fooListLimit.min)
-		.max(fooListLimit.max)
-		.default(fooListLimit.default),
-	cursor: FooListInput.shape.cursor,
-	count: queryBoolean,
-	archived: queryBoolean,
-	sort: FooListInput.shape.sort,
-});
+// A read that takes input is a QUERY (RFC 10008; docs/agents/api.md): the input is a JSON body, so
+// each field arrives as its own type and nothing is coerced from text.
+const FooListBody = z.strictObject(FooListInput.shape).openapi("FooListBody");
 
 const FooParams = z.object({ fooId: Foo.shape.id });
 
@@ -97,9 +82,15 @@ const fooListRoute = createRoute({
 	operationId: "fooList",
 	summary: "List foos, one page at a time",
 	tags: ["foo"],
-	method: "get",
+	method: "query",
 	path: "/",
-	request: { query: FooListQuery },
+	request: {
+		body: {
+			content: { "application/json": { schema: FooListBody } },
+			// Without it, a request with no body or Content-Type skips validation.
+			required: true,
+		},
+	},
 	responses: { 200: fooHttpJsonCreate(FooListResponse, "A page of foos") },
 });
 
@@ -170,7 +161,7 @@ export const fooRoutesCreate = (u: FooUseCases) =>
 		.openapi(fooListRoute, async (c) => {
 			const result = await u.fooList(
 				authnServerActorRequire(c),
-				c.req.valid("query"),
+				c.req.valid("json"),
 			);
 			// fooList has no expected errors; the branch stays so a new one fails type-checking.
 			if (!result.ok) return result.error satisfies never;

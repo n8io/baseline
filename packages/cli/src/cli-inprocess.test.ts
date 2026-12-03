@@ -151,7 +151,7 @@ describe("cliCreate in process: arguments", () => {
 		});
 		expect(argsOf(queryOnly)).toEqual([
 			"f",
-			null,
+			{},
 			{ dry: true },
 			{ baseUrl: url },
 		]);
@@ -179,7 +179,7 @@ describe("cliCreate in process: arguments", () => {
 		const run = await cliRun(["foo", "update", "--id", "f"], {
 			env: { ACME_APP_URL: url },
 		});
-		expect(argsOf(run)).toEqual(["f", null, null, { baseUrl: url }]);
+		expect(argsOf(run)).toEqual(["f", {}, null, { baseUrl: url }]);
 	});
 
 	it("refuses a text that is not a number, naming the flag and the text", async () => {

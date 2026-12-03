@@ -58,7 +58,17 @@ export type CliCommand = {
 
 type Node = Readonly<Record<string, unknown>>;
 
-const methods = ["delete", "get", "head", "options", "patch", "post", "put"];
+const methods = [
+	"delete",
+	"get",
+	"head",
+	"options",
+	"patch",
+	"post",
+	"put",
+	// OpenAPI 3.2's key for the QUERY method (RFC 10008).
+	"query",
+];
 
 // Flags the CLI keeps for itself, on every command.
 const reservedFlags = new Set(["data", "env", "help", "token", "url"]);
