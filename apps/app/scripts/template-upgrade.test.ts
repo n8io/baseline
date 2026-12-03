@@ -315,12 +315,13 @@ describe("templateUpgradeRun", () => {
 		);
 	});
 
-	it("brings the cli to a Project with the SDK, and keeps it out of one that removed the SDK", async () => {
-		const manifestOf = (sdk: boolean) =>
+	// One upgrade per test: two in one test double its spawns and stood out as the slowest.
+	const cliUpgrade = async (sdk: boolean) => {
+		const manifestOf = (withSdk: boolean) =>
 			`${JSON.stringify(
 				{
 					dependencies: piecePackages,
-					...(sdk ? { devDependencies: { orval: "8.48.0" } } : {}),
+					...(withSdk ? { devDependencies: { orval: "8.48.0" } } : {}),
 					name: "app",
 				},
 				null,
@@ -328,39 +329,42 @@ describe("templateUpgradeRun", () => {
 			)}\n`;
 		const sdkFile = { path: "clients/sdk/index.ts", text: "// sdk\n" };
 		const cliFile = { path: "clients/cli/package.json", text: "{}\n" };
+		// The Template always has the SDK; the Project may have removed it.
+		const template = (files: TemplateFile[]): TemplateFile[] => [
+			{ path: "package.json", text: manifestOf(true) },
+			sdkFile,
+			...files,
+		];
 		const pieces: Record<string, TemplateFile[]> = {
-			"4.0.0": [{ path: "package.json", text: manifestOf(true) }, sdkFile],
-			"4.1.0": [
-				{ path: "package.json", text: manifestOf(true) },
-				sdkFile,
-				cliFile,
-			],
+			"4.0.0": template([]),
+			"4.1.0": template([cliFile]),
 		};
-		const upgraded = async (sdk: boolean) => {
-			const folder = repoCreate({
-				".template.json":
-					'{ "release": "4.0.0", "description": "Invoices." }\n',
-				"package.json": manifestOf(sdk),
-				...(sdk ? { [sdkFile.path]: sdkFile.text } : {}),
-			});
-			const app = folder.path;
-			expect(
-				await templateUpgradeRun({
-					appDirectory: app,
-					to: "4.1.0",
-					...runCapture(),
-					tools: { fetch: (v) => pieces[v] ?? [], finish: () => {} },
-				}),
-			).toBe(0);
-			return folder;
-		};
+		const folder = repoCreate({
+			".template.json": '{ "release": "4.0.0", "description": "Invoices." }\n',
+			"package.json": manifestOf(sdk),
+			...(sdk ? { [sdkFile.path]: sdkFile.text } : {}),
+		});
+		expect(
+			await templateUpgradeRun({
+				appDirectory: folder.path,
+				to: "4.1.0",
+				...runCapture(),
+				tools: { fetch: (v) => pieces[v] ?? [], finish: () => {} },
+			}),
+		).toBe(0);
+		return folder;
+	};
 
-		using withSdk = await upgraded(true);
-		expect(existsSync(join(withSdk.path, "clients/cli/package.json"))).toBe(
+	it("brings the cli to a Project with the SDK", async () => {
+		using folder = await cliUpgrade(true);
+		expect(existsSync(join(folder.path, "clients/cli/package.json"))).toBe(
 			true,
 		);
-		using withoutSdk = await upgraded(false);
-		expect(existsSync(join(withoutSdk.path, "clients/cli"))).toBe(false);
+	});
+
+	it("keeps the cli out of a Project that removed the SDK", async () => {
+		using folder = await cliUpgrade(false);
+		expect(existsSync(join(folder.path, "clients/cli"))).toBe(false);
 	});
 
 	it("exits before the checks when the project is already on the target release", async () => {
