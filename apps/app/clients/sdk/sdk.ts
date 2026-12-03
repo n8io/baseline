@@ -41,6 +41,7 @@ export interface FooListBody {
 	 * @maximum 100
 	 */
 	limit?: number;
+	/** @maxLength 2048 */
 	cursor?: string;
 	count?: boolean;
 	archived?: boolean;
@@ -90,6 +91,7 @@ export interface BarListBody {
 	 * @maximum 100
 	 */
 	limit?: number;
+	/** @maxLength 2048 */
 	cursor?: string;
 }
 

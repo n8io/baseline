@@ -58,7 +58,7 @@
 						"maximum": 100,
 						"default": 50
 					},
-					"cursor": { "type": "string" },
+					"cursor": { "type": "string", "maxLength": 2048 },
 					"count": { "type": "boolean", "default": false },
 					"archived": { "type": "boolean", "default": false },
 					"sort": {
@@ -135,7 +135,7 @@
 						"maximum": 100,
 						"default": 50
 					},
-					"cursor": { "type": "string" }
+					"cursor": { "type": "string", "maxLength": 2048 }
 				},
 				"additionalProperties": false
 			}
