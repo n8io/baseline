@@ -24,7 +24,7 @@ const appCreate = (limits: { api: number; auth: number; proxies?: number }) => {
 	});
 	app.use("/api/*", rateLimits.api);
 	app.get("/auth/sign-in", (c) => c.text("ok"));
-	app.get("/api/v1/foos", (c) => c.text("ok"));
+	app.get("/api/v1/items", (c) => c.text("ok"));
 	return app;
 };
 
@@ -74,10 +74,10 @@ describe("rateLimitOpen", () => {
 	it("counts the API per Actor, so one Actor cannot spend another's requests", async () => {
 		const app = appCreate({ api: 2, auth: 100 });
 
-		const aliceSent = await statuses(app, "/api/v1/foos", 3, {
+		const aliceSent = await statuses(app, "/api/v1/items", 3, {
 			headers: { "x-actor": "alice" },
 		});
-		const bobSent = await statuses(app, "/api/v1/foos", 1, {
+		const bobSent = await statuses(app, "/api/v1/items", 1, {
 			headers: { "x-actor": "bob" },
 		});
 
@@ -89,10 +89,10 @@ describe("rateLimitOpen", () => {
 		const app = appCreate({ api: 1, auth: 100, proxies: 1 });
 		const from = (ip: string) => ({ headers: { "x-forwarded-for": ip } });
 
-		expect(await statuses(app, "/api/v1/foos", 2, from("1.1.1.1"))).toEqual([
+		expect(await statuses(app, "/api/v1/items", 2, from("1.1.1.1"))).toEqual([
 			200, 429,
 		]);
-		expect(await statuses(app, "/api/v1/foos", 1, from("2.2.2.2"))).toEqual([
+		expect(await statuses(app, "/api/v1/items", 1, from("2.2.2.2"))).toEqual([
 			200,
 		]);
 		expect(await statuses(app, "/auth/sign-in", 1, from("1.1.1.1"))).toEqual([
