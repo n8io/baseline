@@ -8,6 +8,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import { sdkFetchCreate } from "@n8io/baseline-sdk";
+import { sharedUrlIsLoopback } from "@n8io/baseline-shared";
 import { cliEnvPrefix } from "./cli-env-prefix.ts";
 
 type CliLogin = { expiresAt: string; token: string };
@@ -85,11 +86,7 @@ export const cliLoginRun = async ({
 	timeoutMs?: number | null;
 	url: string;
 }): Promise<{ error: string } | { path: string }> => {
-	const { hostname, protocol } = new URL(url);
-	if (
-		protocol !== "https:" &&
-		!["127.0.0.1", "[::1]", "localhost"].includes(hostname)
-	) {
+	if (!url.startsWith("https:") && !sharedUrlIsLoopback(url)) {
 		return {
 			error: `login failed: ${url} is not https, so the client secret would travel in the clear`,
 		};

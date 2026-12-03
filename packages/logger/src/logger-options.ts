@@ -8,15 +8,23 @@ const fieldsSecret = [
 	"accessToken",
 	"access_token",
 	"apiKey",
+	"api_key",
 	"authorization",
+	"clientSecret",
+	"client_secret",
+	"connectionString",
 	"cookie",
+	"databaseUrl",
+	"dsn",
 	"idToken",
 	"id_token",
 	"password",
 	"refreshToken",
 	"refresh_token",
+	"secret",
 	"set-cookie",
 	"token",
+	"x-api-key",
 ];
 
 // pino redact paths need bracket syntax for a key that is not an identifier.

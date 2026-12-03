@@ -13,6 +13,14 @@ describe("sharedKeepAlive", () => {
 		expect(server.headersTimeout).toBeGreaterThan(server.keepAliveTimeout);
 	});
 
+	it("gives a request 30 s to arrive, where Node's default is 300 s", () => {
+		const server = createServer();
+
+		sharedKeepAlive(server);
+
+		expect(server.requestTimeout).toBe(30_000);
+	});
+
 	it("tells the client the timeout", async () => {
 		const server = createServer((_request, response) => response.end("ok"));
 		sharedKeepAlive(server);

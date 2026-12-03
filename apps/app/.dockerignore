@@ -6,6 +6,8 @@ clients
 .react-router
 # piece-end: ui
 .git
+.env.development
+.env.test
 .env.local
 .env.*.local
 Dockerfile

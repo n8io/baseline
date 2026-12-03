@@ -120,11 +120,9 @@ describe("src/blocked-keys.ts on Postgres", () => {
 
 	it("releases a key with retry", async () => {
 		await using stack = new AsyncDisposableStack();
-		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+		const { queue } = await blockedKeyCreate(stack);
 
-		expect(
-			(await blockedKeysRun(databaseUrl, ["retry", ...blocked])).code,
-		).toBe(0);
+		expect(await blockedKeysCommandRun(queue, ["retry", ...blocked])).toBe(0);
 
 		expect(await queue.blockedKeys()).toEqual([]);
 	});

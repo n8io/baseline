@@ -2,7 +2,9 @@ import type { Actor } from "@n8io/baseline-authn";
 import type { Id } from "@n8io/baseline-id";
 import { err, ok, type Result } from "@n8io/baseline-result";
 import { z } from "zod";
+import { cursorSchema } from "../../../cursor-schema.ts";
 import { idSchemaCreate } from "../../../id-schema.ts";
+import { textSchema } from "../../../text-schema.ts";
 import { BarCapError, FooForbiddenError } from "./errors.ts";
 import { type Foo, fooCanUpdate, fooListLimit } from "./foo.ts";
 
@@ -11,9 +13,9 @@ import { type Foo, fooCanUpdate, fooListLimit } from "./foo.ts";
 export const Bar = z.object({
 	id: idSchemaCreate("bar"),
 	fooId: idSchemaCreate("foo"),
-	text: z.string().trim().min(1).max(500),
+	text: textSchema.trim().min(1).max(500),
 	// The creating Actor's id.
-	createdBy: z.string(),
+	createdBy: textSchema,
 	createdAt: z.date(),
 });
 export type Bar = Readonly<z.infer<typeof Bar>>;
@@ -35,7 +37,7 @@ export const BarListInput = z.object({
 		.min(barListLimit.min)
 		.max(barListLimit.max)
 		.default(barListLimit.default),
-	cursor: z.string().optional(),
+	cursor: cursorSchema.optional(),
 });
 export type BarListInput = Readonly<z.infer<typeof BarListInput>>;
 

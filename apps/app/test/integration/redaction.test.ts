@@ -29,7 +29,7 @@ describe("varlock redaction of stdout", () => {
 
 		expect(code).toBe(0);
 		expect(stdout).toContain('"msg":"redaction probe"');
-		expect(stdout).toContain('"clientSecret":"ca▒');
+		expect(stdout).toContain('"probeValue":"ca▒');
 		expect(stdout).not.toContain(secret);
 	});
 });

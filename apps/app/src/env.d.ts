@@ -6,9 +6,18 @@
 export type CoercedEnvSchema = {
   /**
    * **APP_ENV**  
+   * No default, so a Server started with no APP_ENV fails at boot instead of running as development: set it to production, test or development.  
    * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M7.885%2010.23L12%203.463l4.116%206.769zm9.606%2011q-1.558%200-2.64-1.081t-1.082-2.64t1.082-2.649t2.64-1.09t2.649%201.09t1.09%202.649t-1.09%202.64t-2.649%201.082m-13.722-.5v-6.462h6.462v6.462z%22%2F%3E%3C%2Fsvg%3E)   
    */
   APP_ENV: "development" | "test" | "production";
+  
+  /**
+   * **NETWORK_TLS_REQUIRED**  
+   * Production refuses a DATABASE_URL or DATABASE_MIGRATE_URL without sslmode=require, verify-ca or verify-full, and a CACHE_URL that is not rediss://.  
+   * Set false only where the network is private (a sidecar, a mesh that encrypts); development and test never check.  
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M23%2023a7%207%200%201%201%207-7a7.01%207.01%200%200%201-7%207m0-12a5%205%200%201%200%205%205a5.006%205.006%200%200%200-5-5%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2216%22%20r%3D%227%22%20fill%3D%22%23808080%22%2F%3E%3C%2Fsvg%3E)   
+   */
+  NETWORK_TLS_REQUIRED: boolean;
   
   /**
    * **PORT**  
@@ -208,11 +217,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_5b0d2ef6 = CoercedEnvSchema;
+type _CoercedEnvSchema_6f540dd4 = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_5b0d2ef6> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_5b0d2ef6, 'APP_ENV' | 'PORT' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_FOO_STALE_ARCHIVE'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_6f540dd4> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_6f540dd4, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_FOO_STALE_ARCHIVE'>> {}
 }
 
 
@@ -222,17 +231,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_5b0d2ef6 = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_6f540dd4 = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_5b0d2ef6 {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_6f540dd4 {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_5b0d2ef6 {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_6f540dd4 {}
   }
 }

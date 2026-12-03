@@ -4,7 +4,7 @@ import { authnMemoryIssuerCreate } from "./authn-memory-issuer.ts";
 import { authnOidcIssuerCreate } from "./authn-oidc-issuer.ts";
 
 import type { Authn, AuthnOptions } from "./authn-types.ts";
-import { authnVerifyCreate } from "./authn-verify.ts";
+import { authnVerifyAlgorithms, authnVerifyCreate } from "./authn-verify.ts";
 import { memoryAlgorithm } from "./memory-algorithm.ts";
 import { memoryIssuerUrl } from "./memory-issuer-url.ts";
 
@@ -34,6 +34,20 @@ const authnAudienceClaimCheck = (options: AuthnOptions): void => {
 	);
 };
 
+const authnAccessTokenCheck = (options: AuthnOptions): void => {
+	const { accessTokenAlgorithms: algorithms, accessTokenType: type } = options;
+	if (algorithms != null && algorithms.length === 0) {
+		throw new TypeError(
+			"authnCreate: accessTokenAlgorithms must name at least one algorithm, found []",
+		);
+	}
+	if (type === "") {
+		throw new TypeError(
+			'authnCreate: accessTokenType must not be empty, found ""',
+		);
+	}
+};
+
 const authnIssuerUrlCheck = (options: AuthnOptions): void => {
 	if (options.issuerUrl === memoryIssuerUrl) {
 		if (options.memoryIssuerAllowed === true) return;
@@ -56,6 +70,7 @@ const authnIssuerUrlCheck = (options: AuthnOptions): void => {
 export const authnCreate = async (options: AuthnOptions): Promise<Authn> => {
 	authnIssuerUrlCheck(options);
 	authnAudienceClaimCheck(options);
+	authnAccessTokenCheck(options);
 	const cookieKey = authnCookieKey(options.secret);
 	if (options.issuerUrl === memoryIssuerUrl) {
 		const { issuer, key } = authnMemoryIssuerCreate(options);
@@ -76,6 +91,12 @@ export const authnCreate = async (options: AuthnOptions): Promise<Authn> => {
 		clientId: options.clientId,
 		cookieKey,
 		issuer,
-		verify: authnVerifyCreate({ options, jwks, issuer: issuerId }),
+		verify: authnVerifyCreate({
+			algorithms: options.accessTokenAlgorithms ?? authnVerifyAlgorithms,
+			issuer: issuerId,
+			jwks,
+			options,
+			type: options.accessTokenType ?? null,
+		}),
 	});
 };

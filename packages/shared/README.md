@@ -46,6 +46,7 @@ await sharedTimeLimit({
 | `sharedWarnThrottle({ intervalMs, now })`                                                              | Returns a function that runs a warning at most once per `intervalMs` and hands it how many calls were swallowed since the last one.                                                                          |
 | `sharedBreakerCreate({ coolDownMs?, failureThreshold?, now? })`, `SharedBreaker`, `SharedBreakerState` | Returns `{ run, state }`: after 5 failures in a row (default) `run` skips the work for 5 s and rejects with a `BreakerOpenError`, then lets one probe through. `state()` is `closed`, `open` or `half-open`. |
 | `sharedLazy(create)`                                                                                   | Returns a function that runs `create` on its first call and returns that value ever after.                                                                                                                   |
+| `sharedUrlIsLoopback(url)`                                                                             | Returns true when the URL's host is `localhost`, an address in `127.0.0.0/8` or `::1`; false for any other host or a URL that does not parse.                                                                |
 
 </details>
 

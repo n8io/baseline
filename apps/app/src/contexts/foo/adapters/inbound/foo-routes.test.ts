@@ -4,6 +4,7 @@ import { idCreate } from "@n8io/baseline-id";
 import { describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
+import { cursorSchemaLengthMax } from "../../../../cursor-schema.ts";
 
 const owner: Actor = { id: "user-1", kind: "user", scopes: [] };
 const stranger: Actor = { id: "user-2", kind: "user", scopes: [] };
@@ -122,6 +123,26 @@ describe("POST /", () => {
 		});
 	});
 
+	it("rejects a NUL in the name with 400 ValidationFailed, on create and rename", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const created = await send({
+			path: "/",
+			method: "POST",
+			body: { name: "a\0b" },
+		});
+		const renamed = await send({
+			path: `/${id}`,
+			method: "PATCH",
+			body: { name: "a\0b" },
+		});
+
+		expect(created.status).toBe(400);
+		expect(await created.json()).toMatchObject({ code: "ValidationFailed" });
+		expect(renamed.status).toBe(400);
+		expect(await renamed.json()).toMatchObject({ code: "ValidationFailed" });
+	});
+
 	it.each(["POST", "PATCH", "QUERY"])(
 		"rejects %s without a body or Content-Type with 400",
 		async (method) => {
@@ -165,6 +186,20 @@ describe("QUERY /", () => {
 			items: [expect.objectContaining({ name: "alpha" })],
 			nextCursor: null,
 		});
+	});
+
+	it("refuses a cursor over the length max with 400, on a QUERY and a GET", async () => {
+		const { send } = setup();
+		const cursor = "a".repeat(cursorSchemaLengthMax + 1);
+		const queried = await list(send, { cursor });
+		const got = await send({ path: `/?cursor=${cursor}` });
+
+		expect(queried.status).toBe(400);
+		expect(await queried.json()).toMatchObject({ code: "ValidationFailed" });
+		expect(got.status).toBe(400);
+		expect(
+			(await list(send, { cursor: "a".repeat(cursorSchemaLengthMax) })).status,
+		).toBe(200);
 	});
 
 	it("adds total with count: true", async () => {

@@ -76,7 +76,7 @@ const appCreate = ({
 	// the request with `new Request(raw, init)`. The Node adapter's request is not a native Request, so
 	// that copy throws ERR_INVALID_URL: give bodyLimit a native one (n8io/baseline#485). Drop this once
 	// hono's bodyLimit or the Node adapter can copy the adapter's request.
-	app.use("/api/*", async (c, next) => {
+	app.use("*", async (c, next) => {
 		const { body, headers, method, signal, url } = c.req.raw;
 		if (
 			body &&
@@ -94,8 +94,10 @@ const appCreate = ({
 		}
 		await next();
 	});
-	// A body over 1 MB throws a 413 that httpErrorHandle answers as PayloadTooLarge.
+	// A body over the limit throws a 413 that httpErrorHandle answers as PayloadTooLarge: 1 MB on the
+	// API, 5 MB on every other route (a page's form post).
 	app.use("/api/*", bodyLimit({ maxSize: 1024 * 1024 }));
+	app.use("*", except(["/api/*"], bodyLimit({ maxSize: 5 * 1024 * 1024 })));
 	// Cookies ride along on a cross-site request, so cookie routes refuse one; /api uses bearer tokens.
 	app.use("*", except(["/api/*"], httpCsrf));
 	app.use(

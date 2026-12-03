@@ -14,7 +14,7 @@ const appCreate = () => {
 };
 
 const csp = (nonce: string) =>
-	`base-uri 'self'; connect-src 'self'; default-src 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'nonce-${nonce}'`;
+	`base-uri 'self'; connect-src 'self'; default-src 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'nonce-${nonce}'; upgrade-insecure-requests`;
 
 describe("httpSecureHeadersCreate", () => {
 	it("enforces a CSP whose script-src carries the request's nonce", async () => {
@@ -48,6 +48,22 @@ describe("httpSecureHeadersCreate", () => {
 		);
 		expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
 		expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
+	});
+
+	it("upgrades insecure requests", async () => {
+		const csp = (await appCreate().request("/")).headers.get(
+			"Content-Security-Policy",
+		);
+
+		expect(csp).toContain("upgrade-insecure-requests");
+	});
+
+	it("denies the camera, microphone, geolocation, payment and USB", async () => {
+		const res = await appCreate().request("/");
+
+		expect(res.headers.get("Permissions-Policy")).toBe(
+			"camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+		);
 	});
 
 	it("gives every request a new nonce", async () => {

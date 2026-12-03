@@ -331,6 +331,47 @@ describe("/auth/refresh", () => {
 		expect(res.headers.get("Location")).toBe("/auth/sign-in?returnTo=%2Ffoos");
 	});
 
+	// The access token has lapsed; the refresh cookie still holds, so only the guard stops a rotation.
+	const lapsedRefresh = async (site: string | undefined, query = "") => {
+		const { app, jar } = await signIn("dev-admin");
+		return app.request(`${authnServerTestOrigin}/auth/refresh${query}`, {
+			headers: {
+				Cookie: await authnServerTestCookieForge({
+					actor: admin,
+					expiresInSeconds: -60,
+					keep: jar.header(),
+				}),
+				...(site === undefined ? {} : { "Sec-Fetch-Site": site }),
+			},
+		});
+	};
+
+	it.each(["cross-site", "same-site"])(
+		"does not rotate the cookies on a %s request",
+		async (site) => {
+			const fetched = await lapsedRefresh(site);
+			const navigated = await lapsedRefresh(site, "?returnTo=%2Ffoos");
+
+			expect(fetched.status).toBe(401);
+			expect(fetched.headers.get("Set-Cookie")).toBeNull();
+			expect(navigated.status).toBe(302);
+			expect(navigated.headers.get("Location")).toBe(
+				"/auth/sign-in?returnTo=%2Ffoos",
+			);
+			expect(navigated.headers.get("Set-Cookie")).toBeNull();
+		},
+	);
+
+	it.each(["same-origin", "none", undefined])(
+		"rotates the cookies on a request with Sec-Fetch-Site %s",
+		async (site) => {
+			const res = await lapsedRefresh(site);
+
+			expect(res.status).toBe(200);
+			expect(authnServerTestSetCookieLine(res, "__Host-authn")).toBeDefined();
+		},
+	);
+
 	it("never redirects to another site", async () => {
 		const { page } = await signIn("dev-user");
 

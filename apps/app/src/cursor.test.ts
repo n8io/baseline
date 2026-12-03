@@ -8,6 +8,7 @@ import {
 	cursorEncode,
 	cursorMemoryPage,
 } from "./cursor.ts";
+import { cursorSchemaLengthMax } from "./cursor-schema.ts";
 
 const encoded = (value: unknown): string =>
 	Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -33,6 +34,20 @@ describe("cursor", () => {
 
 		expect(decode(cursorEncode(one))).toEqual(one);
 		expect(decode(cursorEncode(three), three.kinds)).toEqual(three);
+	});
+
+	it("reads a cursor over the length max as none", () => {
+		const id = idCreate("invoice");
+		const long = cursorEncode({
+			id,
+			kinds: ["text"],
+			values: ["a".repeat(cursorSchemaLengthMax)],
+		});
+		const fits = cursorEncode({ id, kinds: ["text"], values: ["a"] });
+
+		expect(long.length).toBeGreaterThan(cursorSchemaLengthMax);
+		expect(decode(long, ["text"])).toBeNull();
+		expect(decode(fits, ["text"])).not.toBeNull();
 	});
 
 	it("reads a cursor that does not decode as none", () => {

@@ -780,6 +780,19 @@ describe("cliCreate in process: the token", () => {
 		});
 		expect(argsOf(emptyFlag)).toEqual(["1", { baseUrl: url, token: "" }]);
 	});
+
+	it("warns on stderr when --token is used and points to the env var and login, and only then", async () => {
+		const flag = await cliRun(["foo", "get", "--id", "1", "--token", "f"], {
+			env: { ACME_APP_TOKEN: "", ACME_APP_URL: url },
+		});
+		expect(flag.stderr).toBe(
+			"Warning: --token is visible in the process list and shell history. Set ACME_APP_TOKEN or run `acme-app login` instead.\n",
+		);
+		const fromEnv = await cliRun(["foo", "get", "--id", "1"], {
+			env: { ACME_APP_TOKEN: "env", ACME_APP_URL: url },
+		});
+		expect(fromEnv.stderr).toBe("");
+	});
 });
 
 describe("cliCreate", () => {

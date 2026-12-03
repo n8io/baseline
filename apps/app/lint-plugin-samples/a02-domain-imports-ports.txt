@@ -1,4 +1,4 @@
-// A2: domain/ imports only its own domain/, zod, src/id-schema.ts, src/sort-list.ts and the types of the authn, id and result packages
+// A2: domain/ imports only its own domain/, zod, src/cursor-schema.ts, src/id-schema.ts, src/sort-list.ts, src/text-schema.ts and the types of the authn, id and result packages
 // expect: A2: domain/ is pure
 // @file src/contexts/bar/domain/bar-open.ts
 import type { Bar } from "./bar.ts";

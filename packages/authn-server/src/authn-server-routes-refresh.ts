@@ -29,19 +29,27 @@ const refreshRun = async (
 		: authnServerRoutesTokensStore({ c, authn, tokens });
 };
 
+/** A browser says so when another site, or another subdomain, caused the request. */
+const requestForeign = (c: Context): boolean => {
+	const site = c.req.header("Sec-Fetch-Site");
+	return site === "cross-site" || site === "same-site";
+};
+
 /**
  * `GET /auth/refresh?returnTo=…` (a page whose token is expiring) refreshes both cookies and
  * redirects back, or to sign-in when the refresh fails. Without `returnTo` (the client
  * middleware's `fetch`) it answers `{ expiresAt }`, or 401. A failed refresh leaves the cookies
  * alone: with refresh token rotation, two tabs refreshing at once see one fail, and clearing
- * would undo the other's fresh cookies. A new sign-in replaces them.
+ * would undo the other's fresh cookies. A new sign-in replaces them. A request another site caused
+ * (`Sec-Fetch-Site: cross-site` or `same-site`) never rotates the cookies and answers like a
+ * failed refresh; `same-origin`, `none` (a typed URL) and no header (a non-browser client) go ahead.
  */
 export const authnServerRoutesRefresh = async (
 	c: Context,
 	authn: AuthnState,
 ): Promise<Response> => {
 	const returnTo = c.req.query("returnTo");
-	const expiresAt = await refreshRun(c, authn);
+	const expiresAt = requestForeign(c) ? undefined : await refreshRun(c, authn);
 	if (returnTo === undefined) {
 		return expiresAt === undefined
 			? c.body(null, 401)
