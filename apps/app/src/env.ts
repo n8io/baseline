@@ -22,7 +22,8 @@ export const envMemoryRefused = (
 		? []
 		: memoryNames.filter((name) => env[name] === "memory://");
 
-// The AUTHN_SECRET committed in .env.development and .env.test: anyone who reads the repository knows it.
+// The AUTHN_SECRET .env.test commits, the same in every Project: anyone who reads this repository knows
+// it. (A Project's .env.development gets its own at app-create, so it is not listed here.)
 const devAuthnSecret = "jUu2hFjuWWolGyWs2mQxArUaISmTrSlPtXwF7PtYmzc";
 
 // Whether the committed dev AUTHN_SECRET is set where it is refused: any APP_ENV but development and test.

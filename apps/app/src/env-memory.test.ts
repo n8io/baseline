@@ -7,7 +7,7 @@ import {
 } from "./env.ts";
 
 // The file this test reads, so `pnpm test --changed` runs it when it changes.
-import.meta.glob(["../.env.development"], { query: "?raw" });
+import.meta.glob(["../.env.test"], { query: "?raw" });
 
 describe("varlock setup file", () => {
 	it("loads .env.test into process.env and ENV in this worker", async () => {
@@ -50,10 +50,10 @@ describe("envMemoryRefused", () => {
 describe("envDevSecretIsRefused", () => {
 	const devSecret =
 		/^AUTHN_SECRET=(.+)$/m.exec(
-			readFileSync(new URL("../.env.development", import.meta.url), "utf8"),
+			readFileSync(new URL("../.env.test", import.meta.url), "utf8"),
 		)?.[1] ?? "";
 
-	it("is the AUTHN_SECRET .env.development commits", () => {
+	it("is the AUTHN_SECRET .env.test commits", () => {
 		expect(devSecret).not.toBe("");
 		expect(
 			envDevSecretIsRefused({ APP_ENV: "production", AUTHN_SECRET: devSecret }),
