@@ -25,14 +25,14 @@
 	},
 	"devDependencies": {
 		"@arethetypeswrong/cli": "^0.18.5",
-		"@biomejs/biome": "^2.6.8",
+		"@biomejs/biome": "^2.6.9",
 		"@changesets/cli": "^3.0.3",
-		"@types/node": "^26.6.6",
-		"knip": "^6.46.1",
+		"@types/node": "^26.6.11",
+		"knip": "^6.48.0",
 		"publint": "^0.3.25",
 		"tsdown": "0.23.7",
 		"turbo": "^2.11.13",
 		"typescript": "^7.0.2",
-		"vitest": "^5.1.1"
+		"vitest": "^5.1.2"
 	}
 }

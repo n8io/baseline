@@ -50,9 +50,9 @@
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"react": "^19.3.1",
-		"react-router": "^8.5.2"
+		"react-router": "^8.5.3"
 	},
 	"peerDependencies": {
-		"react-router": "^8.5.2"
+		"react-router": "^8.5.3"
 	}
 }

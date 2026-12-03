@@ -40,7 +40,7 @@
 	"dependencies": {
 		"@n8io/baseline-logger": "workspace:^",
 		"@n8io/baseline-shared": "workspace:^",
-		"redis": "^6.3.1"
+		"redis": "^6.4.0"
 	},
 	"devDependencies": {
 		"@stryker-mutator/core": "^10.1.1",
