@@ -73,7 +73,7 @@ describe("live updates across server instances", () => {
 				body: JSON.stringify({ name: "Watched and renamed" }),
 				headers: {
 					authorization: writer.authorization,
-					"content-type": "application/json",
+					"content-type": "application/merge-patch+json",
 				},
 				method: "PATCH",
 			});

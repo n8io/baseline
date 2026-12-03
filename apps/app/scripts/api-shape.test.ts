@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { type ApiShapeDocument, apiShapeProblems } from "./api-shape.ts";
 
 const body = { content: { "application/json": {} }, required: true };
+const patchBody = {
+	content: { "application/merge-patch+json": {} },
+	required: true,
+};
 
 const documentCreate = (
 	paths: NonNullable<ApiShapeDocument["paths"]>,
@@ -30,7 +34,7 @@ describe("apiShapeProblems", () => {
 					],
 				},
 				get: {},
-				patch: { requestBody: body },
+				patch: { requestBody: patchBody },
 				put: { requestBody: body },
 			},
 			"/foos/{fooId}/archive": { post: {} },
@@ -50,6 +54,11 @@ describe("apiShapeProblems", () => {
 			"delete",
 			{ requestBody: body },
 			"a GET or DELETE takes no request body; a read with input is a QUERY",
+		],
+		[
+			"patch",
+			{ requestBody: body },
+			"a PATCH body is a JSON Merge Patch: declare it as `application/merge-patch+json`",
 		],
 		["put", {}, "a PUT, PATCH or QUERY needs a request body"],
 		["patch", {}, "a PUT, PATCH or QUERY needs a request body"],
@@ -84,7 +93,7 @@ describe("apiShapeProblems", () => {
 						],
 						...(["delete", "get"].includes(method)
 							? {}
-							: { requestBody: body }),
+							: { requestBody: method === "patch" ? patchBody : body }),
 					},
 				},
 			});

@@ -243,14 +243,19 @@ const fieldsRead = ({
 			}),
 		)
 		.sort((a, b) => fieldPlace(path, a) - fieldPlace(path, b));
+	const content = refResolve(
+		document,
+		refResolve(document, operation["requestBody"])["content"],
+	);
+	// A body is JSON: `application/json`, or a `+json` type such as a PATCH's `application/merge-patch+json`.
+	const jsonType = Object.keys(content).find(
+		(type) => type === "application/json" || type.endsWith("+json"),
+	);
 	const schema = refResolve(
 		document,
 		refResolve(
 			document,
-			refResolve(
-				document,
-				refResolve(document, operation["requestBody"])["content"],
-			)["application/json"],
+			jsonType === undefined ? undefined : content[jsonType],
 		)["schema"],
 	);
 	const required = Array.isArray(schema["required"]) ? schema["required"] : [];

@@ -87,7 +87,6 @@
 				"properties": {
 					"name": { "type": "string", "minLength": 1, "maxLength": 100 }
 				},
-				"required": ["name"],
 				"additionalProperties": false
 			},
 			"BarResponse": {
@@ -298,7 +297,7 @@
 				"requestBody": {
 					"required": true,
 					"content": {
-						"application/json": {
+						"application/merge-patch+json": {
 							"schema": { "$ref": "#/components/schemas/FooUpdateBody" }
 						}
 					}

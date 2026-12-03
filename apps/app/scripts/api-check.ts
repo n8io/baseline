@@ -6,6 +6,7 @@ import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { apiCheckPatchAsMergePatch } from "./api-check-patch.ts";
 import {
 	apiCheckReadsAsQueries,
 	apiCheckReadsSortAsList,
@@ -147,8 +148,10 @@ const main = async () => {
 			file: baseFile,
 			port: 3101,
 			prepare: (document) =>
-				apiCheckReadsSortAsList(
-					apiCheckReadsAsQueries(queryBooleansTyped(document)),
+				apiCheckPatchAsMergePatch(
+					apiCheckReadsSortAsList(
+						apiCheckReadsAsQueries(queryBooleansTyped(document)),
+					),
 				),
 		});
 		processRun({
