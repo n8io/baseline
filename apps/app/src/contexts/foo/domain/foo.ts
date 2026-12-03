@@ -2,17 +2,19 @@ import type { Actor } from "@n8io/baseline-authn";
 import type { Id } from "@n8io/baseline-id";
 import { err, ok, type Result } from "@n8io/baseline-result";
 import { z } from "zod";
+import { cursorSchema } from "../../../cursor-schema.ts";
 import { idSchemaCreate } from "../../../id-schema.ts";
 import { sortListSchemaCreate } from "../../../sort-list.ts";
+import { textSchema } from "../../../text-schema.ts";
 import { FooForbiddenError } from "./errors.ts";
 
 // Schema casing: a schema that doubles as its type is PascalCase (Foo, FooCreateInput, and the
 // API's FooResponse). A Domain event schema is camelCase (fooCreated) beside its PascalCase type.
 export const Foo = z.object({
 	id: idSchemaCreate("foo"),
-	name: z.string().trim().min(1).max(100),
+	name: textSchema.trim().min(1).max(100),
 	// The creating Actor's id.
-	createdBy: z.string(),
+	createdBy: textSchema,
 	createdAt: z.date(),
 	updatedAt: z.date(),
 	archivedAt: z.date().nullable(),
@@ -49,7 +51,7 @@ export const FooListInput = z.object({
 		.min(fooListLimit.min)
 		.max(fooListLimit.max)
 		.default(fooListLimit.default),
-	cursor: z.string().optional(),
+	cursor: cursorSchema.optional(),
 	count: z.boolean().default(false),
 	// Named filter: false lists foos still in use, true lists archived ones.
 	archived: z.boolean().default(false),

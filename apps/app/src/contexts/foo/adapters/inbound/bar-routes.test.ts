@@ -4,6 +4,7 @@ import { idCreate } from "@n8io/baseline-id";
 import { describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
+import { cursorSchemaLengthMax } from "../../../../cursor-schema.ts";
 
 const owner: Actor = { id: "user-1", kind: "user", scopes: [] };
 const stranger: Actor = { id: "user-2", kind: "user", scopes: [] };
@@ -61,6 +62,12 @@ describe("POST /{fooId}/bars", () => {
 		expect((await send(`/${fooId}/bars`, { text: "first" })).status).toBe(403);
 	});
 
+	it("answers 400 for a NUL in the text", async () => {
+		const { fooId, send } = await setup();
+
+		expect((await send(`/${fooId}/bars`, { text: "a\0b" })).status).toBe(400);
+	});
+
 	it("answers 404 for a foo that does not exist, and 400 for no text", async () => {
 		const { fooId, send } = await setup();
 
@@ -107,6 +114,18 @@ describe("QUERY /{fooId}/bars", () => {
 		expect((await list(`/${fooId}/bars`, { limit: 0 })).status).toBe(400);
 		// The body is JSON, so a number sent as text is refused, not coerced.
 		expect((await list(`/${fooId}/bars`, { limit: "2" })).status).toBe(400);
+	});
+
+	it("answers 400 for a cursor over the length max", async () => {
+		const { fooId, list } = await setup();
+
+		expect(
+			(
+				await list(`/${fooId}/bars`, {
+					cursor: "a".repeat(cursorSchemaLengthMax + 1),
+				})
+			).status,
+		).toBe(400);
 	});
 
 	it("answers 404 for a foo that does not exist", async () => {

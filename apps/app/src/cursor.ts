@@ -1,4 +1,5 @@
 import { type Id, idToUuid } from "@n8io/baseline-id";
+import { cursorSchemaLengthMax } from "./cursor-schema.ts";
 
 // What a list sorts on: text by code unit, a number, an `integer` column (a value it holds,
 // -2147483648 to 2147483647), or an instant as an ISO string. Sort an integer column with
@@ -36,7 +37,7 @@ const valueIs = (kind: CursorKind, value: unknown): value is number | string =>
 					: /^(?!0000)\d{4}-/.test(value) &&
 						new Date(value).toISOString() === value);
 
-// A cursor that does not decode, comes from other sorts (its kinds differ, in length or in order),
+// A cursor that is too long, does not decode, comes from other sorts (its kinds differ, in length or in order),
 // holds a value that is not its kind's, or whose id has another prefix, reads as none, so a mangled
 // or stale link shows the first page.
 export const cursorDecode = <P extends string>({
@@ -48,6 +49,7 @@ export const cursorDecode = <P extends string>({
 	kinds: readonly CursorKind[];
 	prefix: P;
 }): Cursor<P> | null => {
+	if (cursor.length > cursorSchemaLengthMax) return null;
 	try {
 		const parsed: unknown = JSON.parse(
 			Buffer.from(cursor, "base64url").toString(),
