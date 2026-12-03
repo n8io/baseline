@@ -5,6 +5,7 @@ export default {
 	mutate: [
 		"src/postgres-database.ts",
 		"src/postgres-keyset.ts",
+		"src/postgres-keyset-value.ts",
 		"src/postgres-pool.ts",
 		"src/postgres-transaction-run.ts",
 		"src/postgres-error-is-unique-violation.ts",

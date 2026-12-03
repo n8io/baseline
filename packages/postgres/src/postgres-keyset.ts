@@ -1,131 +1,144 @@
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
+import {
+	type PostgresKeysetKind,
+	postgresKeysetKindAssert,
+	postgresKeysetValueCheck,
+} from "./postgres-keyset-value.ts";
 
-/**
- * How the sort column compares: `text` by byte order (`COLLATE "C"`), `date` as an instant,
- * `integer` and `number` as numbers (`integer` takes only a whole number).
- */
-export type PostgresKeysetKind = "date" | "integer" | "number" | "text";
-
-const postgresKeysetKinds: readonly string[] = [
-	"date",
-	"integer",
-	"number",
-	"text",
-];
+/** One column a page is sorted by. */
+export type PostgresKeysetSort = {
+	/** The column; it must be NOT NULL. */
+	column: AnyColumn;
+	/** Whether the newest or largest comes first. */
+	descending: boolean;
+	/** How the column compares. */
+	kind: PostgresKeysetKind;
+};
 
 /** What `postgresKeysetCreate` takes. */
 export type PostgresKeysetOptions = {
-	/** The last row of the previous page; none for the first page. */
-	after?: { id: string; value: string | number } | null;
-	/** Whether the newest or largest comes first. */
-	descending: boolean;
+	/**
+	 * The last row of the previous page; none for the first page. `values` holds one value per
+	 * sort, in the order of `sorts`.
+	 */
+	after?: { id: string; values: readonly (string | number)[] } | null;
 	/** The tie-breaker, unique per row. The cursor's id goes through its encoder. */
 	idColumn: AnyColumn;
-	/** How the sort column compares. */
-	kind: PostgresKeysetKind;
-	/** The column the page is sorted by; it must be NOT NULL. */
-	sortColumn: AnyColumn;
+	/** The columns to sort by, first the primary one. At least one. */
+	sorts: readonly PostgresKeysetSort[];
 };
 
-// An instant: ISO 8601 with a time and an offset, as Date#toISOString writes it. Without the
-// offset Postgres would read it in the session's time zone.
-const isoInstantPattern =
-	/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
+// A sort with the cursor's value for it.
+type Key = { sort: PostgresKeysetSort; value: string | number };
 
-const isoInstantIs = (value: string): boolean => {
-	if (!isoInstantPattern.test(value) || Number.isNaN(Date.parse(value))) {
-		return false;
-	}
-	// Date.parse rolls 2026-02-30 over to March; Postgres refuses it.
-	const [year = 0, month = 0, day = 0] = value
-		.slice(0, 10)
-		.split("-")
-		.map(Number);
-	return new Date(Date.UTC(year, month - 1, day)).getUTCDate() === day;
+type Seek = {
+	id: string;
+	idColumn: AnyColumn;
+	// The id's direction: the last sort's.
+	idDescending: boolean;
+	keys: readonly Key[];
 };
 
-const int4Range: readonly [number, number] = [-(2 ** 31), 2 ** 31 - 1];
-const int2Range: readonly [number, number] = [-(2 ** 15), 2 ** 15 - 1];
+// The column as it compares: text by byte order. A date compares as an instant.
+const sortByCreate = ({ column, kind }: PostgresKeysetSort): SQL =>
+	kind === "text" ? sql`${column} COLLATE "C"` : sql`${column}`;
 
-// The values an integer column holds, by Drizzle's SQL type; Postgres refuses any other number.
-// A serial is an integer with a sequence default, so it holds the same values.
-const integerRanges: Record<string, readonly [number, number]> = {
-	integer: int4Range,
-	serial: int4Range,
-	smallint: int2Range,
-	smallserial: int2Range,
-};
+// The value is always a bound parameter, never SQL text.
+const valueCreate = ({ sort, value }: Key): SQL =>
+	sort.kind === "date" ? sql`${value}::timestamptz` : sql`${value}`;
 
-// `integer` is for an int4 column: on any other column a cursor that cursorDecode lets through
-// could still fail, so the mismatch throws on every page, the first included.
-const integerKindAssert = (sortColumn: AnyColumn): void => {
-	const type = sortColumn.getSQLType();
-	if (integerRanges[type] !== int4Range) {
-		throw new TypeError(
-			`postgresKeysetCreate: sortColumn: an integer keyset needs an integer or serial column, found ${type}`,
-		);
-	}
-};
+const comparison = (descending: boolean): SQL => (descending ? sql`<` : sql`>`);
 
-const afterValueAssert = ({
-	kind,
-	sortColumn,
-	value,
-}: {
-	kind: PostgresKeysetKind;
-	sortColumn: AnyColumn;
-	value: string | number;
-}): void => {
-	const numeric = kind === "integer" || kind === "number";
-	const range = numeric ? integerRanges[sortColumn.getSQLType()] : undefined;
-	const valid = numeric
-		? typeof value === "number" &&
-			(range
-				? Number.isInteger(value) && value >= range[0] && value <= range[1]
-				: Number.isFinite(value))
-		: typeof value === "string" && (kind === "text" || isoInstantIs(value));
-	if (!valid) {
-		throw new TypeError(
-			`postgresKeysetCreate: after.value: ${kind === "integer" ? "an" : "a"} ${kind} keyset needs ${range ? `an integer from ${range[0]} to ${range[1]}` : kind === "number" ? "a finite number" : kind === "date" ? "an ISO instant such as 2026-01-01T00:00:00.000Z" : "a string"}, found ${JSON.stringify(value)}`,
-		);
-	}
+const equalCreate = (key: Key): SQL =>
+	sql`${sortByCreate(key.sort)} = ${valueCreate(key)}`;
+
+// Every sort runs one way: one row-value comparison, which Postgres can use as a single index
+// condition.
+const whereUniform = ({ id, idColumn, idDescending, keys }: Seek): SQL =>
+	sql`(${sql.join(
+		keys.map(({ sort }) => sortByCreate(sort)),
+		sql`, `,
+	)}, ${idColumn}) ${comparison(idDescending)} (${sql.join(keys.map(valueCreate), sql`, `)}, ${sql.param(id, idColumn)})`;
+
+// Mixed directions: a row is after the cursor at the first column where it differs, in that
+// column's direction, and the id breaks a tie on all of them.
+const whereMixed = ({ id, idColumn, idDescending, keys }: Seek): SQL => {
+	const branches = [
+		...keys.map((key, index) => [
+			...keys.slice(0, index).map(equalCreate),
+			sql`${sortByCreate(key.sort)} ${comparison(key.sort.descending)} ${valueCreate(key)}`,
+		]),
+		[
+			...keys.map(equalCreate),
+			sql`${idColumn} ${comparison(idDescending)} ${sql.param(id, idColumn)}`,
+		],
+	];
+	return sql`(${sql.join(
+		branches.map((branch) => sql`(${sql.join(branch, sql` AND `)})`),
+		sql` OR `,
+	)})`;
 };
 
 /**
- * Keyset ("seek") paging on (sort, id): the rows after `after` in the order of `orderBy`. The sort
- * column must be NOT NULL (a NULL never compares), and a `date` column must hold no more than
- * milliseconds, the precision of the JS Date a cursor is written from. Decode and check the
- * cursor before calling. Throws a TypeError at the call on a `kind` that is none of the four, a
- * value of the wrong type for `kind`, a number an integer or smallint
- * sort column cannot hold, or kind `integer` on another column type, throws a TypeError.
+ * Keyset ("seek") paging on (sorts..., id): the rows after `after` in the order of `orderBy`. The
+ * id is the last tie-breaker and runs in the direction of the last sort. Every sort column must be
+ * NOT NULL (a NULL never compares), and a `date` column must hold no more than milliseconds, the
+ * precision of the JS Date a cursor is written from. Decode and check the cursor before calling.
+ *
+ * Throws a TypeError at the call on no sorts, a `kind` that is none of the four, `after.values`
+ * of another length than `sorts`, a value of the wrong type for its `kind` (a text with a NUL
+ * included), a number an integer or smallint sort column cannot hold, or kind `integer` on another
+ * column type.
+ *
+ * Never builds SQL text from a value: each cursor value and the id are bound parameters, and a
+ * column is a Drizzle object, so a hostile cursor is data. When every sort runs the same way,
+ * `where` is one row-value comparison, `(a, b, id) > ($1, $2, $3)`, which Postgres can use as one
+ * index condition. With mixed directions it is the expanded `OR` of the columns, which it cannot.
  * A number is bound untyped so Postgres reads it as the column's own type: a `::numeric` cast
  * would turn an integer column's index condition into a filter over the whole index.
  */
 export const postgresKeysetCreate = ({
 	after,
-	descending,
 	idColumn,
-	kind,
-	sortColumn,
+	sorts,
 }: PostgresKeysetOptions): {
 	orderBy: readonly SQL[];
 	where: SQL | undefined;
 } => {
-	if (!postgresKeysetKinds.includes(kind)) {
+	const [first] = sorts;
+	if (first === undefined) {
+		throw new TypeError("postgresKeysetCreate: sorts needs at least one sort");
+	}
+	sorts.forEach(({ column, kind }, index) => {
+		postgresKeysetKindAssert({ column, index, kind });
+	});
+	const idDescending = (sorts.at(-1) ?? first).descending;
+	const direction = (descending: boolean): SQL =>
+		descending ? sql`DESC` : sql`ASC`;
+	const orderBy = [
+		...sorts.map(
+			(sort) => sql`${sortByCreate(sort)} ${direction(sort.descending)}`,
+		),
+		sql`${idColumn} ${direction(idDescending)}`,
+	];
+	if (!after) return { orderBy, where: undefined };
+	if (after.values.length !== sorts.length) {
 		throw new TypeError(
-			`postgresKeysetCreate: kind must be "date", "integer", "number" or "text", found ${JSON.stringify(kind)}`,
+			`postgresKeysetCreate: after.values: needs ${sorts.length} values, one per sort, found ${after.values.length}`,
 		);
 	}
-	if (kind === "integer") integerKindAssert(sortColumn);
-	const sortBy =
-		kind === "text" ? sql`${sortColumn} COLLATE "C"` : sql`${sortColumn}`;
-	const direction = descending ? sql`DESC` : sql`ASC`;
-	const orderBy = [sql`${sortBy} ${direction}`, sql`${idColumn} ${direction}`];
-	if (!after) return { orderBy, where: undefined };
-	afterValueAssert({ kind, sortColumn, value: after.value });
-	// The sort side's COLLATE "C" decides the comparison; a date compares as an instant.
-	const value =
-		kind === "date" ? sql`${after.value}::timestamptz` : sql`${after.value}`;
-	const where = sql`(${sortBy}, ${idColumn}) ${descending ? sql`<` : sql`>`} (${value}, ${sql.param(after.id, idColumn)})`;
-	return { orderBy, where };
+	const keys = sorts.map((sort, index) => ({
+		sort,
+		value: postgresKeysetValueCheck({
+			column: sort.column,
+			index,
+			kind: sort.kind,
+			value: after.values[index],
+		}),
+	}));
+	const seek: Seek = { id: after.id, idColumn, idDescending, keys };
+	const uniform = sorts.every(
+		({ descending }) => descending === first.descending,
+	);
+	return { orderBy, where: uniform ? whereUniform(seek) : whereMixed(seek) };
 };
