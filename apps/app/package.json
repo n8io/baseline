@@ -81,6 +81,7 @@
 		"cn": "^0.5.2",
 		"drizzle-orm": "1.0.0-rc.5",
 		"hono": "^4.13.19",
+		"hono-rate-limiter": "0.5.4",
 		"import-in-the-middle": "^3.6.0",
 		"pg": "^8.23.1",
 		"radix-ui": "^1.8.1",

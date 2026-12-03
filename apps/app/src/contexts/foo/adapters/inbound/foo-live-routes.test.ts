@@ -88,6 +88,28 @@ describe("GET /live/foo/:fooId", () => {
 		expect(await sseRead(res).end()).toMatch(/retry: \d+/);
 	});
 
+	it("answers 429 RateLimited to a sixth open stream for one Actor", async () => {
+		const { app, useCases } = setup();
+		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		if (!created.ok) throw created.error;
+		const path = `/live/foo/${created.value.id}`;
+		for (let open = 0; open < 5; open += 1) {
+			const res = await app.request(path);
+			expect(res.status).toBe(200);
+			sseRead(res);
+		}
+
+		const res = await app.request(path);
+
+		expect(res.status).toBe(429);
+		expect(res.headers.get("content-type")).toBe("application/problem+json");
+		expect(await res.json()).toStrictEqual({
+			code: "RateLimited",
+			status: 429,
+			title: "Too Many Requests",
+		});
+	});
+
 	it("answers a foo that does not exist with a 404 problem", async () => {
 		const { app } = setup();
 		const res = await app.request(`/live/foo/${idCreate("foo")}`);

@@ -7,6 +7,8 @@ export const liveTestAppCreate = (
 	liveHub: LiveHub,
 	options: {
 		expiresAt?: () => number;
+		/** Reads the stream's owner from the request's `owner` query. */
+		ownerFromQuery?: boolean;
 		timing?: Partial<LiveStreamTiming>;
 	} = {},
 ): Hono =>
@@ -17,6 +19,7 @@ export const liveTestAppCreate = (
 				expiresAt: (options.expiresAt ?? (() => Date.now() + 15 * 60_000))(),
 				id: c.req.param("id"),
 				liveHub,
+				owner: options.ownerFromQuery ? (c.req.query("owner") ?? null) : null,
 				signal: c.req.raw.signal,
 			},
 			options.timing,

@@ -45,6 +45,10 @@ import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
 import { apiReferenceRoutesCreate } from "./api-reference.ts";
 import { connectionsBootOpen } from "./connections.ts";
 import { type ContextMounts, contextsCreate } from "./contexts.ts";
+import { type RateLimits, rateLimitOpen } from "./rate-limit-open.ts";
+// piece-start: redis
+import { rateLimitStoreRedisCreate } from "./rate-limit-store-redis.ts";
+// piece-end: redis
 import { seedsRun } from "./seed.ts";
 
 const logger = loggerCreate();
@@ -54,9 +58,11 @@ const logger = loggerCreate();
 const appCreate = ({
 	authn,
 	mounts,
+	rateLimits,
 }: {
 	authn: Awaited<ReturnType<typeof authnCreate>>;
 	mounts: ContextMounts[];
+	rateLimits: RateLimits;
 }) => {
 	const app = httpRouterCreate();
 	app.use(httpRouteName);
@@ -72,6 +78,8 @@ const appCreate = ({
 			// piece-end: feature-flags
 		}),
 	);
+	// Sign-in, callback and refresh answer 429 past the limit per client IP, before they do any work.
+	app.use("/auth/*", rateLimits.auth);
 	// bodyLimit reads a body with no Content-Length (a DELETE with no body, a chunked POST) and copies
 	// the request with `new Request(raw, init)`. The Node adapter's request is not a native Request, so
 	// that copy throws ERR_INVALID_URL: give bodyLimit a native one (n8io/baseline#485). Drop this once
@@ -111,6 +119,9 @@ const appCreate = ({
 		"/api/v1/*",
 		authnServerMiddlewareCreate(authn, { source: "bearer" }),
 	);
+	// The API's limit is per Actor, so it comes after the Actor is known; an anonymous caller is counted
+	// by IP, and still gets its 401 below.
+	app.use("/api/*", rateLimits.api);
 	// No Actor, no API: an anonymous request gets 401 before any route validates its input.
 	app.use(
 		"/api/v1/*",
@@ -206,8 +217,20 @@ const serverCreate = async () => {
 		memoryUsers: authnMemoryUsersCreate(scopes),
 		memoryIssuerAllowed: envLocal,
 	});
+	const rateLimits = rateLimitOpen({
+		apiPerMinute: ENV.RATE_LIMIT_API_PER_MINUTE ?? 300,
+		authPerMinute: ENV.RATE_LIMIT_AUTH_PER_MINUTE ?? 20,
+		proxies: ENV.TRUSTED_PROXY_COUNT ?? 0,
+		// piece-start: redis
+		// On Redis every instance counts together; on memory:// each counts its own.
+		storeCreate: (prefix) =>
+			connections.redis === "memory"
+				? null
+				: rateLimitStoreRedisCreate({ prefix, redis: connections.redis }),
+		// piece-end: redis
+	});
 	return {
-		app: appCreate({ authn, mounts }),
+		app: appCreate({ authn, mounts, rateLimits }),
 		health,
 		// wiring: contexts-start
 		contexts,

@@ -22,6 +22,8 @@ export const fooLiveRoutesCreate = (u: FooUseCases, liveHub: LiveHub) =>
 			expiresAt: c.var.authnExpiresAt ?? Number.POSITIVE_INFINITY,
 			id: result.value.id,
 			liveHub,
+			// A sixth open stream for one Actor is answered 429.
+			owner: `${actor.kind}:${actor.id}`,
 			signal: c.req.raw.signal,
 		});
 		// Through the context, so headers that middleware set with c.header() stay.
