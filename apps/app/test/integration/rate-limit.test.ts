@@ -8,16 +8,17 @@ import {
 
 // The rate limits against the production build: one Server on real Redis behind a trusted proxy,
 // one on the memory store with no proxy trusted, so the Node socket's address counts. The unit tests
-// cover the middleware itself. Redis is shared with other test files and keeps a count for a minute,
-// so the proxy's clients get addresses no other run used.
+// cover the middleware itself. Redis is shared with other test files and keeps a count for a minute:
+// every Server's readiness probe signs in from 127.0.0.1, so the low limit is on /api, never /auth,
+// and the proxy's clients get addresses no other run used.
 let behindProxy: ProductionServer;
 let direct: ProductionServer;
 
 // The two Servers boot side by side, so the hook waits for one boot, not two.
 beforeAll(async () => {
 	const limits = {
-		RATE_LIMIT_API_PER_MINUTE: "1000",
-		RATE_LIMIT_AUTH_PER_MINUTE: "2",
+		RATE_LIMIT_API_PER_MINUTE: "2",
+		RATE_LIMIT_AUTH_PER_MINUTE: "1000",
 	};
 	[behindProxy, direct] = await Promise.all([
 		productionServerStart({
@@ -39,8 +40,8 @@ afterAll(async () => {
 	await Promise.all([behindProxy?.stop(), direct?.stop()]);
 });
 
-const signInPage = (server: ProductionServer, forwardedFor: string) =>
-	fetch(`${server.url}/auth/sign-in`, {
+const apiRead = (server: ProductionServer, forwardedFor: string) =>
+	fetch(`${server.url}/api/v1/anything`, {
 		headers: { "x-forwarded-for": forwardedFor },
 	});
 
@@ -52,10 +53,10 @@ describe("the rate limits", () => {
 		const otherClient = `${client}0`;
 		const statuses: number[] = [];
 		for (let sent = 0; sent < 2; sent += 1) {
-			statuses.push((await signInPage(behindProxy, client)).status);
+			statuses.push((await apiRead(behindProxy, client)).status);
 		}
-		const refused = await signInPage(behindProxy, client);
-		const other = await signInPage(behindProxy, otherClient);
+		const refused = await apiRead(behindProxy, client);
+		const other = await apiRead(behindProxy, otherClient);
 
 		expect(statuses).not.toContain(429);
 		expect(refused.status).toBe(429);
