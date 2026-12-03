@@ -136,7 +136,8 @@ const appCreate = ({
 	});
 	app.doc31(apiPathsOpenapi, {
 		info: { title: packageJson.name, version: "1" },
-		openapi: "3.1.0",
+		// 3.2 is the first version that names the QUERY method.
+		openapi: "3.2.0",
 		security: [{ bearer: [] }],
 	});
 	// Unknown /api paths answer JSON, never a page.

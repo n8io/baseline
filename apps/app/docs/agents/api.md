@@ -1,14 +1,14 @@
 # Changing an API shape
 
-Read when a change adds, renames or removes a field, a query parameter, an error or a route under `/api/v1`. Check it before you push: `pnpm api-check` (needs `oasdiff` on `PATH`; it prints the install line when it is missing). It builds the OpenAPI document of `origin/main` and of your working tree, and runs `oasdiff breaking --fail-on ERR`, with a removed operationId or tag raised from info to an error. CI's `check` job runs the same command. Then, while the Project has the `sdk` piece (`pieces.md`), run its `sdk-generate` script: it rewrites the SDK in `clients/sdk` (`openapi.json` and the generated `sdk.ts`) from the same document, and `check` fails while the committed files differ from what it writes. The OpenAPI document declares a `bearer` scheme and requires it on every operation, and `/api/v1/docs` shows it as an interactive reference with an Authorize button (a removable piece; see `pieces.md`).
+Read when a change adds, renames or removes a field, an error or a route under `/api/v1`, or picks a route's method. Check it before you push: `pnpm api-check` (needs `oasdiff` on `PATH`; it prints the install line when it is missing). It builds the OpenAPI document of `origin/main` and of your working tree, and runs `oasdiff breaking --fail-on ERR`, with a removed operationId or tag raised from info to an error. CI's `check` job runs the same command. Then, while the Project has the `sdk` piece (`pieces.md`), run its `sdk-generate` script: it rewrites the SDK in `clients/sdk` (`openapi.json` and the generated `sdk.ts`) from the same document, and `check` fails while the committed files differ from what it writes. The OpenAPI document declares a `bearer` scheme and requires it on every operation, and `/api/v1/docs` shows it as an interactive reference with an Authorize button (a removable piece; see `pieces.md`).
 
 ## What oasdiff allows
 
-- A new optional request field or query parameter. A new required one is breaking: add it optional.
+- A new optional request field. A new required one is breaking: add it optional.
 - A new response field.
 - A new error code on a status the route already answers, or a new status. Problem `code` is an extensible enum, so a client treats an unknown code as its status's general failure.
 - A removed response field, but only one release after it was marked `deprecated: true`.
-- Every `sort` value is contract: narrowing the list is breaking. Removing a query parameter is only a warning, but a client still sends it.
+- Every `sort` value is contract: narrowing the list is breaking.
 
 ## Expand, then contract
 
@@ -34,10 +34,29 @@ Type that table `as const satisfies Record<InvoiceError["type"], number>`, not w
 
 Give a route its error list inline, or declare it `as const`: `httpErrorResponsesCreate` takes a `readonly` list. Typing the list as a plain `string[]` fails type-checking, because the types must be keys of the table.
 
+## Request shape
+
+Each method has one job ([ADR 0013](https://github.com/n8io/baseline/blob/main/docs/adr/0013-reads-with-input-are-query.md), [ADR 0014](https://github.com/n8io/baseline/blob/main/docs/adr/0014-post-put-patch-one-job-each.md)). `scripts/api-shape.ts` checks every operation of the OpenAPI document in `test/integration/server-wiring.test.ts`.
+
+| Method | Job                                                                                  | Input                           |
+| ------ | ------------------------------------------------------------------------------------ | ------------------------------- |
+| GET    | Read what the URL names (`GET /invoices/{invoiceId}`)                                | The path only                   |
+| QUERY  | Read with input: a list's page, filters and sort, a search (`QUERY /invoices`)       | A JSON body, `required: true`   |
+| POST   | Create with a server-made id (201), or run a business verb (a command route, below)  | A JSON body, or none for a verb |
+| PATCH  | Change some fields of one resource: a field left out stays, `null` clears a nullable | A JSON body, `required: true`   |
+| PUT    | Store the whole resource at a URL the client picks, creating or replacing it         | A JSON body, `required: true`   |
+| DELETE | Remove one resource                                                                  | The path only                   |
+
+- No route declares a query parameter (`request.query`), and a read is never a POST. Headers carry only what describes the request (`Authorization`, `If-Match`), never business input.
+- A QUERY's body schema is a `z.strictObject` of the Use case's input fields with their real types (`z.number()`, `z.boolean()`, `z.array(...)`): nothing is coerced from text. A list with every field left out is `QUERY` with `{}`.
+- `httpRouterCreate` also answers each QUERY route as a GET with the same fields in the query string (`?limit=2&archived=true&tag=a&tag=b`), through the same schema and handler. Write nothing for it: no second route, no test of its own beyond one that shows both forms agree. It is not in the OpenAPI document, so the SDK and CLI send QUERY.
+- A route stays QUERY only when a field is nested (an object, a list of objects), which the router sees by itself, or when it sets `"x-query-only": true` in `createRoute`. Set it when a field may hold personal data: a URL is logged, and paths and queries carry none (AGENTS.md, Privacy).
+- A QUERY needs `Content-Type: application/json`: without one it answers 400, with another type 415 (RFC 10008).
+- The SDK sends a failed GET, HEAD, QUERY, PUT or DELETE again, since each is idempotent. It never repeats a POST or a PATCH.
+
 ## Route conventions
 
 - Every route sets `operationId` to the name of the Use case its handler calls (`invoiceCreate`) and exactly one tag, its Model in camelCase (`tags: ["invoice"]`). Generated SDK methods and CLI commands take their names from both, so a renamed or removed operationId or tag is breaking: `pnpm api-check` fails on it. A route has one operationId, so once it ships keep it; a new name waits for the next API major (`/api/v2`). Every route also sets a one-line `summary`, a verb and `one <model>` with no article (`Create one invoice`, `List invoices, one page at a time`), so `model-create`'s rename reads well: it is the CLI command's help and the SDK function's doc comment. `test/integration/server-wiring.test.ts` checks every operation, and `model-create` writes all three for a new Model.
-- A boolean query parameter copies the context's `queryBoolean`: `z.stringbool({ falsy: ["false"], truthy: ["true"] }).default(false).openapi({ default: false, type: "boolean" })`. Without the `.openapi(...)` the document calls it a string, so the SDK types it as one and the CLI wants `--flag <value>` instead of a switch.
 - A business verb beyond create, update and delete is a command route: `POST /<things>/{<thing>Id}/<verb>` (`POST /invoices/{invoiceId}/void`). It answers 200 with the changed resource.
 - A request that names another Model's id that does not exist answers 422 (the request is well formed, its reference is not). 404 is only for the resource in the path.
-- An upsert (`PUT` that creates or replaces) answers 200 either way, so a caller that retries sees one status.
+- An upsert (`PUT` that creates or replaces) answers 201 when it created and 200 when it replaced (RFC 9110, section 9.3.4).

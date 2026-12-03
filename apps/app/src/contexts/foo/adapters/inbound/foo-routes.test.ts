@@ -117,12 +117,12 @@ describe("POST /", () => {
 		});
 	});
 
-	it.each(["POST", "PATCH"])(
+	it.each(["POST", "PATCH", "QUERY"])(
 		"rejects %s without a body or Content-Type with 400",
 		async (method) => {
 			const { app, create } = setup();
 			const { id } = await create("alpha");
-			const path = method === "POST" ? "/" : `/${id}`;
+			const path = method === "PATCH" ? `/${id}` : "/";
 			const res = await app.request(url(path), { method });
 
 			expect(res.status).toBe(400);
@@ -146,11 +146,14 @@ describe("POST /", () => {
 	});
 });
 
-describe("GET /", () => {
+describe("QUERY /", () => {
+	const list = (send: ReturnType<typeof setup>["send"], body: unknown) =>
+		send({ body, method: "QUERY", path: "/" });
+
 	it("lists foos without a total", async () => {
 		const { create, send } = setup();
 		await create("alpha");
-		const res = await send({ path: "/" });
+		const res = await list(send, {});
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toStrictEqual({
@@ -159,28 +162,45 @@ describe("GET /", () => {
 		});
 	});
 
-	it("adds total with count=true", async () => {
+	it("adds total with count: true", async () => {
 		const { create, send } = setup();
 		await create("alpha");
 		await create("beta");
-		const body = await (await send({ path: "/?count=true" })).json();
+		const body = await (await list(send, { count: true })).json();
 
 		expect(body).toMatchObject({ total: 2 });
 	});
 
-	it.each(["/?limit=0", "/?count=yes"])("rejects %s with 400", async (path) => {
-		const { send } = setup();
-		const res = await send({ path });
+	// The body is JSON: a value of the wrong type is refused, never coerced from text.
+	it.each([{ limit: 0 }, { limit: "2" }, { count: "true" }, { extra: 1 }])(
+		"rejects %j with 400",
+		async (body) => {
+			const { send } = setup();
+			const res = await list(send, body);
 
-		expect(res.status).toBe(400);
-		expect(await res.json()).toMatchObject({ code: "ValidationFailed" });
+			expect(res.status).toBe(400);
+			expect(await res.json()).toMatchObject({ code: "ValidationFailed" });
+		},
+	);
+
+	// httpRouterCreate answers every QUERY route as a GET too, through the same schema and handler.
+	it("answers a GET with the fields in the query string as it does the QUERY", async () => {
+		const { create, send } = setup();
+		for (const name of ["a", "b", "c"]) await create(name);
+		const queried = await list(send, { count: true, limit: 2, sort: "name" });
+		const got = await send({ path: "/?count=true&limit=2&sort=name" });
+
+		expect(got.status).toBe(200);
+		expect(await got.json()).toStrictEqual(await queried.json());
+		expect((await send({ path: "/?limit=0" })).status).toBe(400);
+		expect((await send({ path: "/?count=yes" })).status).toBe(400);
 	});
 
 	it("sorts, filters and pages with nextCursor", async () => {
 		const { create, send } = setup();
 		for (const name of ["a", "b", "c"]) await create(name);
-		const query = "archived=false&sort=name&limit=2";
-		const first = (await (await send({ path: `/?${query}` })).json()) as {
+		const input = { archived: false, limit: 2, sort: "name" };
+		const first = (await (await list(send, input)).json()) as {
 			items: { name: string }[];
 			nextCursor: string;
 		};
@@ -189,9 +209,7 @@ describe("GET /", () => {
 		expect(first.nextCursor).toEqual(expect.any(String));
 
 		const second = (await (
-			await send({
-				path: `/?${query}&cursor=${encodeURIComponent(first.nextCursor)}`,
-			})
+			await list(send, { ...input, cursor: first.nextCursor })
 		).json()) as { items: { name: string }[]; nextCursor: string | null };
 
 		expect(second.items.map((i) => i.name)).toStrictEqual(["c"]);

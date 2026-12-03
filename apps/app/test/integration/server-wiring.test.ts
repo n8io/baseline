@@ -2,6 +2,10 @@ import { existsSync, readdirSync } from "node:fs";
 import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+	type ApiShapeDocument,
+	apiShapeProblems,
+} from "../../scripts/api-shape.ts";
+import {
 	type ProductionServer,
 	productionServerStart,
 } from "./production-server.ts";
@@ -235,6 +239,16 @@ describe("server wiring", () => {
 			}
 			const ids = operations.map(({ operationId }) => operationId);
 			expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+		});
+
+		// Methods, where input goes and what a query parameter may be (docs/agents/api.md, Request shape).
+		it("gives every operation the request shape its method allows", async () => {
+			const doc = (await (
+				await request("/api/v1/openapi.json")
+			).json()) as ApiShapeDocument;
+
+			expect(Object.keys(doc.paths ?? {})).not.toEqual([]);
+			expect(apiShapeProblems(doc)).toEqual([]);
 		});
 
 		it("declares the bearer scheme and requires it on every operation", async () => {

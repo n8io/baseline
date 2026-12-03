@@ -1,5 +1,5 @@
 // pnpm api-smoke [--url <origin>] [--wait <seconds>]: asks a served app's memory issuer for the dev
-// client's token, then calls the OpenAPI document and every route that needs no input with it.
+// client's token, then calls the OpenAPI document and every read that needs no input with it.
 // Prints one line per call and a summary; exits 1 when any call fails. It is the pattern for a
 // Project's own scripts: docs/agents/scripts.md.
 
@@ -12,8 +12,9 @@ const openapiPath = "/api/v1/openapi.json";
 
 const usage = `Usage: pnpm api-smoke [--url <origin>] [--wait <seconds>]
 
-Calls GET ${openapiPath} and every other GET route of the API that takes no path
-parameter, with the dev client's token, and exits 1 when any call does not answer 2xx.
+Calls GET ${openapiPath} and every other read of the API that takes no path
+parameter (a GET, or a QUERY with an empty body), with the dev client's token, and
+exits 1 when any call does not answer 2xx.
 The app must run with the memory issuer (AUTHN_ISSUER_URL=memory://).
 
   --url <origin>    the app's origin (default http://localhost:$PORT, this worktree's port)
@@ -22,21 +23,25 @@ The app must run with the memory issuer (AUTHN_ISSUER_URL=memory://).
 
 type Operation = { parameters?: { required?: boolean }[] };
 
-// The API's GET routes that need no input (no path parameter, no required parameter), from its
-// OpenAPI document.
-export const apiSmokeRoutesFind = (document: unknown): string[] => {
+/** A read `api-smoke` calls: a GET, or a QUERY sent with an empty JSON body. */
+export type ApiSmokeRoute = { method: "GET" | "QUERY"; path: string };
+
+// The API's reads that need no input (no path parameter, no required parameter), from its
+// OpenAPI document: GET routes, and QUERY routes, whose every field is taken as optional.
+export const apiSmokeRoutesFind = (document: unknown): ApiSmokeRoute[] => {
 	const { paths = {} } = (document ?? {}) as {
-		paths?: Record<string, { get?: Operation }>;
+		paths?: Record<string, { get?: Operation; query?: Operation }>;
 	};
 	return Object.entries(paths)
-		.filter(
-			([path, { get }]) =>
-				!path.includes("{") &&
-				get !== undefined &&
-				!get.parameters?.some((parameter) => parameter.required),
-		)
-		.map(([path]) => path)
-		.sort();
+		.filter(([path]) => !path.includes("{"))
+		.flatMap(([path, { get, query }]) => [
+			...(get !== undefined &&
+			!get.parameters?.some((parameter) => parameter.required)
+				? [{ method: "GET" as const, path }]
+				: []),
+			...(query === undefined ? [] : [{ method: "QUERY" as const, path }]),
+		])
+		.sort((a, b) => a.path.localeCompare(b.path));
 };
 
 // Polls the document until the app answers it or the deadline passes.
@@ -92,20 +97,29 @@ const main = async (): Promise<number | undefined> => {
 		clientId: "dev-client",
 	});
 	// The document's paths start at /api/v1.
-	const calls = [openapiPath, ...apiSmokeRoutesFind(document)];
+	const calls: ApiSmokeRoute[] = [
+		{ method: "GET", path: openapiPath },
+		...apiSmokeRoutesFind(document),
+	];
 
 	let failed = 0;
-	for (const path of calls) {
+	for (const { method, path } of calls) {
 		const started = Date.now();
 		const res = await fetch(`${url}${path}`, {
-			headers: { authorization },
+			// A QUERY's input is its JSON body; an empty one asks for the defaults.
+			...(method === "QUERY" ? { body: "{}" } : {}),
+			headers: {
+				authorization,
+				...(method === "QUERY" ? { "content-type": "application/json" } : {}),
+			},
+			method,
 			signal: AbortSignal.timeout(10_000),
 		}).catch((error: unknown) => error as Error);
 		const ok = res instanceof Response && res.ok;
 		if (res instanceof Response) await res.body?.cancel();
 		if (!ok) failed++;
 		console.log(
-			`${ok ? "ok  " : "FAIL"} GET ${path} ${res instanceof Response ? res.status : res.message} ${Date.now() - started}ms`,
+			`${ok ? "ok  " : "FAIL"} ${method} ${path} ${res instanceof Response ? res.status : res.message} ${Date.now() - started}ms`,
 		);
 	}
 	console.log(

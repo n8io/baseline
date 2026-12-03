@@ -151,6 +151,33 @@ describe("sdkFetchCreate", () => {
 		},
 	);
 
+	// RFC 9110 section 9.2.2 and RFC 10008: these methods are idempotent, so sending one again is safe.
+	it.each(["PUT", "QUERY"])(
+		"retries a %s, which is idempotent, then resolves the last response",
+		async (method) => {
+			await using api = await apiStart(
+				json(503, { code: "Busy", title: "Busy" }, { "retry-after": "0" }),
+			);
+			const { sdkFetch } = overrideCreate({
+				baseUrl: api.baseUrl,
+				...fastRetry,
+			});
+
+			const response = await sdkFetch<Answered>("/api/v1/foos/1", {
+				body: "{}",
+				method,
+			});
+
+			expect(response).toMatchObject({ status: 503 });
+			expect(api.requests).toHaveLength(3);
+			expect(api.requests.map((request) => request.method)).toEqual([
+				method,
+				method,
+				method,
+			]);
+		},
+	);
+
 	it("does not retry a GET on a status that will not change, such as 404", async () => {
 		await using api = await apiStart(json(404, { code: "FooNotFound" }));
 		const { sdkFetch } = overrideCreate({ baseUrl: api.baseUrl, ...fastRetry });

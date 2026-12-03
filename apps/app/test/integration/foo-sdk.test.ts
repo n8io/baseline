@@ -65,12 +65,15 @@ describe("the SDK on the production build", () => {
 	});
 
 	it("takes a URL and token for one call over the configured ones", async () => {
-		const refused = await fooList(undefined, { token: "not-a-token" });
+		const refused = await fooList({}, { token: "not-a-token" });
 		expect(refused.status).toBe(401);
 
-		const missing = await fooList(undefined, {
-			baseUrl: `${server.url}/nowhere`,
-		});
+		const missing = await fooList(
+			{},
+			{
+				baseUrl: `${server.url}/nowhere`,
+			},
+		);
 		expect(missing.status).toBe(404);
 	});
 
