@@ -702,9 +702,11 @@ describe("docker compose commands", () => {
 		const bad = Object.entries(manifest.scripts).filter(
 			([, script]) =>
 				script.includes("docker compose") &&
-				!script.startsWith(
-					"node --import ./scripts/node-version-require.ts scripts/dev-instance.ts && varlock run -- docker compose",
-				),
+				!script
+					.replace("export APP_ENV=development && ", "")
+					.startsWith(
+						"node --import ./scripts/node-version-require.ts scripts/dev-instance.ts && varlock run -- docker compose",
+					),
 		);
 		expect(bad).toEqual([]);
 	});

@@ -1,5 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { envMemoryRefused } from "./env.ts";
+import { envDevSecretIsRefused, envMemoryRefused } from "./env.ts";
+
+// The file this test reads, so `pnpm test --changed` runs it when it changes.
+import.meta.glob(["../.env.development"], { query: "?raw" });
 
 describe("varlock setup file", () => {
 	it("loads .env.test into process.env and ENV in this worker", async () => {
@@ -36,5 +40,35 @@ describe("envMemoryRefused", () => {
 				DATABASE_URL: "postgres://db.example.com/app",
 			}),
 		).toEqual([]);
+	});
+});
+
+describe("envDevSecretIsRefused", () => {
+	const devSecret =
+		/^AUTHN_SECRET=(.+)$/m.exec(
+			readFileSync(new URL("../.env.development", import.meta.url), "utf8"),
+		)?.[1] ?? "";
+
+	it("is the AUTHN_SECRET .env.development commits", () => {
+		expect(devSecret).not.toBe("");
+		expect(
+			envDevSecretIsRefused({ APP_ENV: "production", AUTHN_SECRET: devSecret }),
+		).toBe(true);
+	});
+
+	it.each(["development", "test"])("allows it in %s", (appEnv) => {
+		expect(
+			envDevSecretIsRefused({ APP_ENV: appEnv, AUTHN_SECRET: devSecret }),
+		).toBe(false);
+	});
+
+	it("refuses it when APP_ENV is missing", () => {
+		expect(envDevSecretIsRefused({ AUTHN_SECRET: devSecret })).toBe(true);
+	});
+
+	it("accepts another secret in production", () => {
+		expect(
+			envDevSecretIsRefused({ APP_ENV: "production", AUTHN_SECRET: "another" }),
+		).toBe(false);
 	});
 });
