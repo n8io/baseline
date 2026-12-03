@@ -70,14 +70,13 @@ describe("cross-site requests to cookie routes on the production build", () => {
 	});
 	// piece-end: ui
 
-	it("signs in behind a TLS proxy that sets x-forwarded-proto", async () => {
+	it("ignores x-forwarded-proto: the origin must match APP_URL", async () => {
 		const res = await formPost("/auth/sign-in", {
 			origin: server.url.replace("http:", "https:"),
 			"x-forwarded-proto": "https",
 		});
 
-		expect(res.status).toBe(302);
-		expect(res.headers.getSetCookie().join("\n")).toContain("__Host-authn=");
+		expect(res.status).toBe(403);
 	});
 
 	it("signs out from the same origin", async () => {
