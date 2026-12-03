@@ -87,7 +87,7 @@ index 1273f1f..251f28f 100644
  	invoiceLineGet: invoiceLineGet(ports),
  	invoiceLineList: invoiceLineList(ports),
 diff --git a/src/contexts/invoice-line/domain/invoice-line.ts b/src/contexts/invoice-line/domain/invoice-line.ts
-index c4ffc91..3320890 100644
+index 169c3f7..5c94d77 100644
 --- a/src/contexts/invoice-line/domain/invoice-line.ts
 +++ b/src/contexts/invoice-line/domain/invoice-line.ts
 @@ -18,6 +18,8 @@ export const InvoiceLine = z.object({
@@ -99,7 +99,7 @@ index c4ffc91..3320890 100644
  });
  export type InvoiceLine = Readonly<z.infer<typeof InvoiceLine>>;
  
-@@ -46,6 +48,21 @@ export type InvoiceLineDeleteInput = Readonly<
+@@ -47,6 +49,21 @@ export type InvoiceLineDeleteInput = Readonly<
  	z.infer<typeof InvoiceLineDeleteInput>
  >;
  
@@ -121,8 +121,8 @@ index c4ffc91..3320890 100644
  // The page size bounds. The API's query schema reuses them: it coerces text, so it cannot reuse the schema.
  export const invoiceLineListLimit = { default: 50, max: 100, min: 1 } as const;
  
-@@ -143,6 +160,19 @@ export const invoiceLineRename = (
- 		? ok({ ...invoiceLine, name, updatedAt: now })
+@@ -144,6 +161,19 @@ export const invoiceLineRename = (
+ 		? ok({ ...invoiceLine, name: name ?? invoiceLine.name, updatedAt: now })
  		: err(new InvoiceLineForbiddenError(invoiceLine.id));
  
 +// Bills the line to a customer; whoever may change the line may.
