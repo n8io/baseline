@@ -263,6 +263,8 @@ const apiServe = async (directory: string) => {
 			env: {
 				...process.env,
 				APP_ENV: "test",
+				// The origin the checks below send, so the CSRF check sees the configured APP_URL.
+				APP_URL: `http://127.0.0.1:${port}`,
 				HEALTH_PORT: String(port + 1),
 				PORT: String(port),
 			},

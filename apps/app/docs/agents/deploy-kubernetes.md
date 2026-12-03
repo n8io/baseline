@@ -77,6 +77,7 @@ Set `terminationGracePeriodSeconds: 30`. The process ends itself within 25 s of 
 
 - A plain load balancer (HAProxy, a cloud target group, compose) that has no startup probe checks `/readyz` on the health port (`HEALTH_PORT`, 9000), not on the app's port: 1 s interval, one failure takes a pod out, two passes bring it back. `/readyz` turns 503 the moment SIGTERM arrives, which is how the pod leaves before it stops serving.
 - Keep the ingress's or load balancer's idle (keep-alive) timeout under 65 s, the time the Server keeps an idle connection. Longer brings 502s on reused connections.
+- Rate limits: `/auth/*` allows 20 requests a minute per client IP, `/api/*` 300 per Actor (per IP when anonymous), and one Actor may hold 5 open Live streams per Server; past a limit the answer is 429 `RateLimited` with `RateLimit`, `RateLimit-Policy` and `Retry-After` headers. Counts are shared through Redis when `CACHE_URL` is Redis. The Server never trusts `X-Forwarded-For` on its own: set `TRUSTED_PROXY_COUNT` to how many proxies sit in front of it (one for a load balancer), or every caller shares the proxy's address and one `/auth` limit. Tune the numbers with `RATE_LIMIT_AUTH_PER_MINUTE` and `RATE_LIMIT_API_PER_MINUTE`.
 - Anything caching in front of the app must honour `cache-control: no-store` on a 404 under `/assets/`. Never cache 404s by default.
 
 ## Sign-in without an identity provider

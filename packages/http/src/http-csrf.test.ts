@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { httpCsrf, httpErrorHandle } from "./index.ts";
+import { httpCsrfCreate, httpErrorHandle } from "./index.ts";
 
 const appCreate = () => {
 	const app = new Hono();
 	app.onError(httpErrorHandle);
-	app.use(httpCsrf);
+	app.use(httpCsrfCreate({ origin: "https://app.example" }));
 	app.post("/action", (c) => c.text("done"));
 	return app;
 };
@@ -17,7 +17,7 @@ const formPost = (headers: Record<string, string>) =>
 		method: "POST",
 	});
 
-describe("httpCsrf", () => {
+describe("httpCsrfCreate", () => {
 	it("answers a cross-site form post with a 403 problem", async () => {
 		const res = await formPost({ origin: "https://evil.example" });
 
@@ -43,18 +43,35 @@ describe("httpCsrf", () => {
 	});
 
 	it("passes a same-origin form post by Origin or by Sec-Fetch-Site", async () => {
-		expect((await formPost({ origin: "http://app.example" })).status).toBe(200);
+		expect((await formPost({ origin: "https://app.example" })).status).toBe(
+			200,
+		);
 		expect((await formPost({ "sec-fetch-site": "same-origin" })).status).toBe(
 			200,
 		);
 	});
 
-	it("takes the https Origin behind a TLS proxy that sets x-forwarded-proto", async () => {
-		const proxied = { origin: "https://app.example" };
-		expect((await formPost(proxied)).status).toBe(403);
-		expect(
-			(await formPost({ ...proxied, "x-forwarded-proto": "https" })).status,
-		).toBe(200);
+	it("checks the configured origin, not the request's Host or x-forwarded-proto", async () => {
+		const spoofed = {
+			origin: "http://app.example",
+			"x-forwarded-proto": "http",
+		};
+		expect((await formPost(spoofed)).status).toBe(403);
+		const evil = await appCreate().request("https://evil.example/action", {
+			body: new URLSearchParams({ name: "x" }),
+			headers: { origin: "https://evil.example", "x-forwarded-proto": "https" },
+			method: "POST",
+		});
+		expect(evil.status).toBe(403);
+	});
+
+	it.each([
+		"app.example",
+		"ftp://app.example",
+		"https://app.example/path",
+		"https://app.example/",
+	])("refuses the origin %s", (origin) => {
+		expect(() => httpCsrfCreate({ origin })).toThrow(TypeError);
 	});
 
 	it("leaves JSON posts and safe methods alone", async () => {

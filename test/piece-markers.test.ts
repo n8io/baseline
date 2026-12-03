@@ -9,12 +9,13 @@ import { repoRoot } from "./repo-root.ts";
 // 100: the cache and live Event handlers add use-case, handler list and publish blocks (#829).
 // 101: env.ts refuses a CACHE_URL without TLS, one more block (#884).
 // 102: env-memory.test.ts tests that refusal, one more block (#884).
-const markersMax = 102;
+// 104: server.ts picks the rate limit store on Redis, an import and a call (#892).
+const markersMax = 104;
 const markersPerFileMax = 6;
 // It opens every piece, one block each.
 const markersPerFileAllowed: Record<string, number> = {
 	"apps/app/src/connections.ts": 13,
-	"apps/app/src/server.ts": 7,
+	"apps/app/src/server.ts": 9,
 };
 
 // The marker line that scripts/pieces.ts deletes from; Markdown only describes markers.

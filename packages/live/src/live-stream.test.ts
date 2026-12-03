@@ -10,6 +10,7 @@ import {
 	liveStreamCreate,
 	liveStreamHeartbeatMs,
 	liveStreamMaxMs,
+	liveStreamOwnerMax,
 	liveStreamRetryMs,
 } from "./live-stream.ts";
 import { liveTestAppCreate } from "./live-test-app.ts";
@@ -94,6 +95,55 @@ describe("liveStreamCreate", () => {
 		expect(ended).toBe(false);
 
 		expect((await end).endsWith("retry: 5000\n\n")).toBe(true);
+	});
+
+	it("allows 5 open streams for one owner", () => {
+		expect(liveStreamOwnerMax).toBe(5);
+	});
+
+	it("answers 429 RateLimited past the owner's cap, and counts only that owner", async () => {
+		await using liveHub = liveHubMemoryCreate();
+		const app = liveTestAppCreate(liveHub, { ownerFromQuery: true });
+		const streams = await Promise.all(
+			Array.from({ length: liveStreamOwnerMax }, () =>
+				open(app, "/live/foo/foo_1?owner=user-1"),
+			),
+		);
+
+		const refused = await app.request("/live/foo/foo_1?owner=user-1");
+		const other = await open(app, "/live/foo/foo_1?owner=user-2");
+
+		expect({
+			body: await refused.json(),
+			retryAfter: refused.headers.get("Retry-After"),
+			status: refused.status,
+			type: refused.headers.get("Content-Type"),
+		}).toEqual({
+			body: { code: "RateLimited", status: 429, title: "Too Many Requests" },
+			retryAfter: "5",
+			status: 429,
+			type: "application/problem+json",
+		});
+		expect(other.response.status).toBe(200);
+		await Promise.all([...streams, other].map(({ sse }) => sse.cancel()));
+	});
+
+	it("frees a slot when one of the owner's streams closes", async () => {
+		await using liveHub = liveHubMemoryCreate();
+		const app = liveTestAppCreate(liveHub, { ownerFromQuery: true });
+		const streams = await Promise.all(
+			Array.from({ length: liveStreamOwnerMax }, () =>
+				open(app, "/live/foo/foo_1?owner=user-1"),
+			),
+		);
+		await streams[0]?.sse.cancel();
+
+		await expect
+			.poll(
+				async () => (await app.request("/live/foo/foo_1?owner=user-1")).status,
+			)
+			.toBe(200);
+		await Promise.all(streams.map(({ sse }) => sse.cancel()));
 	});
 
 	it("picks the retry between 1000 and 5000 ms", () => {

@@ -31,6 +31,7 @@ export const authnTestBearerCreate = async ({
 		clientSecret: "test",
 		issuerUrl: "memory://",
 		memoryIssuerAllowed: true,
+		origin: "http://test.localhost",
 		secret: randomBytes(32).toString("base64url"),
 	});
 	return {

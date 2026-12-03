@@ -6,6 +6,7 @@ import type {
 } from "@n8io/baseline-authn";
 
 type AuthnEnv = {
+	APP_URL: string;
 	AUTHN_AUDIENCE: string;
 	AUTHN_CLIENT_ID: string;
 	AUTHN_CLIENT_SECRET: string;
@@ -24,6 +25,7 @@ export const authnProviderOptionsCreate = (
 	clientId: env.AUTHN_CLIENT_ID,
 	clientSecret: env.AUTHN_CLIENT_SECRET,
 	issuerUrl: env.AUTHN_ISSUER_URL,
+	origin: env.APP_URL,
 	secret: env.AUTHN_SECRET,
 });
 

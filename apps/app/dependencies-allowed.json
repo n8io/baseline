@@ -14,6 +14,7 @@
 	"cn": "merges Tailwind class names for shadcn/ui components (ui)",
 	"drizzle-orm": "SQL queries and table schemas on Postgres; drizzle-orm and drizzle-kit are pinned exactly to a 1.0 release candidate, because the 1.0 query and migration API is what the Template is written against and no stable release has it. Exit: when 1.0.0 is published, move both to ^1.0.0 and delete this clause. Until then take each rc bump (rc.6 exists) by hand, with drizzle-kit check and generate passing",
 	"hono": "the HTTP framework",
+	"hono-rate-limiter": "the rate limit middleware for Hono, with the memory and Redis stores (src/rate-limit-open.ts)",
 	"import-in-the-middle": "lets OpenTelemetry patch ES modules (src/preload.ts)",
 	"pg": "the Postgres driver, peer of @n8io/baseline-postgres",
 	"radix-ui": "accessible primitives under shadcn/ui (ui)",

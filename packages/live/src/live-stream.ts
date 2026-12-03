@@ -5,6 +5,8 @@ import { liveLoggerDefault as logger } from "./live-logger-default.ts";
 export const liveStreamHeartbeatMs: number = 20_000;
 /** The longest a stream stays open before it asks the page to reconnect. */
 export const liveStreamMaxMs: number = 5 * 60_000;
+/** How many streams one `owner` may have open on an instance; the next answers 429. */
+export const liveStreamOwnerMax: number = 5;
 
 // Spread reconnects over 1–5 s so a restart or a token expiry wave does not
 // bring every page back at once.
@@ -35,6 +37,12 @@ export type LiveStreamOptions = {
 	liveHub: LiveHub;
 	/** The request's signal, so the stream ends when the request is aborted. */
 	signal?: AbortSignal | null;
+	/**
+	 * Who the stream is for, such as the Actor's id. A stream past `liveStreamOwnerMax` (5) open at once for the same
+	 * owner on this instance is answered 429 instead. Streams of an owner on another instance are
+	 * not counted. `null` counts none.
+	 */
+	owner?: string | null;
 };
 
 /**
@@ -43,7 +51,9 @@ export type LiveStreamOptions = {
  * says updates may have been lost, so the page revalidates. It sends a comment every 20 s and closes after 5 minutes, or
  * at `expiresAt` (epoch ms) if sooner, and when `liveHub.close()` runs; each
  * close sends a `retry:` of 1–5 s first. The page revalidates on reconnect.
- * Pass the request's `signal` so the stream also ends when the request is aborted. The response
+ * Pass the request's `signal` so the stream also ends when the request is aborted. Past
+ * `liveStreamOwnerMax` open streams for an `owner`, it answers 429 `RateLimited` as a problem
+ * body (`application/problem+json`) with `Retry-After: 5`, and opens nothing. The response
  * carries only its own headers: answer through your framework (`c.newResponse(live.body, live)`
  * in Hono) to keep the ones earlier middleware set. Throws `TypeError` on an `expiresAt` that is
  * not a number, or a `liveHub` from another factory.
@@ -53,7 +63,7 @@ export const liveStreamCreate = (options: LiveStreamOptions): Response =>
 
 /** `liveStreamCreate` with its timings handed in, for tests that cannot wait 20 s or 5 minutes. */
 export const liveStreamBuild = (
-	{ channel, expiresAt, id, liveHub, signal }: LiveStreamOptions,
+	{ channel, expiresAt, id, liveHub, owner, signal }: LiveStreamOptions,
 	timing: Partial<LiveStreamTiming> = {},
 ): Response => {
 	const heartbeatMs = timing.heartbeatMs ?? liveStreamHeartbeatMs;
@@ -66,6 +76,26 @@ export const liveStreamBuild = (
 		);
 	}
 	const streams = liveHubStreams(liveHub, "liveStreamCreate");
+	const release =
+		owner === null || owner === undefined
+			? () => {}
+			: streams.reserve(owner, liveStreamOwnerMax);
+	if (release === undefined) {
+		return new Response(
+			JSON.stringify({
+				code: "RateLimited",
+				status: 429,
+				title: "Too Many Requests",
+			}),
+			{
+				headers: {
+					"Content-Type": "application/problem+json",
+					"Retry-After": "5",
+				},
+				status: 429,
+			},
+		);
+	}
 	const encoder = new TextEncoder();
 	const stop = Promise.withResolvers<void>();
 	// True once the page is gone: nothing more can be written.
@@ -133,6 +163,7 @@ export const liveStreamBuild = (
 			clearInterval(heartbeat);
 			signal?.removeEventListener("abort", abort);
 			untrack();
+			release();
 			write(`retry: ${retryMs()}\n\n`);
 			finished.resolve();
 		}
