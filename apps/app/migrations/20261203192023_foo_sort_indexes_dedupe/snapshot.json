@@ -1,0 +1,89 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "bc037532-0f0f-4bd5-ad23-3e86dbfd53d3",
+  "prevIds": [
+    "210d2ea5-00e0-4d0b-8c14-9b01cf9cf1e5"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "foo",
+        "foo",
+        "foo_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|foo.foo_created_at_idx",
+        "n|idx|foo.foo_created_at_idx",
+        "e|idx|foo.foo_created_at_idx",
+        "n|rel|foo.foo_created_at_idx"
+      ],
+      "reads": [
+        "e|tbl|foo.foo",
+        "n|sch|foo",
+        "e|col|foo.foo.created_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "foo",
+        "foo",
+        "foo_updated_at_idx"
+      ],
+      "writes": [
+        "s|idx|foo.foo_updated_at_idx",
+        "n|idx|foo.foo_updated_at_idx",
+        "e|idx|foo.foo_updated_at_idx",
+        "n|rel|foo.foo_updated_at_idx"
+      ],
+      "reads": [
+        "e|tbl|foo.foo",
+        "n|sch|foo",
+        "e|col|foo.foo.updated_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "foo",
+        "bar",
+        "bar_foo_id_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|foo.bar_foo_id_created_at_idx",
+        "n|idx|foo.bar_foo_id_created_at_idx",
+        "e|idx|foo.bar_foo_id_created_at_idx",
+        "n|rel|foo.bar_foo_id_created_at_idx"
+      ],
+      "reads": [
+        "e|tbl|foo.bar",
+        "n|sch|foo",
+        "e|col|foo.bar.foo_id",
+        "e|col|foo.bar.created_at"
+      ],
+      "sharedWrites": []
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"foo\",\"foo_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"foo\",\"foo_updated_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"foo\",\"bar_foo_id_created_at_idx\"]"
+    }
+  ]
+}

@@ -22,8 +22,6 @@ export const foo = fooSchema.table(
 	},
 	(t) => [
 		uniqueIndex("foo_name_key").on(t.name),
-		index("foo_created_at_idx").on(t.createdAt),
-		index("foo_updated_at_idx").on(t.updatedAt),
 		// One per sort, ending in the id the keyset breaks ties with, so a sorted page reads an index.
 		// The name sorts by byte (COLLATE "C"), as postgresKeysetCreate writes it.
 		index("foo_name_c_id_idx").on(sql`${t.name} COLLATE "C"`, t.id),
