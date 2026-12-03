@@ -257,6 +257,57 @@ describe("httpRouterCreate on a QUERY", () => {
 	});
 });
 
+describe("httpRouterCreate answering a PATCH", () => {
+	const fooUpdateRoute = createRoute({
+		method: "patch",
+		path: "/foos",
+		request: {
+			body: {
+				content: {
+					"application/merge-patch+json": {
+						schema: z.strictObject({ name: z.string().optional() }),
+					},
+				},
+				required: true,
+			},
+		},
+		responses: { 200: { description: "Updated" } },
+	});
+	const patch = (init: RequestInit) => {
+		const app = httpRouterCreate().openapi(fooUpdateRoute, (c) =>
+			c.json(c.req.valid("json"), 200),
+		);
+		app.onError(httpErrorHandle);
+		return app.request("/foos", { method: "PATCH", ...init });
+	};
+
+	it("passes a merge patch to the handler, an empty one included", async () => {
+		const res = await patch({
+			body: "{}",
+			headers: { "Content-Type": "application/merge-patch+json" },
+		});
+
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({});
+	});
+
+	it("answers 400 ValidationFailed without a Content-Type, even when every field is optional", async () => {
+		const res = await patch({});
+
+		expect(res.status).toBe(400);
+		expect(await res.json()).toMatchObject({ code: "ValidationFailed" });
+	});
+
+	it("answers 415 UnsupportedMediaType to a body sent as text/plain", async () => {
+		const res = await patch({
+			body: "{}",
+			headers: { "Content-Type": "text/plain" },
+		});
+
+		expect(res.status).toBe(415);
+	});
+});
+
 describe("httpRouterCreate answering a QUERY route as a GET", () => {
 	const FooListBody = z.strictObject({
 		archived: z.boolean().default(false),

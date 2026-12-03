@@ -29,7 +29,8 @@ export type FooGetInput = Readonly<z.infer<typeof FooGetInput>>;
 
 export const FooUpdateInput = z.object({
 	fooId: idSchemaCreate("foo"),
-	name: Foo.shape.name,
+	// A merge patch (RFC 7396): a field left out stays.
+	name: Foo.shape.name.optional(),
 });
 export type FooUpdateInput = Readonly<z.infer<typeof FooUpdateInput>>;
 
@@ -107,10 +108,10 @@ export const fooCanDelete = (foo: Foo, actor: Actor): boolean =>
 
 export const fooRename = (
 	foo: Foo,
-	{ actor, name, now }: { actor: Actor; name: string; now: Date },
+	{ actor, name, now }: { actor: Actor; name?: string | undefined; now: Date },
 ): Result<Foo, FooForbiddenError> =>
 	fooCanUpdate(foo, actor)
-		? ok({ ...foo, name, updatedAt: now })
+		? ok({ ...foo, name: name ?? foo.name, updatedAt: now })
 		: err(new FooForbiddenError(foo.id));
 
 // model-create-start: schedule

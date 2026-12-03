@@ -29,6 +29,29 @@ describe("apiSmokeRoutesFind", () => {
 		]);
 	});
 
+	it("skips a QUERY whose body, inline or by reference, requires a field", () => {
+		const body = (schema: object) => ({
+			requestBody: { content: { "application/json": { schema } } },
+		});
+		expect(
+			apiSmokeRoutesFind({
+				components: {
+					schemas: {
+						Needs: { required: ["scopeId"] },
+						Optional: { required: [] },
+					},
+				},
+				paths: {
+					"/inline": { query: body({ required: ["scopeId"] }) },
+					"/needs": { query: body({ $ref: "#/components/schemas/Needs" }) },
+					"/optional": {
+						query: body({ $ref: "#/components/schemas/Optional" }),
+					},
+				},
+			}),
+		).toEqual([{ method: "QUERY", path: "/optional" }]);
+	});
+
 	it("finds nothing in a document without paths", () => {
 		expect(apiSmokeRoutesFind({})).toEqual([]);
 		expect(apiSmokeRoutesFind(null)).toEqual([]);

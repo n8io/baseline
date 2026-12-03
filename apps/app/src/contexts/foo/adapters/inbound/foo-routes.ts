@@ -38,8 +38,10 @@ const FooCreateBody = z
 	.strictObject({ name: Foo.shape.name })
 	.openapi("FooCreateBody");
 
+// A merge patch (RFC 7396, ADR 0014): every field is optional, a field left out stays, and `null`
+// clears a nullable field.
 const FooUpdateBody = z
-	.strictObject({ name: Foo.shape.name })
+	.strictObject({ name: Foo.shape.name.optional() })
 	.openapi("FooUpdateBody");
 
 // A read that takes input is a QUERY (RFC 10008; docs/agents/api.md): the input is a JSON body, so
@@ -115,7 +117,7 @@ const fooUpdateRoute = createRoute({
 	path: "/{fooId}",
 	request: {
 		body: {
-			content: { "application/json": { schema: FooUpdateBody } },
+			content: { "application/merge-patch+json": { schema: FooUpdateBody } },
 			// Without it, a request with no body or Content-Type skips validation.
 			required: true,
 		},

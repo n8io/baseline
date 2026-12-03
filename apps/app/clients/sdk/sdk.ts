@@ -58,7 +58,7 @@ export interface FooUpdateBody {
 	 * @minLength 1
 	 * @maxLength 100
 	 */
-	name: string;
+	name?: string;
 }
 
 export interface BarResponse {
@@ -431,7 +431,7 @@ export const fooUpdate = async (
 		...options,
 		method: "PATCH",
 		headers: getHeaders(
-			{ "Content-Type": "application/json" },
+			{ "Content-Type": "application/merge-patch+json" },
 			options?.headers,
 		),
 		body: JSON.stringify(fooUpdateBody),
