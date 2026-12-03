@@ -38,20 +38,21 @@ Give a route its error list inline, or declare it `as const`: `httpErrorResponse
 
 Each method has one job ([ADR 0013](https://github.com/n8io/baseline/blob/main/docs/adr/0013-reads-with-input-are-query.md), [ADR 0014](https://github.com/n8io/baseline/blob/main/docs/adr/0014-post-put-patch-one-job-each.md)). `scripts/api-shape.ts` checks every operation of the OpenAPI document in `test/integration/server-wiring.test.ts`.
 
-| Method | Job                                                                                  | Input                           |
-| ------ | ------------------------------------------------------------------------------------ | ------------------------------- |
-| GET    | Read what the URL names (`GET /invoices/{invoiceId}`)                                | The path only                   |
-| QUERY  | Read with input: a list's page, filters and sort, a search (`QUERY /invoices`)       | A JSON body, `required: true`   |
-| POST   | Create with a server-made id (201), or run a business verb (a command route, below)  | A JSON body, or none for a verb |
-| PATCH  | Change some fields of one resource: a field left out stays, `null` clears a nullable | A JSON body, `required: true`   |
-| PUT    | Store the whole resource at a URL the client picks, creating or replacing it         | A JSON body, `required: true`   |
-| DELETE | Remove one resource                                                                  | The path only                   |
+| Method | Job                                                                                  | Input                                                              |
+| ------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| GET    | Read what the URL names (`GET /invoices/{invoiceId}`)                                | The path only                                                      |
+| QUERY  | Read with input: a list's page, filters and sort, a search (`QUERY /invoices`)       | A JSON body, `required: true`                                      |
+| POST   | Create with a server-made id (201), or run a business verb (a command route, below)  | A JSON body, or none for a verb                                    |
+| PATCH  | Change some fields of one resource: a field left out stays, `null` clears a nullable | A `application/merge-patch+json` body (RFC 7396), `required: true` |
+| PUT    | Store the whole resource at a URL the client picks, creating or replacing it         | A JSON body, `required: true`                                      |
+| DELETE | Remove one resource                                                                  | The path only                                                      |
 
 - No route declares a query parameter (`request.query`), and a read is never a POST. Headers carry only what describes the request (`Authorization`, `If-Match`), never business input.
 - A QUERY's body schema is a `z.strictObject` of the Use case's input fields with their real types (`z.number()`, `z.boolean()`, `z.array(...)`): nothing is coerced from text. A list with every field left out is `QUERY` with `{}`.
 - `httpRouterCreate` also answers each QUERY route as a GET with the same fields in the query string (`?limit=2&archived=true&tag=a&tag=b`), through the same schema and handler. Write nothing for it: no second route, no test of its own beyond one that shows both forms agree. It is not in the OpenAPI document, so the SDK and CLI send QUERY.
 - A route stays QUERY only when a field is nested (an object, a list of objects), which the router sees by itself, or when it sets `"x-query-only": true` in `createRoute`. Set it when a field may hold personal data: a URL is logged, and paths and queries carry none (AGENTS.md, Privacy).
 - A list's `sort` is an ordered list of `field` or `-field`, each from the route's enum, the first the primary sort, a field at most once, the default `["-createdAt"]` (`sortListSchemaCreate`, `data.md`). In the GET form the key repeats: `?sort=-updatedAt&sort=name`. Build the schema with the helper, so a value outside the enum is a 400 before any repository code runs.
+- A PATCH body is a JSON Merge Patch (RFC 7396): `createRoute` declares it under `application/merge-patch+json`, every field is optional, and a field left out stays. A nullable field takes `null` to clear it. The SDK sends that `Content-Type`.
 - A QUERY needs `Content-Type: application/json`: without one it answers 400, with another type 415 (RFC 10008).
 - The SDK sends a failed GET, HEAD, QUERY, PUT or DELETE again, since each is idempotent. It never repeats a POST or a PATCH.
 

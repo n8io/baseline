@@ -120,7 +120,7 @@ index 77570a9..42f304c 100644
  export const invoiceLineListLimit = { default: 50, max: 100, min: 1 } as const;
  
 @@ -118,6 +135,19 @@ export const invoiceLineRename = (
- 		? ok({ ...invoiceLine, name, updatedAt: now })
+ 		? ok({ ...invoiceLine, name: name ?? invoiceLine.name, updatedAt: now })
  		: err(new InvoiceLineForbiddenError(invoiceLine.id));
  
 +// Bills the line to a customer; whoever may change the line may.

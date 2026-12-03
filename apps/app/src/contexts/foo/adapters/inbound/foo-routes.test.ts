@@ -35,7 +35,12 @@ const setup = () => {
 	}) =>
 		app.request(url(path), {
 			body: body === undefined ? null : JSON.stringify(body),
-			headers: { "Content-Type": "application/json" },
+			headers: {
+				"Content-Type":
+					method === "PATCH"
+						? "application/merge-patch+json"
+						: "application/json",
+			},
 			method,
 		});
 	const create = async (name: string) =>

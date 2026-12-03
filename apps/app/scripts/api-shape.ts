@@ -4,7 +4,7 @@
 
 type ApiShapeOperation = {
 	parameters?: readonly { in?: string; name?: string }[];
-	requestBody?: { required?: boolean };
+	requestBody?: { content?: Record<string, unknown>; required?: boolean };
 };
 
 /** The part of an OpenAPI document `apiShapeProblems` reads. */
@@ -56,6 +56,13 @@ const operationProblems = ({
 		body.required !== true
 			? [
 					"set `required: true` on the request body, or a request without one skips validation",
+				]
+			: []),
+		...(method === "patch" &&
+		body !== undefined &&
+		!Object.keys(body.content ?? {}).includes("application/merge-patch+json")
+			? [
+					"a PATCH body is a JSON Merge Patch: declare it as `application/merge-patch+json`",
 				]
 			: []),
 		...(method === "post" && path.endsWith("}")

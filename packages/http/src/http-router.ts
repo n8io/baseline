@@ -4,7 +4,9 @@ import { HTTPException } from "hono/http-exception";
 import { httpQueryGetRouteCreate } from "./http-query-get-route.ts";
 import { httpValidationHook } from "./http-validation-hook.ts";
 
-// RFC 10008: a QUERY without a media type fails. One its route does not take already answers 415.
+// RFC 10008 and RFC 5789: a QUERY or a PATCH without a media type fails. One its route does not take
+// already answers 415. A merge patch may leave every field out, so without this a PATCH with no
+// Content-Type would skip validation and change nothing.
 const contentTypeRequire: MiddlewareHandler = async (c, next) => {
 	if (c.req.header("Content-Type") === undefined) throw new HTTPException(400);
 	await next();
@@ -18,7 +20,7 @@ const contentTypeRequire: MiddlewareHandler = async (c, next) => {
  * it as a GET, with the body's fields in the query string (`?limit=2&tag=a&tag=b`), through the
  * same middleware, schema and handler; only the QUERY is in the OpenAPI document. A route stays
  * QUERY only when its input is nested, it sets `"x-query-only": true`, or it declares its own
- * `request.query`. A QUERY must name its body's media type: without a `Content-Type` it answers
+ * `request.query`. A QUERY or a PATCH must name its body's media type: without a `Content-Type` it answers
  * 400, and with one that is not JSON it answers 415, after the middleware registered before the
  * route (authentication) has run.
  *
@@ -42,7 +44,8 @@ export const httpRouterCreate = (): OpenAPIHono => {
 				hook as never,
 			);
 		}
-		if (route.method !== "query") return openapi(route, handler, hook);
+		if (route.method !== "query" && route.method !== "patch")
+			return openapi(route, handler, hook);
 		const middleware = [contentTypeRequire, route.middleware ?? []].flat();
 		return openapi({ ...route, middleware }, handler, hook);
 	}) as typeof router.openapi;
