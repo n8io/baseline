@@ -346,7 +346,7 @@ describe("server wiring", () => {
 			};
 
 			expect(Object.keys(doc.paths["/api/v1/foos"] ?? {})).toEqual(
-				expect.arrayContaining(["get", "post"]),
+				expect.arrayContaining(["post", "query"]),
 			);
 			expect(Object.keys(doc.paths["/api/v1/foos/{fooId}"] ?? {})).toEqual(
 				expect.arrayContaining(["get", "patch", "delete"]),

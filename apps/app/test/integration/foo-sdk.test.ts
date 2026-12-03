@@ -74,7 +74,8 @@ describe("the SDK on the production build", () => {
 				baseUrl: `${server.url}/nowhere`,
 			},
 		);
-		expect(missing.status).toBe(404);
+		// Outside /api the pages answer, and a page takes no QUERY.
+		expect(missing.status).toBe(405);
 	});
 
 	it("sends a call to the Environment it names, over the configured URL", async () => {
