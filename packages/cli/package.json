@@ -39,6 +39,7 @@
 	},
 	"dependencies": {
 		"@n8io/baseline-sdk": "workspace:^",
+		"@n8io/baseline-shared": "workspace:^",
 		"commander": "^15.1.0"
 	},
 	"devDependencies": {

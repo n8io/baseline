@@ -550,6 +550,9 @@ importers:
       '@n8io/baseline-sdk':
         specifier: workspace:^
         version: link:../sdk
+      '@n8io/baseline-shared':
+        specifier: workspace:^
+        version: link:../shared
       commander:
         specifier: ^15.1.0
         version: 15.1.0

@@ -233,7 +233,12 @@ const tokenRead = async ({
 	url: string;
 }): Promise<string | undefined> => {
 	const fromEnv = process.env[`${cliEnvPrefix(name)}_TOKEN`];
-	if (typeof options["token"] === "string") return options["token"];
+	if (typeof options["token"] === "string") {
+		process.stderr.write(
+			`Warning: --token is visible in the process list and shell history. Set ${cliEnvPrefix(name)}_TOKEN or run \`${name} login\` instead.\n`,
+		);
+		return options["token"];
+	}
 	if (fromEnv !== undefined && fromEnv !== "") return fromEnv;
 	return cliLoginTokenRead({ name, url });
 };
