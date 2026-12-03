@@ -23,4 +23,4 @@ jobs:
         run: sh .github/semgrep/rules.sh .github/semgrep/rules.txt "$RUNNER_TEMP/semgrep-rules"
       - run: >-
           semgrep scan --error --metrics=off --no-rewrite-rule-ids --config "$RUNNER_TEMP/semgrep-rules"
-          packages scripts test
+          apps packages scripts test

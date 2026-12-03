@@ -1,0 +1,17 @@
+# zizmor's findings that stay on purpose. ci.yml runs zizmor with --offline, so nothing here needs a token or network.
+rules:
+  dangerous-triggers:
+    ignore:
+      # ci-recover.yml checks out nothing and runs no code from the run it follows: it reads that run's id,
+      # event and URL through env and calls gh, so a pull request's code never executes in this trigger.
+      - ci-recover.yml
+  artipacked:
+    ignore:
+      # The release job pushes the v<major> tag with the checkout's credentials, so they must persist.
+      # Nothing it uploads as an artifact holds the checkout.
+      - release.yml:23
+  self-repository:
+    ignore:
+      # A local ./.github/workflows/x.yml call is the form test/ci-shared-blocks.test.ts and the
+      # Template's pins read; the $/ spelling does the same job but is newer than they are.
+      - ci.yml
