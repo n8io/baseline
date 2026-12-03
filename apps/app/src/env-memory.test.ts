@@ -80,7 +80,6 @@ describe("envDevSecretIsRefused", () => {
 describe("envTlsRefused", () => {
 	const plain = {
 		APP_ENV: "production",
-		CACHE_URL: "redis://cache.example.com:6379",
 		DATABASE_MIGRATE_URL: "postgres://db.example.com/app",
 		DATABASE_URL: "postgres://db.example.com/app?sslmode=prefer",
 	};
@@ -89,9 +88,19 @@ describe("envTlsRefused", () => {
 		expect(envTlsRefused(plain)).toEqual([
 			"DATABASE_URL",
 			"DATABASE_MIGRATE_URL",
-			"CACHE_URL",
 		]);
 	});
+
+	// piece-start: redis
+	it("refuses redis:// in production", () => {
+		expect(
+			envTlsRefused({
+				APP_ENV: "production",
+				CACHE_URL: "redis://cache.example.com:6379",
+			}),
+		).toEqual(["CACHE_URL"]);
+	});
+	// piece-end: redis
 
 	it.each(["require", "verify-ca", "verify-full"])(
 		"accepts sslmode=%s in either position",

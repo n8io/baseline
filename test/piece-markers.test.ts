@@ -8,7 +8,8 @@ import { repoRoot } from "./repo-root.ts";
 // cache after commit, one more block; connections.ts adds the cache's shutdown step, one more.
 // 100: the cache and live Event handlers add use-case, handler list and publish blocks (#829).
 // 101: env.ts refuses a CACHE_URL without TLS, one more block (#884).
-const markersMax = 101;
+// 102: env-memory.test.ts tests that refusal, one more block (#884).
+const markersMax = 102;
 const markersPerFileMax = 6;
 // It opens every piece, one block each.
 const markersPerFileAllowed: Record<string, number> = {
