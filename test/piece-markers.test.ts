@@ -7,7 +7,8 @@ import { repoRoot } from "./repo-root.ts";
 // 97: deploy/kubernetes.yaml holds the Worker as one queue block; foo-stale-archive.ts clears the
 // cache after commit, one more block; connections.ts adds the cache's shutdown step, one more.
 // 100: the cache and live Event handlers add use-case, handler list and publish blocks (#829).
-const markersMax = 100;
+// 101: env.ts refuses a CACHE_URL without TLS, one more block (#884).
+const markersMax = 101;
 const markersPerFileMax = 6;
 // It opens every piece, one block each.
 const markersPerFileAllowed: Record<string, number> = {

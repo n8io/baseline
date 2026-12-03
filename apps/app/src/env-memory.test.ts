@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { envDevSecretIsRefused, envMemoryRefused } from "./env.ts";
+import {
+	envDevSecretIsRefused,
+	envMemoryRefused,
+	envTlsRefused,
+} from "./env.ts";
 
 // The file this test reads, so `pnpm test --changed` runs it when it changes.
 import.meta.glob(["../.env.development"], { query: "?raw" });
@@ -70,5 +74,80 @@ describe("envDevSecretIsRefused", () => {
 		expect(
 			envDevSecretIsRefused({ APP_ENV: "production", AUTHN_SECRET: "another" }),
 		).toBe(false);
+	});
+});
+
+describe("envTlsRefused", () => {
+	const plain = {
+		APP_ENV: "production",
+		CACHE_URL: "redis://cache.example.com:6379",
+		DATABASE_MIGRATE_URL: "postgres://db.example.com/app",
+		DATABASE_URL: "postgres://db.example.com/app?sslmode=prefer",
+	};
+
+	it("refuses each URL without TLS in production, naming it", () => {
+		expect(envTlsRefused(plain)).toEqual([
+			"DATABASE_URL",
+			"DATABASE_MIGRATE_URL",
+			"CACHE_URL",
+		]);
+	});
+
+	it.each(["require", "verify-ca", "verify-full"])(
+		"accepts sslmode=%s in either position",
+		(mode) => {
+			expect(
+				envTlsRefused({
+					APP_ENV: "production",
+					DATABASE_MIGRATE_URL: `postgres://db/app?sslmode=${mode}&application_name=x`,
+					DATABASE_URL: `postgresql://db/app?connect_timeout=5&sslmode=${mode}`,
+				}),
+			).toEqual([]);
+		},
+	);
+
+	it.each(["disable", "allow", "prefer", "verify-none", "required"])(
+		"refuses sslmode=%s",
+		(mode) => {
+			expect(
+				envTlsRefused({
+					APP_ENV: "production",
+					DATABASE_URL: `postgres://db/app?sslmode=${mode}`,
+				}),
+			).toEqual(["DATABASE_URL"]);
+		},
+	);
+
+	it("accepts rediss://", () => {
+		expect(
+			envTlsRefused({
+				APP_ENV: "production",
+				CACHE_URL: "rediss://cache.example.com:6380",
+			}),
+		).toEqual([]);
+	});
+
+	it("skips a URL that is not set", () => {
+		expect(envTlsRefused({ APP_ENV: "production" })).toEqual([]);
+	});
+
+	it("leaves memory:// to envMemoryRefused", () => {
+		expect(
+			envTlsRefused({
+				APP_ENV: "production",
+				CACHE_URL: "memory://",
+				DATABASE_URL: "memory://",
+			}),
+		).toEqual([]);
+	});
+
+	it.each(["development", "test"])("allows plain URLs in %s", (appEnv) => {
+		expect(envTlsRefused({ ...plain, APP_ENV: appEnv })).toEqual([]);
+	});
+
+	it("allows plain URLs in production when NETWORK_TLS_REQUIRED is false", () => {
+		expect(envTlsRefused({ ...plain, NETWORK_TLS_REQUIRED: false })).toEqual(
+			[],
+		);
 	});
 });
