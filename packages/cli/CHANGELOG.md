@@ -1,5 +1,16 @@
 # @n8io/baseline-cli
 
+## 1.4.0
+
+### Minor Changes
+
+- 3bdbda0: `cliCreate` reads an OpenAPI 3.2 document's QUERY operations as commands, so `foo list --limit 2` sends its flags as the QUERY's JSON body. A command whose operation has a body now sends `{}` when it gets no body flag and no `--data`, where it sent no body before: a QUERY then lists with its defaults.
+
+### Patch Changes
+
+- Updated dependencies [3bdbda0]
+  - @n8io/baseline-sdk@2.1.0
+
 ## 1.3.1
 
 ### Patch Changes

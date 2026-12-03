@@ -1,5 +1,31 @@
 # app
 
+## 22.0.0
+
+### Major Changes
+
+- 3bdbda0: A read with input is now a QUERY route (RFC 10008), and each HTTP method has one job (ADR 0013, ADR 0014, `docs/agents/api.md`). `fooList` and `barList` moved from `GET` with query parameters to `QUERY` with a typed JSON body, so nothing is coerced from text and the per-context `queryBoolean` helper is gone. The same URLs still answer a GET with the same fields in the query string, because `httpRouterCreate` serves every QUERY route both ways from one schema and handler. The OpenAPI document is now 3.2.0, the first version that names QUERY, and the generated SDK's list functions take the input as their body argument (`fooList({ limit: 10 })`, `fooList({})`).
+
+  `test/integration/server-wiring.test.ts` now checks every operation's request shape with `scripts/api-shape.ts`: no route declares a query parameter, a GET or DELETE takes no body, a PUT, PATCH or QUERY needs one marked `required: true`, and a POST never targets one resource. `pnpm api-smoke` calls QUERY reads with an empty body. `pnpm api-check` reads a base document's GET-with-query-parameters as the QUERY it became, so the move itself is not a breaking change.
+
+  To upgrade a Project: change each list route from `method: "get"` with `request.query` to `method: "query"` with a required JSON body built from the Use case's input fields (see `foo-routes.ts`), read it with `c.req.valid("json")`, delete the context's `queryBoolean` and `z.coerce` calls, set the document version in `src/server.ts` to `3.2.0`, and run `pnpm sdk-generate`. A PUT that creates now answers 201 (200 when it replaces).
+- 6962a6b: A list's `sort` is now an ordered list of fields (ADR 0015), not one value. `fooList` takes `sort: ["-updatedAt", "name"]`: each entry is a field for ascending or `-field` for descending, from the route's enum (`createdAt`, `name`, `updatedAt` for foos), the first the primary sort. A field may appear once, a list has at least one entry and at most one per field, and the default is `["-createdAt"]`. The id is always the last tie-breaker, in the direction of the last entry. The GET form repeats the key: `?sort=-updatedAt&sort=name`. A bare string in a QUERY body, an unknown field, a repeated field or a longer list answers 400, before any repository code runs, and no sort value is ever read as SQL: a repository looks each field up in a fixed record and binds every cursor value as a parameter. The generated SDK types `sort` as a list of the field strings, and the CLI takes a repeated flag: `foo list --sort -updatedAt --sort name`. `pnpm api-check` reads a base document's one-string `sort` as the array of one it became, so the move itself is not a breaking change.
+
+  A cursor is now `{ id, kinds, values }`, one kind and value per sort, and a cursor written for other sorts reads as the first page. `postgresKeysetCreate` takes the new options (see `@n8io/baseline-postgres`), and `cursorMemoryPage` takes `sorts` instead of `descending`, `kind` and `sortValue`. `cursorTestPagesCheck` takes a list of sort orders.
+
+  To upgrade a Project: copy `src/sort-list.ts` and `src/cursor.ts`, and `src/cursor-test-pages-check.ts` if you use it, from the Template. In each list Model, build `sort` with `sortListSchemaCreate({ fallback, fields })` from a `const` list of its sortable columns, which must be `NOT NULL`. In its repositories, read each sort with `sortListParse(value, fields)`, look the field up in one fixed record (field to column and kind for Postgres, field to kind and value getter for memory), decode the cursor with `kinds` and write it with `kinds` and `values` (`foo-repository.postgres.ts`, `foo-repository.memory.ts`). A list with one fixed sort passes `sorts: [{ column, descending, kind }]` to `postgresKeysetCreate` and `after: { id, values: [value] }` (`bar-repository.postgres.ts`). Add `../../../sort-list.ts` to the A2 import exception for `domain/` in `biome.json`, run `pnpm sdk-generate`, and change each caller's `sort: "name"` to `sort: ["name"]`. Narrow each list's enum to the fields whose orders you index: a mixed-direction sort cannot use one index condition.
+
+### Minor Changes
+
+- be5f798: Check that a file holds one subject (A23): every value export starts with the file's name, a type or interface may sit beside the value it describes, a plural file name holds exports ending in its singular, and `utils`, `helpers`, `common`, `kit` and similar are not file names. The Template's files that held unrelated exports are split, with no change to behavior.
+
+### Patch Changes
+
+- Updated dependencies [3bdbda0]
+- Updated dependencies [6962a6b]
+  - @n8io/baseline-http@5.1.0
+  - @n8io/baseline-postgres@8.0.0
+
 ## 21.0.3
 
 ### Patch Changes
