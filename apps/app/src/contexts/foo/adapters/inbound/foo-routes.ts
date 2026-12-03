@@ -94,6 +94,8 @@ const fooListRoute = createRoute({
 		},
 	},
 	responses: { 200: fooHttpJsonCreate(FooListResponse, "A page of foos") },
+	// Opt-in GET twin: a foo list holds no personal data, so its input may sit in a URL.
+	"x-query-get": true,
 });
 
 const fooGetRoute = createRoute({

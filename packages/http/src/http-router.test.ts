@@ -229,6 +229,7 @@ describe("httpRouterCreate on a QUERY", () => {
 		const app = httpRouterCreate().openapi(
 			{
 				...fooListRoute,
+				"x-query-get": true,
 				middleware: async (c, next) => {
 					seen.push(c.req.method);
 					await next();
@@ -323,6 +324,7 @@ describe("httpRouterCreate answering a QUERY route as a GET", () => {
 				params: z.object({ accountId: z.string().min(3) }),
 			},
 			responses: { 200: { description: "A page" } },
+			"x-query-get": true,
 			...extra,
 		});
 	const appCreate = (route = routeCreate()) => {
@@ -416,7 +418,8 @@ describe("httpRouterCreate answering a QUERY route as a GET", () => {
 	});
 
 	it.each([
-		["sets x-query-only", routeCreate({ "x-query-only": true })],
+		["does not set x-query-get", routeCreate({ "x-query-get": undefined })],
+		["sets x-query-get: false", routeCreate({ "x-query-get": false })],
 		[
 			"takes nested input",
 			routeCreate(
@@ -493,14 +496,15 @@ describe("httpRouterCreate answering a QUERY route as a GET", () => {
 					query: z.object({ view: z.string().optional() }),
 				},
 				responses: { 200: { description: "A page" } },
+				"x-query-get": true,
 			}),
 		);
 
 		expect((await app.request("/accounts/acme/foos")).status).toBe(404);
 	});
 
-	it("still answers x-query-only: false as a GET", async () => {
-		const app = appCreate(routeCreate({ "x-query-only": false }));
+	it("answers a GET only for a route that sets x-query-get: true", async () => {
+		const app = appCreate(routeCreate());
 
 		expect((await app.request("/accounts/acme/foos")).status).toBe(200);
 	});

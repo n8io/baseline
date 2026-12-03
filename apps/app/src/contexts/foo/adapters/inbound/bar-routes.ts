@@ -91,6 +91,8 @@ const barListRoute = createRoute({
 		200: fooHttpJsonCreate(BarListResponse, "A page of the foo's bars"),
 		...httpErrorResponsesCreate(fooErrorStatus, ["FooNotFound"]),
 	},
+	// Opt-in GET twin: a bar list holds no personal data, so its input may sit in a URL.
+	"x-query-get": true,
 });
 
 // Mounted at /api/v1/foos beside fooRoutesCreate. Each route calls exactly one Use case.
