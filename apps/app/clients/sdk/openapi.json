@@ -201,6 +201,7 @@
 				"operationId": "fooList",
 				"summary": "List foos, one page at a time",
 				"tags": ["foo"],
+				"x-query-get": true,
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -620,6 +621,7 @@
 				"operationId": "barList",
 				"summary": "List one foo's bars, oldest first, one page at a time",
 				"tags": ["bar"],
+				"x-query-get": true,
 				"parameters": [
 					{
 						"schema": {
