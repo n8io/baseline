@@ -15,6 +15,7 @@ export type ApiShapeDocument = {
 // A path item's other keys, which are not operations.
 const pathItemFields = [
 	"$ref",
+	"additionalOperations",
 	"description",
 	"parameters",
 	"servers",
@@ -69,7 +70,7 @@ const operationProblems = ({
 export const apiShapeProblems = (document: ApiShapeDocument): string[] =>
 	Object.entries(document.paths ?? {}).flatMap(([path, item]) =>
 		Object.entries(item)
-			.filter(([method]) => !pathItemFields.includes(method))
+			.filter(([key]) => !pathItemFields.includes(key) && !key.startsWith("x-"))
 			.flatMap(([method, operation]) =>
 				operationProblems({
 					method,

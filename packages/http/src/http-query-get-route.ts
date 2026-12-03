@@ -14,13 +14,17 @@ const bodySchemaRead = (route: RouteConfig): z.ZodType | undefined => {
  * The GET form of a QUERY route: the same route with its JSON body's fields read from the query
  * string and checked by the body's own schema, and left out of the OpenAPI document, where the
  * QUERY is the one documented way. `undefined` when `route` is not a QUERY, sets
- * `"x-query-only": true` (its input may hold personal data, which stays out of a URL), or takes
- * input a query string cannot carry (anything nested).
+ * `"x-query-only": true` (its input may hold personal data, which stays out of a URL), declares
+ * a query schema of its own, or takes input a query string cannot carry (anything nested).
  */
 export const httpQueryGetRouteCreate = (
 	route: RouteConfig,
 ): RouteConfig | undefined => {
-	if (route.method !== "query" || route["x-query-only"] === true) {
+	if (
+		route.method !== "query" ||
+		route["x-query-only"] === true ||
+		route.request?.query !== undefined
+	) {
 		return undefined;
 	}
 	const schema = bodySchemaRead(route);

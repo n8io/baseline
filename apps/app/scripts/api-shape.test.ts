@@ -12,6 +12,8 @@ describe("apiShapeProblems", () => {
 		const document = documentCreate({
 			"/foos": {
 				// A path item's own fields are not operations.
+				additionalOperations: {},
+				"x-owner": "foo",
 				description: "Foos",
 				parameters: [],
 				post: { requestBody: body },

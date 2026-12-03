@@ -207,6 +207,48 @@ describe("httpRouterCreate on a QUERY", () => {
 		expect(await res.json()).toMatchObject({ code: "UnsupportedMediaType" });
 	});
 
+	it("runs the middleware registered before the route first, and answers 404 off the route", async () => {
+		const app = httpRouterCreate();
+		app.use("/foos", async (c, next) => {
+			if (c.req.header("Authorization") === undefined) {
+				return c.body(null, 401);
+			}
+			return next();
+		});
+		app.openapi(fooListRoute, (c) => c.json(c.req.valid("json"), 200));
+		app.onError(httpErrorHandle);
+
+		expect((await app.request("/foos", { method: "QUERY" })).status).toBe(401);
+		expect((await app.request("/nowhere", { method: "QUERY" })).status).toBe(
+			404,
+		);
+	});
+
+	it("runs the route's own middleware after the Content-Type check, for a QUERY and its GET", async () => {
+		const seen: string[] = [];
+		const app = httpRouterCreate().openapi(
+			{
+				...fooListRoute,
+				middleware: async (c, next) => {
+					seen.push(c.req.method);
+					await next();
+				},
+			},
+			(c) => c.json(c.req.valid("json"), 200),
+		);
+		app.onError(httpErrorHandle);
+
+		expect((await app.request("/foos", { method: "QUERY" })).status).toBe(400);
+		expect(seen).toEqual([]);
+		await app.request("/foos", {
+			body: "{}",
+			headers: { "Content-Type": "application/json" },
+			method: "QUERY",
+		});
+		expect((await app.request("/foos?limit=2")).status).toBe(200);
+		expect(seen).toEqual(["QUERY", "GET"]);
+	});
+
 	it("leaves every other method's Content-Type to its route", async () => {
 		const app = appCreate();
 		const res = await app.request("/foos", { method: "POST" });
@@ -384,6 +426,26 @@ describe("httpRouterCreate answering a QUERY route as a GET", () => {
 
 		expect((await app.request("/bare")).status).toBe(404);
 		expect((await app.request("/bare/1")).status).toBe(404);
+	});
+
+	it("adds no GET to a QUERY route that declares a query schema of its own", async () => {
+		const app = appCreate(
+			createRoute({
+				method: "query",
+				path: "/accounts/{accountId}/foos",
+				request: {
+					body: {
+						content: { "application/json": { schema: FooListBody } },
+						required: true,
+					},
+					params: z.object({ accountId: z.string().min(3) }),
+					query: z.object({ view: z.string().optional() }),
+				},
+				responses: { 200: { description: "A page" } },
+			}),
+		);
+
+		expect((await app.request("/accounts/acme/foos")).status).toBe(404);
 	});
 
 	it("still answers x-query-only: false as a GET", async () => {
