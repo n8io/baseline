@@ -77,6 +77,22 @@ describe("authnCreate", () => {
 		);
 	});
 
+	it("refuses an empty accessTokenAlgorithms", async () => {
+		await expect(
+			authnCreate({ ...authnTestMemoryOptions, accessTokenAlgorithms: [] }),
+		).rejects.toThrow(
+			"authnCreate: accessTokenAlgorithms must name at least one algorithm, found []",
+		);
+	});
+
+	it("refuses an empty accessTokenType", async () => {
+		await expect(
+			authnCreate({ ...authnTestMemoryOptions, accessTokenType: "" }),
+		).rejects.toThrow(
+			'authnCreate: accessTokenType must not be empty, found ""',
+		);
+	});
+
 	it.each([null, "aud", "client_id"] as const)(
 		"accepts audienceClaim %s",
 		async (audienceClaim) => {
