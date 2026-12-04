@@ -218,8 +218,13 @@ const serverCreate = async () => {
 		memoryIssuerAllowed: envLocal,
 	});
 	const rateLimits = rateLimitOpen({
-		apiPerMinute: ENV.RATE_LIMIT_API_PER_MINUTE ?? 300,
-		authPerMinute: ENV.RATE_LIMIT_AUTH_PER_MINUTE ?? 20,
+		// Test runs carry no limits: only the tests that exercise a limit set one. Production keeps the defaults.
+		apiPerMinute:
+			ENV.RATE_LIMIT_API_PER_MINUTE ??
+			(ENV.APP_ENV === "test" ? 1_000_000 : 300),
+		authPerMinute:
+			ENV.RATE_LIMIT_AUTH_PER_MINUTE ??
+			(ENV.APP_ENV === "test" ? 1_000_000 : 20),
 		proxies: ENV.TRUSTED_PROXY_COUNT ?? 0,
 		// piece-start: redis
 		// On Redis every instance counts together; on memory:// each counts its own.
