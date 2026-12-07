@@ -17,6 +17,7 @@ import {
 } from "./otlp-receiver.ts";
 import {
 	type ProductionServer,
+	productionServerBootMs,
 	productionServerStart,
 } from "./production-server.ts";
 
@@ -51,7 +52,8 @@ const apiPost = (body: unknown) =>
 		method: "POST",
 	});
 
-// The whole journey runs once; each test then reads what it left behind.
+// The whole journey runs once; each test then reads what it left behind. A boot on a busy runner
+// takes up to productionServerBootMs; the requests and the SIGTERM flush get 10 s more.
 beforeAll(async () => {
 	receiver = await otlpReceiverStart();
 	const database = await integrationDatabaseCreate();
@@ -90,7 +92,7 @@ beforeAll(async () => {
 	).toBe(200);
 	// SIGTERM ends with telemetryShutdown, which flushes every signal.
 	exitCode = await server.stop();
-});
+}, productionServerBootMs + 10_000);
 
 afterAll(async () => {
 	await server?.stop();
