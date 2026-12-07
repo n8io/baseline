@@ -131,14 +131,11 @@ describe("queueCreate", () => {
 		const queue = await start(poolCreate(), "worker");
 		const boss = bossGet(queue);
 
-		// Workers register after start resolves, so wait for them instead of reading once. Since
-		// pg-boss 12.40 schedules no longer go through a send-it worker, so only the prune worker shows.
-		await queueWaitFor(() => {
-			const names = boss
-				.getWipData({ includeInternal: true })
-				.map((wip) => wip.name);
-			expect(names).toEqual(["queue.inbox-prune"]);
-		});
+		// Since pg-boss 12.40 schedules no longer go through a send-it worker: only the prune worker shows.
+		const names = boss
+			.getWipData({ includeInternal: true })
+			.map((wip) => wip.name);
+		expect(names).toEqual(["queue.inbox-prune"]);
 		expect(
 			(await boss.getSchedules()).map((schedule) => schedule.name),
 		).toEqual(["queue.inbox-prune"]);
