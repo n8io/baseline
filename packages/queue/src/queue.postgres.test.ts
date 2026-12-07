@@ -131,12 +131,15 @@ describe("queueCreate", () => {
 		const queue = await start(poolCreate(), "worker");
 		const boss = bossGet(queue);
 
-		const names = boss
-			.getWipData({ includeInternal: true })
-			.map((wip) => wip.name);
-		expect(names).toEqual(
-			expect.arrayContaining(["queue.inbox-prune", "__pgboss__send-it"]),
-		);
+		// Workers register after start resolves, so wait for them instead of reading once.
+		await queueWaitFor(() => {
+			const names = boss
+				.getWipData({ includeInternal: true })
+				.map((wip) => wip.name);
+			expect(names).toEqual(
+				expect.arrayContaining(["queue.inbox-prune", "__pgboss__send-it"]),
+			);
+		});
 		expect(
 			(await boss.getSchedules()).map((schedule) => schedule.name),
 		).toEqual(["queue.inbox-prune"]);
