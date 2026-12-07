@@ -199,6 +199,45 @@ describe("Dockerfile", () => {
 	});
 });
 
+describe("deploy", () => {
+	it("keeps the development and test env files out of the build context", () => {
+		const ignored = read(".dockerignore").split("\n");
+		expect(ignored).toContain(".env.development");
+		expect(ignored).toContain(".env.test");
+	});
+
+	it("publishes every compose port on 127.0.0.1 only", () => {
+		const ports = [...read("compose.yaml").matchAll(/^\s+- "([^"]*:\d+)"$/gm)];
+		expect(ports.length).toBeGreaterThan(0);
+		for (const [, port = ""] of ports) {
+			expect(port.startsWith("127.0.0.1:")).toBe(true);
+		}
+	});
+
+	it("runs every Kubernetes pod to the restricted profile, read-only, with resources and no token", () => {
+		const manifest = read("deploy/kubernetes.yaml");
+		const count = (text: string) => manifest.split(text).length - 1;
+		const pods =
+			count("terminationGracePeriodSeconds") + count("restartPolicy: Never");
+		const containers = count("image: ghcr.io/OWNER/PROJECT:TAG");
+		expect(containers).toBe(pods);
+		for (const text of [
+			"automountServiceAccountToken: false",
+			"type: RuntimeDefault",
+			"runAsNonRoot: true",
+			"readOnlyRootFilesystem: true",
+			"allowPrivilegeEscalation: false",
+			"capabilities: { drop: [ALL] }",
+			"resources:",
+			"volumeMounts: [{ name: tmp, mountPath: /tmp }]",
+		]) {
+			expect(count(text), text).toBe(pods);
+		}
+		expect(manifest).toContain("kind: NetworkPolicy");
+		expect(manifest).toContain("policyTypes: [Ingress, Egress]");
+	});
+});
+
 describe("src/preload.ts", () => {
 	it("is the only file that names the tracing preloads", () => {
 		const skipped = /(^|\/)(node_modules|build|\.git|\.react-router)(\/|$)/;

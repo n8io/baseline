@@ -28,6 +28,7 @@ export const billingOrderPlacedHandlerCreate = (u: BillingUseCases) =>
 	});
 ```
 
+- A handler whose work is safe to repeat and writes nothing in Postgres (clearing a cache entry, sending a live update) calls its Use case without an inbox; the Template's cache and live handlers do. Each piece's handlers sit in one file of their own (`<model>-cache-handlers.ts`, `<model>-live-handlers.ts`), exporting every handler of that piece for the Event handlers list, so removing the piece deletes the whole file.
 - Delivery is at least once. The Use case takes `inbox` in its input and passes it to its transaction port: `billingTransaction(work, inbox)`.
 - The adapter inserts `(consumer, eventId)` into `queue.inbox` in the same transaction. A repeat skips the work and returns `ok`.
 - Such a Use case returns `Result<void, E>`.

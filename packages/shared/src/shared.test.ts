@@ -75,13 +75,19 @@ describe("sharedLazy", () => {
 describe("sharedTimeLimit", () => {
 	it("settles like the work when it finishes first", async () => {
 		await expect(
-			sharedTimeLimit({ message: "slow", ms: 1000, work: Promise.resolve(7) }),
+			sharedTimeLimit({
+				message: "slow",
+				ms: 1000,
+				work: async () => 7,
+			}),
 		).resolves.toBe(7);
 		await expect(
 			sharedTimeLimit({
 				message: "slow",
 				ms: 1000,
-				work: Promise.reject(new Error("no")),
+				work: async () => {
+					throw new Error("no");
+				},
 			}),
 		).rejects.toThrow("no");
 	});
@@ -90,12 +96,74 @@ describe("sharedTimeLimit", () => {
 		const error = await sharedTimeLimit({
 			message: "Redis not ready",
 			ms: 5,
-			work: new Promise<never>(() => undefined),
+			work: () => new Promise<never>(() => undefined),
 		}).catch((caught: unknown) => caught);
 
 		expect(error).toBeInstanceOf(DOMException);
 		expect(error).toHaveProperty("name", "TimeoutError");
 		expect(error).toHaveProperty("message", "Redis not ready");
+	});
+
+	it("aborts the work's signal with the TimeoutError when the timer wins", async () => {
+		const seen: { signal?: AbortSignal } = {};
+		const error = await sharedTimeLimit({
+			message: "slow",
+			ms: 5,
+			work: (signal) => {
+				seen.signal = signal;
+				return new Promise<never>(() => undefined);
+			},
+		}).catch((caught: unknown) => caught);
+
+		expect(seen.signal?.aborted).toBe(true);
+		expect(seen.signal?.reason).toBe(error);
+	});
+
+	it("handles the work rejecting once its signal aborts, with no unhandled rejection", async () => {
+		const unhandled: unknown[] = [];
+		const record = (reason: unknown): void => {
+			unhandled.push(reason);
+		};
+		process.on("unhandledRejection", record);
+		try {
+			const error = await sharedTimeLimit({
+				message: "slow",
+				ms: 5,
+				work: (signal) =>
+					new Promise<never>((_resolve, reject) => {
+						signal.addEventListener("abort", () =>
+							reject(new Error("aborted")),
+						);
+					}),
+			}).catch((caught: unknown) => caught);
+			await new Promise((resolve) => setTimeout(resolve, 10));
+
+			expect(error).toHaveProperty("name", "TimeoutError");
+			expect(unhandled).toEqual([]);
+		} finally {
+			process.off("unhandledRejection", record);
+		}
+	});
+
+	it("leaves the signal un-aborted when the work settles first, either way", async () => {
+		const signals: AbortSignal[] = [];
+		await sharedTimeLimit({
+			message: "slow",
+			ms: 1000,
+			work: async (signal) => {
+				signals.push(signal);
+			},
+		});
+		await sharedTimeLimit({
+			message: "slow",
+			ms: 1000,
+			work: async (signal) => {
+				signals.push(signal);
+				throw new Error("no");
+			},
+		}).catch(() => undefined);
+
+		expect(signals.map((signal) => signal.aborted)).toEqual([false, false]);
 	});
 });
 
@@ -149,7 +217,7 @@ describe("sharedTimeRace bounds", () => {
 			sharedTimeLimit({
 				message: "slow",
 				ms: sharedTimerMaxMs + 1000,
-				work: workAfter(40),
+				work: () => workAfter(40),
 			}),
 		).resolves.toBe("work");
 	});
@@ -233,13 +301,18 @@ describe("sharedIntegerAssert", () => {
 
 describe("sharedKeepAlive", () => {
 	it("keeps idle connections open for 65 s with the headers timeout above", () => {
-		const server = { headersTimeout: 0, keepAliveTimeout: 0 };
+		const server = {
+			headersTimeout: 0,
+			keepAliveTimeout: 0,
+			requestTimeout: 0,
+		};
 
 		sharedKeepAlive(server);
 
 		expect(server).toEqual({
 			headersTimeout: 66_000,
 			keepAliveTimeout: 65_000,
+			requestTimeout: 30_000,
 		});
 	});
 });

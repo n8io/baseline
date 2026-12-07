@@ -1,5 +1,39 @@
 # @n8io/baseline-authn
 
+## 9.0.0
+
+### Major Changes
+
+- be8078d: `authnCreate` takes a required `origin`, the Server's public origin (`https://app.example`, no path; a `TypeError` otherwise). Sign-in redirect and post-logout URIs are built on it, and `authnRequestUrlPublic(origin, path)` takes it in place of the request: a client's Host or `X-Forwarded-Proto` can no longer change them.
+
+### Minor Changes
+
+- c91b401: OIDC access tokens are now verified against an algorithm allow-list (`RS256`, `PS256`, `ES256`, `EdDSA`, overridable with `accessTokenAlgorithms`), with 5 seconds of clock tolerance, and an optional `accessTokenType` (such as `"at+jwt"`) checks the `typ` header so an ID token cannot pass as an access token.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-shared@1.1.0
+
+## 8.1.1
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+
+## 8.1.0
+
+### Minor Changes
+
+- 93e02bd: Verify tokens against the last good JWKS when a refetch fails. After jose's 10-minute key cache expired, an IdP blip made every signed-in request a 500; now the last good keys serve for up to 24 hours, the IdP is retried every 30 s, and the fallback logs once per window. A cold cache or an unknown `kid` during the outage still fails as before. New optional `logger` option on `authnCreate` (without it the fallback is silent).
+
+### Patch Changes
+
+- Updated dependencies [ad714ec]
+  - @n8io/baseline-shared@0.2.0
+
 ## 8.0.0
 
 ### Major Changes

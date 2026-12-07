@@ -71,8 +71,12 @@ export const pieceManifest = {
 		packages: ["@n8io/baseline-cache"],
 		paths: ["src/cache-store-open.ts", "src/cache-store-open.test.ts"],
 		srcFiles:
-			/(\/adapters\/outbound\/[^/]*-cache(d|(\.[a-z]+)*)\.ts|-use-cases-cache\.test\.ts)$/,
-		template: { paths: [/^src\/contexts\/foo\/.*-cache(d|\.test)?\.ts$/] },
+			/(\/adapters\/outbound\/[^/]*-cached?(\.[a-z]+)*\.ts|\/(adapters\/inbound\/[^/]*-cache-handlers|application\/[^/]*-cache-invalidate)(\.test)?\.ts|-use-cases-cache\.test\.ts)$/,
+		template: {
+			paths: [
+				/^src\/contexts\/foo\/.*-cache(d|-handlers|-invalidate)?(\.postgres)?(\.test)?\.ts$/,
+			],
+		},
 	},
 	"error-tracking": {
 		envs: [{ envs: ["schema", "production"], lines: [sentryDsnLines] }],
@@ -101,6 +105,7 @@ export const pieceManifest = {
 			"happy-dom",
 		],
 		paths: [
+			"src/feature-flags-for-actor.ts",
 			"src/feature-flags-open.ts",
 			"src/feature-flags-open.test.ts",
 			"src/flags.ts",
@@ -111,6 +116,7 @@ export const pieceManifest = {
 			"src/ui/feature-flags-browser.test.tsx",
 			"src/ui/feature-flags-browser.tsx",
 			"src/ui/feature-flags-client-config.test.ts",
+			"src/ui/feature-flags-client-side-id-context.ts",
 			"src/ui/feature-flags-client-config.ts",
 			"src/ui/feature-flags.ts",
 			"test/e2e/feature-flags-smoke.test.ts",
@@ -120,12 +126,16 @@ export const pieceManifest = {
 	live: {
 		packages: ["@n8io/baseline-live"],
 		paths: ["src/live-hub-open.ts", "test/e2e/foo-live-smoke.test.ts"],
-		srcFiles: /-live(-routes)?(\.test)?\.ts$/,
+		srcFiles: /-live(-routes|-handlers|-send)?(\.test)?\.ts$/,
 		template: {
-			paths: [/^src\/contexts\/foo\/.*-live(-routes)?(\.test)?\.ts$/],
+			paths: [
+				/^src\/contexts\/foo\/.*-live(-routes|-handlers|-send)?(\.test)?\.ts$/,
+			],
 		},
 	},
 	queue: {
+		// The cache and the live updates follow each change through its Event.
+		after: ["cache", "live"],
 		envs: [{ envs: ["schema"], lines: [pieceScheduleLines] }],
 		packages: ["@n8io/baseline-queue"],
 		paths: [
@@ -161,7 +171,11 @@ export const pieceManifest = {
 			{ envs: ["schema"], lines: [redisHostPortLines] },
 		],
 		packages: ["@n8io/baseline-redis"],
-		paths: ["src/redis-open.ts"],
+		paths: [
+			"src/rate-limit-store-redis.redis.test.ts",
+			"src/rate-limit-store-redis.ts",
+			"src/redis-open.ts",
+		],
 	},
 	cli: {
 		folder: "clients/cli",

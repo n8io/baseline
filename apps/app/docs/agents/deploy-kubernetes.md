@@ -77,6 +77,7 @@ Set `terminationGracePeriodSeconds: 30`. The process ends itself within 25 s of 
 
 - A plain load balancer (HAProxy, a cloud target group, compose) that has no startup probe checks `/readyz` on the health port (`HEALTH_PORT`, 9000), not on the app's port: 1 s interval, one failure takes a pod out, two passes bring it back. `/readyz` turns 503 the moment SIGTERM arrives, which is how the pod leaves before it stops serving.
 - Keep the ingress's or load balancer's idle (keep-alive) timeout under 65 s, the time the Server keeps an idle connection. Longer brings 502s on reused connections.
+- Rate limits: `/auth/*` allows 20 requests a minute per client IP, `/api/*` 300 per Actor (per IP when anonymous), and one Actor may hold 5 open Live streams per Server; past a limit the answer is 429 `RateLimited` with `RateLimit`, `RateLimit-Policy` and `Retry-After` headers. Counts are shared through Redis when `CACHE_URL` is Redis. The Server never trusts `X-Forwarded-For` on its own: set `TRUSTED_PROXY_COUNT` to how many proxies sit in front of it (one for a load balancer), or every caller shares the proxy's address and one `/auth` limit. Tune the numbers with `RATE_LIMIT_AUTH_PER_MINUTE` and `RATE_LIMIT_API_PER_MINUTE`.
 - Anything caching in front of the app must honour `cache-control: no-store` on a 404 under `/assets/`. Never cache 404s by default.
 
 ## Sign-in without an identity provider
@@ -109,7 +110,7 @@ An Event that fails five times stays failed and blocks its Event key; other keys
 
 ## Redis high availability
 
-`src/redis-open.ts` opens one connection to one URL with `redisClientCreate` from `@n8io/baseline-redis`. That fits an endpoint that follows the primary: a managed highly available Redis, or a proxy in front of Sentinel. Use `rediss://` for TLS. After a drop it reconnects by itself, every 100 ms at first, slowing to every 2 s, and never gives up.
+`src/redis-open.ts` opens one connection to one URL with `redisClientCreate` from `@n8io/baseline-redis`. That fits an endpoint that follows the primary: a managed highly available Redis, or a proxy in front of Sentinel. Production refuses a `CACHE_URL` that is not `rediss://`, and a `DATABASE_URL` or `DATABASE_MIGRATE_URL` without `sslmode=require`, `verify-ca` or `verify-full`; set `NETWORK_TLS_REQUIRED=false` only on a private network (a sidecar, an encrypting mesh). After a drop it reconnects by itself, every 100 ms at first, slowing to every 2 s, and never gives up.
 
 Sentinel or Cluster addressed directly needs node-redis's `createSentinel` or `createCluster` in that one file instead (`pnpm add redis` first; the Template does not depend on it), with your own `error` listener, and the `RedisClient` types in `src/redis-open.ts`, `src/cache-store-open.ts` and `src/live-hub-open.ts` widened to that client. The cache and live updates take either client, but nothing tests that path.
 

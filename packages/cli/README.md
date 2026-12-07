@@ -64,7 +64,7 @@ A Project does not test `cliCreate`: `pnpm api-check` fails a change that rename
 The arguments are, in order:
 
 1. each path field, in the order the path names them;
-2. the body, if the operation has one (`undefined` when none is set): `--data` first, then each body flag over it. A `--data` that is not a JSON object (an array, a string) goes as it is, and body flags on top of it exit 1;
+2. the body, if the operation has one (`{}` when none is set, so a QUERY lists with its defaults): `--data` first, then each body flag over it. A `--data` that is not a JSON object (an array, a string) goes as it is, and body flags on top of it exit 1;
 3. the query object, if the operation has query fields (`undefined` when none is set);
 4. a `CliRequest`, `{ baseUrl, token }`, for the SDK's fetch to read.
 

@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import {
-	enginesRead,
-	manifestsList,
-	nodeMajorRead,
-	templateNodeVersion,
-} from "../scripts/node-version-sync.ts";
+import { enginesRead } from "../scripts/engines-read.ts";
+import { manifestsList } from "../scripts/manifests-list.ts";
+import { nodeMajorRead } from "../scripts/node-major-read.ts";
+import { templateNodeVersion } from "../scripts/template-node-version.ts";
 
 const root = new URL("../", import.meta.url).pathname;
 

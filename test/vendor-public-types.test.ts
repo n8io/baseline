@@ -7,7 +7,9 @@ import { repoRoot } from "./repo-root.ts";
 // change vendor without changing callers. This test reads what `src/index.ts` of the Packages in
 // `packagesChecked` exports, on every subpath of the Package, and fails when an exported signature
 // names a type imported from the vendor's module (`pg`, `pg-boss`, `redis`, `@sentry/*`, `@launchdarkly/*`,
-// `@openfeature/*`, `mixpanel`, `pino`, `drizzle-orm`, `jose`, `openid-client`), or when an index exports a `*VendorOptions` type: the `vendor`
+// `@openfeature/*`, `mixpanel`, `pino`, `drizzle-orm`, `jose`, `openid-client`), or from a schema library
+// (`zod`, `valibot`, `arktype`, `@hono/zod-openapi`): a Package takes and returns a Standard Schema
+// (`StandardSchemaV1` from `@standard-schema/spec`), never one library's schema type. It also fails when an index exports a `*VendorOptions` type: the `vendor`
 // option's type stays inside the Package, and a Project writes the object inline in its `*-open.ts`
 // or `connections.ts`.
 
@@ -16,17 +18,21 @@ const packagesChecked = [
 	"authn",
 	"authn-client",
 	"authn-server",
+	"cache",
 	"error-tracking",
 	"feature-flags",
 	"feature-flags-browser",
 	"feature-flags-server",
+	"http",
+	"id",
+	"live",
 	"logger",
 	"postgres",
 	"queue",
 	"redis",
 ] as const;
 const vendorModule =
-	/^(?:pg|pg-boss|redis|mixpanel|pino|jose|openid-client|drizzle-orm(?:\/.+)?|@redis\/.+|@sentry\/.+|@launchdarkly\/.+|@openfeature\/.+)$/;
+	/^(?:pg|pg-boss|redis|mixpanel|pino|jose|openid-client|drizzle-orm(?:\/.+)?|@redis\/.+|@sentry\/.+|@launchdarkly\/.+|@openfeature\/.+|zod|valibot|@valibot\/.+|arktype|@hono\/zod-openapi)$/;
 
 // Exports that still name a vendor, each with the reason and the change that removes it. The test
 // fails on a new one, and on an entry that no longer names a vendor, so the list only shrinks.
@@ -35,12 +41,17 @@ const knownLeaks: Readonly<Record<string, string>> = {};
 // Documented exceptions (docs/agents/packages.md#vendors): the export is the vendor's own type on
 // purpose. The test fails on an entry that stops naming a vendor, so the list stays honest.
 const documentedExceptions: Readonly<Record<string, string>> = {
+	"http:HttpErrorResponses":
+		"http is built on @hono/zod-openapi (hono-openapi, the Standard Schema route builder, is still in development), so an OpenAPI response carries a Zod schema",
+	"http:httpRouterCreate":
+		"returns the OpenAPIHono router that @hono/zod-openapi's createRoute registers Zod routes on",
 	"postgres:PostgresDatabase":
 		"the Drizzle query builder is the API a Project writes queries with; drizzle needs pg.Pool underneath",
 	"postgres:PostgresExecutor":
 		"takes the Drizzle database or transaction a Project already holds, and runs a Drizzle SQL value",
 	"postgres:PostgresKeysetOptions":
 		"names the Drizzle column a Project sorts by, and returns Drizzle SQL for its query",
+	"postgres:PostgresKeysetSort": "names the Drizzle column a Project sorts by",
 };
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
@@ -116,7 +127,7 @@ const signatureOf = (source: string, name: string): string | null => {
 		const end = rest.search(/\n(?=\S)/);
 		return end === -1 ? rest : rest.slice(0, end);
 	}
-	const end = rest.search(/=>|\)\s*(?::[^{]*)?\{/);
+	const end = rest.search(/=>|\)\s*(?::[^{=]*)?\{/);
 	return end === -1 ? rest : rest.slice(0, end);
 };
 
@@ -163,6 +174,9 @@ describe("vendor-neutral public types", () => {
 			'// export type E = pg.Pool; "RedisClientType"',
 			"export type F = { claims: JWTPayload };",
 			"export type G = { config: Configuration };",
+			'import { z } from "zod";',
+			"export const h = (): z.ZodType<string> =>\n\tz.string();",
+			"export type I = StandardSchemaV1<string>;",
 		].join("\n");
 		expect(leaksOf(source, "A")).toEqual(["pg"]);
 		expect(leaksOf(source, "B")).toEqual(["RedisClientType"]);
@@ -171,6 +185,9 @@ describe("vendor-neutral public types", () => {
 		expect(leaksOf(source, "E")).toEqual([]);
 		expect(leaksOf(source, "F")).toEqual(["JWTPayload"]);
 		expect(leaksOf(source, "G")).toEqual(["Configuration"]);
+		// A schema library's type is a leak, in a return type too; a Standard Schema is not.
+		expect(leaksOf(source, "h")).toEqual(["z"]);
+		expect(leaksOf(source, "I")).toEqual([]);
 	});
 
 	it("reads an `export type { }` list as well", () => {

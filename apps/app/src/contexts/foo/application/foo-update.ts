@@ -21,25 +21,30 @@ export const fooUpdate =
 		const result = await ports.fooTransaction<
 			Foo,
 			FooNotFoundError | FooNameTakenError | FooForbiddenError
-		>(async ({ fooRepository }) => {
+		>(async (transaction) => {
 			// Locks the row: a concurrent write waits until this commits instead of being undone.
-			const foo = await fooRepository.findByIdForUpdate(input.fooId);
+			const foo = await transaction.fooRepository.findByIdForUpdate(
+				input.fooId,
+			);
 			if (!foo) return err(new FooNotFoundError(input.fooId));
 			const renamed = fooRename(foo, {
 				actor,
 				name: input.name,
 				now: ports.fooClock.now(),
 			});
-			return renamed.ok ? fooRepository.update(renamed.value) : renamed;
+			if (!renamed.ok) return renamed;
+			const updated = await transaction.fooRepository.update(renamed.value);
+			// piece-start: queue
+			// The cache and the live updates follow this Event, so a crash after commit loses neither.
+			if (updated.ok) {
+				await transaction.fooEvents.publish({
+					data: { fooId: input.fooId },
+					key: input.fooId,
+					name: "foo.updated",
+				});
+			}
+			// piece-end: queue
+			return updated;
 		});
-		// After commit, outside the callback.
-		if (result.ok) {
-			// piece-start: cache
-			await ports.fooCache.delete(input.fooId);
-			// piece-end: cache
-			// piece-start: live
-			await ports.fooLiveUpdates.send({ type: "foo.updated", id: input.fooId });
-			// piece-end: live
-		}
 		return result;
 	};

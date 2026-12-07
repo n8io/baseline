@@ -37,6 +37,9 @@ type LiveHubStreams = {
 		listener: LiveListener;
 		resync: () => void;
 	}): Promise<() => void>;
+	// Counts one more open stream for `owner` and returns the release, or undefined when `owner`
+	// already has `max` open on this instance.
+	reserve(owner: string, max: number): (() => void) | undefined;
 	// Registers a stream's end, which close() calls and awaits; returns the unregister.
 	track(end: () => Promise<void>): () => void;
 };
@@ -107,6 +110,7 @@ export const liveHubCreate = (
 	const subscriptions = new Map<string, Promise<void>>();
 	const ends = new Set<() => Promise<void>>();
 	const resyncs = new Set<() => void>();
+	const owned = new Map<string, number>();
 	let closed = false;
 	const warnThrottled = sharedWarnThrottle({
 		intervalMs: liveWarnIntervalMs,
@@ -189,6 +193,19 @@ export const liveHubCreate = (
 				if (own.size === 0 && listeners.get(listenerKey) === own) {
 					listeners.delete(listenerKey);
 				}
+			};
+		},
+		reserve: (owner, max) => {
+			const open = owned.get(owner) ?? 0;
+			if (open >= max) return undefined;
+			owned.set(owner, open + 1);
+			let released = false;
+			return () => {
+				if (released) return;
+				released = true;
+				const left = (owned.get(owner) ?? 1) - 1;
+				if (left <= 0) owned.delete(owner);
+				else owned.set(owner, left);
 			};
 		},
 		track: (end) => {

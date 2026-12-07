@@ -13,11 +13,6 @@ export const authnRequestUrlPagePath = (url: URL): string => {
 export const authnRequestUrlIsData = (url: URL): boolean =>
 	url.pathname.endsWith(".data");
 
-/** The URL the provider sends the user back to; behind a TLS proxy the request arrives as http. */
-export const authnRequestUrlPublic = (request: Request, path: string): URL => {
-	const url = new URL(path, request.url);
-	if (request.headers.get("x-forwarded-proto") === "https") {
-		url.protocol = "https:";
-	}
-	return url;
-};
+/** The public URL of `path` on the configured `origin`; never the request's Host or `X-Forwarded-Proto`, which a client can set. */
+export const authnRequestUrlPublic = (origin: string, path: string): URL =>
+	new URL(path, origin);

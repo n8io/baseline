@@ -42,9 +42,9 @@ describe("src/seed.ts", () => {
 				AUTHN_CLIENT_ID: "app",
 				AUTHN_CLIENT_SECRET: "not-a-real-secret",
 				AUTHN_ISSUER_URL: "https://issuer.example.com",
-				AUTHN_SECRET: "jUu2hFjuWWolGyWs2mQxArUaISmTrSlPtXwF7PtYmzc",
-				CACHE_URL: "redis://cache.example.com",
-				DATABASE_URL: "postgres://db.example.com/app",
+				AUTHN_SECRET: "a-production-secret-not-the-committed-dev-one",
+				CACHE_URL: "rediss://cache.example.com",
+				DATABASE_URL: "postgres://db.example.com/app?sslmode=require",
 				// Every infisical() item is set here, so varlock never asks Infisical and needs no identity for it.
 				INFISICAL_CLIENT_SECRET: undefined,
 			});

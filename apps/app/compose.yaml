@@ -14,7 +14,7 @@ services:
       POSTGRES_PASSWORD: baseline
       POSTGRES_USER: baseline
     ports:
-      - "${POSTGRES_HOST_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U baseline"]
       interval: 2s
@@ -22,9 +22,9 @@ services:
 
   # piece-start: redis
   redis:
-    image: ${IMAGE_REGISTRY:-}redis:8@sha256:56a1737794e36c3ebe8a4544a8ab421af3ab1a6488fb2238aec228c404933fed
+    image: ${IMAGE_REGISTRY:-}redis:8@sha256:0bcd6f821eb9c2f05eb90b2442f3dde12785a76d006f57b1c524a2ced486ff96
     ports:
-      - "${REDIS_HOST_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s
@@ -35,9 +35,9 @@ services:
     image: ${IMAGE_REGISTRY:-}grafana/otel-lgtm:0.40.0
     profiles: [telemetry]
     ports:
-      - "3001:3000"
-      - "4317:4317"
-      - "4318:4318"
+      - "127.0.0.1:3001:3000"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
 
   server:
     build: .
@@ -49,14 +49,15 @@ services:
       # piece-end: redis
     environment: &image-env
       APP_ENV: test
+      APP_URL: http://localhost:${SERVER_HOST_PORT:-3000}
       DATABASE_URL: postgres://baseline:baseline@postgres:5432/baseline
       # piece-start: redis
       CACHE_URL: redis://redis:6379
       # piece-end: redis
       OTEL_SERVICE_NAME: app-server
     ports:
-      - "${SERVER_HOST_PORT:-3000}:3000"
-      - "${HEALTH_HOST_PORT:-9000}:9000"
+      - "127.0.0.1:${SERVER_HOST_PORT:-3000}:3000"
+      - "127.0.0.1:${HEALTH_HOST_PORT:-9000}:9000"
     # The shutdown deadline is 25 s; Docker's default 10 s would cut it off.
     stop_grace_period: 30s
 

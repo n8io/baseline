@@ -3,7 +3,8 @@
 // this file.
 import { errorTrackingSentryCreate } from "@n8io/baseline-error-tracking";
 import { loggerErrorListen } from "@n8io/baseline-logger";
-import { resourceOpen, type ShutdownSteps } from "./shutdown-step-add.ts";
+import { resourceOpen } from "./resource-open.ts";
+import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
 // With Sentry, the steps it returns add one that stops reporting and waits for the reports in
 // flight at shutdown.

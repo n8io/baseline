@@ -41,6 +41,10 @@ describe("ci.yml automerge", () => {
 		expect(jobs.filter((job) => !needs.includes(job))).toEqual([]);
 	});
 
+	it("waits for the ci gate, the required check, before it merges", () => {
+		expect(needsRead(ci, "automerge")).toContain("ci");
+	});
+
 	it("needs no job ci.yml does not define", () => {
 		const jobs = jobsRead(ci);
 

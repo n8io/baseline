@@ -1,24 +1,8 @@
 import { errors, type JWTPayload, type JWTVerifyGetKey, jwtVerify } from "jose";
 import type { Actor } from "./actor.ts";
 import { actorSchema } from "./actor-schema.ts";
+import { authnErrorIsToken } from "./authn-error-is-token.ts";
 import type { AuthnOptions, AuthnState } from "./authn-types.ts";
-
-// What jose throws for a token that is wrong in itself. Anything else, such as a JWKS fetch that
-// fails, times out, answers non-200 or returns a bad key set, is an outage (500), never a reason
-// to treat a caller as signed out.
-const tokenErrors = [
-	errors.JWTClaimValidationFailed,
-	errors.JWTInvalid,
-	errors.JWSInvalid,
-	errors.JWSSignatureVerificationFailed,
-	errors.JOSEAlgNotAllowed,
-	errors.JOSENotSupported,
-	errors.JWKSNoMatchingKey,
-	errors.JWKSMultipleMatchingKeys,
-];
-
-export const authnErrorIsToken = (error: unknown): boolean =>
-	tokenErrors.some((tokenError) => error instanceof tokenError);
 
 // `actorFromClaims` is the Project's pure mapping; a throw means the claims are not an Actor.
 const authnActorFrom = (
@@ -32,25 +16,43 @@ const authnActorFrom = (
 	}
 };
 
+/** The signature algorithms an OIDC access token may use unless `accessTokenAlgorithms` says otherwise: asymmetric only, so a token signed with a shared secret never verifies against a key set. */
+export const authnVerifyAlgorithms: readonly string[] = [
+	"RS256",
+	"PS256",
+	"ES256",
+	"EdDSA",
+];
+
+// Seconds of clock drift between the provider and this process that `exp` and `nbf` forgive.
+const clockToleranceSeconds = 5;
+
 export const authnVerifyCreate =
 	({
 		algorithms,
 		issuer,
 		jwks,
+		now = null,
 		options,
+		type = null,
 	}: {
-		algorithms?: readonly string[];
+		algorithms: readonly string[];
 		issuer: string;
 		jwks: JWTVerifyGetKey;
+		now?: (() => number) | null;
 		options: AuthnOptions;
+		type?: string | null;
 	}): AuthnState["verify"] =>
 	async (accessToken) => {
 		let payload: JWTPayload;
 		try {
 			({ payload } = await jwtVerify(accessToken, jwks, {
-				...(algorithms === undefined ? {} : { algorithms: [...algorithms] }),
+				algorithms: [...algorithms],
+				clockTolerance: clockToleranceSeconds,
+				...(now === null ? {} : { currentDate: new Date(now()) }),
 				issuer,
 				requiredClaims: ["exp"],
+				...(type === null ? {} : { typ: type }),
 				...(options.audienceClaim === "client_id"
 					? {}
 					: { audience: options.audience }),

@@ -2,7 +2,7 @@ import type { Result } from "@n8io/baseline-result";
 import { type Counter, metrics, trace } from "@opentelemetry/api";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
 import { queueScope } from "./queue-scope.ts";
-import { queueRetryLimit } from "./queue-with-dead-letter.ts";
+import { queueWithDeadLetterRetryLimit } from "./queue-with-dead-letter.ts";
 
 let deadLetters: Counter | undefined;
 
@@ -38,7 +38,7 @@ export const queueJobRun = async ({
 	try {
 		result = await work();
 	} catch (error) {
-		const last = job.retryCount >= queueRetryLimit;
+		const last = job.retryCount >= queueWithDeadLetterRetryLimit;
 		const blocked = last && job.key != null;
 		logger().error(
 			{

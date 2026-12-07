@@ -1,13 +1,11 @@
 // The shutdown README's diagram: what happens after SIGTERM, on a 25 s timeline. The drain delay,
 // then every intake closes at once, then each resource closes in order, telemetry last, and the
 // process exits 0. The cutoff and the deadline sit further right, where a stuck step would end it.
-import {
-	keyframePercent,
-	readmeSvgThemes,
-	svgDocument,
-	svgGrid,
-	svgText,
-} from "./kit.ts";
+import { keyframePercent } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgText } from "./parts/svg-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;

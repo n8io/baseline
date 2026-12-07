@@ -65,7 +65,7 @@ A Template change that should ship needs an `app` changeset, beside one for each
 
 ## Changing CI
 
-- `app-ci.yml` is the Template's CI, copied into every Project. A job added, renamed or removed there is a Template major, and `requiredJobs` in `scripts/app-create.ts` lists the jobs a new Project's ruleset requires: keep the two equal.
+- `app-ci.yml` is the Template's CI, copied into every Project. A job added, renamed or removed there is a Template major, and `requiredJobs` in `scripts/required-jobs.ts` lists the jobs a new Project's ruleset requires: keep the two equal.
 - `ci.yml`, `release.yml` and `dependabot-automerge.yml` are baseline's own. `test/ci-concurrency.test.ts` holds their triggers, concurrency and token use, and `test/release-workflow.test.ts` the release token.
 - `test/ci-pin.test.ts` holds the `app-ci.yml` pins that move with each Template version (`pnpm run version`), and `test/semgrep-pin.test.ts` the Semgrep snapshot below.
 - Run `pnpm exec vitest run test/` at the root after any change under `.github/workflows/`.
@@ -75,7 +75,7 @@ A Template change that should ship needs an `app` changeset, beside one for each
 `ci / sast` scans with a pinned snapshot of Semgrep's `p/typescript`, `p/nodejs`, `p/react` and `p/secrets` packs: `.github/semgrep/rules.txt` names one commit of github.com/semgrep/semgrep-rules and the rule files, so a new upstream rule cannot fail a pull request on its own, and Dependabot does not move it. A maintainer moves it by hand, in a baseline pull request; Projects get it with their next `app-ci.yml` release.
 
 1. `node scripts/semgrep-rules-write.ts <semgrep-rules commit>` rewrites `rules.txt` from today's packs at that commit.
-2. Run `sh .github/semgrep/rules.sh .github/semgrep/rules.txt <folder>` and `semgrep scan --no-rewrite-rule-ids --config <folder>` on baseline's `packages scripts test`, a rendered Template and each known Project, before and after.
+2. Run `sh .github/semgrep/rules.sh .github/semgrep/rules.txt <folder>` and `semgrep scan --no-rewrite-rule-ids --config <folder>` on baseline's `apps packages scripts test`, a rendered Template and each known Project, before and after.
 3. Commit the new `rules.txt` with a changeset. A new pin that adds a finding is a new failing check: it ships with its fixes in the same release, or waits for the next major.
 
 ## Maintainer scripts

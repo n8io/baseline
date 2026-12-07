@@ -1,5 +1,24 @@
 # @n8io/baseline-shared
 
+## 1.1.0
+
+### Minor Changes
+
+- c91b401: `sdkFetch` refuses to send a token over http except to loopback and does not follow redirects on a call with a token; the CLI warns when `--token` is used and points to `<NAME>_TOKEN` or `login`.
+- c91b401: `sharedKeepAlive` also sets the server's `requestTimeout` to 30 s (Node's default is 300 s), so a client that sends a request too slowly gets a 408; a response that streams is not cut by it. The server it takes now needs a `requestTimeout` field.
+
+## 1.0.0
+
+### Major Changes
+
+- 881eaa6: A store call that times out is now aborted: the client rejects it and drops it if it is not yet sent (one already sent still runs on the server, its reply discarded). `sharedTimeLimit` takes `work` as a function of an `AbortSignal` and aborts the signal with the `TimeoutError`. The Redis cache store and the Redis live hub send each command through `withAbortSignal`, so their Redis clients need that method (a node-redis client has it), and `RedisConnection` now has it too.
+
+## 0.2.0
+
+### Minor Changes
+
+- ad714ec: Add `sharedBreakerCreate`, a consecutive-failure circuit breaker (closed, open for a cool-down, one half-open probe) with an injectable clock, for optional dependencies that an outage would make slow.
+
 ## 0.1.3
 
 ### Patch Changes

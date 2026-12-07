@@ -8,22 +8,28 @@ import {
 } from "redis";
 import { redisLoggerDefault as logger } from "./redis-logger-default.ts";
 
+// node-redis's own options for EVALSHA take mutable arrays.
+type RedisEvalOptions = { arguments: string[]; keys: string[] };
+
 /**
- * A Redis connection, as far as the cache store, the live hub and the Project's shutdown use it: the
- * commands they send and the lifecycle calls. Close it with `close()`; `await using` calls `close()`
+ * A Redis connection, as far as the cache store, the live hub, the Template's rate limiter and the
+ * Project's shutdown use it: the commands they send and the lifecycle calls. Close it with `close()`; `await using` calls `close()`
  * when its block ends. A command outside this list goes through an adapter the Project builds on its
  * own connection, not through this type.
  */
 export type RedisConnection = {
 	close(): Promise<void>;
 	connect(): Promise<unknown>;
+	decr(key: string): Promise<number>;
 	del(key: string): Promise<unknown>;
 	destroy(): void;
 	/** A second connection with the same settings, for a subscriber. */
 	duplicate(): RedisConnection;
+	evalSha(sha: string, options: RedisEvalOptions): Promise<unknown>;
 	get(key: string): Promise<string | null>;
 	on(event: "error" | "ready", listener: (err: unknown) => void): unknown;
 	publish(channel: string, message: string): Promise<unknown>;
+	scriptLoad(script: string): Promise<string>;
 	set(
 		key: string,
 		value: string,
@@ -37,6 +43,8 @@ export type RedisConnection = {
 		channel: string,
 		listener: (message: string) => void,
 	): Promise<unknown>;
+	/** The same connection whose commands reject once `signal` aborts. */
+	withAbortSignal(signal: AbortSignal): RedisConnection;
 };
 
 /** What `redisClientCreate` resolves with: a connected {@link RedisConnection} that `await using` closes. */
@@ -171,7 +179,7 @@ export const redisClientCreate = async ({
 		await sharedTimeLimit({
 			message: `Redis not ready within ${redisConnectTimeoutMs} ms`,
 			ms: redisConnectTimeoutMs,
-			work: redisClient.connect(),
+			work: () => redisClient.connect(),
 		});
 	} catch (err) {
 		// A refused connect has closed the client already.

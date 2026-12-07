@@ -28,12 +28,37 @@ export interface FooListResponse {
 	total?: number;
 }
 
+export type FooListBodySortItem =
+	| "createdAt"
+	| "-createdAt"
+	| "name"
+	| "-name"
+	| "updatedAt"
+	| "-updatedAt";
+export interface FooListBody {
+	/**
+	 * @minimum 1
+	 * @maximum 100
+	 */
+	limit?: number;
+	/** @maxLength 2048 */
+	cursor?: string;
+	count?: boolean;
+	archived?: boolean;
+	/**
+	 * Fields to sort by, the first most important. Prefix a field with - for descending. Each field once. One or more of: createdAt, name, updatedAt.
+	 * @minItems 1
+	 * @maxItems 3
+	 */
+	sort?: FooListBodySortItem[];
+}
+
 export interface FooUpdateBody {
 	/**
 	 * @minLength 1
 	 * @maxLength 100
 	 */
-	name: string;
+	name?: string;
 }
 
 export interface BarResponse {
@@ -56,6 +81,18 @@ export interface BarCreateBody {
 
 export interface BarListResponse {
 	items: BarResponse[];
+	/** @nullable */
+	nextCursor: string | null;
+}
+
+export interface BarListBody {
+	/**
+	 * @minimum 1
+	 * @maximum 100
+	 */
+	limit?: number;
+	/** @maxLength 2048 */
+	cursor?: string;
 }
 
 export type FooCreate409ErrorsItem = {
@@ -71,19 +108,6 @@ export type FooCreate409 = {
 	errors?: FooCreate409ErrorsItem[];
 };
 
-export type FooListParams = {
-	/**
-	 * @minimum 1
-	 * @maximum 100
-	 */
-	limit?: number;
-	cursor?: string;
-	count?: boolean;
-	archived?: boolean;
-	sort?: FooListSort;
-};
-
-export type FooListSort = "createdAt" | "-createdAt" | "name" | "-name";
 export type FooGet404ErrorsItem = {
 	pointer: string;
 	detail: string;
@@ -188,6 +212,19 @@ export type BarCreate404 = {
 	errors?: BarCreate404ErrorsItem[];
 };
 
+export type BarCreate409ErrorsItem = {
+	pointer: string;
+	detail: string;
+};
+
+export type BarCreate409 = {
+	status: number;
+	title: string;
+	code: string;
+	traceId?: string;
+	errors?: BarCreate409ErrorsItem[];
+};
+
 export type BarList404ErrorsItem = {
 	pointer: string;
 	detail: string;
@@ -285,32 +322,25 @@ export type fooListResponseSuccess = fooListResponse200 & {
 
 export type fooListResponse = fooListResponseSuccess;
 
-const getFooListUrl = (params?: FooListParams) => {
-	const normalizedParams = new URLSearchParams();
-
-	Object.entries(params || {}).forEach(([key, value]) => {
-		if (value !== undefined) {
-			normalizedParams.append(key, value === null ? "null" : String(value));
-		}
-	});
-
-	const stringifiedParams = normalizedParams.toString();
-
-	return stringifiedParams.length > 0
-		? `/api/v1/foos?${stringifiedParams}`
-		: `/api/v1/foos`;
+const getFooListUrl = () => {
+	return `/api/v1/foos`;
 };
 
 /**
  * @summary List foos, one page at a time
  */
 export const fooList = async (
-	params?: FooListParams,
+	fooListBody: FooListBody,
 	options?: Parameters<typeof sdkFetch>[1],
 ): Promise<fooListResponse> => {
-	return sdkFetch<fooListResponse>(getFooListUrl(params), {
+	return sdkFetch<fooListResponse>(getFooListUrl(), {
 		...options,
-		method: "GET",
+		method: "QUERY",
+		headers: getHeaders(
+			{ "Content-Type": "application/json" },
+			options?.headers,
+		),
+		body: JSON.stringify(fooListBody),
 	});
 };
 
@@ -401,7 +431,7 @@ export const fooUpdate = async (
 		...options,
 		method: "PATCH",
 		headers: getHeaders(
-			{ "Content-Type": "application/json" },
+			{ "Content-Type": "application/merge-patch+json" },
 			options?.headers,
 		),
 		body: JSON.stringify(fooUpdateBody),
@@ -469,12 +499,18 @@ export type barCreateResponse404 = {
 	status: 404;
 };
 
+export type barCreateResponse409 = {
+	data: BarCreate409;
+	status: 409;
+};
+
 export type barCreateResponseSuccess = barCreateResponse201 & {
 	headers: Headers;
 };
 export type barCreateResponseError = (
 	| barCreateResponse403
 	| barCreateResponse404
+	| barCreateResponse409
 ) & {
 	headers: Headers;
 };
@@ -530,14 +566,20 @@ const getBarListUrl = (fooId: string) => {
 };
 
 /**
- * @summary List one foo's bars, oldest first
+ * @summary List one foo's bars, oldest first, one page at a time
  */
 export const barList = async (
 	fooId: string,
+	barListBody: BarListBody,
 	options?: Parameters<typeof sdkFetch>[1],
 ): Promise<barListResponse> => {
 	return sdkFetch<barListResponse>(getBarListUrl(fooId), {
 		...options,
-		method: "GET",
+		method: "QUERY",
+		headers: getHeaders(
+			{ "Content-Type": "application/json" },
+			options?.headers,
+		),
+		body: JSON.stringify(barListBody),
 	});
 };

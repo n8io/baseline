@@ -1,7 +1,10 @@
 import { existsSync, readdirSync } from "node:fs";
 import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
-import { liveTestSseRead } from "@n8io/baseline-live/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+	type ApiShapeDocument,
+	apiShapeProblems,
+} from "../../scripts/api-shape.ts";
 import {
 	type ProductionServer,
 	productionServerStart,
@@ -99,7 +102,7 @@ describe("server wiring", () => {
 	describe("security guards in every piece combination", () => {
 		const evil = { Origin: "https://evil.example" };
 		const cspStart =
-			/^base-uri 'self'; connect-src 'self'[^;]*; default-src 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'nonce-/;
+			/^base-uri 'self'; connect-src 'self'[^;]*; default-src 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'nonce-[^;]*; upgrade-insecure-requests$/;
 
 		it("sends the CSP and the secure headers on every kind of response", async () => {
 			const responses = {
@@ -238,6 +241,16 @@ describe("server wiring", () => {
 			expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
 		});
 
+		// Methods, where input goes and what a query parameter may be (docs/agents/api.md, Request shape).
+		it("gives every operation the request shape its method allows", async () => {
+			const doc = (await (
+				await request("/api/v1/openapi.json")
+			).json()) as ApiShapeDocument;
+
+			expect(Object.keys(doc.paths ?? {})).not.toEqual([]);
+			expect(apiShapeProblems(doc)).toEqual([]);
+		});
+
 		it("declares the bearer scheme and requires it on every operation", async () => {
 			const doc = (await (await request("/api/v1/openapi.json")).json()) as {
 				components: { securitySchemes: Record<string, unknown> };
@@ -333,7 +346,7 @@ describe("server wiring", () => {
 			};
 
 			expect(Object.keys(doc.paths["/api/v1/foos"] ?? {})).toEqual(
-				expect.arrayContaining(["get", "post"]),
+				expect.arrayContaining(["post", "query"]),
 			);
 			expect(Object.keys(doc.paths["/api/v1/foos/{fooId}"] ?? {})).toEqual(
 				expect.arrayContaining(["get", "patch", "delete"]),
@@ -348,49 +361,6 @@ describe("server wiring", () => {
 	});
 
 	describe("foo live updates", () => {
-		const cookieSignIn = async () => {
-			const res = await request("/auth/sign-in", {
-				body: new URLSearchParams({ who: "dev-user" }),
-				headers: { Origin: server.url },
-				method: "POST",
-			});
-			expect(res.status).toBe(302);
-			return res.headers
-				.getSetCookie()
-				.map((cookie) => cookie.split(";")[0])
-				.join("; ");
-		};
-
-		it("sends a live update to an open detail stream when the foo is updated", async () => {
-			const headers = await bearer();
-			const created = await request("/api/v1/foos", {
-				body: JSON.stringify({ name: "live" }),
-				headers,
-				method: "POST",
-			});
-			const foo = (await created.json()) as { id: string };
-
-			const live = await request(`/live/foo/${foo.id}`, {
-				headers: { Cookie: await cookieSignIn() },
-			});
-			expect(live.status).toBe(200);
-			const sse = liveTestSseRead({ response: live });
-			try {
-				await sse.until("event: ready");
-				const updated = await request(`/api/v1/foos/${foo.id}`, {
-					body: JSON.stringify({ name: "live-renamed" }),
-					headers,
-					method: "PATCH",
-				});
-				expect(updated.status).toBe(200);
-				expect(await sse.until("foo.updated")).toContain(
-					`data: ${JSON.stringify({ id: foo.id, type: "foo.updated" })}`,
-				);
-			} finally {
-				await sse.cancel();
-			}
-		});
-
 		it("reads only the cookie: a bearer token gets 401", async () => {
 			const res = await request("/live/foo/foo_01m6gtefj7e9bayj0wmqpjjmg8", {
 				headers: { Authorization: (await bearer()).Authorization },

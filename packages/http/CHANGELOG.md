@@ -1,5 +1,33 @@
 # @n8io/baseline-http
 
+## 6.0.0
+
+### Major Changes
+
+- be8078d: `httpCsrf` is now `httpCsrfCreate({ origin })`: it checks `Origin` against the configured public origin (`https://app.example`, no path; a `TypeError` otherwise) and no longer reads the request's Host or `X-Forwarded-Proto`, which a client could set.
+- be8078d: `httpRouterCreate` answers a QUERY route as a GET only when its route config sets `"x-query-get": true`; before, every flat QUERY also answered GET unless it set `"x-query-only": true`. The opt-out `x-query-only` is gone. Input in a URL lands in proxy logs and history, so a route that forgets the flag now stays QUERY only.
+
+### Minor Changes
+
+- c91b401: `httpSecureHeadersCreate` also sends `upgrade-insecure-requests` in the CSP, and a deny-all `Permissions-Policy` for the camera, microphone, geolocation, payment and USB.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+  - @n8io/baseline-logger@4.2.1
+
+## 5.2.0
+
+### Minor Changes
+
+- 9553042: `httpRouterCreate` now also requires a PATCH to name its body's media type: a PATCH without a `Content-Type` answers 400 `ValidationFailed`, like a QUERY, and one with a type its route does not take answers 415. A merge patch (RFC 7396) may leave every field out, so without this a PATCH with no body would skip validation and change nothing.
+
+## 5.1.0
+
+### Minor Changes
+
+- 3bdbda0: `httpRouterCreate` answers every QUERY route (RFC 10008: a safe, idempotent read whose input is a JSON body) as a GET too, with the body's fields in the query string (`?limit=2&archived=true&tag=a&tag=b`). The GET goes through the route's own body schema and handler: each value is read as its field's number or boolean, a list field takes its key once or repeated, and anything else fails with the same 400 the QUERY gives. Only the QUERY is in the OpenAPI document. A route stays QUERY only when its input is nested, or when it sets `"x-query-only": true` in `createRoute` because its input may hold personal data. A QUERY without a `Content-Type` now answers 400, and with one that is not JSON, 415.
+
 ## 5.0.0
 
 ### Major Changes

@@ -21,21 +21,20 @@ WORKDIR /app
 RUN npm install --global pnpm@12.17.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-	pnpm fetch --store-dir /pnpm/store \
-	&& pnpm store path --store-dir /pnpm/store \
-	&& du -sh /pnpm/store \
-	&& (grep -rl "real-require" /pnpm/store 2>/dev/null | head -3 || true)
+	pnpm fetch --store-dir /pnpm/store
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 	pnpm install --frozen-lockfile --offline --store-dir /pnpm/store \
 	&& pnpm run build
 # Production dependencies only, without build-only peers (autoInstallPeers: false in pnpm-workspace.yaml),
 # and without source maps and type declarations: Node reads neither (no --enable-source-maps).
+# --prefer-offline, not --offline: this is the only step that reads pnpm's store index (fetch already linked
+# /app's node_modules), and that index sometimes misses an entry fetch just wrote (#815), so a miss downloads.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 	mkdir /prod \
 	&& cp package.json pnpm-lock.yaml pnpm-workspace.yaml /prod/ \
 	&& cd /prod \
-	&& pnpm install --prod --frozen-lockfile --offline --store-dir /pnpm/store --package-import-method copy \
+	&& pnpm install --prod --frozen-lockfile --prefer-offline --store-dir /pnpm/store --package-import-method copy \
 	&& find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete
 
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5

@@ -66,7 +66,7 @@ One context per business area, holding its Models (context-create.md).
   - Every exported function in a Package starts with its Package's name, or in a context with its context's or Model's name (`queueConsumerCreate`, `invoiceIsStale`).
   - A function that builds and returns a thing ends in `Create`. `Repository`, `Schema`, `Routes` and adapter names (`Memory`, `Postgres`, `Redis`) come last before it: `invoiceRepositoryPostgresCreate`, `idSchemaCreate`.
   - A predicate (a `boolean` or type-predicate return) names its model first, then `Is`, `Has` or `Can`, so it reads as English: `invoiceIsPaid`, `invoiceHasLines`, `invoiceCanRefund`, not `invoicePaidIs` or `invoiceRefundCan`. A method or option callback keeps the `isAlive()` form.
-  - A file is named after its primary export without `Create` (`invoice-routes.ts` has `invoiceRoutesCreate`) or the subject its exports share (`cursor.ts`). Port adapters are `<port>.memory.ts` and `<port>.postgres.ts` (A19 needs it), shared cases `<port>.contract.ts`.
+  - A file is named after its primary export without `Create` (`invoice-routes.ts` has `invoiceRoutesCreate`) or the one subject all its exports share (`cursor.ts`). Port adapters are `<port>.memory.ts` and `<port>.postgres.ts` (A19 needs it), shared cases `<port>.contract.ts`.
   - Exceptions:
     - A Use case file exports the Use case by its business verb, not as a factory: `invoice-create.ts` exports `invoiceCreate(ports)`. So a new Model comes from `invoiceNew`.
     - A conversion keeps `From` or `To` and no `Create`: `idFromUuid`, `actorFromClaims`.
@@ -76,7 +76,7 @@ One context per business area, holding its Models (context-create.md).
 - Up to two positional inputs (the second strongly coupled, maybe optional); three or more take one typed object (`queueScheduleCreate({ cron, name, run })`), whose optional fields are `?: T | null`. A callback whose shape a library fixes takes a `biome-ignore` naming the library. Test helpers (`*.test.ts(x)`, `*-test-*.ts`) are exempt.
 - A read across contexts goes through an ACL in `adapters/outbound/`. A reaction is an Event.
 - UI pages live in `src/ui/`. They import contexts only through `index.ts`.
-- `domain/` imports only itself, Zod, `src/id-schema.ts`, the result Package and the authn and id types (A2).
+- `domain/` imports only itself, Zod, `src/{id-schema,sort-list}.ts`, the result Package, authn and id types (A2).
 - A Use case reads the clock port, never `new Date()` or `Date.now()` (A26).
 - Use cases return `err()`; they and `domain/` never throw or catch (A27), but for a bug under `// unreachable:` (data.md).
 - A function never edits an input: return a new value, or explain under `// mutates: <why>` (A30).
@@ -134,12 +134,12 @@ Other hard rules: no `any`; every Biome suppression states a reason, and so does
 ## Privacy
 
 - Logs, spans, metrics, analytics events and Error reports carry only ids, error codes, class names, counts and timings. Never a Model, an input or error message text.
-- Paths and queries never carry personal data. Path parameters are ids.
+- Paths and queries carry no personal data. Path params are ids.
 - Card numbers never enter the app.
 
 ## Read when
 
-Read the one that matches before you start.
+Read the match.
 
 - A role, a scope, a dev user or a machine-only Use case: [docs/agents/authn.md](docs/agents/authn.md)
 - A new context, Model, Seed, model function or Use case; one Model per transaction: [docs/agents/context-create.md](docs/agents/context-create.md)
@@ -148,11 +148,11 @@ Read the one that matches before you start.
 - A table, a repository, a list, a migration, SQL or a cached read: [docs/agents/data.md](docs/agents/data.md)
 - Adding, testing or removing a Schedule: [docs/agents/schedules.md](docs/agents/schedules.md)
 - Adding, changing, testing or removing a page: [docs/agents/ui.md](docs/agents/ui.md)
-- Adding a log line, a span, a span attribute or a metric: [docs/agents/tracing.md](docs/agents/tracing.md)
+- A log line: [docs/agents/logging.md](docs/agents/logging.md); a span, attribute or metric: [docs/agents/tracing.md](docs/agents/tracing.md)
 - Deploying a Project or changing how it runs: [docs/agents/deploy.md](docs/agents/deploy.md)
 - Running on Kubernetes or several instances (probes, PgBouncer, rollouts): [docs/agents/deploy-kubernetes.md](docs/agents/deploy-kubernetes.md)
 - Running a Template upgrade or walking someone through one: [docs/agents/template-upgrade.md](docs/agents/template-upgrade.md)
-- A route, a field, a query parameter or an error under `/api/v1`: [docs/agents/api.md](docs/agents/api.md)
+- A route, its method, a field or an error under `/api/v1`: [docs/agents/api.md](docs/agents/api.md)
 - A dependency, a Dependabot PR or an update walkthrough: [docs/agents/dependency-updates.md](docs/agents/dependency-updates.md)
 - Closing what a test, script or helper opens (`await using`): [docs/agents/using.md](docs/agents/using.md)
 - A context's tests: [docs/agents/tests.md](docs/agents/tests.md)

@@ -6,24 +6,10 @@
 // change a file under the repo's .github/workflows/.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-
-export const ciPinFiles = ["apps/app/.github/workflows/ci.yml"];
-
-const pinPattern =
-	/(n8io\/baseline\/\.github\/workflows\/[\w.-]+\.yml)@v(\d+)/g;
-
-export const ciPinsRead = (text: string): number[] =>
-	[...text.matchAll(pinPattern)].map((match) => Number(match[2]));
-
-export const ciPinRewrite = (text: string, major: number): string =>
-	text.replaceAll(pinPattern, `$1@v${major}`);
-
-export const templateMajorRead = (root: string): number => {
-	const { version } = JSON.parse(
-		readFileSync(join(root, "apps/app/package.json"), "utf8"),
-	) as { version: string };
-	return Number(version.split(".")[0]);
-};
+import { ciPinFiles } from "./ci-pin-files.ts";
+import { ciPinRewrite } from "./ci-pin-rewrite.ts";
+import { ciPinsRead } from "./ci-pins-read.ts";
+import { templateMajorRead } from "./template-major-read.ts";
 
 export const ciPinWrite = (root: string): void => {
 	const major = templateMajorRead(root);

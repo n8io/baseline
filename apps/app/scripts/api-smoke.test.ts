@@ -6,11 +6,13 @@ import { apiSmokeRoutesFind } from "./api-smoke.ts";
 import.meta.glob(["./api-smoke.ts"], { query: "?raw" });
 
 describe("apiSmokeRoutesFind", () => {
-	it("keeps the GET routes without a path parameter, sorted", () => {
+	it("keeps the GET and QUERY routes without a path parameter, sorted by path", () => {
 		expect(
 			apiSmokeRoutesFind({
 				paths: {
-					"/things": { get: {}, post: {} },
+					"/things": { get: {}, post: {}, query: {} },
+					"/lists": { query: {} },
+					"/lists/{listId}/items": { query: {} },
 					"/things/{thingId}": { get: {} },
 					"/reports": { get: { parameters: [{ required: true }] } },
 					"/search": { get: { parameters: [{ required: false }] } },
@@ -18,7 +20,36 @@ describe("apiSmokeRoutesFind", () => {
 					"/jobs": { post: {} },
 				},
 			}),
-		).toEqual(["/parts", "/search", "/things"]);
+		).toEqual([
+			{ method: "QUERY", path: "/lists" },
+			{ method: "GET", path: "/parts" },
+			{ method: "GET", path: "/search" },
+			{ method: "GET", path: "/things" },
+			{ method: "QUERY", path: "/things" },
+		]);
+	});
+
+	it("skips a QUERY whose body, inline or by reference, requires a field", () => {
+		const body = (schema: object) => ({
+			requestBody: { content: { "application/json": { schema } } },
+		});
+		expect(
+			apiSmokeRoutesFind({
+				components: {
+					schemas: {
+						Needs: { required: ["scopeId"] },
+						Optional: { required: [] },
+					},
+				},
+				paths: {
+					"/inline": { query: body({ required: ["scopeId"] }) },
+					"/needs": { query: body({ $ref: "#/components/schemas/Needs" }) },
+					"/optional": {
+						query: body({ $ref: "#/components/schemas/Optional" }),
+					},
+				},
+			}),
+		).toEqual([{ method: "QUERY", path: "/optional" }]);
 	});
 
 	it("finds nothing in a document without paths", () => {

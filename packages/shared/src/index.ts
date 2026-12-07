@@ -15,8 +15,9 @@ export {
 	type SharedTimeTimer,
 	sharedTimeLimit,
 	sharedTimeRace,
-	sharedTimerMaxMs,
 	sharedTimeTimer,
 } from "./shared-time.ts";
+export { sharedTimerMaxMs } from "./shared-timer-max-ms.ts";
+export { sharedUrlIsLoopback } from "./shared-url.ts";
 export { sharedVendorKeyRefused } from "./shared-vendor-key.ts";
 export { sharedWarnThrottle } from "./shared-warn-throttle.ts";

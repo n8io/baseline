@@ -8,27 +8,31 @@ concurrency:
   cancel-in-progress: false
   group: release
 
-# contents: push the v<major> tag.
-# id-token: npm trusted publishing (OIDC), so no npm token is stored.
-# The Version packages PR, its branch and the release tags use the App token below.
-permissions:
-  contents: write
-  id-token: write
+# Nothing is granted workflow-wide; each job names what it needs.
+# The Version packages PR, its branch, the release tags and the v<major> tag use the App token.
+permissions: {}
 
 jobs:
-  release:
+  # Opens or updates the Version packages PR. No id-token: nothing here publishes.
+  version:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      has-changesets: ${{ steps.changesets.outputs.has-changesets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           cache: pnpm
           node-version-file: .node-version
-      - run: pnpm install --frozen-lockfile
+      # No dependency install scripts, and the App token below does not exist yet.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       # Pushes made with GITHUB_TOKEN start no pull_request run, so the Version packages
       # PR would get no checks the main ruleset counts. The release App's token does start
       # one. Without owner or repositories, the token covers this repository only.
@@ -39,16 +43,51 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      # No publish-script: with changesets left this opens the PR, with none it does nothing.
       - id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           commit-message: "🔖 Version packages"
-          # Commits, the PR and the tags go through the GitHub API with this token.
+          # Commits and the PR go through the GitHub API with this token.
           github-token: ${{ steps.app-token.outputs.token }}
           pr-title: "🔖 Version packages"
-          publish-script: pnpm changeset publish
           # changeset version, then Biome, so the generated CHANGELOGs pass `pnpm check`.
           version-script: pnpm run version
+
+  # With no changesets left, publishes to npm and moves v<major>. The only job with id-token
+  # (npm trusted publishing, so no npm token is stored). Its install runs no scripts.
+  publish:
+    needs: version
+    if: needs.version.outputs.has-changesets == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      # Each Package builds in its own `prepack` (tsdown) during publish, so nothing else is built.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          permission-contents: write
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - id: changesets
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          # The release tags go through the GitHub API with this token.
+          github-token: ${{ steps.app-token.outputs.token }}
+          publish-script: pnpm changeset publish
         env:
           # Provenance needs n8io/baseline to be public.
           NPM_CONFIG_PROVENANCE: "true"
@@ -56,6 +95,8 @@ jobs:
       # app-ci.yml@v<major> get it.
       - if: steps.changesets.outputs.has-changesets == 'false'
         run: |
+          # The push goes to an explicit URL with the App token, not a credential left by checkout.
+          remote="${PUSH_URL:-origin}"
           git fetch --force --tags origin
           tag=$(git tag --list 'app@*' --sort=-version:refname | head -n 1)
           if [ -z "$tag" ]; then exit 0; fi
@@ -67,7 +108,7 @@ jobs:
           old=$(git rev-parse -q --verify "refs/tags/$major^{commit}" || true)
           if [ -z "$old" ]; then
             git tag "$major" "$new"
-            git push origin "refs/tags/$major"
+            git push "$remote" "refs/tags/$major"
             exit 0
           fi
           if [ "$old" = "$new" ]; then exit 0; fi
@@ -78,4 +119,6 @@ jobs:
           fi
           # The lease fails the push if someone moved the tag since the fetch above.
           git tag -f "$major" "$new"
-          git push --force-with-lease="refs/tags/$major:$old" origin "refs/tags/$major"
+          git push --force-with-lease="refs/tags/$major:$old" "$remote" "refs/tags/$major"
+        env:
+          PUSH_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}.git

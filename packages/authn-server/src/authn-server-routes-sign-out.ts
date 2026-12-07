@@ -29,7 +29,7 @@ export const authnServerRoutesSignOut = async (
 		}
 	}
 	const endSession = issuer.signOutUrl(
-		authnRequestUrlPublic(c.req.raw, "/").href,
+		authnRequestUrlPublic(authn.origin, "/").href,
 	);
 	return c.redirect(endSession ?? "/", 302);
 };

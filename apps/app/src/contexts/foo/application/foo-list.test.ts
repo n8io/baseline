@@ -26,7 +26,7 @@ describe("fooList", () => {
 
 		const result = await useCases.fooList(
 			actor,
-			FooListInput.parse({ count: true, limit: 2, sort: "name" }),
+			FooListInput.parse({ count: true, limit: 2, sort: ["name"] }),
 		);
 
 		expect(result.ok).toBe(true);

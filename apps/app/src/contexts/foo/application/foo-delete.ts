@@ -29,6 +29,7 @@ export const fooDelete =
 			const deleted = await transaction.fooRepository.delete(foo.id);
 			if (!deleted.ok) return deleted;
 			// piece-start: queue
+			// The cache and the live updates follow this Event, so a crash after commit loses neither.
 			await transaction.fooEvents.publish({
 				data: { fooId: foo.id },
 				key: foo.id,
@@ -37,14 +38,5 @@ export const fooDelete =
 			// piece-end: queue
 			return ok(undefined);
 		});
-		// After commit, outside the callback.
-		if (result.ok) {
-			// piece-start: cache
-			await ports.fooCache.delete(input.fooId);
-			// piece-end: cache
-			// piece-start: live
-			await ports.fooLiveUpdates.send({ type: "foo.deleted", id: input.fooId });
-			// piece-end: live
-		}
 		return result;
 	};

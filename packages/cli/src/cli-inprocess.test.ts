@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type CliOperation, cliCreate } from "./cli.ts";
 import type { CliDocument } from "./cli-commands-read.ts";
-import { cliEnvPrefix } from "./cli-login.ts";
+import { cliEnvPrefix } from "./cli-env-prefix.ts";
 import { cliTestDocument, cliTestOperations } from "./cli-test-app.ts";
 import { cliTestUrl } from "./cli-test-run.ts";
 
@@ -151,7 +151,7 @@ describe("cliCreate in process: arguments", () => {
 		});
 		expect(argsOf(queryOnly)).toEqual([
 			"f",
-			null,
+			{},
 			{ dry: true },
 			{ baseUrl: url },
 		]);
@@ -179,7 +179,7 @@ describe("cliCreate in process: arguments", () => {
 		const run = await cliRun(["foo", "update", "--id", "f"], {
 			env: { ACME_APP_URL: url },
 		});
-		expect(argsOf(run)).toEqual(["f", null, null, { baseUrl: url }]);
+		expect(argsOf(run)).toEqual(["f", {}, null, { baseUrl: url }]);
 	});
 
 	it("refuses a text that is not a number, naming the flag and the text", async () => {
@@ -779,6 +779,19 @@ describe("cliCreate in process: the token", () => {
 			env: { ACME_APP_TOKEN: "env", ACME_APP_URL: url },
 		});
 		expect(argsOf(emptyFlag)).toEqual(["1", { baseUrl: url, token: "" }]);
+	});
+
+	it("warns on stderr when --token is used and points to the env var and login, and only then", async () => {
+		const flag = await cliRun(["foo", "get", "--id", "1", "--token", "f"], {
+			env: { ACME_APP_TOKEN: "", ACME_APP_URL: url },
+		});
+		expect(flag.stderr).toBe(
+			"Warning: --token is visible in the process list and shell history. Set ACME_APP_TOKEN or run `acme-app login` instead.\n",
+		);
+		const fromEnv = await cliRun(["foo", "get", "--id", "1"], {
+			env: { ACME_APP_TOKEN: "env", ACME_APP_URL: url },
+		});
+		expect(fromEnv.stderr).toBe("");
 	});
 });
 

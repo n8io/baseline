@@ -48,6 +48,7 @@ const e2e: TestProjectConfiguration = {
 		// One file at a time. The Lighthouse budget files score the page on the CPU they share: run beside
 		// other browser files on a 2-CPU runner, TBT and LCP doubled and the budgets failed (#728, #740).
 		// The whole suite still takes well under the CI job's 8 min.
+		env: { APP_ENV: "test" },
 		fileParallelism: false,
 		include: ["test/e2e/**/*.test.ts"],
 		name: "e2e",

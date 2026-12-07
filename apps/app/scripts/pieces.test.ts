@@ -1,5 +1,7 @@
 import {
+	appendFileSync,
 	chmodSync,
+	cpSync,
 	type DisposableTempDir,
 	existsSync,
 	mkdirSync,
@@ -9,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
 	filesNamedIn,
 	type Piece,
@@ -130,19 +132,7 @@ const projectFiles: Record<string, string> = {
 	"vite.config.ts": "react router\n",
 };
 
-const projectCreate = (
-	extra: Record<string, string> = {},
-): DisposableTempDir => {
-	const folder = mkdtempDisposableSync(join(tmpdir(), "piece-remove-"));
-	const directory = folder.path;
-	// Generated, and ignored by git.
-	mkdirSync(join(directory, ".react-router/types"), { recursive: true });
-	writeFileSync(join(directory, ".gitignore"), ".react-router/\n");
-	for (const [path, text] of Object.entries({ ...projectFiles, ...extra })) {
-		mkdirSync(dirname(join(directory, path)), { recursive: true });
-		writeFileSync(join(directory, path), text);
-	}
-	gitRun(directory, ["init", "--quiet"]);
+const commit = (directory: string, message: string) => {
 	gitRun(directory, ["add", "-A"]);
 	gitRun(directory, [
 		"-c",
@@ -152,8 +142,47 @@ const projectCreate = (
 		"commit",
 		"--quiet",
 		"-m",
-		"Create",
+		message,
 	]);
+};
+
+const filesWrite = (directory: string, files: Record<string, string>) => {
+	for (const [path, text] of Object.entries(files)) {
+		mkdirSync(dirname(join(directory, path)), { recursive: true });
+		writeFileSync(join(directory, path), text);
+	}
+};
+
+// The committed project is built once for the file, so each test copies it instead of spawning
+// several git processes of its own; the spawns are what a slow runner multiplies past the timeout.
+const base = mkdtempDisposableSync(join(tmpdir(), "piece-base-"));
+
+beforeAll(() => {
+	// Generated, and ignored by git.
+	mkdirSync(join(base.path, ".react-router/types"), { recursive: true });
+	filesWrite(base.path, { ".gitignore": ".react-router/\n", ...projectFiles });
+	gitRun(base.path, ["init", "--quiet"]);
+	// Newer git runs auto maintenance detached after a commit, writing and removing files under
+	// .git/objects while a test copies the base (ENOENT in cpSync); the copies inherit this too.
+	appendFileSync(
+		join(base.path, ".git/config"),
+		"[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n",
+	);
+	commit(base.path, "Create");
+});
+
+afterAll(() => base[Symbol.dispose]());
+
+// A copy of the committed project; `extra` files are committed on top, and no `extra` spawns no git at all.
+const projectCreate = (
+	extra: Record<string, string> = {},
+): DisposableTempDir => {
+	const folder = mkdtempDisposableSync(join(tmpdir(), "piece-remove-"));
+	cpSync(base.path, folder.path, { recursive: true });
+	if (Object.keys(extra).length > 0) {
+		filesWrite(folder.path, extra);
+		commit(folder.path, "Extra");
+	}
 	return folder;
 };
 
@@ -219,18 +248,28 @@ describe("pieceRemoveRefusal", () => {
 		expect(pieceRemoveRefusal(directory, "redis")).toBeUndefined();
 	});
 
-	it("refuses the queue while an Event handler is left, but not for a test that uses one", () => {
+	it("refuses the queue until the cache and live updates are gone, then while an Event handler is left, but not for a test that uses one", () => {
+		const { "@n8io/baseline-cache": _, ...withoutCache } =
+			manifest.dependencies;
+		const { "@n8io/baseline-live": __, ...withoutBoth } = withoutCache;
 		const consumerTest = {
 			"src/contexts/invoice/adapters/outbound/invoice-events.test.ts":
 				"queueConsumerCreate\n",
 		};
-		using withTest = projectCreate(consumerTest);
-		expect(pieceRemoveRefusal(withTest.path, "queue")).toBeUndefined();
+		using withBoth = projectCreate(consumerTest);
+		expect(pieceRemoveRefusal(withBoth.path, "queue")).toBe(
+			"Remove the cache and live updates first: they follow each change through its Events.",
+		);
+		manifestWrite(withBoth.path, withoutCache);
+		expect(pieceRemoveRefusal(withBoth.path, "queue")).toContain("first");
+		manifestWrite(withBoth.path, withoutBoth);
+		expect(pieceRemoveRefusal(withBoth.path, "queue")).toBeUndefined();
 		const consumer = {
 			"src/contexts/invoice/adapters/inbound/invoice-archive-handler.ts":
 				"queueConsumerCreate({})\n",
 		};
 		using withConsumer = projectCreate(consumer);
+		manifestWrite(withConsumer.path, withoutBoth);
 		expect(pieceRemoveRefusal(withConsumer.path, "queue")).toBe(
 			"Remove your Event handlers first: they run only in the Worker.",
 		);

@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-postgres",
-	"version": "7.0.1",
+	"version": "8.0.0",
 	"description": "One pool, transactions that follow your Result and migrations that run once however many processes start, plus prefixed-id columns and keyset paging.",
 	"license": "MIT",
 	"type": "module",
@@ -52,12 +52,12 @@
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"@types/pg": "^8.23.1",
-		"drizzle-orm": "1.0.0-rc.5",
+		"drizzle-orm": "1.0.0-rc.6",
 		"pg": "^8.23.1"
 	},
 	"peerDependencies": {
 		"@types/pg": "^8",
-		"drizzle-orm": "1.0.0-rc.5",
+		"drizzle-orm": "1.0.0-rc.6",
 		"pg": "^8.23.1"
 	},
 	"peerDependenciesMeta": {

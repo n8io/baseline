@@ -17,8 +17,17 @@ Read when touching a table, a repository, a list, a migration, SQL or a cached r
 
 A list pages by keyset: `cursorDecode` reads the cursor, `postgresKeysetCreate` (Postgres) or `cursorMemoryPage` (memory) takes the page after it, and `cursorEncode` writes the next one (see a context's `adapters/outbound/` repositories). A cursor that does not decode reads as none: the first page.
 
+A list's `sort` is an ordered list of fields, `["-updatedAt", "name"]` ([ADR 0015](https://github.com/n8io/baseline/blob/main/docs/adr/0015-a-list-sorts-by-an-ordered-list-of-fields.md)). The id is always the last tie-breaker, in the direction of the last sort.
+
+- Build the schema with `sortListSchemaCreate({ fallback, fields })` (`src/sort-list.ts`): an enum of each field and `-field`, at least one, at most one per field, the default when left out. A repository reads each value with `sortListParse(value, fields)`, which gives the field from your own list, then looks it up in one fixed record per adapter: field to column and kind in Postgres, field to kind and value getter in memory (`<model>-repository.postgres.ts` and `.memory.ts`). Never build SQL from the sort string, never `sql.raw`, never cast the string to a field.
+- Every sort field is a `NOT NULL` column. Each field you allow is contract: narrowing the enum is a breaking change.
 - Give each sort the `CursorKind` of its column: `integer` for an `integer` column, so a cursor with a fraction or past int4 reads as none: the first page, not a 500. `number` is for `real` and `double precision`. Sort on an `integer` column, not `smallint`: `postgresKeysetCreate` refuses kind `integer` on any other column.
-- The repository contract test pages every value of the sort enum with `cursorTestPagesCheck` (`src/cursor-test-pages-check.ts`), on items with ties on each sort value that allows them.
+- A cursor holds `{ id, kinds, values }`, one kind and value per sort. `cursorDecode` takes the kinds the current sorts have and reads any other cursor as none: other kinds, another number or order of them, a wrong value type or a NUL in text.
+- Every cursor value and id is a bound parameter. A hostile cursor is data: it reaches `postgresKeysetCreate` only after `cursorDecode`, and the keyset never writes a value into SQL text.
+- When every sort runs the same way, the keyset is one row-value comparison, which Postgres can use as one index condition. With mixed directions it is the expanded `OR` form, which it cannot. An allow-list of n fields permits many orders and only some have an index: on a large table allow only the fields whose orders you index, or narrow the enum.
+- Index every sort you allow, ending in the id, in the order `postgresKeysetCreate` writes its `ORDER BY`: `(created_at, id)`, and a text column as `(name COLLATE "C", id)` (in Drizzle, ``index(...).on(sql`${t.name} COLLATE "C"`, t.id)``). A list scoped to an owner leads with the owner's column: `(invoice_id, created_at, id)`. A table's `<table>.postgres.test.ts` runs `EXPLAIN` with sequential scans, bitmap scans and sorts off and expects each index by name.
+- Build every Model text field from `textSchema` (`src/text-schema.ts`), which refuses a NUL (Postgres would answer a 500), and a list's `cursor` from `cursorSchema` (`src/cursor-schema.ts`), which caps its length: a longer cursor answers 400.
+- The repository contract test pages single sorts and sorts of two and three fields, mixed directions included, with `cursorTestPagesCheck` (`src/cursor-test-pages-check.ts`): it takes a list of sort orders, each a list of sort strings, on items with ties on the sort values, so the later sorts and the id tie-break count.
 
 ## Locking and limits
 
@@ -39,7 +48,8 @@ When a Model owns a list (an invoice's lines), keep both tables in the Model's o
 
 ## Cached reads
 
-With the `cache` piece, a Model's get Use case reads through its cache port and its update and delete Use cases clear the entry after commit ([pieces.md](pieces.md#the-cache)).
+With the `cache` piece, a Model's get Use case reads through its cache port, and a change clears the entry through its Event: the update, delete and archive Use cases publish `<model>.updated` or `<model>.deleted` in their transaction, and the cache's Event handler (`adapters/inbound/<model>-cache-handlers.ts`) calls the clear Use case on the Worker ([pieces.md](pieces.md#the-cache)). Nothing clears inline after commit, so a process that dies after the commit loses nothing.
 
-- A cached read can be stale. When the clear is lost (Redis is down, or the process dies first) another process may serve the old value until the entry expires, 60 s by default. For a value that cannot be that stale, pass a shorter `ttlMs` to `cacheCreate` in `adapters/outbound/index.ts`, or leave it out of the cache.
+- A cached read can be stale. Between the commit and the Worker handling the Event (normally well under a second, longer when the Worker is behind) another process may serve the old value; the clear leaves a short block on fills (5 s), so a read that began before the change cannot put the old value back. When Redis is down for the clear, the Event handler does not fail and the old value lives until the entry expires, 60 s by default. For a value that cannot be that stale, pass a shorter `ttlMs` to `cacheCreate` in `adapters/outbound/index.ts`, or leave it out of the cache.
+- On `memory://` no Worker runs, so Events are recorded and never handled: the cache keeps nothing there (every get reads the repository) and live updates are not sent. A test hands the committed Events to the handlers itself, with `queueTestConsumerRun`.
 - A cache or live update that fails never fails the Use case: the Packages log and count it (`baseline.cache.store_errors`, `baseline.live.sends_failed`), so do not wrap those calls in a catch.

@@ -1,9 +1,7 @@
 import { type Queue, queueBossGet, queueSchema } from "./queue.ts";
-import {
-	type Consumer,
-	queueConsumersStart,
-	queueConsumersSubscribe,
-} from "./queue-consumer.ts";
+import type { Consumer } from "./queue-consumer.ts";
+import { queueConsumersStart } from "./queue-consumers-start.ts";
+import { queueConsumersSubscribe } from "./queue-consumers-subscribe.ts";
 import { queueOrderedName } from "./queue-ordered.ts";
 import type { QueueSql } from "./queue-sql.ts";
 

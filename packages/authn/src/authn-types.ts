@@ -23,6 +23,8 @@ export type AuthnMemoryClient = {
 
 /** What `authnCreate` takes. */
 export type AuthnOptions = {
+	/** The Server's public origin, such as `https://app.example`: the redirect and post-logout URIs are built on it, never on the request's Host. Origin only, no path; `http://` is for development and test. */
+	origin: string;
 	/** The provider's issuer, `https://…`, or `memory://` for the memory issuer. */
 	issuerUrl: string;
 	/** The Project's client at the provider. */
@@ -37,6 +39,10 @@ export type AuthnOptions = {
 	authorizeParams?: Record<string, string> | null;
 	/** `"client_id"` for a provider that names the client in `client_id` instead of `aud`: that claim must then equal `audience`. Default `"aud"`; any other value throws a `TypeError`. */
 	audienceClaim?: "aud" | "client_id" | null;
+	/** The signature algorithms an OIDC access token may use; default `RS256`, `PS256`, `ES256` and `EdDSA`. An empty list throws a `TypeError`. Unused with `memory://`, which signs with HS256. */
+	accessTokenAlgorithms?: readonly string[] | null;
+	/** The `typ` header every OIDC access token must carry, such as `"at+jwt"` (RFC 9068), so an ID token cannot stand in for one. `null` means no check, because not every provider sets it. Unused with `memory://`. */
+	accessTokenType?: string | null;
 	/** Maps the verified access token's claims to the Actor; a throw means "not an Actor". */
 	actorFromClaims: (claims: AuthnClaims) => Actor;
 	/** The people the memory issuer's sign-in page offers; when unset or empty, one `dev-user` without scopes. */
@@ -137,5 +143,6 @@ export type AuthnState = {
 	readonly clientId: string;
 	readonly cookieKey: Uint8Array;
 	readonly issuer: AuthnMemoryIssuer | AuthnOidcIssuer;
+	readonly origin: string;
 	readonly verify: (accessToken: string) => Promise<AuthnVerified>;
 };

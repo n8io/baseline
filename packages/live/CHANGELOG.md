@@ -1,5 +1,41 @@
 # @n8io/baseline-live
 
+## 8.1.0
+
+### Minor Changes
+
+- be8078d: `liveStreamCreate` takes an `owner` (such as the Actor's id): past 5 open streams for one owner on an instance it answers 429 `RateLimited` as a problem body with `Retry-After`, and opens nothing.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-logger@4.2.1
+  - @n8io/baseline-shared@1.1.0
+
+## 8.0.0
+
+### Major Changes
+
+- 881eaa6: A store call that times out is now aborted: the client rejects it and drops it if it is not yet sent (one already sent still runs on the server, its reply discarded). `sharedTimeLimit` takes `work` as a function of an `AbortSignal` and aborts the signal with the `TimeoutError`. The Redis cache store and the Redis live hub send each command through `withAbortSignal`, so their Redis clients need that method (a node-redis client has it), and `RedisConnection` now has it too.
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+
+## 7.5.0
+
+### Minor Changes
+
+- d090888: Skip Redis sends after 5 failures in a row for 5 s, then let one probe through, so a hung Redis no longer adds a 1 s wait to every change. `liveHubRedisCreate` takes an optional `now` clock. A skipped send is counted and warned like any other failed send.
+
+### Patch Changes
+
+- Updated dependencies [ad714ec]
+  - @n8io/baseline-shared@0.2.0
+
 ## 7.4.3
 
 ### Patch Changes

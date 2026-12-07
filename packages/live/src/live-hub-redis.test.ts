@@ -6,7 +6,11 @@ import { liveLoggerDefault } from "./live-logger-default.ts";
 const update = { id: "foo_1", type: "foo.updated" };
 
 const fakeRedisClientCreate = () => {
-	const state = { failing: true, publishes: 0 };
+	const state = {
+		failing: true,
+		publishes: 0,
+		signals: [] as AbortSignal[],
+	};
 	const client = {
 		close: async () => undefined,
 		connect: async () => undefined,
@@ -20,8 +24,24 @@ const fakeRedisClientCreate = () => {
 		},
 		subscribe: async () => undefined,
 		unsubscribe: async () => undefined,
+		withAbortSignal: (signal: AbortSignal) => {
+			state.signals.push(signal);
+			return client;
+		},
 	};
 	return { client, state };
+};
+
+// Runs `body` with every timer firing on the next tick, so a 1 s command timeout passes at once.
+const timersHurried = async (body: () => Promise<void>): Promise<void> => {
+	const real = globalThis.setTimeout;
+	globalThis.setTimeout = ((run: () => void) =>
+		real(run, 0)) as unknown as typeof setTimeout;
+	try {
+		await body();
+	} finally {
+		globalThis.setTimeout = real;
+	}
 };
 
 describe("liveHubRedisCreate send breaker", () => {
@@ -72,5 +92,29 @@ describe("liveHubRedisCreate send breaker", () => {
 		await liveHub.send("foo", update);
 
 		expect(state.publishes).toBe(6);
+	});
+});
+
+describe("liveHubRedisCreate send cancellation", () => {
+	it("aborts the publish when Redis does not answer in time, and leaves it alone otherwise", async () => {
+		using _warn = loggerTestRecord({
+			logger: liveLoggerDefault(),
+			method: "warn",
+		});
+		await timersHurried(async () => {
+			const { client, state } = fakeRedisClientCreate();
+			state.failing = false;
+			const liveHub = liveHubRedisCreate({ redisClient: client });
+			await liveHub.send("foo", update);
+			expect(state.signals.map((signal) => signal.aborted)).toEqual([false]);
+
+			client.publish = () => new Promise<never>(() => undefined);
+			await liveHub.send("foo", update);
+
+			expect(state.signals.map((signal) => signal.aborted)).toEqual([
+				false,
+				true,
+			]);
+		});
 	});
 });

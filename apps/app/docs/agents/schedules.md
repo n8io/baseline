@@ -50,33 +50,58 @@ SCHEDULE_BAZ_STALE_ARCHIVE=
 
 ## The Use case
 
-A Schedule's Use case is an ordinary Use case. It may publish Events inside its transaction and send live updates after commit, like any other. Each tick starts its own trace, and the Events it publishes carry that trace on.
+A Schedule's Use case is an ordinary Use case. It may publish Events inside its transaction, like any other: the cache and live updates follow a changed row through its Event, so a Schedule that changes a row publishes the row's Event too. Each tick starts its own trace, and the Events it publishes carry that trace on.
 
 It handles everything due as of now, not a fixed batch: one run must catch up on any number of missed ticks, and a repeat must change nothing. pg-boss enqueues one run for all the ticks missed during an outage, skips a tick while a run is still active, and retries a failed run, so a run can come late, once for several ticks, or twice.
 
 ```ts
 // src/contexts/baz/application/baz-stale-archive.ts
-const archived = await ports.bazTransaction<Id<"baz">[], never>(
-	async ({ bazRepository }) => {
-		const now = ports.bazClock.now();
-		return ok(await bazRepository.archiveStale(bazStaleBefore(now), now));
-	},
-);
+const now = ports.bazClock.now();
+const before = bazStaleBefore(now);
+let total = 0;
+// mutates: a counter local to the run, so a long backlog keeps one frame
+for (;;) {
+	const archived = await ports.bazTransaction<Id<"baz">[], never>(
+		async (transaction) => {
+			const ids = await transaction.bazRepository.archiveStale({
+				before,
+				limit: bazStaleArchiveBatch,
+				now,
+			});
 ```
 
-After the commit, outside the callback, the Use case clears the cache entry of each id `archiveStale` returned: a cached baz would otherwise keep showing no archive date. A Schedule that changes what a cached read returns clears it like `bazUpdate` does.
+The loop goes on: inside the same transaction it publishes a `baz.updated` Event for each returned id, in id order, then it adds the batch to `total`, and returns `ok(total)` once a batch holds fewer than `bazStaleArchiveBatch` ids.
+
+A Schedule's work is bounded per transaction: every transaction ends at 5 s, so a backlog that outgrows 5 s would fail every run for good. The Use case archives `bazStaleArchiveBatch` (50) rows per transaction and repeats until a batch comes back short, so each batch commits alone and a crash keeps the batches already done. It does not use `postgresBatchRun`: each batch also publishes its Events in the same transaction, which that helper has no place for.
+
+Inside each batch's transaction the Use case publishes a `baz.updated` Event for every id `archiveStale` returned, and the cache's Event handler clears each entry once the batch commits: a cached baz would otherwise keep showing no archive date. A Schedule that changes what a cached read returns publishes the Event like `bazUpdate` does.
 
 ## "Due" work is a repository method
 
-The test for "due" is not a predicate. It is one repository method whose Postgres side is a single `UPDATE ... WHERE ... RETURNING`, so two runs never claim the same row, and whose `WHERE` skips rows already done, so a repeat changes nothing. This set-based write is the one change to a Model that skips its model functions: loading every due row to change it one at a time would lose that single claim. `domain/<model>.ts` still computes the method's inputs (`bazStaleBefore(now)` gives the cut-off). Adapters may not import the domain's functions (A4), so the memory adapter repeats the predicate, and the repository contract test holds the two equal.
+The test for "due" is not a predicate. It is one repository method whose Postgres side is a single `UPDATE ... WHERE id IN (SELECT ... LIMIT n) ... RETURNING`, so two runs never claim the same row, and whose `WHERE` skips rows already done, so a repeat changes nothing. This set-based write is the one change to a Model that skips its model functions: loading every due row to change it one at a time would lose that single claim. `domain/<model>.ts` still computes the method's inputs (`bazStaleBefore(now)` gives the cut-off). Adapters may not import the domain's functions (A4), so the memory adapter repeats the predicate, and the repository contract test holds the two equal.
 
 ```ts
 // src/contexts/baz/adapters/outbound/baz-repository.postgres.ts
-archiveStale: async (before, now) => {
+archiveStale: async ({ before, limit, now }) => {
 	const archived = await db
 		.update(baz)
 		.set({ archivedAt: now })
-		.where(and(isNull(baz.archivedAt), lt(baz.updatedAt, before)))
+		.where(
+			and(
+				// Again outside the subquery: a row another run archived, or an update made fresh, while this one waited on its
+				// lock is skipped.
+				isNull(baz.archivedAt),
+				lt(baz.updatedAt, before),
+				inArray(
+					baz.id,
+					db
+						.select({ id: baz.id })
+						.from(baz)
+						.where(and(isNull(baz.archivedAt), lt(baz.updatedAt, before)))
+						.limit(limit),
+				),
+			),
+		)
 		.returning({ id: baz.id });
 	return archived.map((row) => row.id);
 },
@@ -84,10 +109,10 @@ archiveStale: async (before, now) => {
 
 ```ts
 // src/contexts/baz/adapters/outbound/baz-repository.memory.ts
-archiveStale: async (before, now) => {
-	const stale = [...state.bazs.values()].filter(
-		(baz) => baz.archivedAt === null && baz.updatedAt < before,
-	);
+archiveStale: async ({ before, limit, now }) => {
+	const stale = [...state.bazs.values()]
+		.filter((baz) => baz.archivedAt === null && baz.updatedAt < before)
+		.slice(0, limit);
 	for (const baz of stale) {
 		state.bazs.set(baz.id, { ...baz, archivedAt: new Date(now) });
 	}

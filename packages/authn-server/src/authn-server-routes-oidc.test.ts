@@ -32,6 +32,7 @@ const oidcOptions = {
 	clientSecret: "app-secret",
 	fetch: providerFetch,
 	issuerUrl: authnTestIdpOrigin,
+	origin: authnServerTestOrigin,
 	secret: authnServerTestSecret,
 };
 
@@ -137,10 +138,10 @@ describe("OIDC sign-in", () => {
 		);
 	});
 
-	it("builds the https redirect_uri behind a TLS proxy", async () => {
+	it("builds the redirect_uri on the configured origin, whatever Host or X-Forwarded-Proto say", async () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
-		const res = await app.request("http://app.test/auth/sign-in", {
-			headers: { "X-Forwarded-Proto": "https" },
+		const res = await app.request("http://evil.example/auth/sign-in", {
+			headers: { Host: "evil.example", "X-Forwarded-Proto": "http" },
 		});
 
 		expect(

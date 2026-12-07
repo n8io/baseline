@@ -2,13 +2,11 @@
 // attempts: a copy goes to <queueName>.dead and its key is held, so #3 waits while order_1 carries
 // on. Someone gives the Event up (or 7 days pass), the key moves on and #3 is handled. The resting
 // frame is that end: #2's copy in .dead, every other Event handled.
-import {
-	keyframePercentFor,
-	readmeSvgThemes,
-	svgDocument,
-	svgGrid,
-	svgText,
-} from "./kit.ts";
+import { keyframePercentFor } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgText } from "./parts/svg-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;

@@ -9,8 +9,14 @@ import { sourcesRead } from "./sources-read.ts";
 // Project runs it too); this runs it over the rest of the repository.
 const roots = ["packages", "scripts", "test"];
 
+// A23 exempts a Template's scripts/ (commands named after their pnpm script), so the maintainer
+// scripts are checked under a name it does not recognise: their files follow the same rule.
 const filesRead = (): ArchitectureFile[] =>
-	sourcesRead(roots).map(({ path, source }) => ({ imports: [], path, source }));
+	sourcesRead(roots).map(({ path, source }) => ({
+		imports: [],
+		path: path.replace(/^scripts\//, "maintainer/scripts/"),
+		source,
+	}));
 
 describe("naming", () => {
 	it("names every export outside apps/app generic to specific (A23)", () => {

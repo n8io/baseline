@@ -5,9 +5,11 @@ import {
 	type CliDocument,
 	type CliField,
 	cliCommandsRead,
-	cliKebab,
 } from "./cli-commands-read.ts";
-import { cliEnvPrefix, cliLoginRun, cliLoginTokenRead } from "./cli-login.ts";
+import { cliEnvPrefix } from "./cli-env-prefix.ts";
+import { cliKebab } from "./cli-kebab.ts";
+import { cliLoginRun } from "./cli-login.ts";
+import { cliTokenRead } from "./cli-token-read.ts";
 
 /** What an SDK function resolves to: the HTTP status and the parsed body. */
 export type CliOperationResponse = { data?: unknown; status: number };
@@ -139,10 +141,10 @@ const argsBuild = async ({
 			"--data is not a JSON object, so body flags cannot add to it.",
 		);
 	}
-	// A body that is not an object (an array, a string) goes as --data gave it.
+	// A non-object --data (an array, a string) goes as given; no flag and no --data sends `{}`.
 	const body =
-		flagged || dataIsObject
-			? { ...(fromData as Options), ...bodyFields }
+		flagged || dataIsObject || fromData === undefined
+			? { ...(fromData as Options | undefined), ...bodyFields }
 			: fromData;
 	const query = picked("query");
 	return [
@@ -220,21 +222,6 @@ const urlRead = ({
 		);
 	}
 	return url.replace(/\/+$/, "");
-};
-
-const tokenRead = async ({
-	name,
-	options,
-	url,
-}: {
-	name: string;
-	options: Options;
-	url: string;
-}): Promise<string | undefined> => {
-	const fromEnv = process.env[`${cliEnvPrefix(name)}_TOKEN`];
-	if (typeof options["token"] === "string") return options["token"];
-	if (fromEnv !== undefined && fromEnv !== "") return fromEnv;
-	return cliLoginTokenRead({ name, url });
 };
 
 const loginAdd = ({
@@ -323,7 +310,7 @@ const programCreate = ({
 		sub.action(async (_options: Options, self: Command) => {
 			const options = self.optsWithGlobals<Options>();
 			const url = urlRead({ document, name, options });
-			const token = await tokenRead({ name, options, url });
+			const token = await cliTokenRead({ name, options, url });
 			const operation = operations[command.operationId] as unknown as (
 				...args: unknown[]
 			) => Promise<unknown>;

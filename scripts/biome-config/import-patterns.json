@@ -31,9 +31,12 @@
 			"!@n8io/baseline-result",
 			"!@n8io/baseline-id",
 			"!@n8io/baseline-authn",
-			"!../../../id-schema.ts"
+			"!../../../cursor-schema.ts",
+			"!../../../id-schema.ts",
+			"!../../../sort-list.ts",
+			"!../../../text-schema.ts"
 		],
-		"message": "A2: domain/ is pure: it imports only its own domain/, zod, src/id-schema.ts, the result Package and the types of the authn and id Packages; move this to a Use case in application/"
+		"message": "A2: domain/ is pure: it imports only its own domain/, zod, src/cursor-schema.ts, src/id-schema.ts, src/sort-list.ts, src/text-schema.ts, the result Package and the types of the authn and id Packages; move this to a Use case in application/"
 	},
 	"A21-application": {
 		"group": [

@@ -66,6 +66,17 @@ describe("authnCreate", () => {
 		).rejects.toThrow("pass memoryIssuerAllowed: true");
 	});
 
+	it.each([
+		"app.test",
+		"ftp://app.test",
+		"https://app.test/path",
+		"https://app.test/",
+	])("refuses the origin %s, naming what a valid one is", async (origin) => {
+		await expect(
+			authnCreate({ ...authnTestMemoryOptions, origin }),
+		).rejects.toThrow("origin must be an http(s) origin with no path");
+	});
+
 	it("refuses an audienceClaim that is neither aud nor client_id", async () => {
 		await expect(
 			authnCreate({
@@ -74,6 +85,22 @@ describe("authnCreate", () => {
 			}),
 		).rejects.toThrow(
 			'authnCreate: audienceClaim must be "aud" or "client_id", found "clientId"',
+		);
+	});
+
+	it("refuses an empty accessTokenAlgorithms", async () => {
+		await expect(
+			authnCreate({ ...authnTestMemoryOptions, accessTokenAlgorithms: [] }),
+		).rejects.toThrow(
+			"authnCreate: accessTokenAlgorithms must name at least one algorithm, found []",
+		);
+	});
+
+	it("refuses an empty accessTokenType", async () => {
+		await expect(
+			authnCreate({ ...authnTestMemoryOptions, accessTokenType: "" }),
+		).rejects.toThrow(
+			'authnCreate: accessTokenType must not be empty, found ""',
 		);
 	});
 

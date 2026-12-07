@@ -7,6 +7,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
 import { axeBlocking } from "./axe-blocking.ts";
+import { teardownLane, teardownRun } from "./teardown.ts";
 
 // Click-through flows of the UI pieces: sign-in, the home redirect, the list and detail pages, and one
 // create and one edit. One Server and one browser serve every flow; each flow signs in in a context of
@@ -22,8 +23,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await browser?.close();
-	await server?.[Symbol.asyncDispose]();
+	await teardownRun([
+		teardownLane("browser", () => browser?.close()),
+		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
+	]);
 });
 
 // A page in a context of its own, with the page's console errors collected.

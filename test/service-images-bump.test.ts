@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-	serviceImageFiles,
-	serviceImagesRead,
-	serviceImagesRewrite,
-} from "../scripts/service-images-bump.ts";
+import { serviceImageFiles } from "../scripts/service-image-files.ts";
+import { serviceImagesRead } from "../scripts/service-images-read.ts";
+import { serviceImagesRewrite } from "../scripts/service-images-rewrite.ts";
 
 const oldDigest = "a".repeat(64);
 const newDigest = "b".repeat(64);

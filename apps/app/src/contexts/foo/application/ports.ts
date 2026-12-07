@@ -50,15 +50,20 @@ export type FooPorts = {
 	};
 	// piece-end: analytics
 	// piece-start: cache
-	// Never throws when the store is down: a get is then a miss. No catch around it.
+	// Never throws when the store is down: a get is then a miss. No catch around it. A change clears
+	// the foo through its Event (foo-cache-handlers.ts), not inline.
 	fooCache: {
 		get(id: Id<"foo">): Promise<Foo | undefined>;
-		set(foo: Foo): Promise<void>;
-		delete(id: Id<"foo">): Promise<void>;
+		// Starts the write and returns at once: a slow store never holds the response.
+		fill(foo: Foo): void;
+		invalidate(id: Id<"foo">): Promise<void>;
+		// Resolves when every started fill is done: a test awaits it, shutdown may.
+		settled(): Promise<void>;
 	};
 	// piece-end: cache
 	// piece-start: live
-	// Best effort and never throws; call it after commit with no catch.
+	// Best effort and never throws; no catch. A change sends it through its Event
+	// (foo-live-handlers.ts), after commit.
 	fooLiveUpdates: {
 		send(update: {
 			type: "foo.updated" | "foo.deleted";

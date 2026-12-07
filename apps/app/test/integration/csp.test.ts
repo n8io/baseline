@@ -55,6 +55,30 @@ describe("security headers on the production build", () => {
 		expect(await res.text()).not.toContain("style=");
 	});
 
+	it("answers a body over 5 MB on a page route with a 413 problem", async () => {
+		const res = await fetch(`${server.url}/auth/sign-in`, {
+			body: "x".repeat(5 * 1024 * 1024 + 1),
+			headers: { "content-type": "text/plain" },
+			method: "POST",
+		});
+
+		expect(res.status).toBe(413);
+		expect(await res.json()).toMatchObject({
+			code: "PayloadTooLarge",
+			status: 413,
+		});
+	});
+
+	it("sends upgrade-insecure-requests and a deny-all Permissions-Policy on a page", async () => {
+		const res = await fetch(`${server.url}/auth/sign-in`);
+		const csp = res.headers.get("content-security-policy");
+
+		expect(csp).toContain("upgrade-insecure-requests");
+		expect(res.headers.get("permissions-policy")).toBe(
+			"camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+		);
+	});
+
 	it("answers a body over 1 MB on the API with a 413 problem", async () => {
 		const res = await fetch(`${server.url}/api/v1/no-such-resource`, {
 			body: JSON.stringify({ name: "x".repeat(2 * 1024 * 1024) }),

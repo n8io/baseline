@@ -358,6 +358,7 @@ export const productionServerStart = async (
 		entry: serverEntry,
 		options,
 		extraEnv: {
+			APP_URL: `http://127.0.0.1:${port}`,
 			PORT: String(port),
 		},
 	});

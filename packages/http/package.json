@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-http",
-	"version": "5.0.0",
+	"version": "6.0.0",
 	"description": "One shape for every API error: problem bodies with the trace id, OpenAPI error responses checked against the Use cases' errors, and secure defaults.",
 	"license": "MIT",
 	"type": "module",
@@ -46,6 +46,7 @@
 		"@opentelemetry/context-async-hooks": "3.1.1",
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
+		"fast-check": "^4.10.3",
 		"hono": "^4.13.19",
 		"zod": "^4.6.7"
 	},

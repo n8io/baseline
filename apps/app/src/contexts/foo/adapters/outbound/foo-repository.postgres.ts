@@ -4,10 +4,20 @@ import {
 	postgresKeysetCreate,
 } from "@n8io/baseline-postgres";
 import { err, ok } from "@n8io/baseline-result";
-import { and, count, eq, isNotNull, isNull, lt } from "drizzle-orm";
-import { cursorDecode, cursorEncode } from "../../../../cursor.ts";
+import { and, count, eq, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import {
+	type CursorKind,
+	cursorDecode,
+	cursorEncode,
+} from "../../../../cursor.ts";
+import { sortListParse } from "../../../../sort-list.ts";
 import { FooNameTakenError, FooNotFoundError } from "../../domain/errors.ts";
-import type { Foo } from "../../domain/foo.ts";
+import {
+	type Foo,
+	type FooSortField,
+	fooSortFields,
+} from "../../domain/foo.ts";
 import type { FooRepository } from "../../domain/repositories.ts";
 import { foo } from "./foo-table.ts";
 
@@ -23,15 +33,54 @@ const fooFromRow = (row: typeof foo.$inferSelect): Foo => ({
 	updatedAt: row.updatedAt,
 });
 
+// What a sort field is in Postgres: its column, how it compares, and where a row holds the value
+// its cursor carries. The one place a sort field becomes SQL: a sort is looked up here, never
+// written into a query.
+const fooSortColumns: Record<
+	FooSortField,
+	{
+		column: AnyPgColumn;
+		kind: CursorKind;
+		value: (foo: Foo) => number | string;
+	}
+> = {
+	createdAt: {
+		column: foo.createdAt,
+		kind: "date",
+		value: (row) => row.createdAt.toISOString(),
+	},
+	name: { column: foo.name, kind: "text", value: (row) => row.name },
+	updatedAt: {
+		column: foo.updatedAt,
+		kind: "date",
+		value: (row) => row.updatedAt.toISOString(),
+	},
+};
+
 export const fooRepositoryPostgresCreate = (
 	db: FooDatabase,
 ): FooRepository => ({
 	// model-create-start: schedule
-	archiveStale: async (before, now) => {
+	archiveStale: async ({ before, limit, now }) => {
 		const archived = await db
 			.update(foo)
 			.set({ archivedAt: now })
-			.where(and(isNull(foo.archivedAt), lt(foo.updatedAt, before)))
+			.where(
+				and(
+					// Again outside the subquery: a row another run archived, or an update made fresh, while this one waited on its
+					// lock is skipped.
+					isNull(foo.archivedAt),
+					lt(foo.updatedAt, before),
+					inArray(
+						foo.id,
+						db
+							.select({ id: foo.id })
+							.from(foo)
+							.where(and(isNull(foo.archivedAt), lt(foo.updatedAt, before)))
+							.limit(limit),
+					),
+				),
+			)
 			.returning({ id: foo.id });
 		return archived.map((row) => row.id);
 	},
@@ -68,21 +117,26 @@ export const fooRepositoryPostgresCreate = (
 		}
 	},
 	list: async (input) => {
-		const field = input.sort.replace("-", "") as "createdAt" | "name";
-		const kind = field === "name" ? "text" : "date";
+		const sorts = input.sort.map((value) => {
+			const { descending, field } = sortListParse(value, fooSortFields);
+			return { ...fooSortColumns[field], descending };
+		});
+		const kinds = sorts.map(({ kind }) => kind);
 		const archived = input.archived
 			? isNotNull(foo.archivedAt)
 			: isNull(foo.archivedAt);
-		// A cursor from another sort reads as none: the first page.
+		// A cursor from other sorts reads as none: the first page.
 		const after = input.cursor
-			? cursorDecode({ cursor: input.cursor, kind, prefix: "foo" })
+			? cursorDecode({ cursor: input.cursor, kinds, prefix: "foo" })
 			: null;
 		const keyset = postgresKeysetCreate({
 			after,
-			descending: input.sort.startsWith("-"),
 			idColumn: foo.id,
-			kind,
-			sortColumn: field === "name" ? foo.name : foo.createdAt,
+			sorts: sorts.map(({ column, descending, kind }) => ({
+				column,
+				descending,
+				kind,
+			})),
 		});
 
 		const rows = await db
@@ -97,8 +151,8 @@ export const fooRepositoryPostgresCreate = (
 			rows.length > input.limit && last
 				? cursorEncode({
 						id: last.id,
-						kind,
-						value: field === "name" ? last.name : last.createdAt.toISOString(),
+						kinds,
+						values: sorts.map(({ value }) => value(last)),
 					})
 				: null;
 		if (!input.count) return { items: page, nextCursor };

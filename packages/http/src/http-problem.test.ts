@@ -4,12 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it } from "vitest";
-import {
-	type HttpErrorStatus,
-	httpErrorBodyCreate,
-	httpErrorResponsesCreate,
-	httpProblemHeaders,
-} from "./index.ts";
+import { type HttpErrorStatus, httpErrorResponsesCreate } from "./index.ts";
 
 type FooError =
 	| { type: "FooNotFound" }
@@ -113,21 +108,4 @@ describe("an extensible error code", () => {
 			expect(result.status).toBe(1);
 		},
 	);
-});
-
-describe("httpErrorBodyCreate", () => {
-	it("returns status, the reason phrase as title and the error's type as code, never its message", () => {
-		const error = Object.assign(new Error("canary@example.com is taken"), {
-			type: "FooNameTaken",
-		});
-
-		expect(httpErrorBodyCreate(error, 409)).toStrictEqual({
-			code: "FooNameTaken",
-			status: 409,
-			title: "Conflict",
-		});
-		expect(httpProblemHeaders).toStrictEqual({
-			"Content-Type": "application/problem+json",
-		});
-	});
 });

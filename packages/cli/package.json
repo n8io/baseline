@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-cli",
-	"version": "1.3.0",
+	"version": "1.5.0",
 	"description": "A command line client for a Project's API: every operation in its OpenAPI document becomes a command that calls the generated SDK.",
 	"license": "MIT",
 	"type": "module",
@@ -39,6 +39,7 @@
 	},
 	"dependencies": {
 		"@n8io/baseline-sdk": "workspace:^",
+		"@n8io/baseline-shared": "workspace:^",
 		"commander": "^15.1.0"
 	},
 	"devDependencies": {

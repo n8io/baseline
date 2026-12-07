@@ -1,5 +1,42 @@
 # @n8io/baseline-cli
 
+## 1.5.0
+
+### Minor Changes
+
+- c91b401: `sdkFetch` refuses to send a token over http except to loopback and does not follow redirects on a call with a token; the CLI warns when `--token` is used and points to `<NAME>_TOKEN` or `login`.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-sdk@2.2.0
+  - @n8io/baseline-shared@1.1.0
+
+## 1.4.1
+
+### Patch Changes
+
+- 9553042: A command reads its body flags from any JSON media type of the operation's request body, not only `application/json`, so a PATCH declared as `application/merge-patch+json` keeps its flags.
+
+## 1.4.0
+
+### Minor Changes
+
+- 3bdbda0: `cliCreate` reads an OpenAPI 3.2 document's QUERY operations as commands, so `foo list --limit 2` sends its flags as the QUERY's JSON body. A command whose operation has a body now sends `{}` when it gets no body flag and no `--data`, where it sent no body before: a QUERY then lists with its defaults.
+
+### Patch Changes
+
+- Updated dependencies [3bdbda0]
+  - @n8io/baseline-sdk@2.1.0
+
+## 1.3.1
+
+### Patch Changes
+
+- a90e83d: `login` no longer follows a redirect from the token endpoint. A 3xx now fails the login with an error naming the redirect, so the client secret is never re-sent to another URL.
+- @n8io/baseline-sdk@2.0.3
+
 ## 1.3.0
 
 ### Minor Changes

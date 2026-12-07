@@ -5,8 +5,8 @@ import {
 	type JSONWebKeySet,
 	type JWTVerifyGetKey,
 } from "jose";
+import { authnErrorIsToken } from "./authn-error-is-token.ts";
 import type { AuthnLogger } from "./authn-types.ts";
-import { authnErrorIsToken } from "./authn-verify.ts";
 
 const hourMs = 3_600_000;
 const authnJwksMaxStaleMs = 24 * hourMs;

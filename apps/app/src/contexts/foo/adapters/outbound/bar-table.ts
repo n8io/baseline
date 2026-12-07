@@ -14,5 +14,8 @@ export const bar = fooSchema.table(
 		createdBy: text("created_by").notNull(),
 		createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 	},
-	(t) => [index("bar_foo_id_created_at_idx").on(t.fooId, t.createdAt)],
+	(t) => [
+		// A Foo's Bars page by (created_at, id) within the Foo, so the index ends in the id.
+		index("bar_foo_id_created_at_id_idx").on(t.fooId, t.createdAt, t.id),
+	],
 );

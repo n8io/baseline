@@ -2,13 +2,11 @@
 // four recipes in turn: each shows its piece-remove commands, lifts those pieces off the core and
 // says what the Project is left with (apps/app/docs/agents/pieces.md). The resting frame is the
 // first recipe with its piece lifted, so it reads under reduced motion too.
-import {
-	keyframePercent,
-	readmeSvgThemes,
-	svgBox,
-	svgDocument,
-	svgText,
-} from "./kit.ts";
+import { keyframePercent } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgBox } from "./parts/svg-box.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgText } from "./parts/svg-text.ts";
 
 const theme = readmeSvgThemes.marquee;
 const width = 880;
@@ -36,7 +34,7 @@ const recipes = [
 		title: "No Redis to run",
 	},
 	{
-		removes: ["queue"],
+		removes: ["live", "cache", "queue"],
 		result: "One long-running process: no Worker, Events or Schedules.",
 		title: "No Worker to run",
 	},

@@ -79,7 +79,7 @@ export const cliTestDocument: CliDocument = {
 				],
 				requestBody: {
 					content: {
-						"application/json": {
+						"application/merge-patch+json": {
 							schema: {
 								properties: {
 									ids: { items: { type: "integer" }, type: "array" },

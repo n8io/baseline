@@ -1,5 +1,11 @@
 # @n8io/baseline-logger
 
+## 4.2.1
+
+### Patch Changes
+
+- c91b401: Redacts more secret field names (`secret`, `clientSecret`, `client_secret`, `api_key`, `x-api-key`, `dsn`, `connectionString`, `databaseUrl`) at the top level, one level down and in headers, as `[Redacted]`.
+
 ## 4.2.0
 
 ### Minor Changes

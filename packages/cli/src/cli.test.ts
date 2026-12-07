@@ -76,10 +76,10 @@ describe("cliCreate", () => {
 				ACME_APP_URL: url,
 			},
 		});
-		// The fake answers with JSON, where an undefined body slot reads as null.
+		// With no body flag and no --data the body is an empty object.
 		expect(JSON.parse(queryOnly.stdout).args).toEqual([
 			"f",
-			null,
+			{},
 			{ dry: true },
 			{ baseUrl: url },
 		]);

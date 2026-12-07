@@ -50,7 +50,12 @@ const stop = async (child: ChildProcess): Promise<void> => {
 	if (child.exitCode !== null || child.signalCode !== null) return;
 	const exited = once(child, "close");
 	child.kill("SIGTERM");
-	const timer = setTimeout(() => child.kill("SIGKILL"), 10_000);
+	const timer = setTimeout(() => {
+		console.warn(
+			`ui-server: pid ${child.pid} still running 10 s after SIGTERM, sending SIGKILL`,
+		);
+		child.kill("SIGKILL");
+	}, 10_000);
 	try {
 		await exited;
 	} finally {
@@ -79,6 +84,7 @@ const uiServerBoot = async ({
 		{
 			env: childEnvCreate({
 				APP_ENV: "test",
+				APP_URL: `http://127.0.0.1:${port}`,
 				CACHE_URL: "memory://",
 				DATABASE_URL: "memory://",
 				HEALTH_PORT: String(healthPort),

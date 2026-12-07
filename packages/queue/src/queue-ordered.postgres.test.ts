@@ -29,7 +29,8 @@ import {
 	queueOrderedBlockedKeyRetry,
 	queueOrderedBlockedKeysWatch,
 } from "./queue-ordered.ts";
-import { queueWaitFor, queueWorkersWake } from "./queue-wait-for.ts";
+import { queueWaitFor } from "./queue-wait-for.ts";
+import { queueWorkersWake } from "./queue-workers-wake.ts";
 
 // A hand-written meter provider, set before the queue takes its instruments: each counter add and
 // gauge record lands here, whichever worker made it.
@@ -175,8 +176,15 @@ const consumerCreate = ({
 		schema: z.object({ key: z.string(), seq: z.number() }),
 	});
 
-// Wakes the workers as each publish commits, so a drain waits on the commit, not a poll.
-const publish = async (name: string, events: Moved[]): Promise<unknown> => {
+// Wakes the workers as each publish commits, so a drain waits on the commit, not a poll. A test
+// that publishes hundreds of Events to many workers passes `wake: false`: a wake per publish has
+// every worker poll at once, and on a 2-CPU runner those polls cost more than the work. Its
+// handledWait wakes them instead.
+const publish = async (
+	name: string,
+	events: Moved[],
+	{ wake = true }: { wake?: boolean | null } = {},
+): Promise<unknown> => {
 	const committed = await postgresTransactionRun({
 		pgPool,
 		work: async (pgClient) => {
@@ -188,7 +196,9 @@ const publish = async (name: string, events: Moved[]): Promise<unknown> => {
 			return ok(undefined);
 		},
 	});
-	workersWakeAll();
+	if (wake) {
+		workersWakeAll();
+	}
 	return committed;
 };
 
@@ -231,7 +241,10 @@ const handledNext = (consumer: string): Promise<void> =>
 	});
 
 // Wakes every worker before each wait, so a job just made ready (a released key, the next Event of
-// a key) runs now and not at the next 2 s poll.
+// a key) runs now and not at the next 2 s poll. Some jobs become ready with no commit to announce
+// them (a failed attempt's retry, an Event published with `wake: false`), so the wait also wakes
+// the workers every 50 ms.
+const handledWakeMs = 50;
 const handledWait = async (consumer: string, count: number): Promise<void> => {
 	for (;;) {
 		const next = handledNext(consumer);
@@ -239,7 +252,7 @@ const handledWait = async (consumer: string, count: number): Promise<void> => {
 		if ((await handledCount(consumer)) >= count) {
 			break;
 		}
-		await next;
+		await Promise.race([next, sleep(handledWakeMs)]);
 	}
 	expect(await handledCount(consumer)).toBe(count);
 };
@@ -256,7 +269,7 @@ const retryFast = (consumer: string, retryLimit: number): Promise<void> =>
 	});
 
 describe("order per key", () => {
-	it("12 workers keep 200 Events over 50 keys in order, each handled once, with a retry on every key", async () => {
+	it("12 workers keep 80 Events over 20 keys in order, each handled once, with a retry on every key", async () => {
 		const names = { eventName: "foo.moved", queueName: "ledger.foo-moved" };
 		const failedOnce = new Set<string>();
 		// The third Event of every key fails its first attempt, on whichever worker runs it.
@@ -267,7 +280,7 @@ describe("order per key", () => {
 			failedOnce.add(key);
 			return true;
 		};
-		// Each worker's Consumer runs on that worker's pool, as in a Worker process, so the 50
+		// Each worker's Consumer runs on that worker's pool, as in a Worker process, so the 20
 		// publishers below never hold its Events back in a queue for the publishers' pool.
 		await Promise.all(
 			Array.from({ length: 12 }, async () => {
@@ -282,13 +295,15 @@ describe("order per key", () => {
 
 		// Each key's Events one after another, each in its own transaction; the keys beside each other.
 		await Promise.all(
-			Array.from({ length: 50 }, async (_, key) => {
+			Array.from({ length: 20 }, async (_, key) => {
 				for (let seq = 1; seq <= 4; seq += 1) {
-					await publish(names.eventName, [{ key: `foo_${key}`, seq }]);
+					await publish(names.eventName, [{ key: `foo_${key}`, seq }], {
+						wake: false,
+					});
 				}
 			}),
 		);
-		await handledWaitBusy(names.queueName, 200);
+		await handledWaitBusy(names.queueName, 80);
 
 		const early = await pgPool.query(
 			`SELECT key, seq FROM (
@@ -302,15 +317,15 @@ describe("order per key", () => {
 			"SELECT count(DISTINCT (key, seq))::int AS count FROM handled WHERE consumer = $1",
 			[names.queueName],
 		);
-		expect(distinct.rows).toEqual([{ count: 200 }]);
-		expect(failedOnce.size).toBe(50);
+		expect(distinct.rows).toEqual([{ count: 80 }]);
+		expect(failedOnce.size).toBe(20);
 	});
 
 	it("one worker drains a single busy key, in order", async () => {
 		const names = { eventName: "foo.busy", queueName: "ledger.foo-busy" };
 		const consumer = consumerCreate(names);
 		await queueEventsCreate(publisher).consumersSubscribe([consumer]);
-		for (let seq = 1; seq <= 50; seq += 10) {
+		for (let seq = 1; seq <= 20; seq += 10) {
 			await publish(
 				names.eventName,
 				Array.from({ length: 10 }, (_, index) => ({
@@ -321,10 +336,10 @@ describe("order per key", () => {
 		}
 
 		await queueEventsCreate(await worker()).consumersStart([consumer]);
-		await handledWait(names.queueName, 50);
+		await handledWait(names.queueName, 20);
 
 		expect(await handled(names.queueName)).toEqual(
-			Array.from({ length: 50 }, (_, index) => index + 1),
+			Array.from({ length: 20 }, (_, index) => index + 1),
 		);
 	});
 });

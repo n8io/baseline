@@ -113,10 +113,54 @@ jobs:
           key: turbo-${{ runner.os }}-${{ github.sha }}
           path: .turbo/cache
 
-  # The same Semgrep scan and pinned rules app-ci runs; apps/app is scanned through render-and-test.
+  # The same Semgrep scan and pinned rules app-ci runs, over apps, packages, scripts and test; render-and-test scans the rendered app.
   # sast.yml holds the job, so the Semgrep image is pinned once in this repository.
   sast:
     uses: ./.github/workflows/sast.yml
+
+  # Known advisories in the lockfile, dev-only dependencies included: a build tool that runs in CI is a way in too.
+  # The lockfile is all it reads, so no install. A finding is fixed with a bump or a scoped override in
+  # pnpm-workspace.yaml (with a why-comment), not skipped here.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *pnpm
+      # No pnpm cache: nothing is installed, so the post-job cache save would fail on a missing store.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: pnpm audit --audit-level high
+
+  # A pull request's dependency changes, checked against the advisory database and for licenses. The job
+  # runs on every event so the `ci` gate never sees it skipped; only a pull request has a diff to review.
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  # Lints the workflows themselves: injection through expressions, over-broad permissions, unsafe triggers.
+  # --offline skips the audits that need a token; .github/zizmor.yml holds every finding that stays, with its reason.
+  # Pinned by version, so a new zizmor rule cannot fail a pull request on its own.
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pipx run zizmor==1.33.1 --offline --no-progress .github/workflows
 
   # The template as is, foo included: render drops foo's integration tests, so only this runs them.
   # integration.yml holds the job and its Postgres and Redis services. This caller always runs, so the
@@ -300,11 +344,15 @@ jobs:
     if: github.event_name == 'pull_request'
     # Every job that gates a merge; test/ci-automerge-needs.test.ts fails when a job is missing.
     # render-and-test is app-ci.yml's check, unit, integration, piece, pieces, image and sast jobs.
+    # `ci` is the required check: merging before it reports fails with "Required status check ci is queued".
     needs:
       [
         api-only,
         api-only-case,
+        audit,
         changes,
+        ci,
+        dependency-review,
         e2e,
         integration,
         mutation,
@@ -312,6 +360,7 @@ jobs:
         render,
         render-and-test,
         sast,
+        zizmor,
       ]
     uses: ./.github/workflows/dependabot-automerge.yml
     permissions:
@@ -326,7 +375,9 @@ jobs:
       [
         api-only,
         api-only-case,
+        audit,
         changes,
+        dependency-review,
         e2e,
         integration,
         mutation,
@@ -334,6 +385,7 @@ jobs:
         render,
         render-and-test,
         sast,
+        zizmor,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 5

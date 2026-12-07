@@ -1,5 +1,37 @@
 # @n8io/baseline-redis
 
+## 2.1.0
+
+### Minor Changes
+
+- be8078d: `RedisConnection` adds `decr`, `evalSha` and `scriptLoad`, the commands a Lua-script rate limit store sends.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-logger@4.2.1
+  - @n8io/baseline-shared@1.1.0
+
+## 2.0.0
+
+### Major Changes
+
+- 881eaa6: A store call that times out is now aborted: the client rejects it and drops it if it is not yet sent (one already sent still runs on the server, its reply discarded). `sharedTimeLimit` takes `work` as a function of an `AbortSignal` and aborts the signal with the `TimeoutError`. The Redis cache store and the Redis live hub send each command through `withAbortSignal`, so their Redis clients need that method (a node-redis client has it), and `RedisConnection` now has it too.
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+
+## 1.2.3
+
+### Patch Changes
+
+- Updated dependencies [ad714ec]
+  - @n8io/baseline-shared@0.2.0
+
 ## 1.2.2
 
 ### Patch Changes

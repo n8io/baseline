@@ -10,7 +10,7 @@ import {
 import { featureFlagsBrowserLaunchDarklyOrigins } from "@n8io/baseline-feature-flags-browser/origins";
 import { healthServerCreate } from "@n8io/baseline-health";
 import {
-	httpCsrf,
+	httpCsrfCreate,
 	httpErrorHandle,
 	httpNotFoundHandle,
 	httpRouteName,
@@ -30,7 +30,6 @@ import { except } from "hono/combine";
 import { compress } from "hono/compress";
 import { createHonoServer } from "react-router-hono-server/node";
 import {
-	actorFromClaims,
 	authnMemoryClientsCreate,
 	authnMemoryUsersCreate,
 	authnProviderOptionsCreate,
@@ -38,13 +37,18 @@ import {
 import { fooScopes } from "#contexts/foo/index.ts";
 import { ENV, envLocal } from "#env";
 import { uiLoadContextCreate } from "#ui/context.ts";
-import { featureFlagsClientSideIdContext } from "#ui/feature-flags-client-config.ts";
+import { featureFlagsClientSideIdContext } from "#ui/feature-flags-client-side-id-context.ts";
 import { serverDevCloseCreate } from "#ui/server-dev-close.ts";
 import packageJson from "../package.json" with { type: "json" };
+import { actorFromClaims } from "./actor-from-claims.ts";
 import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
 import { apiReferenceRoutesCreate } from "./api-reference.ts";
 import { connectionsBootOpen } from "./connections.ts";
 import { type ContextMounts, contextsCreate } from "./contexts.ts";
+import { type RateLimits, rateLimitOpen } from "./rate-limit-open.ts";
+// piece-start: redis
+import { rateLimitStoreRedisCreate } from "./rate-limit-store-redis.ts";
+// piece-end: redis
 import { seedsRun } from "./seed.ts";
 
 const logger = loggerCreate();
@@ -54,9 +58,11 @@ const logger = loggerCreate();
 const appCreate = ({
 	authn,
 	mounts,
+	rateLimits,
 }: {
 	authn: Awaited<ReturnType<typeof authnCreate>>;
 	mounts: ContextMounts[];
+	rateLimits: RateLimits;
 }) => {
 	const app = httpRouterCreate();
 	app.use(httpRouteName);
@@ -72,11 +78,13 @@ const appCreate = ({
 			// piece-end: feature-flags
 		}),
 	);
+	// Sign-in, callback and refresh answer 429 past the limit per client IP, before they do any work.
+	app.use("/auth/*", rateLimits.auth);
 	// bodyLimit reads a body with no Content-Length (a DELETE with no body, a chunked POST) and copies
 	// the request with `new Request(raw, init)`. The Node adapter's request is not a native Request, so
 	// that copy throws ERR_INVALID_URL: give bodyLimit a native one (n8io/baseline#485). Drop this once
 	// hono's bodyLimit or the Node adapter can copy the adapter's request.
-	app.use("/api/*", async (c, next) => {
+	app.use("*", async (c, next) => {
 		const { body, headers, method, signal, url } = c.req.raw;
 		if (
 			body &&
@@ -94,10 +102,12 @@ const appCreate = ({
 		}
 		await next();
 	});
-	// A body over 1 MB throws a 413 that httpErrorHandle answers as PayloadTooLarge.
+	// A body over the limit throws a 413 that httpErrorHandle answers as PayloadTooLarge: 1 MB on the
+	// API, 5 MB on every other route (a page's form post).
 	app.use("/api/*", bodyLimit({ maxSize: 1024 * 1024 }));
+	app.use("*", except(["/api/*"], bodyLimit({ maxSize: 5 * 1024 * 1024 })));
 	// Cookies ride along on a cross-site request, so cookie routes refuse one; /api uses bearer tokens.
-	app.use("*", except(["/api/*"], httpCsrf));
+	app.use("*", except(["/api/*"], httpCsrfCreate({ origin: ENV.APP_URL })));
 	app.use(
 		"*",
 		except(
@@ -109,6 +119,9 @@ const appCreate = ({
 		"/api/v1/*",
 		authnServerMiddlewareCreate(authn, { source: "bearer" }),
 	);
+	// The API's limit is per Actor, so it comes after the Actor is known; an anonymous caller is counted
+	// by IP, and still gets its 401 below.
+	app.use("/api/*", rateLimits.api);
 	// No Actor, no API: an anonymous request gets 401 before any route validates its input.
 	app.use(
 		"/api/v1/*",
@@ -136,7 +149,8 @@ const appCreate = ({
 	});
 	app.doc31(apiPathsOpenapi, {
 		info: { title: packageJson.name, version: "1" },
-		openapi: "3.1.0",
+		// 3.2 is the first version that names the QUERY method.
+		openapi: "3.2.0",
 		security: [{ bearer: [] }],
 	});
 	// Unknown /api paths answer JSON, never a page.
@@ -203,8 +217,25 @@ const serverCreate = async () => {
 		memoryUsers: authnMemoryUsersCreate(scopes),
 		memoryIssuerAllowed: envLocal,
 	});
+	const rateLimits = rateLimitOpen({
+		// Test runs carry no limits: only the tests that exercise a limit set one. Production keeps the defaults.
+		apiPerMinute:
+			ENV.RATE_LIMIT_API_PER_MINUTE ??
+			(ENV.APP_ENV === "test" ? 1_000_000 : 300),
+		authPerMinute:
+			ENV.RATE_LIMIT_AUTH_PER_MINUTE ??
+			(ENV.APP_ENV === "test" ? 1_000_000 : 20),
+		proxies: ENV.TRUSTED_PROXY_COUNT ?? 0,
+		// piece-start: redis
+		// On Redis every instance counts together; on memory:// each counts its own.
+		storeCreate: (prefix) =>
+			connections.redis === "memory"
+				? null
+				: rateLimitStoreRedisCreate({ prefix, redis: connections.redis }),
+		// piece-end: redis
+	});
 	return {
-		app: appCreate({ authn, mounts }),
+		app: appCreate({ authn, mounts, rateLimits }),
 		health,
 		// wiring: contexts-start
 		contexts,

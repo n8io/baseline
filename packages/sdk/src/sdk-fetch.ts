@@ -1,9 +1,14 @@
 // The fetch a Project's generated SDK calls. Each call has a timeout per attempt and one for the
-// whole call; a GET, HEAD or DELETE that fails in a way worth retrying is sent again. A call
+// whole call; a GET, HEAD, QUERY, PUT or DELETE that fails in a way worth retrying is sent again. A call
 // resolves `{ status, data, headers }` for every status and never throws on one; it rejects only
 // when no response came: a timeout (a DOMException named TimeoutError), a network failure (the
-// error fetch gave), or no environment to send it to.
-import { sharedIntegerAssert, sharedTimerMaxMs } from "@n8io/baseline-shared";
+// error fetch gave), no environment to send it to, or a token that would go to an http URL that
+// is not loopback. A call with a token does not follow redirects: it resolves the 3xx itself.
+import {
+	sharedIntegerAssert,
+	sharedTimerMaxMs,
+	sharedUrlIsLoopback,
+} from "@n8io/baseline-shared";
 import ky, { isHTTPError, isNetworkError, isTimeoutError } from "ky";
 
 /** What one call, or every call of an instance, may set. `null` or a missing field means the default. */
@@ -12,11 +17,15 @@ export type SdkOptions<E extends string = string> = {
 	baseUrl?: string | null;
 	/** Which of the instance's environments to call, such as "production". */
 	environment?: E | null;
-	/** How many times a failed GET, HEAD or DELETE is sent again; 0 turns retries off. Default 2. */
+	/** How many times a failed GET, HEAD, QUERY, PUT or DELETE is sent again; 0 turns retries off. Default 2. */
 	retry?: number | null;
 	/** Milliseconds each attempt may take until its response headers arrive. Default 10000. */
 	timeoutMs?: number | null;
-	/** Sent as `authorization: Bearer <token>`. */
+	/**
+	 * Sent as `authorization: Bearer <token>`. The call rejects instead of sending it over http to
+	 * a host that is not loopback, and it does not follow a redirect, so the token goes only to
+	 * the URL named; the 3xx response resolves like any other status.
+	 */
 	token?: string | null;
 	/** Milliseconds the whole call may take, retries, waits and the body included. Default 30000. */
 	totalTimeoutMs?: number | null;
@@ -70,8 +79,9 @@ const optionsCheck = ({
 	}
 };
 
-// POST and PATCH are never retried: without an Idempotency-Key a retry could apply them twice.
-const methodsRetried = ["get", "head", "delete"];
+// The idempotent methods (RFC 9110 section 9.2.2, and QUERY from RFC 10008): sending one again
+// changes nothing more. POST and PATCH are never retried: a retry could apply them twice.
+const methodsRetried = ["delete", "get", "head", "put", "query"];
 const statusesRetried = [408, 429, 500, 502, 503, 504];
 
 const dataRead = (text: string, headers: Headers): unknown => {
@@ -149,6 +159,16 @@ export const sdkFetchCreate = <E extends string = never>(
 		const token = callToken ?? configured.token;
 		const totalTimeoutMs =
 			callTotalTimeoutMs ?? configured.totalTimeoutMs ?? 30_000;
+		const target = `${baseUrl.replace(/\/+$/, "")}${url}`;
+		if (
+			token != null &&
+			!target.startsWith("https:") &&
+			!sharedUrlIsLoopback(target)
+		) {
+			throw new Error(
+				`sdkFetch: refusing to send a token to ${new URL(target).origin}: it is not https`,
+			);
+		}
 		const headers = new Headers(init.headers);
 		if (token != null) headers.set("authorization", `Bearer ${token}`);
 		const method = (init.method ?? "GET").toLowerCase();
@@ -159,12 +179,14 @@ export const sdkFetchCreate = <E extends string = never>(
 				? totalSignal
 				: AbortSignal.any([init.signal, totalSignal]);
 		try {
-			const response = await ky(`${baseUrl.replace(/\/+$/, "")}${url}`, {
+			const response = await ky(target, {
 				...init,
 				// A plain object: ky reads the value "undefined" in a Headers as a deletion.
 				headers: Object.fromEntries(headers),
 				// The raw text, so dataRead parses every status the same way.
 				parseJson: (text) => text,
+				// A redirect could carry the token to another origin: hand the 3xx to the caller.
+				...(token == null ? {} : { redirect: "manual" as const }),
 				retry: {
 					afterStatusCodes: statusesRetried,
 					// 0 for POST and PATCH, so ky does not copy a body it will never send again.

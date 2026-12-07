@@ -22,32 +22,16 @@ describe("authnRequestUrlPagePath", () => {
 });
 
 describe("authnRequestUrlPublic", () => {
-	it("keeps the request's protocol without a TLS proxy", () => {
-		const url = authnRequestUrlPublic(new Request("http://app.test/x"), "/cb");
-
-		expect(url.href).toBe("http://app.test/cb");
+	it("puts the path on the configured origin", () => {
+		expect(authnRequestUrlPublic("https://app.example", "/cb").href).toBe(
+			"https://app.example/cb",
+		);
 	});
 
-	it("keeps the request's protocol for any other forwarded value", () => {
-		const url = authnRequestUrlPublic(
-			new Request("http://app.test/x", {
-				headers: { "X-Forwarded-Proto": "http" },
-			}),
-			"/cb",
+	it("keeps a port", () => {
+		expect(authnRequestUrlPublic("http://localhost:3000", "/").href).toBe(
+			"http://localhost:3000/",
 		);
-
-		expect(url.href).toBe("http://app.test/cb");
-	});
-
-	it("uses https when a TLS proxy says so", () => {
-		const url = authnRequestUrlPublic(
-			new Request("http://app.test/x", {
-				headers: { "X-Forwarded-Proto": "https" },
-			}),
-			"/cb",
-		);
-
-		expect(url.href).toBe("https://app.test/cb");
 	});
 });
 

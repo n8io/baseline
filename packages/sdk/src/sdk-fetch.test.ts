@@ -111,6 +111,70 @@ describe("sdkFetchCreate", () => {
 		expect(api.requests[0]?.headers["x-extra"]).toBe("yes");
 	});
 
+	it("refuses to send a token to an http URL that is not loopback, and sends none without a token", async () => {
+		const { sdkFetch } = overrideCreate({
+			baseUrl: "http://api.example.com",
+			token: "t1",
+		});
+
+		await expect(sdkFetch("/api/v1/foos", { method: "GET" })).rejects.toThrow(
+			"sdkFetch: refusing to send a token to http://api.example.com: it is not https",
+		);
+		await expect(
+			sdkFetch("/api/v1/foos", { baseUrl: "http://[::2]:80", method: "GET" }),
+		).rejects.toThrow("it is not https");
+	});
+
+	it.each(["http://localhost", "http://127.0.0.1", "http://[::1]"])(
+		"sends a token to the loopback URL %s",
+		async (baseUrl) => {
+			const { sdkFetch } = overrideCreate({
+				baseUrl,
+				token: "t1",
+				...fastRetry,
+			});
+
+			// Nothing listens on port 9, so the call fails on the network, not on the token rule.
+			await expect(
+				sdkFetch("/api/v1/foos", { baseUrl: `${baseUrl}:9`, method: "GET" }),
+			).rejects.not.toThrow("refusing to send a token");
+		},
+	);
+
+	it("does not follow a redirect with a token, and resolves the 302", async () => {
+		await using target = await apiStart(empty(204));
+		await using api = await apiStart(
+			empty(302, { location: `${target.baseUrl}/api/v1/foos` }),
+		);
+		const { sdkFetch } = overrideCreate({ baseUrl: api.baseUrl, token: "t1" });
+
+		const response = await sdkFetch<Answered>("/api/v1/foos", {
+			method: "GET",
+		});
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get("location")).toBe(
+			`${target.baseUrl}/api/v1/foos`,
+		);
+		expect(api.requests).toHaveLength(1);
+		expect(target.requests).toHaveLength(0);
+	});
+
+	it("follows a redirect when no token is sent", async () => {
+		await using target = await apiStart(json(200, { id: "1" }));
+		await using api = await apiStart(
+			empty(302, { location: `${target.baseUrl}/api/v1/foos` }),
+		);
+		const { sdkFetch } = overrideCreate({ baseUrl: api.baseUrl });
+
+		const response = await sdkFetch<Answered>("/api/v1/foos", {
+			method: "GET",
+		});
+
+		expect(response.status).toBe(200);
+		expect(target.requests).toHaveLength(1);
+	});
+
 	it("retries a GET on a 503, waiting as its Retry-After says", async () => {
 		await using api = await apiStart(
 			empty(503, { "retry-after": "1" }),
@@ -148,6 +212,33 @@ describe("sdkFetchCreate", () => {
 				status,
 			});
 			expect(api.requests).toHaveLength(3);
+		},
+	);
+
+	// RFC 9110 section 9.2.2 and RFC 10008: these methods are idempotent, so sending one again is safe.
+	it.each(["PUT", "QUERY"])(
+		"retries a %s, which is idempotent, then resolves the last response",
+		async (method) => {
+			await using api = await apiStart(
+				json(503, { code: "Busy", title: "Busy" }, { "retry-after": "0" }),
+			);
+			const { sdkFetch } = overrideCreate({
+				baseUrl: api.baseUrl,
+				...fastRetry,
+			});
+
+			const response = await sdkFetch<Answered>("/api/v1/foos/1", {
+				body: "{}",
+				method,
+			});
+
+			expect(response).toMatchObject({ status: 503 });
+			expect(api.requests).toHaveLength(3);
+			expect(api.requests.map((request) => request.method)).toEqual([
+				method,
+				method,
+				method,
+			]);
 		},
 	);
 

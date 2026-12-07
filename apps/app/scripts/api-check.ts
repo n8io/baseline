@@ -6,6 +6,12 @@ import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { apiCheckCursorCapped } from "./api-check-cursor.ts";
+import { apiCheckPatchAsMergePatch } from "./api-check-patch.ts";
+import {
+	apiCheckReadsAsQueries,
+	apiCheckReadsSortAsList,
+} from "./api-check-reads.ts";
 import { argsParse } from "./args.ts";
 import { gitRun, processRun } from "./process-run.ts";
 
@@ -69,6 +75,7 @@ export const documentSave = async ({
 			env: {
 				...process.env,
 				APP_ENV: "test",
+				APP_URL: `http://localhost:${port}`,
 				CACHE_URL: "memory://",
 				DATABASE_URL: "memory://",
 				HEALTH_PORT: String(port + 6000),
@@ -142,7 +149,14 @@ const main = async () => {
 			directory: join(base, prefix),
 			file: baseFile,
 			port: 3101,
-			prepare: queryBooleansTyped,
+			prepare: (document) =>
+				apiCheckCursorCapped(
+					apiCheckPatchAsMergePatch(
+						apiCheckReadsSortAsList(
+							apiCheckReadsAsQueries(queryBooleansTyped(document)),
+						),
+					),
+				),
 		});
 		processRun({
 			command: "oasdiff",

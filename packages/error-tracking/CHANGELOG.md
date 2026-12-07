@@ -1,5 +1,19 @@
 # @n8io/baseline-error-tracking
 
+## 2.0.3
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+
+## 2.0.2
+
+### Patch Changes
+
+- Updated dependencies [ad714ec]
+  - @n8io/baseline-shared@0.2.0
+
 ## 2.0.1
 
 ### Patch Changes

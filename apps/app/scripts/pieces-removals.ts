@@ -23,12 +23,18 @@ type PieceRemoval = {
 	// Edits the env files, package.json scripts and the files that cannot carry markers.
 	edit: (directory: string) => void;
 	// Why it cannot go yet, if it cannot.
-	refusal: ((directory: string) => string | undefined) | undefined;
+	// `assumed` are Pieces the caller will remove first (piece-check does): they count as gone.
+	refusal:
+		| ((directory: string, assumed?: readonly Piece[]) => string | undefined)
+		| undefined;
 };
 
 type PieceHook = {
 	edit?: (directory: string) => void;
-	refusal?: (directory: string) => string | undefined;
+	refusal?: (
+		directory: string,
+		assumed?: readonly Piece[],
+	) => string | undefined;
 };
 
 // The `dev` script's worker line, which the queue removal takes out (structure.test.ts holds it to it).
@@ -46,21 +52,28 @@ const pieceHooks: Partial<Record<Piece, PieceHook>> = {
 					dev: manifest.scripts["dev"]?.replace(pieceDevWorker, "$1"),
 				},
 			})),
-		refusal: (directory) =>
-			trackedFiles(directory).some(
+		refusal: (directory, assumed = []) => {
+			const removed = [...piecesRemovedFind(directory), ...assumed];
+			if (!removed.includes("cache") || !removed.includes("live")) {
+				return "Remove the cache and live updates first: they follow each change through its Events.";
+			}
+			return trackedFiles(directory).some(
 				(path) =>
 					path.startsWith("src/") &&
 					!/\.test\.tsx?$/.test(path) &&
+					// A file an assumed removal deletes is not a Project's own handler.
+					!assumed.some((piece) => pieces[piece].srcFiles?.test(path)) &&
 					readFileSync(join(directory, path), "utf8").includes(
 						"queueConsumerCreate",
 					),
 			)
 				? "Remove your Event handlers first: they run only in the Worker."
-				: undefined,
+				: undefined;
+		},
 	},
 	redis: {
-		refusal: (directory) => {
-			const removed = piecesRemovedFind(directory);
+		refusal: (directory, assumed = []) => {
+			const removed = [...piecesRemovedFind(directory), ...assumed];
 			return removed.includes("cache") && removed.includes("live")
 				? undefined
 				: "Remove the cache and live updates first: both run on Redis.";

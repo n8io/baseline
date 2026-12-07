@@ -1,7 +1,7 @@
 import { SignJWT } from "jose";
 import { describe, expect, it } from "vitest";
 import type { AuthnOptions } from "./authn-types.ts";
-import { authnVerifyCreate } from "./authn-verify.ts";
+import { authnVerifyAlgorithms, authnVerifyCreate } from "./authn-verify.ts";
 
 const key = new Uint8Array(32).fill(3);
 const issuer = "https://idp.test";
@@ -21,25 +21,35 @@ const optionsCreate = (overrides: Partial<AuthnOptions> = {}): AuthnOptions =>
 		...overrides,
 	}) as AuthnOptions;
 
-const verifyCreate = (options: AuthnOptions) =>
+const verifyCreate = (
+	options: AuthnOptions,
+	extra: {
+		algorithms?: readonly string[];
+		now?: () => number;
+		type?: string;
+	} = {},
+) =>
 	authnVerifyCreate({
 		algorithms: ["HS256"],
 		issuer,
 		jwks: async () => key,
 		options,
+		...extra,
 	});
 
 const tokenSign = ({
 	audience = "api",
+	header = {},
 	claims = {},
 	expiresAt = Math.floor(Date.now() / 1000) + 600,
 }: {
 	audience?: string;
+	header?: Record<string, string>;
 	claims?: Record<string, unknown>;
 	expiresAt?: number | null;
 } = {}) => {
 	const jwt = new SignJWT(claims)
-		.setProtectedHeader({ alg: "HS256" })
+		.setProtectedHeader({ alg: "HS256", ...header })
 		.setIssuer(issuer)
 		.setSubject("user-1")
 		.setAudience(audience);
@@ -119,6 +129,93 @@ describe("authnVerifyCreate", () => {
 			);
 
 			expect(verified.status).toBe("invalid");
+		});
+	});
+
+	it("refuses an HS256 token under the default algorithm allow-list", async () => {
+		const verified = await verifyCreate(optionsCreate(), {
+			algorithms: authnVerifyAlgorithms,
+		})(await tokenSign());
+
+		expect(verified.status).toBe("invalid");
+	});
+
+	it("accepts an HS256 token when the allow-list names it", async () => {
+		const verified = await verifyCreate(optionsCreate(), {
+			algorithms: ["HS256"],
+		})(await tokenSign());
+
+		expect(verified.status).toBe("valid");
+	});
+
+	describe("with a typ check", () => {
+		const verify = verifyCreate(optionsCreate(), { type: "at+jwt" });
+
+		it("accepts the expected typ", async () => {
+			const verified = await verify(
+				await tokenSign({ header: { typ: "at+jwt" } }),
+			);
+
+			expect(verified.status).toBe("valid");
+		});
+
+		it("refuses another typ", async () => {
+			const verified = await verify(
+				await tokenSign({ header: { typ: "JWT" } }),
+			);
+
+			expect(verified.status).toBe("invalid");
+		});
+
+		it("refuses a token with no typ", async () => {
+			const verified = await verify(await tokenSign());
+
+			expect(verified.status).toBe("invalid");
+		});
+	});
+
+	it("accepts any typ when no typ check is set", async () => {
+		const verified = await verifyCreate(optionsCreate())(
+			await tokenSign({ header: { typ: "JWT" } }),
+		);
+
+		expect(verified.status).toBe("valid");
+	});
+
+	describe("with a fake clock", () => {
+		const nowSeconds = 1_800_000_000;
+		const verify = verifyCreate(optionsCreate(), {
+			now: () => nowSeconds * 1000,
+		});
+		const tokenAt = (claims: Record<string, number>, expiresAt: number) =>
+			tokenSign({ claims, expiresAt });
+
+		it("accepts a token valid from 3 seconds in the future", async () => {
+			const verified = await verify(
+				await tokenAt({ nbf: nowSeconds + 3 }, nowSeconds + 600),
+			);
+
+			expect(verified.status).toBe("valid");
+		});
+
+		it("refuses a token valid from 10 seconds in the future", async () => {
+			const verified = await verify(
+				await tokenAt({ nbf: nowSeconds + 10 }, nowSeconds + 600),
+			);
+
+			expect(verified.status).toBe("invalid");
+		});
+
+		it("accepts a token that expired 3 seconds ago", async () => {
+			const verified = await verify(await tokenAt({}, nowSeconds - 3));
+
+			expect(verified.status).toBe("valid");
+		});
+
+		it("refuses a token that expired 10 seconds ago", async () => {
+			const verified = await verify(await tokenAt({}, nowSeconds - 10));
+
+			expect(verified.status).toBe("expired");
 		});
 	});
 });

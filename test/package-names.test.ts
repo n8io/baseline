@@ -27,6 +27,7 @@ const vendorNames = new Set([
 	"expiresInSeconds",
 	"headersTimeout",
 	"keepAliveTimeout",
+	"requestTimeout",
 	"scheduledDelayMillis",
 ]);
 

@@ -1,13 +1,11 @@
 // The sdk README's diagram: a GET gets a 503 with Retry-After, waits, is sent again and gets its
 // 200; a POST that gets the same 503 is sent once and resolves it.
-import {
-	keyframePercent,
-	readmeSvgThemes,
-	svgBox,
-	svgDocument,
-	svgGrid,
-	svgText,
-} from "./kit.ts";
+import { keyframePercent } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgBox } from "./parts/svg-box.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgText } from "./parts/svg-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;
@@ -164,7 +162,7 @@ export default svgDocument({
 		svgText({
 			className: "mono dim",
 			fontSize: 12,
-			text: "GET, HEAD and DELETE retry on a network failure, a timeout, or 408, 429, 500, 502, 503, 504.",
+			text: "GET, HEAD, QUERY, PUT and DELETE retry on a network failure, a timeout, or 408, 429, 500, 502, 503, 504.",
 			x: 30,
 			y: height - 20,
 		}),

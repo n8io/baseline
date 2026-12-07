@@ -18,6 +18,8 @@ type LiveRedisClient = {
 		channel: string,
 		listener: (message: string) => void,
 	): Promise<unknown>;
+	/** The same client whose commands reject once `signal` aborts. */
+	withAbortSignal(signal: AbortSignal): LiveRedisClient;
 };
 
 const liveConnectTimeoutMs = 3000;
@@ -58,7 +60,7 @@ export const liveHubRedisCreate = ({
 			await sharedTimeLimit({
 				message: `Redis not reachable within ${liveConnectTimeoutMs} ms`,
 				ms: liveConnectTimeoutMs,
-				work: connection.connect(),
+				work: () => connection.connect(),
 			});
 		} catch (err) {
 			connection.destroy();
@@ -96,7 +98,10 @@ export const liveHubRedisCreate = ({
 				sharedTimeLimit({
 					message: `Redis did not answer within ${liveCommandTimeoutMs} ms`,
 					ms: liveCommandTimeoutMs,
-					work: redisClient.publish(`live:${channel}`, message),
+					work: (signal) =>
+						redisClient
+							.withAbortSignal(signal)
+							.publish(`live:${channel}`, message),
 				}),
 			);
 		},
@@ -106,7 +111,7 @@ export const liveHubRedisCreate = ({
 				await sharedTimeLimit({
 					message: `Redis did not answer within ${liveCommandTimeoutMs} ms`,
 					ms: liveCommandTimeoutMs,
-					work: connection.subscribe(`live:${channel}`, deliver),
+					work: () => connection.subscribe(`live:${channel}`, deliver),
 				});
 			} catch (err) {
 				// A late SUBSCRIBE would deliver twice once the next stream retries.

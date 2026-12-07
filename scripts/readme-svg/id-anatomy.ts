@@ -1,14 +1,12 @@
 // A prefixed id and the UUID it carries: the id types itself, idToUuid turns it into the
 // Postgres uuid, and idFromUuid turns it back. Serves packages/id/README.md.
-import {
-	keyframePercent,
-	readmeSvgThemes,
-	svgDocument,
-	svgGrid,
-	svgMovingDot,
-	svgText,
-	svgTypedText,
-} from "./kit.ts";
+import { keyframePercent } from "./parts/keyframe-percent.ts";
+import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
+import { svgDocument } from "./parts/svg-document.ts";
+import { svgGrid } from "./parts/svg-grid.ts";
+import { svgMovingDot } from "./parts/svg-moving-dot.ts";
+import { svgText } from "./parts/svg-text.ts";
+import { svgTypedText } from "./parts/svg-typed-text.ts";
 
 const theme = readmeSvgThemes.blueprint;
 const width = 880;

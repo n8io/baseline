@@ -4,7 +4,7 @@ import type { PgBoss } from "pg-boss";
  * Five attempts, waiting 10 s, then 20 s, 40 s and 80 s between them, each up to twice as long. Kept small: while a
  * Consumer's job waits for its retry, the later Events of its key wait behind it.
  */
-export const queueRetryLimit = 4;
+export const queueWithDeadLetterRetryLimit = 4;
 
 /**
  * Creates a queue with the shared retry settings, and its dead-letter queue (`<name>.dead` unless
@@ -32,7 +32,7 @@ export const queueWithDeadLetterCreate = async ({
 		heartbeatSeconds: 30,
 		retryBackoff: true,
 		retryDelay: 10,
-		retryLimit: queueRetryLimit,
+		retryLimit: queueWithDeadLetterRetryLimit,
 	};
 	await boss.createQueue(settings.deadLetter);
 	await boss.createQueue(name, { ...settings, policy: policy ?? "standard" });

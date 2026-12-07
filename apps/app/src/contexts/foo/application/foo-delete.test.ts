@@ -20,7 +20,6 @@ const setup = async () => {
 describe("fooDelete", () => {
 	it("lets the owner delete, and the next get finds nothing", async () => {
 		const { foo, useCases } = await setup();
-		await useCases.fooGet(owner, { fooId: foo.id });
 
 		const result = await useCases.fooDelete(owner, { fooId: foo.id });
 
@@ -79,12 +78,12 @@ describe("fooDelete", () => {
 
 		await useCases.fooDelete(owner, { fooId: foo.id });
 
-		expect(await useCases.barList(owner, { fooId: foo.id })).toEqual(
+		expect(await useCases.barList(owner, { fooId: foo.id, limit: 50 })).toEqual(
 			err(expect.any(FooNotFoundError)),
 		);
-		expect(await useCases.barList(owner, { fooId: other.value.id })).toEqual(
-			ok([kept.ok && kept.value]),
-		);
+		expect(
+			await useCases.barList(owner, { fooId: other.value.id, limit: 50 }),
+		).toEqual(ok({ items: [kept.ok && kept.value], nextCursor: null }));
 	});
 
 	it("keeps the bars when the delete is forbidden", async () => {
@@ -96,8 +95,8 @@ describe("fooDelete", () => {
 
 		await useCases.fooDelete(stranger, { fooId: foo.id });
 
-		expect(await useCases.barList(owner, { fooId: foo.id })).toEqual(
-			ok([bar.ok && bar.value]),
+		expect(await useCases.barList(owner, { fooId: foo.id, limit: 50 })).toEqual(
+			ok({ items: [bar.ok && bar.value], nextCursor: null }),
 		);
 	});
 

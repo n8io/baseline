@@ -5,13 +5,13 @@ import {
 	httpRouterCreate,
 } from "@n8io/baseline-http";
 import type { FooUseCases } from "../../application/foo-use-cases.ts";
-import { Bar } from "../../domain/bar.ts";
+import { Bar, BarListInput } from "../../domain/bar.ts";
 import { Foo } from "../../domain/foo.ts";
 import { fooErrorStatus } from "../../foo-error-status.ts";
 import { fooHttpErrorAnswer, fooHttpJsonCreate } from "./foo-http.ts";
 
 // The API's own schemas: Model schemas carry no OpenAPI metadata. Dates go out as RFC 3339 UTC strings.
-export const BarResponse = z
+const BarResponse = z
 	.object({
 		id: Bar.shape.id,
 		fooId: Foo.shape.id,
@@ -21,15 +21,24 @@ export const BarResponse = z
 	})
 	.openapi("BarResponse");
 
-export const BarListResponse = z
-	.object({ items: z.array(BarResponse) })
+const BarListResponse = z
+	.object({ items: z.array(BarResponse), nextCursor: z.string().nullable() })
 	.openapi("BarListResponse");
 
-export const BarCreateBody = z
+const BarCreateBody = z
 	.strictObject({ text: Bar.shape.text })
 	.openapi("BarCreateBody");
 
 const BarParams = z.object({ fooId: Foo.shape.id });
+
+// A read that takes input is a QUERY: a JSON body, so nothing is coerced from text. The Foo comes
+// from the path.
+const BarListBody = z
+	.strictObject({
+		limit: BarListInput.shape.limit,
+		cursor: BarListInput.shape.cursor,
+	})
+	.openapi("BarListBody");
 
 const barResponse = (bar: Bar): z.infer<typeof BarResponse> => ({
 	id: bar.id,
@@ -59,21 +68,31 @@ const barCreateRoute = createRoute({
 		...httpErrorResponsesCreate(fooErrorStatus, [
 			"FooNotFound",
 			"FooForbidden",
+			"BarCap",
 		]),
 	},
 });
 
 const barListRoute = createRoute({
 	operationId: "barList",
-	summary: "List one foo's bars, oldest first",
+	summary: "List one foo's bars, oldest first, one page at a time",
 	tags: ["bar"],
-	method: "get",
+	method: "query",
 	path: "/{fooId}/bars",
-	request: { params: BarParams },
+	request: {
+		body: {
+			content: { "application/json": { schema: BarListBody } },
+			// Without it, a request with no body or Content-Type skips validation.
+			required: true,
+		},
+		params: BarParams,
+	},
 	responses: {
-		200: fooHttpJsonCreate(BarListResponse, "The foo's bars, oldest first"),
+		200: fooHttpJsonCreate(BarListResponse, "A page of the foo's bars"),
 		...httpErrorResponsesCreate(fooErrorStatus, ["FooNotFound"]),
 	},
+	// Opt-in GET twin: a bar list holds no personal data, so its input may sit in a URL.
+	"x-query-get": true,
 });
 
 // Mounted at /api/v1/foos beside fooRoutesCreate. Each route calls exactly one Use case.
@@ -88,10 +107,13 @@ export const barRoutesCreate = (u: FooUseCases) =>
 			return c.json(barResponse(result.value), 201);
 		})
 		.openapi(barListRoute, async (c) => {
-			const result = await u.barList(
-				authnServerActorRequire(c),
-				c.req.valid("param"),
-			);
+			const result = await u.barList(authnServerActorRequire(c), {
+				...c.req.valid("json"),
+				...c.req.valid("param"),
+			});
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
-			return c.json({ items: result.value.map(barResponse) }, 200);
+			return c.json(
+				{ ...result.value, items: result.value.items.map(barResponse) },
+				200,
+			);
 		});

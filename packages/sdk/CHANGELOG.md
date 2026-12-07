@@ -1,5 +1,37 @@
 # @n8io/baseline-sdk
 
+## 2.2.0
+
+### Minor Changes
+
+- c91b401: `sdkFetch` refuses to send a token over http except to loopback and does not follow redirects on a call with a token; the CLI warns when `--token` is used and points to `<NAME>_TOKEN` or `login`.
+
+### Patch Changes
+
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-shared@1.1.0
+
+## 2.1.0
+
+### Minor Changes
+
+- 3bdbda0: `sdkFetch` retries every idempotent method: PUT and QUERY are now sent again like GET, HEAD and DELETE (RFC 9110 section 9.2.2, RFC 10008). POST and PATCH are still sent once.
+
+## 2.0.4
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+
+## 2.0.3
+
+### Patch Changes
+
+- Updated dependencies [ad714ec]
+  - @n8io/baseline-shared@0.2.0
+
 ## 2.0.2
 
 ### Patch Changes

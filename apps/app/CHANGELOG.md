@@ -1,5 +1,160 @@
 # app
 
+## 24.0.0
+
+### Major Changes
+
+- be8078d: New required `APP_URL`: the Server's public origin (`https://app.example`, no path), an `infisical()` reference in production. Sign-in redirect URIs and the CSRF check are built on it; the request's Host and `X-Forwarded-Proto` are ignored, so a TLS proxy no longer has to set the header. Set `APP_URL` wherever a Server starts, including on a non-default `PORT`.
+- c91b401: `APP_ENV` has no default now: a Server started with it unset fails at boot naming `APP_ENV`, and boot refuses the committed dev `AUTHN_SECRET` unless `APP_ENV` is development or test. `pnpm dev`, `pnpm migrate`, `pnpm seed`, `pnpm blocked-keys` and `pnpm api-smoke` set `APP_ENV=development` themselves; anything else that starts the app (a deploy, a script, a CI step) must set `APP_ENV`.
+- c91b401: Production refuses a `CACHE_URL` that is not `rediss://` and a `DATABASE_URL` or `DATABASE_MIGRATE_URL` without `sslmode=require`, `verify-ca` or `verify-full`; set `NETWORK_TLS_REQUIRED=false` to allow plain connections on a private network.
+- be8078d: The foo and bar list routes set `"x-query-get": true` to keep their GET form, now that a QUERY route answers GET only when it opts in.
+- be8078d: The Server rate limits itself with `hono-rate-limiter`: 20 requests a minute per client IP on `/auth/*` and 300 per Actor (per IP when anonymous) on `/api/*`, then 429 `RateLimited` with `RateLimit`, `RateLimit-Policy` and `Retry-After` headers. The counts live in Redis when `CACHE_URL` is Redis, else in the process. Behind a proxy set the new `TRUSTED_PROXY_COUNT` to how many proxies sit in front of the Server, or every caller shares one limit, since `X-Forwarded-For` is never trusted on its own; `RATE_LIMIT_AUTH_PER_MINUTE` and `RATE_LIMIT_API_PER_MINUTE` tune the numbers, and `.env.test` raises them. A Live route passes `owner` (the Actor's id) to `liveStreamCreate`, which caps one Actor at 5 open streams per Server.
+
+### Minor Changes
+
+- c91b401: Every route has a body limit: 1 MB on `/api`, 5 MB elsewhere (a page's form post), both answering 413 `PayloadTooLarge`. The security headers add `upgrade-insecure-requests` and a deny-all Permissions-Policy, and `GET /auth/refresh` ignores a cross-site request.
+- c91b401: The Kubernetes manifest now meets the restricted pod security profile: every pod runs with a read-only root filesystem (an `emptyDir` on `/tmp`), the `RuntimeDefault` seccomp profile, resource requests and limits and no service account token, and a `NetworkPolicy` denies all traffic except the Server and health ports in and DNS, Postgres, Redis and HTTPS out. `compose.yaml` binds every published port to `127.0.0.1`, and `.dockerignore` leaves `.env.development` and `.env.test` out of the build context. To upgrade a Project: copy `deploy/kubernetes.yaml`, `compose.yaml` and `.dockerignore` from the Template, and narrow the `NetworkPolicy` egress to your services.
+- c91b401: A NUL in a Model's text now answers 400, not a 500 from Postgres, and a list's `cursor` is capped at 2048 characters (a longer one answers 400 through the schema and reads as the first page in `cursorDecode`). To upgrade a Project: copy `src/text-schema.ts` and `src/cursor-schema.ts` from the Template, build each Model's text fields from `textSchema` (`textSchema.trim().min(1).max(100)`) and each list's `cursor` from `cursorSchema`, and add `../../../cursor-schema.ts` and `../../../text-schema.ts` to the A2 import exception for `domain/` in `biome.json`. The Template's foo and bar tables also gain the indexes their sorted lists read (`name COLLATE "C"`, `created_at` and `updated_at`, each ending in `id`; bar's led by `foo_id`), in the `sort_indexes` migration: index each sort you allow the same way, with the id last and a text column as `COLLATE "C"`.
+
+### Patch Changes
+
+- c91b401: The Dependabot `automerge` job no longer merges GitHub Actions updates: they wait for a person, because workflows hold the release key and npm publishing.
+- 7325ade: The Template's foo and bar tables drop the single-column `created_at` and `updated_at` indexes (and bar's `foo_id, created_at`) that the sort indexes ending in `id` already cover, in the `foo_sort_indexes_dedupe` migration. To upgrade a Project: drop any index whose columns lead another index of the same table, as the sort indexes do.
+- Updated dependencies [be8078d]
+- Updated dependencies [be8078d]
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+- Updated dependencies [be8078d]
+- Updated dependencies [be8078d]
+- Updated dependencies [c91b401]
+- Updated dependencies [be8078d]
+- Updated dependencies [c91b401]
+- Updated dependencies [be8078d]
+- Updated dependencies [c91b401]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-authn@9.0.0
+  - @n8io/baseline-authn-server@2.0.0
+  - @n8io/baseline-http@6.0.0
+  - @n8io/baseline-live@8.1.0
+  - @n8io/baseline-logger@4.2.1
+  - @n8io/baseline-redis@2.1.0
+  - @n8io/baseline-shared@1.1.0
+  - @n8io/baseline-authn-client@1.0.1
+
+## 23.0.0
+
+### Major Changes
+
+- 9553042: A PATCH body is now a JSON Merge Patch (RFC 7396, ADR 0014): `fooUpdateRoute` declares it under `application/merge-patch+json`, every field is optional, a field left out stays, and `null` clears a nullable field. `fooUpdate` takes an optional `name`, so `{}` is a valid patch that changes nothing but `updatedAt`. The generated SDK sends `Content-Type: application/merge-patch+json`, and `scripts/api-shape.ts` reports a PATCH whose body is not declared that way. `pnpm api-check` reads a base document's `application/json` PATCH body as the media type it became, so the move itself is not a breaking change (`scripts/api-check-patch.ts`).
+
+  To upgrade a Project: in each `*-routes.ts`, change the update route's `request.body.content` key from `"application/json"` to `"application/merge-patch+json"`, make the body schema's fields `.optional()` (a nullable field `.nullish()`), make the matching Use case input and Model function accept the missing fields and keep the stored value, send `application/merge-patch+json` from any hand-written PATCH call, copy `scripts/api-check-patch.ts` and its use in `scripts/api-check.ts`, and run `pnpm sdk-generate`.
+
+### Patch Changes
+
+- f106953: `pnpm api-smoke` skips a QUERY route whose JSON body requires a field (a list that needs a `tournamentId`), because an empty body answers 400. It called every QUERY route before, which assumed each field was optional.
+- Updated dependencies [9553042]
+  - @n8io/baseline-http@5.2.0
+
+## 22.0.0
+
+### Major Changes
+
+- 3bdbda0: A read with input is now a QUERY route (RFC 10008), and each HTTP method has one job (ADR 0013, ADR 0014, `docs/agents/api.md`). `fooList` and `barList` moved from `GET` with query parameters to `QUERY` with a typed JSON body, so nothing is coerced from text and the per-context `queryBoolean` helper is gone. The same URLs still answer a GET with the same fields in the query string, because `httpRouterCreate` serves every QUERY route both ways from one schema and handler. The OpenAPI document is now 3.2.0, the first version that names QUERY, and the generated SDK's list functions take the input as their body argument (`fooList({ limit: 10 })`, `fooList({})`).
+
+  `test/integration/server-wiring.test.ts` now checks every operation's request shape with `scripts/api-shape.ts`: no route declares a query parameter, a GET or DELETE takes no body, a PUT, PATCH or QUERY needs one marked `required: true`, and a POST never targets one resource. `pnpm api-smoke` calls QUERY reads with an empty body. `pnpm api-check` reads a base document's GET-with-query-parameters as the QUERY it became, so the move itself is not a breaking change.
+
+  To upgrade a Project: change each list route from `method: "get"` with `request.query` to `method: "query"` with a required JSON body built from the Use case's input fields (see `foo-routes.ts`), read it with `c.req.valid("json")`, delete the context's `queryBoolean` and `z.coerce` calls, set the document version in `src/server.ts` to `3.2.0`, and run `pnpm sdk-generate`. A PUT that creates now answers 201 (200 when it replaces).
+- 6962a6b: A list's `sort` is now an ordered list of fields (ADR 0015), not one value. `fooList` takes `sort: ["-updatedAt", "name"]`: each entry is a field for ascending or `-field` for descending, from the route's enum (`createdAt`, `name`, `updatedAt` for foos), the first the primary sort. A field may appear once, a list has at least one entry and at most one per field, and the default is `["-createdAt"]`. The id is always the last tie-breaker, in the direction of the last entry. The GET form repeats the key: `?sort=-updatedAt&sort=name`. A bare string in a QUERY body, an unknown field, a repeated field or a longer list answers 400, before any repository code runs, and no sort value is ever read as SQL: a repository looks each field up in a fixed record and binds every cursor value as a parameter. The generated SDK types `sort` as a list of the field strings, and the CLI takes a repeated flag: `foo list --sort -updatedAt --sort name`. `pnpm api-check` reads a base document's one-string `sort` as the array of one it became, so the move itself is not a breaking change.
+
+  A cursor is now `{ id, kinds, values }`, one kind and value per sort, and a cursor written for other sorts reads as the first page. `postgresKeysetCreate` takes the new options (see `@n8io/baseline-postgres`), and `cursorMemoryPage` takes `sorts` instead of `descending`, `kind` and `sortValue`. `cursorTestPagesCheck` takes a list of sort orders.
+
+  To upgrade a Project: copy `src/sort-list.ts` and `src/cursor.ts`, and `src/cursor-test-pages-check.ts` if you use it, from the Template. In each list Model, build `sort` with `sortListSchemaCreate({ fallback, fields })` from a `const` list of its sortable columns, which must be `NOT NULL`. In its repositories, read each sort with `sortListParse(value, fields)`, look the field up in one fixed record (field to column and kind for Postgres, field to kind and value getter for memory), decode the cursor with `kinds` and write it with `kinds` and `values` (`foo-repository.postgres.ts`, `foo-repository.memory.ts`). A list with one fixed sort passes `sorts: [{ column, descending, kind }]` to `postgresKeysetCreate` and `after: { id, values: [value] }` (`bar-repository.postgres.ts`). Add `../../../sort-list.ts` to the A2 import exception for `domain/` in `biome.json`, run `pnpm sdk-generate`, and change each caller's `sort: "name"` to `sort: ["name"]`. Narrow each list's enum to the fields whose orders you index: a mixed-direction sort cannot use one index condition.
+
+### Minor Changes
+
+- be5f798: Check that a file holds one subject (A23): every value export starts with the file's name, a type or interface may sit beside the value it describes, a plural file name holds exports ending in its singular, and `utils`, `helpers`, `common`, `kit` and similar are not file names. The Template's files that held unrelated exports are split, with no change to behavior.
+
+### Patch Changes
+
+- Updated dependencies [3bdbda0]
+- Updated dependencies [6962a6b]
+  - @n8io/baseline-http@5.1.0
+  - @n8io/baseline-postgres@8.0.0
+
+## 21.0.3
+
+### Patch Changes
+
+- Updated dependencies [881eaa6]
+  - @n8io/baseline-shared@1.0.0
+  - @n8io/baseline-cache@8.0.0
+  - @n8io/baseline-live@8.0.0
+  - @n8io/baseline-redis@2.0.0
+  - @n8io/baseline-analytics@3.1.1
+  - @n8io/baseline-authn@8.1.1
+  - @n8io/baseline-error-tracking@2.0.3
+  - @n8io/baseline-feature-flags@3.0.2
+  - @n8io/baseline-feature-flags-browser@1.0.2
+  - @n8io/baseline-feature-flags-server@1.0.2
+  - @n8io/baseline-health@2.1.4
+  - @n8io/baseline-postgres@7.1.1
+  - @n8io/baseline-queue@11.0.2
+  - @n8io/baseline-shutdown@3.5.1
+
+## 21.0.2
+
+### Patch Changes
+
+- 52e2ed5: Give every test that boots the production server the suite's boot budget instead of vitest's 5 s default, and make the e2e afterAll hooks stop the browser and the Server together and log each step's duration when teardown is slow (#815).
+
+## 21.0.1
+
+### Patch Changes
+
+- 7a59d0a: The image's production install uses `--prefer-offline` instead of `--offline`. It is the only build step that reads pnpm's store index, and when that index misses an entry `pnpm fetch` just wrote, the build used to fail with `ERR_PNPM_NO_OFFLINE_TARBALL`; now the missing package downloads. The fetch step drops its debug lines, which saves about 27 s per build.
+
+## 21.0.0
+
+### Major Changes
+
+- 7e556b7: `app-ci.yml` has a final `gate` job, reported as `ci / gate`, that needs every other job and fails when any failed, was cancelled or was skipped without reason, so a red job can no longer merge, required or not. A Project's ruleset now requires only `ci / gate`: before moving to this major, replace the required checks (`ci / check`, `unit`, `integration`, `browser`, `pieces`, `image`, `sast`) with `ci / gate` (`pnpm -C <baseline> app-create --github-only` inside the Project does it); a later job then joins the gate without a ruleset change.
+
+## 20.1.0
+
+### Minor Changes
+
+- 96a7414: The foo Use cases publish `foo.updated` (a rename or an archive) and `foo.deleted` in their transaction, and the cache clear and the live update now run as Event handlers on the Worker, so a process that dies after the commit no longer loses them. The cache and live updates therefore need the queue and the Worker: `pnpm piece-remove queue` is refused until both are removed. New Use cases `fooCacheInvalidate` and `fooLiveSend`; the stale archive batch is 100 foos, since each publishes an Event.
+- d326d41: Bound the Template's batch work. The stale-archive Schedule archives 1,000 foos per transaction until none are left, so a large backlog no longer outgrows the 5 s transaction cap and kills the run for good. `GET /api/v1/foos/{fooId}/bars` takes `limit` (1 to 100, default 50) and `cursor` and answers `{ items, nextCursor }`, like the foo list. A foo holds at most 1,000 bars: bar 1001 answers 409 `BarCap`, which keeps deleting a foo and its bars inside one transaction. The SDK's `barList` takes the new query and `barCreate` can answer 409.
+
+  A Project applies this to each context made from foo by hand: `archiveStale` takes `{ before, limit, now }` and the Schedule's Use case loops over batches (see `docs/agents/schedules.md`); a Model with a list route gets the bar list's `limit`, `cursor` and `nextCursor`; a Model that grows without bound gets a per-parent cap returned as a domain error.
+
+### Patch Changes
+
+- 93e02bd: Pass the server's logger to `authnCreate` so a JWKS outage that falls back to the last good keys is logged.
+- 50900af: fooGet no longer waits on the cache fill: the write starts at once, the cache tracks it (`fooCache.settled()`), and a slow or hung store cannot delay a response. A test reproduces a read that began before an update and fills after it, and the next get returns the new value.
+- Updated dependencies [45a04ae]
+- Updated dependencies [93e02bd]
+- Updated dependencies [a3b1ea8]
+- Updated dependencies [97b8b02]
+- Updated dependencies [d090888]
+- Updated dependencies [6f21677]
+- Updated dependencies [ad714ec]
+- Updated dependencies [d4e6ed0]
+  - @n8io/baseline-analytics@3.1.0
+  - @n8io/baseline-authn@8.1.0
+  - @n8io/baseline-cache@7.0.0
+  - @n8io/baseline-queue@11.0.1
+  - @n8io/baseline-live@7.5.0
+  - @n8io/baseline-postgres@7.1.0
+  - @n8io/baseline-shared@0.2.0
+  - @n8io/baseline-shutdown@3.5.0
+  - @n8io/baseline-error-tracking@2.0.2
+  - @n8io/baseline-feature-flags@3.0.1
+  - @n8io/baseline-feature-flags-browser@1.0.1
+  - @n8io/baseline-feature-flags-server@1.0.1
+  - @n8io/baseline-health@2.1.3
+  - @n8io/baseline-redis@1.2.3
+
 ## 20.0.2
 
 ### Patch Changes

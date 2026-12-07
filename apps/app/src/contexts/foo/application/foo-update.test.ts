@@ -26,7 +26,6 @@ const setup = async () => {
 describe("fooUpdate", () => {
 	it("lets the owner rename, and the next get reads the new name", async () => {
 		const { foo, useCases } = await setup();
-		await useCases.fooGet(owner, { fooId: foo.id });
 
 		const result = await useCases.fooUpdate(owner, {
 			fooId: foo.id,

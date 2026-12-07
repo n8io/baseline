@@ -4,7 +4,7 @@ Read when a task depends on who may do what: a new role, a scope, a Use case onl
 
 ## Where scopes come from
 
-- Production: the identity provider puts them in the access token. `actorFromClaims` in `src/authn.ts` reads them (the default reads the space-separated `scope` claim; the comment above it lists the claims of other providers) and returns the `Actor`: `{ id, kind: "user" | "client", scopes }`. Switching providers edits that file.
+- Production: the identity provider puts them in the access token. `actorFromClaims` in `src/actor-from-claims.ts` reads them (the default reads the space-separated `scope` claim; the comment above it lists the claims of other providers) and returns the `Actor`: `{ id, kind: "user" | "client", scopes }`. Switching providers edits that file and `src/authn.ts`.
 - Development and test: the memory issuer, `AUTHN_ISSUER_URL=memory://`. `src/authn.ts` lists its users (`authnMemoryUsersCreate`) and machine clients (`authnMemoryClientsCreate`). Only development and test may use it; in production `memory://` refuses to boot.
 
 ## Scopes and predicates

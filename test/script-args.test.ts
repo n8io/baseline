@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ciWatchArgsRead } from "../scripts/ci-watch.ts";
 import { kickoffArgsRead } from "../scripts/kickoff.ts";
-import { prPreArgsRead } from "../scripts/pre-pr.ts";
+import { prPreArgsRead } from "../scripts/pr-pre-args-read.ts";
 import { releaseVerifyArgsRead } from "../scripts/release-verify.ts";
 import { argsReadCapture } from "./args-read-capture.ts";
 

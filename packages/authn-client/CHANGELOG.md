@@ -1,5 +1,13 @@
 # @n8io/baseline-authn-client
 
+## 1.0.1
+
+### Patch Changes
+
+- Updated dependencies [be8078d]
+- Updated dependencies [c91b401]
+  - @n8io/baseline-authn@9.0.0
+
 ## 1.0.0
 
 ### Major Changes

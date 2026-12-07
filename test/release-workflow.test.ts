@@ -39,18 +39,35 @@ describe("release.yml", () => {
 		expect(step).not.toContain("GITHUB_TOKEN:");
 	});
 
-	it("starts no CI run by dispatch and keeps GITHUB_TOKEN to the tag push and OIDC", () => {
+	it("starts no CI run by dispatch and grants nothing workflow-wide", () => {
 		expect(release).not.toContain("gh workflow run");
-		expect(release).toMatch(
-			/\npermissions:\n {2}contents: write\n {2}id-token: write\n\njobs:/,
-		);
+		expect(release).toMatch(/\npermissions: \{\}\n\njobs:/);
 		expect(release).not.toMatch(/\bactions:/);
+	});
+
+	it("holds id-token only in the job that publishes, after installs without scripts", () => {
+		const [version = "", publish = ""] = release.split("\n  publish:\n");
+
+		expect(version).not.toContain("id-token: write");
+		expect(publish.match(/id-token: write/g)).toHaveLength(1);
+		expect(release.match(/persist-credentials: false/g)).toHaveLength(2);
+		expect(release.match(/pnpm install .*/g)).toEqual([
+			"pnpm install --frozen-lockfile --ignore-scripts",
+			"pnpm install --frozen-lockfile --ignore-scripts",
+		]);
+	});
+
+	it("pushes the v<major> tag to an explicit URL with the App token", () => {
+		expect(release).toContain(
+			`PUSH_URL: https://x-access-token:\${{ steps.app-token.outputs.token }}@github.com/\${{ github.repository }}.git`,
+		);
+		expect(release).toContain('"$remote" "refs/tags/$major"');
 	});
 
 	// The tag step is in the job that publishes, after changesets/action, so the run that merges the
 	// Version packages PR moves the tag. The docs say so; this keeps them and the workflow in step.
 	it("moves v<major> in the same run, as the docs say", () => {
-		const changesets = release.indexOf("- id: changesets");
+		const changesets = release.lastIndexOf("- id: changesets");
 		const tag = release.indexOf(
 			"- if: steps.changesets.outputs.has-changesets == 'false'",
 		);
@@ -58,7 +75,7 @@ describe("release.yml", () => {
 		expect(changesets).toBeGreaterThan(-1);
 		expect(tag).toBeGreaterThan(changesets);
 		expect(release.slice(tag)).toContain(
-			'git push --force-with-lease="refs/tags/$major:$old" origin "refs/tags/$major"',
+			'git push --force-with-lease="refs/tags/$major:$old" "$remote" "refs/tags/$major"',
 		);
 
 		const contextRelease = readFileSync(join(root, "CONTEXT.md"), "utf8").match(

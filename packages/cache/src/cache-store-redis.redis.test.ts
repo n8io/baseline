@@ -46,12 +46,26 @@ describe("cacheStoreRedisCreate on Redis", () => {
 		await pauser.clientPause(3000);
 	};
 
+	it("an invalidate leaves a tombstone with a 5 s TTL that blocks fills", async () => {
+		const prefix = `test-${crypto.randomUUID()}`;
+		const cache = cacheCreate(cacheStoreRedisCreate({ redisClient }), {
+			prefix,
+			schema: z.string(),
+		});
+		await cache.invalidate("foo_1");
+		await cache.fill("foo_1", "First");
+		const pttl = await redisClient.pTTL(`${prefix}:foo_1`);
+		expect(pttl).toBeGreaterThan(4000);
+		expect(pttl).toBeLessThanOrEqual(5000);
+		expect(await cache.get("foo_1")).toBeUndefined();
+	});
+
 	it("writes <prefix>:<id> with a 60 s TTL by default", async () => {
 		const prefix = `test-${crypto.randomUUID()}`;
 		await cacheCreate(cacheStoreRedisCreate({ redisClient }), {
 			prefix,
 			schema: z.string(),
-		}).set("foo_1", "First");
+		}).fill("foo_1", "First");
 		expect(await redisClient.get(`${prefix}:foo_1`)).toBe('"First"');
 		const pttl = await redisClient.pTTL(`${prefix}:foo_1`);
 		expect(pttl).toBeGreaterThan(59_000);
@@ -63,8 +77,8 @@ describe("cacheStoreRedisCreate on Redis", () => {
 	// the cache carries on without it.
 	it.each([
 		["get", (cache: Cache<string>) => cache.get("foo_1")],
-		["set", (cache: Cache<string>) => cache.set("foo_1", "First")],
-		["delete", (cache: Cache<string>) => cache.delete("foo_1")],
+		["fill", (cache: Cache<string>) => cache.fill("foo_1", "First")],
+		["invalidate", (cache: Cache<string>) => cache.invalidate("foo_1")],
 	])("%s resolves within 1 s when Redis does not answer", async (_, call) => {
 		const cache = cacheCreate(cacheStoreRedisCreate({ redisClient }), {
 			prefix: "pause",
@@ -95,7 +109,7 @@ describe("cacheStoreRedisCreate on Redis", () => {
 		expect(Date.now() - started).toBeLessThan(1500);
 	});
 
-	it("a Redis that is gone is a miss on get, and set and delete resolve", async () => {
+	it("a Redis that is gone is a miss on get, and fill and invalidate resolve", async () => {
 		const gone = createClient({ url: inject("redisUrl") }).on(
 			"error",
 			() => undefined,
@@ -108,7 +122,7 @@ describe("cacheStoreRedisCreate on Redis", () => {
 		});
 
 		expect(await cache.get("foo_1")).toBeUndefined();
-		expect(await cache.set("foo_1", "First")).toBeUndefined();
-		expect(await cache.delete("foo_1")).toBeUndefined();
+		expect(await cache.fill("foo_1", "First")).toBeUndefined();
+		expect(await cache.invalidate("foo_1")).toBeUndefined();
 	});
 });

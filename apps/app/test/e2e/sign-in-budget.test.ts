@@ -11,9 +11,10 @@ import {
 } from "../../scripts/ui-server.ts";
 import {
 	lighthouseFlags,
-	lighthouseMedianRun,
-	lighthouseTestTimeoutMs,
+	lighthouseFlagsTestTimeoutMs,
 } from "./lighthouse-flags.ts";
+import { lighthouseMedianRun } from "./lighthouse-median-run.ts";
+import { teardownLane, teardownRun } from "./teardown.ts";
 
 // The sign-in page's performance budget. Lighthouse drives the Chromium Playwright launched, over its
 // debugging port, and throttles by simulation, so one run is stable. Baseline on the production build
@@ -42,12 +43,14 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await browser?.close();
-	await server?.[Symbol.asyncDispose]();
+	await teardownRun([
+		teardownLane("browser", () => browser?.close()),
+		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
+	]);
 });
 
 describe("sign-in page performance budget", {
-	timeout: lighthouseTestTimeoutMs,
+	timeout: lighthouseFlagsTestTimeoutMs,
 }, () => {
 	it("stays within the Lighthouse budget", async () => {
 		const result = await lighthouseMedianRun(() =>

@@ -28,6 +28,7 @@ const options = (overrides: Partial<AuthnOptions> = {}): AuthnOptions => ({
 		return provider.app.fetch(new Request(input, init));
 	},
 	issuerUrl: authnTestIdpOrigin,
+	origin: authnTestMemoryOptions.origin,
 	secret: authnTestMemoryOptions.secret,
 	...overrides,
 });
