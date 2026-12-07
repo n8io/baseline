@@ -127,18 +127,17 @@ describe("queueCreate", () => {
 		]);
 	});
 
-	it("a worker starts the cron pass and the inbox prune schedule", async () => {
+	it("a worker starts the inbox prune worker and schedule", async () => {
 		const queue = await start(poolCreate(), "worker");
 		const boss = bossGet(queue);
 
-		// Workers register after start resolves, so wait for them instead of reading once.
+		// Workers register after start resolves, so wait for them instead of reading once. Since
+		// pg-boss 12.40 schedules no longer go through a send-it worker, so only the prune worker shows.
 		await queueWaitFor(() => {
 			const names = boss
 				.getWipData({ includeInternal: true })
 				.map((wip) => wip.name);
-			expect(names).toEqual(
-				expect.arrayContaining(["queue.inbox-prune", "__pgboss__send-it"]),
-			);
+			expect(names).toEqual(["queue.inbox-prune"]);
 		});
 		expect(
 			(await boss.getSchedules()).map((schedule) => schedule.name),
