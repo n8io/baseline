@@ -344,12 +344,14 @@ jobs:
     if: github.event_name == 'pull_request'
     # Every job that gates a merge; test/ci-automerge-needs.test.ts fails when a job is missing.
     # render-and-test is app-ci.yml's check, unit, integration, piece, pieces, image and sast jobs.
+    # `ci` is the required check: merging before it reports fails with "Required status check ci is queued".
     needs:
       [
         api-only,
         api-only-case,
         audit,
         changes,
+        ci,
         dependency-review,
         e2e,
         integration,
