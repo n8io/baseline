@@ -23,18 +23,12 @@ pnpm add @n8io/baseline-analytics
 ## Example
 
 ```ts
-import {
-	analyticsLoggerCreate,
-	analyticsOpenpanelCreate,
-} from "@n8io/baseline-analytics";
+import { analyticsOpenpanelCreate } from "@n8io/baseline-analytics";
 
-const analytics =
-	ENV.OPENPANEL_CLIENT_ID && ENV.OPENPANEL_CLIENT_SECRET
-		? analyticsOpenpanelCreate({
-				clientId: ENV.OPENPANEL_CLIENT_ID,
-				clientSecret: ENV.OPENPANEL_CLIENT_SECRET,
-			})
-		: analyticsLoggerCreate();
+const analytics = analyticsOpenpanelCreate({
+	clientId: ENV.OPENPANEL_CLIENT_ID,
+	clientSecret: ENV.OPENPANEL_CLIENT_SECRET,
+});
 
 analytics.track({
 	actorId: actor.id,
