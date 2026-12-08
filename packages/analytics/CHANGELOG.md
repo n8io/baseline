@@ -1,5 +1,15 @@
 # @n8io/baseline-analytics
 
+## 4.0.0
+
+### Major Changes
+
+- 7bc0b95: Remove Mixpanel: `analyticsMixpanelCreate` is gone, and `analyticsOpenpanelCreate` is the only vendor adapter. The Template sends analytics events to OpenPanel when `OPENPANEL_CLIENT_ID` and `OPENPANEL_CLIENT_SECRET` are set (`OPENPANEL_API_URL` points it at a self-hosted OpenPanel), and `MIXPANEL_TOKEN` is no longer read. `analyticsOpen` takes `{ apiUrl?, clientId?, clientSecret?, steps }` instead of `token`.
+
+### Minor Changes
+
+- d00133d: Add `analyticsOpenpanelCreate({ clientId, clientSecret?, now?, vendor? })`, a runtime-neutral (Node and browser) adapter for OpenPanel behind the same `Analytics` port. It sends one `fetch` per event with at most 4 requests open, a breaker and a throttled drop warning. With `clientSecret` it runs in server mode; without one, in browser mode (client ID only, `keepalive`). `vendor.apiUrl` points it at a self-hosted OpenPanel.
+
 ## 3.1.1
 
 ### Patch Changes
