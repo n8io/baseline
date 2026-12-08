@@ -125,10 +125,11 @@ jobs:
             echo "::error::The tables changed without a migration. Run pnpm codegen and commit migrations/."
             exit 1
           fi
+      # snapshot.json is drizzle-kit's diff baseline, never applied; `drizzle-kit up` rewrites it on a drizzle-kit bump.
       - name: Migrations already on main are unchanged
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
-          changed=$(git diff --name-only --no-renames --diff-filter=DMT origin/main...HEAD -- migrations)
+          changed=$(git diff --name-only --no-renames --diff-filter=DMT origin/main...HEAD -- migrations ':(exclude)migrations/*/snapshot.json')
           for file in $changed; do
             echo "::error file=$file::Migrations already on main never change; add a new one instead."
           done
