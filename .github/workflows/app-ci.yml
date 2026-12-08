@@ -226,6 +226,9 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && !inputs.skip && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --init --ipc=host
     timeout-minutes: 10
     steps:
       - *checkout
@@ -234,7 +237,9 @@ jobs:
       - *pnpm
       - *node
       - *install
-      # No browser cache: Chromium downloads in seconds, and the only cache is the Turborepo one.
+      # The container (tag = the playwright version in apps/app/package.json; bump them together) ships the
+      # system libraries, so nothing comes from the Ubuntu apt mirrors. Playwright
+      # fetches only the Chromium build of the locked version (a no-op when the image already holds it).
       - run: pnpm test:e2e:install
       - name: Browser tests against the production build
         env:
