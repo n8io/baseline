@@ -1,5 +1,19 @@
 # app
 
+## 24.0.2
+
+### Patch Changes
+
+- d8974e3: The `browser` job in `app-ci.yml` runs in the pinned Playwright container image instead of installing system libraries from the Ubuntu apt mirrors on every run.
+- d1a476f: The integration job's Postgres service keeps its data in memory (`--tmpfs`), so the checkpoint that `DROP DATABASE` forces no longer waits on the runner's disk.
+- cb6a599: The Lighthouse budget tests' timeout covers the three audits a measure runs for its median, not one audit's worth: on a CI runner the League list test took 29.8 s of 30 s. To upgrade a Project: nothing to do.
+- 550802a: `PostgresPool` has `destroy()`, which closes every connection now, one a caller still holds included, and refuses new ones. A `ShutdownStep` takes an optional `force`, used instead of `close` once an intake was still open at the cutoff. The Template's database step forces through `destroy()`, so a request or job stuck past the cutoff no longer holds the pool open until the deadline and spends the telemetry reserve. The exit is still 1. To upgrade a Project: nothing to do.
+- a191055: The shutdown integration test's hook gets the production boot budget, so two cold boots on a busy runner no longer hit the 10 s hook default. To upgrade a Project: nothing to do.
+- 02701e0: CI no longer fails the "Migrations already on main are unchanged" check when only `migrations/*/snapshot.json` changes, so `drizzle-kit up` after a drizzle-kit bump can land.
+- Updated dependencies [550802a]
+  - @n8io/baseline-postgres@8.1.0
+  - @n8io/baseline-shutdown@3.6.0
+
 ## 24.0.1
 
 ### Patch Changes
