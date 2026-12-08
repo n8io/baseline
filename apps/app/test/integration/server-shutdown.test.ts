@@ -38,7 +38,7 @@ beforeAll(async () => {
 		ProductionServer,
 		ProductionServer,
 	];
-});
+}, productionServerBootMs);
 
 afterAll(async () => {
 	await Promise.all([drainServer?.stop(), inFlightServer?.stop()]);
