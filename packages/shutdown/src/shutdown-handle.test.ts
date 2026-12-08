@@ -223,6 +223,52 @@ describe("shutdownHandleCreate", () => {
 		expect(exits).toEqual([1]);
 	});
 
+	it("closes a resource through its force once an intake was still open at the cutoff", async () => {
+		const forced = (name: string): ShutdownStep => ({
+			...hanging(name),
+			force: async () => {
+				events.push(`${name}:forced`);
+			},
+		});
+		shutdownHandleCreate({
+			host,
+			intakes: [hanging("http")],
+			resources: [forced("postgres"), step("telemetry")],
+		});
+
+		emit("SIGTERM");
+		await clock.advance(20_000);
+
+		expect(events).toEqual([
+			"http:start",
+			"postgres:forced",
+			"telemetry:start",
+			"telemetry:done",
+		]);
+		expect(exits).toEqual([1]);
+	});
+
+	it("closes a resource through its close when every intake closed in time", async () => {
+		shutdownHandleCreate({
+			host,
+			intakes: [step("http")],
+			resources: [
+				{ ...step("postgres"), force: () => Promise.reject(new Error("no")) },
+			],
+		});
+
+		emit("SIGTERM");
+		await clock.advance(5_000);
+
+		expect(events).toEqual([
+			"http:start",
+			"http:done",
+			"postgres:start",
+			"postgres:done",
+		]);
+		expect(exits).toEqual([0]);
+	});
+
 	it("counts the cutoff and deadline from the signal, drain delay included", async () => {
 		shutdownHandleCreate({
 			host,

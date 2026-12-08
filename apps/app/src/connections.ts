@@ -62,7 +62,12 @@ export const connectionsOpen = async ({
 		steps = shutdownStepAdd({
 			at: "last",
 			group: "resources",
-			step: { close: () => database.end(), name: "database" },
+			step: {
+				close: () => database.end(),
+				// Past the intake cutoff a held client would keep end() waiting for the deadline.
+				force: () => database.destroy(),
+				name: "database",
+			},
 			steps,
 		});
 	}

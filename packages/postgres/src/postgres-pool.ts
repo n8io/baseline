@@ -39,12 +39,19 @@ export type PostgresTransactionRunPool = {
 };
 
 /**
- * The process's Postgres connection pool. Close it with `end()`; `await using` calls `end()` when
- * its block ends.
+ * The process's Postgres connection pool. Close it with `end()`, which waits for every connection
+ * a caller holds; `await using` calls `end()` when its block ends.
  */
 export type PostgresPool = PostgresClient &
 	PostgresTransactionRunPool &
-	AsyncDisposable & { end(): Promise<void> };
+	AsyncDisposable & {
+		/**
+		 * Closes every connection now, one a caller still holds included, and refuses new ones. For a
+		 * shutdown past its cutoff: a held connection's query rejects instead of holding `end()` open.
+		 */
+		destroy(): Promise<void>;
+		end(): Promise<void>;
+	};
 
 /**
  * pg's own pool settings, passed through as they are. Outside this Package's contract: nothing
@@ -132,7 +139,25 @@ export const postgresPoolCreate = (
 	pgPool.on("error", (error) => {
 		logger().error({ err: error }, "Postgres idle client error");
 	});
+	const open = new Set<pg.PoolClient>();
+	pgPool.on("connect", (client) => {
+		open.add(client);
+		client.once("end", () => open.delete(client));
+	});
+	const destroy = async (): Promise<void> => {
+		const ended = [...open].map(
+			(client) =>
+				new Promise<void>((resolve) => {
+					client.once("end", () => resolve());
+					client.end();
+				}),
+		);
+		// Stops new checkouts. Its own promise waits for held connections, so it is not awaited.
+		pgPool.end().catch(() => undefined);
+		await Promise.all(ended);
+	};
 	return Object.assign(pgPool, {
 		[Symbol.asyncDispose]: () => pgPool.end(),
+		destroy,
 	});
 };
