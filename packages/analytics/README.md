@@ -14,9 +14,9 @@ pnpm add @n8io/baseline-analytics
 | **Bounded sockets**             | OpenPanel takes one event per request: at most 4 requests are open and up to 1000 events wait. The rest, or any while a breaker is open because OpenPanel keeps failing, are dropped and counted: one warn per 10 s carries the count. |
 | **Bounded shutdown**            | `close()` sends what is buffered, then waits for the sends in flight. Each send times out after 5 s, so `close()` is bounded too. `await using` calls it.                                                                              |
 | **Ids and counts only**         | The contract for `properties`: ids and counts, never a Model, an input or personal data.                                                                                                                                               |
-| **No location guessed**         | Geolocation is off: the server's IP is not the Actor's.                                                                                                                                                                                |
-| **Malformed events are loud**   | Ingestion runs in strict mode, so a malformed event is refused and logged instead of dropped silently.                                                                                                                                 |
-| **Data residency**              | `vendor.host` picks the ingestion host; anything but a bare host name throws, so the token cannot go to a URL with a path or scheme of its own. Any other `vendor` key throws too.                                                     |
+| **No location guessed**         | A server send does not forward `x-client-ip`: the server's IP is not the Actor's.                                                                                                                                                      |
+| **Refusals are loud**           | A refused or failed send (a non-2xx answer, a timeout) is logged at warn, never dropped silently.                                                                                                                                      |
+| **Self-hosting**                | `vendor.apiUrl` points it at your OpenPanel; anything but a plain `https` URL throws, so the client secret cannot go to a URL with credentials or a query. Any other `vendor` key throws too.                                          |
 | **Works with no account**       | `analyticsLoggerCreate()` logs each event at debug instead, for development and tests.                                                                                                                                                 |
 | **Swap the vendor in one line** | `Analytics` and `AnalyticsEvent` name no vendor: a new `analytics<Vendor>Create` adapter here and one line in the Project; callers do not change.                                                                                      |
 
@@ -89,7 +89,7 @@ const analytics = analyticsOpenpanelCreate({
 
 <details><summary><b>Mutation score</b></summary>
 
-`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/analytics*.ts` (all but the default logger) with the Package's tests and fails below a **floor of 90%**. The score today is 94.70% (125 killed, 7 survived of 132 mutants). The survivors are equivalent: the `", "` separator in the refusal message joins a set that holds the one key `host`, `.finally(() => sending.delete(sent))` only frees a finished send from the set `close()` waits on, and the timer's `clearTimeout`, `timer === undefined` guard and `unref()` only keep an idle timer from firing twice or holding the process open. Raise the floor as tests allow; never lower it to pass. CI runs it for every Package.
+`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/analytics*.ts` (all but the default logger) with the Package's tests and fails below a **floor of 90%**. The score today is 94.61% (158 killed or timed out, 9 survived of 167 mutants); the survivors are equivalent mutants in URL-shape checks, refusal-message text and timer cleanup. Raise the floor as tests allow; never lower it to pass. CI runs it for every Package.
 
 </details>
 
