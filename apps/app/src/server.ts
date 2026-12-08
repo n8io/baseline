@@ -1,6 +1,7 @@
 // Entry point for the HTTP server: the API, sign-in, pages and live streams. A block marked
 // with a Piece's name belongs to that Piece; `pnpm piece-remove` takes it out.
 import type { Server } from "node:http";
+import { analyticsOpenpanelOrigin } from "@n8io/baseline-analytics";
 import { authnCreate } from "@n8io/baseline-authn";
 import {
 	authnServerActorRequire,
@@ -36,6 +37,7 @@ import {
 } from "#authn";
 import { fooScopes } from "#contexts/foo/index.ts";
 import { ENV, envLocal } from "#env";
+import { analyticsClientSettingsContext } from "#ui/analytics-client-settings-context.ts";
 import { uiLoadContextCreate } from "#ui/context.ts";
 import { featureFlagsClientSideIdContext } from "#ui/feature-flags-client-side-id-context.ts";
 import { serverDevCloseCreate } from "#ui/server-dev-close.ts";
@@ -69,13 +71,22 @@ const appCreate = ({
 	app.onError(httpErrorHandle);
 	app.use(
 		httpSecureHeadersCreate({
-			// piece-start: feature-flags
-			// The browser's flag client talks to LaunchDarkly directly, so the CSP must allow its origins.
-			// Without a client-side ID there is no client, so nothing is allowed.
-			connectSrc: ENV.LAUNCHDARKLY_CLIENT_SIDE_ID
-				? featureFlagsBrowserLaunchDarklyOrigins()
-				: null,
-			// piece-end: feature-flags
+			connectSrc: [
+				// piece-start: analytics
+				// The browser's analytics client sends to OpenPanel directly, so the CSP must allow its origin.
+				// Without a client ID there is no client, so nothing is allowed.
+				...(ENV.OPENPANEL_CLIENT_ID
+					? [analyticsOpenpanelOrigin(ENV.OPENPANEL_API_URL)]
+					: []),
+				// piece-end: analytics
+				// piece-start: feature-flags
+				// The browser's flag client talks to LaunchDarkly directly, so the CSP must allow its origins.
+				// Without a client-side ID there is no client, so nothing is allowed.
+				...(ENV.LAUNCHDARKLY_CLIENT_SIDE_ID
+					? featureFlagsBrowserLaunchDarklyOrigins()
+					: []),
+				// piece-end: feature-flags
+			],
 		}),
 	);
 	// Sign-in, callback and refresh answer 429 past the limit per client IP, before they do any work.
@@ -305,6 +316,17 @@ const serverStart = async () => {
 				contexts,
 				// wiring: contexts-end
 			);
+			// piece-start: analytics
+			loadContext.set(
+				analyticsClientSettingsContext,
+				ENV.OPENPANEL_CLIENT_ID
+					? {
+							apiUrl: ENV.OPENPANEL_API_URL || null,
+							clientId: ENV.OPENPANEL_CLIENT_ID,
+						}
+					: null,
+			);
+			// piece-end: analytics
 			// piece-start: feature-flags
 			loadContext.set(
 				featureFlagsClientSideIdContext,

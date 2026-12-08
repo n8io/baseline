@@ -13,6 +13,9 @@ import {
 	ScrollRestoration,
 } from "react-router";
 import type { Route } from "./+types/root.ts";
+import { AnalyticsBrowser } from "./analytics-browser.tsx";
+import { analyticsClientConfigGet } from "./analytics-client-config.ts";
+import { analyticsClientSettingsContext } from "./analytics-client-settings-context.ts";
 import appCss from "./app.css?url";
 import { assetReloadListen } from "./asset-reload-listen.ts";
 import { PageTitle } from "./components/page.tsx";
@@ -28,6 +31,12 @@ export const links: Route.LinksFunction = () => [
 // authnClientRefreshMiddleware reads `authnExpiresAt` from this loader's data.
 export const loader = ({ context }: Route.LoaderArgs) => ({
 	authnExpiresAt: context.get(authnExpiresAtContext),
+	// piece-start: analytics
+	analytics: analyticsClientConfigGet({
+		actor: context.get(actorContext),
+		settings: context.get(analyticsClientSettingsContext),
+	}),
+	// piece-end: analytics
 	// piece-start: feature-flags
 	featureFlags: featureFlagsClientConfigGet({
 		actor: context.get(actorContext),
@@ -62,6 +71,11 @@ export const Layout = ({ children }: { children: ReactNode }) => (
 		</head>
 		<body className="min-h-dvh bg-background text-foreground antialiased">
 			{children}
+			{
+				// piece-start: analytics
+				<AnalyticsBrowser />
+				// piece-end: analytics
+			}
 			<ScrollRestoration />
 			<Scripts />
 		</body>

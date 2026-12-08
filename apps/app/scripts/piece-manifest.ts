@@ -60,7 +60,17 @@ export const pieceManifest = {
 	analytics: {
 		envs: [{ envs: ["schema", "production"], lines: openpanelLines }],
 		packages: ["@n8io/baseline-analytics"],
-		paths: ["src/analytics-open.ts", "src/analytics-open.test.ts"],
+		paths: [
+			"src/analytics-open.ts",
+			"src/analytics-open.test.ts",
+			"src/analytics-browser-open.ts",
+			"src/ui/analytics-browser-start.test.ts",
+			"src/ui/analytics-browser-start.ts",
+			"src/ui/analytics-browser.tsx",
+			"src/ui/analytics-client-config.test.ts",
+			"src/ui/analytics-client-config.ts",
+			"src/ui/analytics-client-settings-context.ts",
+		],
 		srcFiles: /-use-cases-analytics\.test\.ts$/,
 		template: { paths: [/^src\/contexts\/foo\/.*-analytics\.test\.ts$/] },
 	},
