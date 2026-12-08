@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 import {
 	type ProductionServer,
+	productionServerBootMs,
 	productionServerConnectResult,
 	productionServerShutdownStarted,
 	productionServerSlowRequestStart,
