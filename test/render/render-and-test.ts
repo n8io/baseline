@@ -39,8 +39,10 @@ import {
 import { templateUpgrade } from "../../apps/app/scripts/template-upgrade.ts";
 import { answersWrite } from "../../scripts/answers-write.ts";
 import { appRender } from "../../scripts/app-render.ts";
+import { baselinePackagesPinnedIn } from "../../scripts/baseline-packages-pinned-in.ts";
 import { gitCommitAll } from "../../scripts/git-commit-all.ts";
 import { glossaryTerm } from "../../scripts/glossary-term.ts";
+import { npmVersionsWait } from "../../scripts/npm-versions-wait.ts";
 import { pnpmInheritRun } from "../../scripts/pnpm-inherit-run.ts";
 import { toolsDirectory } from "../../scripts/tools-directory.ts";
 import {
@@ -133,6 +135,8 @@ const main = async () => {
 	console.log(`origin/main: app@${previous} with no context`);
 	await appRender({ directory, files: previousFiles, answers });
 	answersWrite({ directory, answers: { ...answers, release: previous } });
+	// A release's own packages reach npm minutes before this resolves them (render, 2026-12-03).
+	await npmVersionsWait({ packages: baselinePackagesPinnedIn(directory) });
 	// The template's lockfile drops our own packages, so this install adds them, resolved first so
 	// their tarballs can be awaited.
 	pnpmInheritRun(directory, [

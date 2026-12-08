@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { npmTarballsWait } from "../apps/app/scripts/npm-tarballs-wait.ts";
 import {
 	releaseLatest,
@@ -8,7 +8,7 @@ import {
 } from "../apps/app/scripts/template-render.ts";
 import { answersWrite } from "./answers-write.ts";
 import { appRender } from "./app-render.ts";
-import { baselinePackagesPinned } from "./baseline-packages-pinned.ts";
+import { baselinePackagesPinnedIn } from "./baseline-packages-pinned-in.ts";
 import { directoryStart } from "./directory-start.ts";
 import { gitCommitAll } from "./git-commit-all.ts";
 import { npmVersionsWait } from "./npm-versions-wait.ts";
@@ -34,9 +34,7 @@ export const projectRender = async (
 			answers: { ...answers, release },
 		});
 		await npmVersionsWait({
-			packages: baselinePackagesPinned(
-				readFileSync(join(directory, "package.json"), "utf8"),
-			),
+			packages: baselinePackagesPinnedIn(directory),
 		});
 		// The template's lockfile drops our own packages, so this install adds them, resolved first
 		// so their tarballs can be awaited.
