@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 import {
 	type ProductionServer,
+	productionServerBootMs,
 	productionServerConnectResult,
 	productionServerShutdownStarted,
 	productionServerSlowRequestStart,
@@ -38,7 +39,7 @@ beforeAll(async () => {
 		ProductionServer,
 		ProductionServer,
 	];
-});
+}, productionServerBootMs);
 
 afterAll(async () => {
 	await Promise.all([drainServer?.stop(), inFlightServer?.stop()]);
