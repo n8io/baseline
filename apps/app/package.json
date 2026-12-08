@@ -22,7 +22,7 @@
 		"build": "NODE_ENV=production react-router build",
 		"check": "node --import ./scripts/node-version-require.ts scripts/check.ts",
 		"ci": "pnpm check && pnpm test && pnpm test:integration && pnpm piece-check",
-		"codegen": "drizzle-kit generate",
+		"codegen": "(test ! -d migrations || drizzle-kit up) && drizzle-kit generate",
 		"context-create": "node --import ./scripts/node-version-require.ts scripts/context-create.ts",
 		"dev": "export APP_ENV=development && node --import ./scripts/node-version-require.ts scripts/dev-instance.ts && varlock run -- docker compose up -d --wait && node --import ./src/preload.ts src/migrate.ts && node --import ./src/preload.ts src/seed.ts && (varlock run -- sh -c 'HEALTH_PORT=$((HEALTH_PORT + 1)) exec node --watch --import ./src/preload.ts src/worker.ts' & node --import ./src/preload.ts --conditions=development ./node_modules/@react-router/dev/bin.cjs dev)",
 		"dev:prune": "node --import ./scripts/node-version-require.ts scripts/dev-prune.ts",
