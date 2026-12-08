@@ -7,6 +7,8 @@ export const unitEnv = {
 	DATABASE_URL: "memory://",
 	LAUNCHDARKLY_CLIENT_SIDE_ID: "",
 	LAUNCHDARKLY_SDK_KEY: "",
-	MIXPANEL_TOKEN: "",
+	OPENPANEL_API_URL: "",
+	OPENPANEL_CLIENT_ID: "",
+	OPENPANEL_CLIENT_SECRET: "",
 	SENTRY_DSN: "",
 } as const;

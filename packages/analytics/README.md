@@ -8,29 +8,33 @@ pnpm add @n8io/baseline-analytics
 
 ## Guarantees
 
-| You get                         | How                                                                                                                                                                                                                                                |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fire and forget**             | `track` returns at once and never throws: a failed send is logged at warn and dropped.                                                                                                                                                             |
-| **Bounded sockets**             | Mixpanel events go out in batches of up to 50, every second or when full, with at most 4 requests open. A batch that finds none free, or a breaker open while Mixpanel keeps failing, is dropped and counted: one warn per 10 s carries the count. |
-| **Bounded shutdown**            | `close()` sends what is buffered, then waits for the sends in flight. Each send times out after 5 s, so `close()` is bounded too. `await using` calls it.                                                                                          |
-| **Ids and counts only**         | The contract for `properties`: ids and counts, never a Model, an input or personal data.                                                                                                                                                           |
-| **No location guessed**         | Geolocation is off: the server's IP is not the Actor's.                                                                                                                                                                                            |
-| **Malformed events are loud**   | Ingestion runs in strict mode, so a malformed event is refused and logged instead of dropped silently.                                                                                                                                             |
-| **Data residency**              | `vendor.host` picks the ingestion host; anything but a bare host name throws, so the token cannot go to a URL with a path or scheme of its own. Any other `vendor` key throws too.                                                                 |
-| **Works with no account**       | `analyticsLoggerCreate()` logs each event at debug instead, for development and tests.                                                                                                                                                             |
-| **Swap the vendor in one line** | `Analytics` and `AnalyticsEvent` name no vendor: a new `analytics<Vendor>Create` adapter here and one line in the Project; callers do not change.                                                                                                  |
+| You get                         | How                                                                                                                                                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fire and forget**             | `track` returns at once and never throws: a failed send is logged at warn and dropped.                                                                                                                                                 |
+| **Bounded sockets**             | OpenPanel takes one event per request: at most 4 requests are open and up to 1000 events wait. The rest, or any while a breaker is open because OpenPanel keeps failing, are dropped and counted: one warn per 10 s carries the count. |
+| **Bounded shutdown**            | `close()` sends what is buffered, then waits for the sends in flight. Each send times out after 5 s, so `close()` is bounded too. `await using` calls it.                                                                              |
+| **Ids and counts only**         | The contract for `properties`: ids and counts, never a Model, an input or personal data.                                                                                                                                               |
+| **No location guessed**         | Geolocation is off: the server's IP is not the Actor's.                                                                                                                                                                                |
+| **Malformed events are loud**   | Ingestion runs in strict mode, so a malformed event is refused and logged instead of dropped silently.                                                                                                                                 |
+| **Data residency**              | `vendor.host` picks the ingestion host; anything but a bare host name throws, so the token cannot go to a URL with a path or scheme of its own. Any other `vendor` key throws too.                                                     |
+| **Works with no account**       | `analyticsLoggerCreate()` logs each event at debug instead, for development and tests.                                                                                                                                                 |
+| **Swap the vendor in one line** | `Analytics` and `AnalyticsEvent` name no vendor: a new `analytics<Vendor>Create` adapter here and one line in the Project; callers do not change.                                                                                      |
 
 ## Example
 
 ```ts
 import {
 	analyticsLoggerCreate,
-	analyticsMixpanelCreate,
+	analyticsOpenpanelCreate,
 } from "@n8io/baseline-analytics";
 
-const analytics = ENV.MIXPANEL_TOKEN
-	? analyticsMixpanelCreate({ token: ENV.MIXPANEL_TOKEN })
-	: analyticsLoggerCreate();
+const analytics =
+	ENV.OPENPANEL_CLIENT_ID && ENV.OPENPANEL_CLIENT_SECRET
+		? analyticsOpenpanelCreate({
+				clientId: ENV.OPENPANEL_CLIENT_ID,
+				clientSecret: ENV.OPENPANEL_CLIENT_SECRET,
+			})
+		: analyticsLoggerCreate();
 
 analytics.track({
 	actorId: actor.id,
@@ -68,31 +72,18 @@ const analytics = analyticsOpenpanelCreate({
 
 <details><summary><b>Exports</b></summary>
 
-| Export                                                                                        | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Analytics`                                                                                   | `track({ name, actorId, properties? })` and `close()`. `track` never throws: a failed send is logged at warn and dropped. `await using` calls `close()` when its block ends.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `AnalyticsEvent`                                                                              | `name` (`foo.created`), `actorId` and `properties` (`boolean`, `number` or `string` values), which carry ids and counts only, never a Model, an input or personal data.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `analyticsMixpanelCreate({ token, vendor? })`, `AnalyticsMixpanelOptions`                     | Posts events to Mixpanel's ingestion API (`/track`) with `fetch`, in batches of up to 50 flushed every second (`flushIntervalMs`, default 1000) or when full, with at most 4 requests open, a breaker while Mixpanel fails, geolocation off and a 5 s timeout per request, so `close()` is bounded too. `now` is the clock for the drop warn's throttle; a test passes its own. `vendor.host` picks the ingestion host for data residency (`api-eu.mixpanel.com`, `api-in.mixpanel.com`), outside the contract; its type is not exported, so write the object inline in the Project's wiring file. An empty `token` throws a `TypeError`, as does a `vendor` key other than `host` or a `vendor.host` that is not a bare host name. It does not use the `mixpanel` Node SDK: 0.24 throws on `init` whenever `HTTPS_PROXY` is set and sets no request timeout. |
-| `analyticsOpenpanelCreate({ clientId, clientSecret?, vendor? })`, `AnalyticsOpenpanelOptions` | Posts each event to OpenPanel's `/track` with `fetch` (see "OpenPanel" above). `now` is the clock for the drop warn's throttle. An empty `clientId` or `clientSecret` throws a `TypeError`, as does a `vendor` key other than `apiUrl` or a `vendor.apiUrl` that is not a plain `https` URL. `vendor`'s type is not exported: write the object inline.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `analyticsLoggerCreate({ logger? })`, `AnalyticsLoggerOptions`                                | Logs each event at debug instead, for development and tests. `logger` is anything with a `debug` method (default the Package logger; `null` means the default), so a test passes a plain writer and reads back what it was given.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Export                                                                                        | Does                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Analytics`                                                                                   | `track({ name, actorId, properties? })` and `close()`. `track` never throws: a failed send is logged at warn and dropped. `await using` calls `close()` when its block ends.                                                                                                                                                                           |
+| `AnalyticsEvent`                                                                              | `name` (`foo.created`), `actorId` and `properties` (`boolean`, `number` or `string` values), which carry ids and counts only, never a Model, an input or personal data.                                                                                                                                                                                |
+| `analyticsOpenpanelCreate({ clientId, clientSecret?, vendor? })`, `AnalyticsOpenpanelOptions` | Posts each event to OpenPanel's `/track` with `fetch` (see "OpenPanel" above). `now` is the clock for the drop warn's throttle. An empty `clientId` or `clientSecret` throws a `TypeError`, as does a `vendor` key other than `apiUrl` or a `vendor.apiUrl` that is not a plain `https` URL. `vendor`'s type is not exported: write the object inline. |
+| `analyticsLoggerCreate({ logger? })`, `AnalyticsLoggerOptions`                                | Logs each event at debug instead, for development and tests. `logger` is anything with a `debug` method (default the Package logger; `null` means the default), so a test passes a plain writer and reads back what it was given.                                                                                                                      |
 
 </details>
 
 <details><summary><b>In the Template</b></summary>
 
-`src/analytics-open.ts` picks the adapter as in the Example and, with a token, adds a shutdown step named `analytics`. `MIXPANEL_TOKEN` is optional: without it, events go to the debug log and are not sent. `pnpm piece-remove analytics` deletes the piece.
-
-</details>
-
-<details><summary><b>Moving to the mixpanel SDK</b></summary>
-
-`analyticsMixpanelCreate` uses `fetch` only because `mixpanel` 0.19.1 to 0.24.0 throw `HttpsProxyAgent is not a constructor` on `init` whenever `HTTPS_PROXY` is set ([mixpanel-node#252](https://github.com/mixpanel/mixpanel-node/issues/252)). Once a release fixes that:
-
-1. `pnpm add mixpanel` in `packages/analytics`.
-2. In `src/analytics-mixpanel.ts`, replace the `post` function with `Mixpanel.init(token, { ...vendor, geolocate: false }).import_batch(events)` (or `track` per event). Wrap the call in try/catch, because the SDK throws on some properties, and keep each send bounded, because the SDK sets no request timeout.
-3. Update `src/analytics-mixpanel.test.ts` to stand in for the SDK instead of `fetch`.
-
-Nothing else changes: `Analytics` and `analyticsMixpanelCreate({ token, vendor })` keep their shape, and `vendor` widens to the SDK's init config, so Projects and the Template need no edits, and the change is a minor release.
+`src/analytics-open.ts` picks the adapter as in the Example and, with a client ID and secret, adds a shutdown step named `analytics`. `OPENPANEL_CLIENT_ID`, `OPENPANEL_CLIENT_SECRET` and `OPENPANEL_API_URL` (a self-hosted OpenPanel) are optional: without the first two, events go to the debug log and are not sent. `pnpm piece-remove analytics` deletes the piece.
 
 </details>
 
@@ -102,4 +93,4 @@ Nothing else changes: `Analytics` and `analyticsMixpanelCreate({ token, vendor }
 
 </details>
 
-**Needs** a project token (the Template reads `MIXPANEL_TOKEN`). Runs on Mixpanel.
+**Needs** an OpenPanel client ID and secret (the Template reads `OPENPANEL_CLIENT_ID` and `OPENPANEL_CLIENT_SECRET`). Runs on OpenPanel.

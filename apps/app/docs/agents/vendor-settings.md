@@ -1,6 +1,6 @@
 # Vendor settings
 
-Read when a Project needs a setting only the vendor behind a Package has: TLS for Postgres, a Mixpanel region, a Sentry sample rate.
+Read when a Project needs a setting only the vendor behind a Package has: TLS for Postgres, an OpenPanel API URL, a Sentry sample rate.
 
 A Package's named options keep working when the vendor behind it changes. Everything else reaches the vendor in one of two ways, and only from `src/connections.ts`, the `src/*-open.ts` files and `src/migrate.ts`.
 
@@ -26,7 +26,7 @@ postgresPoolCreate({
 | `postgresMigrate`                      | pg's client settings, for its own connection           | `src/migrate.ts`             |
 | `queueMigrate`, `queueSchedulesSync`   | pg-boss's `ssl`, `application_name`, `options`         | `src/migrate.ts`             |
 | `queueCreate`                          | pg-boss's intervals, warnings and retention            | `src/queue-open.ts`          |
-| `analyticsMixpanelCreate`              | Mixpanel's settings (`host`)                           | `src/analytics-open.ts`      |
+| `analyticsOpenpanelCreate`             | OpenPanel's settings (`apiUrl`)                        | `src/analytics-open.ts`      |
 | `errorTrackingSentryCreate`            | Sentry's init options (`release`, `sampleRate`)        | `src/error-tracking-open.ts` |
 | `featureFlagsServerLaunchDarklyCreate` | LaunchDarkly's SDK options (`baseUri`, `proxyOptions`) | `src/feature-flags-open.ts`  |
 | `redisClientCreate`                    | node-redis's client settings (`socket.ca`)             | `src/redis-open.ts`          |
