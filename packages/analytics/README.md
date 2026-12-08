@@ -43,7 +43,7 @@ Call `track` after the change commits, and `await analytics.close()` at shutdown
 
 Tests pass `analyticsLoggerCreate()`, the Package's stand-in with no account (a logger fallback, not a memory adapter), or an `Analytics` (`track`, `close` and `Symbol.asyncDispose`) that records what it was handed.
 
-## OpenPanel
+### OpenPanel
 
 `analyticsOpenpanelCreate({ clientId, clientSecret?, vendor? })` sends each event to OpenPanel's `/track` with `fetch`, so it runs in Node and in browsers. The API takes one event per request: at most 4 requests are open, up to 1000 events wait, and the rest are dropped and counted (one warn per 10 s, as above). A breaker skips sends while OpenPanel keeps failing, and `close()` waits for every send, each bounded by the 5 s timeout (a full queue of 1000 waiting events drains 4 at a time, so a dead OpenPanel is cut short by the breaker).
 
