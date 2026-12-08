@@ -1,23 +1,32 @@
-// Analytics for an entry point: Mixpanel with a token, else the debug log.
+// Analytics for an entry point: OpenPanel with a client ID and secret, else the debug log.
 // `pnpm piece-remove analytics` deletes this file.
 import {
 	type Analytics,
 	analyticsLoggerCreate,
-	analyticsMixpanelCreate,
+	analyticsOpenpanelCreate,
 } from "@n8io/baseline-analytics";
 import { resourceOpen } from "./resource-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
-// With Mixpanel, the steps it returns add one that waits for the sends in flight at shutdown.
+// With OpenPanel, the steps it returns add one that waits for the sends in flight at shutdown.
 export const analyticsOpen = ({
+	apiUrl,
+	clientId,
+	clientSecret,
 	steps,
-	token,
 }: {
+	apiUrl?: string | null;
+	clientId?: string | null;
+	clientSecret?: string | null;
 	steps: ShutdownSteps;
-	token?: string | null;
 }): { analytics: Analytics; steps: ShutdownSteps } => {
-	if (!token) return { analytics: analyticsLoggerCreate(), steps };
-	const analytics = analyticsMixpanelCreate({ token });
+	if (!clientId || !clientSecret)
+		return { analytics: analyticsLoggerCreate(), steps };
+	const analytics = analyticsOpenpanelCreate({
+		clientId,
+		clientSecret,
+		vendor: apiUrl ? { apiUrl } : null,
+	});
 	return {
 		analytics,
 		steps: resourceOpen({

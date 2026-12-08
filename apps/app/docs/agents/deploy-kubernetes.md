@@ -137,7 +137,7 @@ Sentinel or Cluster addressed directly needs node-redis's `createSentinel` or `c
 ## Deferred
 
 - Rotating `AUTHN_SECRET` signs everyone out: sign-in cookies are read with one key only.
-- Analytics sends one request per call, with no batching or cap. Fine at modest volume.
+- Analytics sends one request per event, with at most 4 open and 1000 waiting; the rest are dropped and counted.
 
 ## Example manifests
 

@@ -112,7 +112,7 @@ A short note to open pages that something they show has changed, so they reload 
 _Avoid_: push notification, real-time event
 
 **Analytics event**:
-A record that an actor did something, sent to product analytics (Mixpanel) for funnels and retention. It carries ids and counts only. Unlike a Domain event, nothing in the app handles it, it is sent after commit without blocking the request, and losing one is acceptable.
+A record that an actor did something, sent to product analytics (OpenPanel) for funnels and retention. It carries ids and counts only. Unlike a Domain event, nothing in the app handles it, it is sent after commit without blocking the request, and losing one is acceptable.
 _Avoid_: tracking event, product event, product metric
 
 **Error report**:

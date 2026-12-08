@@ -782,7 +782,7 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 				!testIs(f.path) &&
 				!/^src\/(connections|[a-z-]+-open)\.ts$/.test(f.path),
 			pattern:
-				/\b(analyticsMixpanelCreate|cacheStoreRedisCreate|errorTrackingSentryCreate|liveHubRedisCreate|postgresPoolCreate|queueCreate|redisClientCreate)\(/g,
+				/\b(analyticsOpenpanelCreate|cacheStoreRedisCreate|errorTrackingSentryCreate|liveHubRedisCreate|postgresPoolCreate|queueCreate|redisClientCreate)\(/g,
 			reason: (m) =>
 				`${m[1]}( picks a vendor and takes its settings; only src/connections.ts and the src/*-open.ts files do that`,
 		}),

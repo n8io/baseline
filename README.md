@@ -63,7 +63,7 @@ A Project starts with everything, and most Projects don't need all of it. A **pi
 | `cache`          | The read-through cache on each Model's get                         | Every get reads Postgres                                             |
 | `redis`          | The Redis connection and its Docker service (after live and cache) | Postgres as the only data store                                      |
 | `queue`          | Events, Schedules and the Worker process                           | One long-running process; plain Postgres transactions                |
-| `analytics`      | Analytics events and `MIXPANEL_TOKEN`                              | Nothing sent to product analytics                                    |
+| `analytics`      | Analytics events and `OPENPANEL_CLIENT_ID`                         | Nothing sent to product analytics                                    |
 | `error-tracking` | Error reports and `SENTRY_DSN`                                     | Errors still logged                                                  |
 | `feature-flags`  | Feature flags and `LAUNCHDARKLY_SDK_KEY`                           | No flags; code that reads one is removed with it                     |
 | `cli`            | The Project's CLI in `clients/cli`                                 | The typed SDK for TypeScript callers                                 |
@@ -91,7 +91,7 @@ Projects depend on these. They are public on npmjs, so `pnpm add @n8io/baseline-
 | see a request across processes                                        | [`telemetry`](packages/telemetry)                         | OpenTelemetry      |
 | log through the one logger, with credentials redacted                 | [`logger`](packages/logger)                               | pino               |
 | hear about unexpected errors, linked to their trace                   | [`error-tracking`](packages/error-tracking)               | Sentry             |
-| track what an Actor did, sent without blocking                        | [`analytics`](packages/analytics)                         | Mixpanel           |
+| track what an Actor did, sent without blocking                        | [`analytics`](packages/analytics)                         | OpenPanel          |
 | answer `/livez` and `/readyz`                                         | [`health`](packages/health)                               |                    |
 | call the API from the generated SDK, with timeouts and safe retries   | [`sdk`](packages/sdk)                                     | ky                 |
 | give API clients a command line, from the OpenAPI document            | [`cli`](packages/cli)                                     | commander          |

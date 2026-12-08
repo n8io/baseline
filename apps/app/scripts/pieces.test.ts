@@ -80,15 +80,21 @@ const projectFiles: Record<string, string> = {
 		"# @sensitive=false @required=false",
 		"SCHEDULE_INVOICE_STALE_ARCHIVE=",
 		"# wiring: schedules",
-		"# Mixpanel project token",
-		"# @required=forEnv(production)",
-		"MIXPANEL_TOKEN=",
+		"# OpenPanel client ID",
+		"# @required=false",
+		"OPENPANEL_CLIENT_ID=",
+		"# OpenPanel client secret",
+		"# @required=false",
+		"OPENPANEL_CLIENT_SECRET=",
+		"# API URL of a self-hosted OpenPanel",
+		"# @required=false",
+		"OPENPANEL_API_URL=",
 		"# Sentry project DSN",
 		"# @type=url @required=false",
 		"SENTRY_DSN=",
 		"",
 	].join("\n"),
-	".env.production": "PORT=3000\nMIXPANEL_TOKEN=infisical()\n",
+	".env.production": "PORT=3000\nOPENPANEL_CLIENT_ID=infisical()\n",
 	".env.test": "CACHE_URL=memory://\nPORT=3000\n",
 	"biome.json": `${JSON.stringify({ css: {}, files: { includes: ["**", "!.react-router"] } }, null, "\t")}\n`,
 	"compose.yaml": `services:\n${block({ body: "  redis:\n    image: redis", comment: "#", piece: "redis" })}\n  postgres:\n    image: postgres\n`,
@@ -424,7 +430,7 @@ describe("pieceFilesRemove", () => {
 		expect(existsSync(join(directory, "src/redis-open.ts"))).toBe(false);
 	});
 
-	it("drops analytics, its test and MIXPANEL_TOKEN with the analytics piece", () => {
+	it("drops analytics, its test and the OPENPANEL_ settings with the analytics piece", () => {
 		using folder = projectCreate();
 		const directory = folder.path;
 		pieceFilesRemove(directory, "analytics");
@@ -440,7 +446,7 @@ describe("pieceFilesRemove", () => {
 		expect(read(directory, "src/server.ts")).not.toContain("analyticsOpen");
 		expect(read(directory, ".env.schema")).toBe(
 			projectFiles[".env.schema"]?.replace(
-				"# Mixpanel project token\n# @required=forEnv(production)\nMIXPANEL_TOKEN=\n",
+				"# OpenPanel client ID\n# @required=false\nOPENPANEL_CLIENT_ID=\n# OpenPanel client secret\n# @required=false\nOPENPANEL_CLIENT_SECRET=\n# API URL of a self-hosted OpenPanel\n# @required=false\nOPENPANEL_API_URL=\n",
 				"",
 			),
 		);

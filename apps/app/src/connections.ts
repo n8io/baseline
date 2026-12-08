@@ -82,7 +82,9 @@ export const connectionsOpen = async ({
 	// piece-start: analytics
 	const analyticsOpened = analyticsOpen({
 		steps,
-		token: ENV.MIXPANEL_TOKEN ?? null,
+		apiUrl: ENV.OPENPANEL_API_URL ?? null,
+		clientId: ENV.OPENPANEL_CLIENT_ID ?? null,
+		clientSecret: ENV.OPENPANEL_CLIENT_SECRET ?? null,
 	});
 	steps = analyticsOpened.steps;
 	// piece-end: analytics

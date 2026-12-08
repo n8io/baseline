@@ -27,8 +27,14 @@ export type PieceEntry = {
 	template?: { lines?: RegExp; paths: readonly RegExp[] };
 };
 
-// The MIXPANEL_TOKEN line, its comment and its decorators.
-const mixpanelTokenLines = /^(# Mixpanel.*\n)?(# @.*\n)*MIXPANEL_TOKEN=.*\n/m;
+// Each OPENPANEL_ line, its comment and its decorators.
+const openpanelLines = ["CLIENT_ID", "CLIENT_SECRET", "API_URL"].map(
+	(name) =>
+		new RegExp(
+			`^(# (?:OpenPanel|API URL of a self-hosted OpenPanel).*\\n)?(# @.*\\n)*OPENPANEL_${name}=.*\\n`,
+			"m",
+		),
+);
 // The SENTRY_DSN line, its comment and its decorators.
 const sentryDsnLines = /^(# Sentry.*\n)?(# @.*\n)*SENTRY_DSN=.*\n/m;
 // The LAUNCHDARKLY_SDK_KEY line, its comment and its decorators.
@@ -52,7 +58,7 @@ export const pieceScheduleLines =
 // holds to this order.
 export const pieceManifest = {
 	analytics: {
-		envs: [{ envs: ["schema", "production"], lines: [mixpanelTokenLines] }],
+		envs: [{ envs: ["schema", "production"], lines: openpanelLines }],
 		packages: ["@n8io/baseline-analytics"],
 		paths: ["src/analytics-open.ts", "src/analytics-open.test.ts"],
 		srcFiles: /-use-cases-analytics\.test\.ts$/,
