@@ -240,7 +240,7 @@ jobs:
       # The container (tag = the playwright version in apps/app/package.json; bump them together) ships the
       # system libraries, so nothing comes from the Ubuntu apt mirrors. Playwright
       # fetches only the Chromium build of the locked version (a no-op when the image already holds it).
-      - run: pnpm exec playwright install chromium
+      - run: pnpm test:e2e:install
       - name: Browser tests against the production build
         env:
           LIGHTHOUSE_REPORT_DIR: ${{ runner.temp }}/lighthouse
