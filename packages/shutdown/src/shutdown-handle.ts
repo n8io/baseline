@@ -10,7 +10,15 @@ import { shutdownLoggerDefault as logger } from "./shutdown-logger-default.ts";
  * One thing to close on shutdown: an intake (HTTP server, live streams, Event handlers) or a
  * resource (the queue, pools, clients, health, telemetry).
  */
-export type ShutdownStep = { name: string; close: () => Promise<void> };
+export type ShutdownStep = {
+	name: string;
+	close: () => Promise<void>;
+	/**
+	 * A resource's way to close without waiting on work it cannot finish. Used instead of `close`
+	 * once an intake was still open at the cutoff. Default `close`.
+	 */
+	force?: (() => Promise<void>) | null;
+};
 
 /**
  * The process and clock a shutdown handle uses. Every member defaults to the real one; a test
@@ -61,16 +69,18 @@ const lastResourceReserveMs = 1000;
 const timedOut = Symbol("timedOut");
 
 const stepClose = async ({
+	forced,
 	kind,
 	out,
 	step,
 }: {
+	forced?: boolean;
 	kind: string;
 	out: Pick<Logger, "error">;
 	step: ShutdownStep;
 }): Promise<boolean> => {
 	try {
-		await step.close();
+		await (forced && step.force ? step.force() : step.close());
 		return true;
 	} catch (error) {
 		out.error({ err: error }, `${kind} ${step.name} failed to close`);
@@ -155,6 +165,9 @@ export const shutdownHandleCreate = ({
 		timeout: (ms: number) => Promise<typeof timedOut>,
 	): Promise<boolean> => {
 		let clean = true;
+		// Set when an intake is still open at the cutoff: held work may never end, so a resource
+		// with a `force` closes through it.
+		let forced = false;
 		const cutoff = timeout(deadlineMs - resourceReserveMs);
 		const deadline = timeout(deadlineMs);
 		const lastReserve = timeout(deadlineMs - lastResourceReserveMs);
@@ -173,6 +186,7 @@ export const shutdownHandleCreate = ({
 		const intakeResult = await Promise.race([intakesDone, cutoff]);
 		if (intakeResult === timedOut) {
 			clean = false;
+			forced = true;
 			for (const intake of open) {
 				out.warn(`Intake ${intake.name} still open at the cutoff`);
 			}
@@ -186,7 +200,7 @@ export const shutdownHandleCreate = ({
 		const before = resources.slice(0, -1);
 		for (const [index, resource] of before.entries()) {
 			const closed = await Promise.race([
-				stepClose({ kind: "Resource", out, step: resource }),
+				stepClose({ forced, kind: "Resource", out, step: resource }),
 				lastReserve,
 			]);
 			if (closed === timedOut) {
@@ -204,7 +218,7 @@ export const shutdownHandleCreate = ({
 		}
 		if (last) {
 			const closed = await Promise.race([
-				stepClose({ kind: "Resource", out, step: last }),
+				stepClose({ forced, kind: "Resource", out, step: last }),
 				deadline,
 			]);
 			if (closed === timedOut) {

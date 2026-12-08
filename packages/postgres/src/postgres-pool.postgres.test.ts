@@ -20,6 +20,21 @@ describe("postgresPoolCreate", () => {
 		expect(Date.now() - started).toBeLessThan(2_000);
 	});
 
+	it("destroy closes a connection a caller still holds instead of waiting for it", async () => {
+		const pgPool = postgresPoolCreate({
+			databaseUrl: await postgresTestDatabaseCreate(),
+			max: 1,
+		});
+		const held = await pgPool.connect();
+		const stuck = held.query("SELECT pg_sleep(30)");
+		const rejected = expect(stuck).rejects.toThrow();
+
+		await pgPool.destroy();
+		await rejected;
+
+		await expect(pgPool.query("SELECT 1")).rejects.toThrow();
+	});
+
 	it("connects to Postgres 18", async () => {
 		await using pgPool = postgresPoolCreate({
 			databaseUrl: await postgresTestDatabaseCreate(),
