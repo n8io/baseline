@@ -10,12 +10,13 @@ import { repoRoot } from "./repo-root.ts";
 // 101: env.ts refuses a CACHE_URL without TLS, one more block (#884).
 // 102: env-memory.test.ts tests that refusal, one more block (#884).
 // 104: server.ts picks the rate limit store on Redis, an import and a call (#892).
-const markersMax = 104;
+// 108: browser analytics: the root loader and layout, and server.ts's CSP origin and load context (#927).
+const markersMax = 108;
 const markersPerFileMax = 6;
 // It opens every piece, one block each.
 const markersPerFileAllowed: Record<string, number> = {
 	"apps/app/src/connections.ts": 13,
-	"apps/app/src/server.ts": 9,
+	"apps/app/src/server.ts": 11,
 };
 
 // The marker line that scripts/pieces.ts deletes from; Markdown only describes markers.
