@@ -26,14 +26,14 @@ pnpm add @n8io/baseline-analytics
 import { analyticsOpenpanelCreate } from "@n8io/baseline-analytics";
 
 const analytics = analyticsOpenpanelCreate({
-  clientId: ENV.OPENPANEL_CLIENT_ID,
-  clientSecret: ENV.OPENPANEL_CLIENT_SECRET,
+	clientId: ENV.OPENPANEL_CLIENT_ID,
+	clientSecret: ENV.OPENPANEL_CLIENT_SECRET,
 });
 
 analytics.track({
-  actorId: actor.id,
-  name: "foo.created",
-  properties: { fooId: foo.id },
+	actorId: actor.id,
+	name: "foo.created",
+	properties: { fooId: foo.id },
 });
 ```
 
@@ -57,8 +57,8 @@ Tests pass `analyticsLoggerCreate()`, the Package's stand-in with no account (a 
 
 ```ts
 const analytics = analyticsOpenpanelCreate({
-  clientId: ENV.OPENPANEL_CLIENT_ID,
-  clientSecret: ENV.OPENPANEL_CLIENT_SECRET, // leave out in a browser
+	clientId: ENV.OPENPANEL_CLIENT_ID,
+	clientSecret: ENV.OPENPANEL_CLIENT_SECRET, // leave out in a browser
 });
 ```
 

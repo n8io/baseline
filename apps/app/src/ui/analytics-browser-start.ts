@@ -25,7 +25,7 @@ export const analyticsBrowserStart = ({
 		})
 		.catch(() => null);
 	const close = () => {
-		void opened.then((analytics) => analytics?.close());
+		void opened.then((analytics) => analytics?.close()).catch(() => undefined);
 	};
 	target.addEventListener("pagehide", close);
 	return () => {
