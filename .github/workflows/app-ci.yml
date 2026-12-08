@@ -296,7 +296,10 @@ jobs:
           POSTGRES_PASSWORD: baseline
           POSTGRES_USER: baseline
         # psql over TCP, not pg_isready: Postgres answers on its socket before the post-initdb restart.
+        # The data lives in memory: DROP DATABASE forces a checkpoint, and on the runner's disk that
+        # stalled a test hook past its 10 s limit (2026-12-08).
         options: >-
+          --tmpfs /var/lib/postgresql
           --health-cmd "psql -h 127.0.0.1 -U baseline -c 'select 1'"
           --health-interval 2s --health-timeout 5s --health-retries 30
         ports: ["5432:5432"]
