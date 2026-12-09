@@ -50,9 +50,8 @@ describe("release.yml", () => {
 
 		expect(version).not.toContain("id-token: write");
 		expect(publish.match(/id-token: write/g)).toHaveLength(1);
-		expect(release.match(/persist-credentials: false/g)).toHaveLength(3);
+		expect(release.match(/persist-credentials: false/g)).toHaveLength(2);
 		expect(release.match(/pnpm install .*/g)).toEqual([
-			"pnpm install --frozen-lockfile --ignore-scripts",
 			"pnpm install --frozen-lockfile --ignore-scripts",
 			"pnpm install --frozen-lockfile --ignore-scripts",
 		]);

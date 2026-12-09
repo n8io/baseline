@@ -13,5 +13,7 @@ rules:
   self-repository:
     ignore:
       # A local ./.github/workflows/x.yml call is the form test/ci-shared-blocks.test.ts and the
-      # Template's pins read; the $/ spelling does the same job but is newer than they are.
+      # Template's pins read; the $/ spelling does the same job but is newer than they are. release.yml
+      # calls site.yml the same way.
       - ci.yml
+      - release.yml
