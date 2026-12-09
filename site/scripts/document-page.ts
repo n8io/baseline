@@ -1,4 +1,5 @@
 import { frontmatterCreate } from "./frontmatter.ts";
+import { pageDescriptionFind } from "./page-description.ts";
 
 export type DocumentPageOptions = {
 	markdown: string;
@@ -20,10 +21,12 @@ export const documentPageCreate = ({
 			"documentPageCreate: the document must open with a # title",
 		);
 	}
+	const body = rest.join("\n").trimStart();
 	const fields = {
+		description: pageDescriptionFind(body),
 		title: title ?? found,
 		...(order === undefined || order === null ? {} : { sidebar: { order } }),
 	};
 
-	return `${frontmatterCreate(fields)}${rest.join("\n").trimStart()}`;
+	return `${frontmatterCreate(fields)}${body}`;
 };

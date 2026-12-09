@@ -24,6 +24,10 @@ pnpm --filter site test    # generator, link rewriting, versions, landing snippe
 
 `SITE_BASE` is the path served (default `/`), `SITE_OUT` the output folder (default `dist`), `SITE_REF` pins repository links to a commit (the release workflow passes the release commit; default `main`).
 
+## Search engines and link previews
+
+Each page's description is its source's first prose paragraph (`scripts/page-description.ts`), so a README's bold promise is also its search snippet. `src/route-data.ts` adds what Starlight leaves out (`scripts/site-head.ts`): a canonical URL on `latest/`, an Open Graph image per page from `src/pages/og/`, the theme colour, and JSON-LD on the landing page. `robots.txt` can only live at the domain root, which this repository does not serve.
+
 ## Versions
 
 `release.yml`'s `site` job runs after a release that published. It builds `/baseline/v<major>/` and `/baseline/latest/`, then `site/scripts/site-publish.ts` adds both to the `gh-pages` branch beside the older majors, rewrites `versions.json` and the root redirect to `latest/`, and pushes with the release App's token. An older major republished never replaces `latest/`. The header's version switch reads `versions.json` at runtime, so a frozen version lists newer ones. Pages serves the `gh-pages` branch (Settings, Pages, Deploy from a branch: `gh-pages`, `/`), set once by hand. CI's `site` job builds and tests the site on a pull request that changes what it is made from.
