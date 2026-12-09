@@ -30,7 +30,7 @@ export type FeatureFlagsServerFliptOptions<
 > = {
 	/** Flipt's static client token, sent as a bearer token. Leave it out when Flipt needs none. A blank one throws a `TypeError`. */
 	readonly clientToken?: string | null;
-	/** The kind whose `id` is Flipt's entity id, which percentage rollouts bucket by. Default `actor`. A context without it has the entity id `""`. */
+	/** The kind whose `id` is Flipt's entity id, which percentage rollouts bucket by. Default `actor`. A context without it has the entity id `"anonymous"`, so a flag without targeting still evaluates. */
 	readonly entityKind?: string | null;
 	/** Flipt v2's environment. Default `default`. */
 	readonly environment?: string | null;

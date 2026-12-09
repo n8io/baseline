@@ -79,16 +79,16 @@ Build the handle per request and drop it; never keep a context between requests 
 
 Flipt has boolean and variant flags only, so each flag's declared fallback picks how it is read:
 
-| Declared fallback | Flipt flag | The value is                                                                                     |
-| ----------------- | ---------- | ------------------------------------------------------------------------------------------------ |
-| boolean           | boolean    | `enabled`                                                                                        |
-| string            | variant    | the variant key                                                                                  |
-| number            | variant    | the variant's JSON attachment (`3`), or a key that spells a number                               |
-| object            | variant    | the variant's JSON attachment, which must be an object (an array only where the fallback is one) |
+| Declared fallback | Flipt flag | The value is                                                                               |
+| ----------------- | ---------- | ------------------------------------------------------------------------------------------ |
+| boolean           | boolean    | `enabled`                                                                                  |
+| string            | variant    | the variant key                                                                            |
+| number            | variant    | the attachment object's `value` (`{"value": 3}`), or else a key that spells a number (`3`) |
+| object            | variant    | the variant's attachment, which must be an object (a list only where the fallback is one)  |
 
-A variant flag that is disabled or matches no segment reads as the declared fallback without a fallback log. A missing flag, a flag of the other type, or an attachment that is not the declared type is a fallback with a reason, as everywhere.
+Flipt v2 takes only an object, a list or null as an attachment, so a number is never a bare attachment. A variant is what Flipt answers, including the flag's default variant when no rule matches (and a disabled flag's default variant). A variant flag with no variant to give (no default variant, no match) reads as the declared fallback without a fallback log. A missing flag, a flag of the other type, or an attachment that is not the declared type is a fallback with a reason, as everywhere.
 
-**Context.** Flipt evaluates one entity per call: the `id` of the `entityKind` entry (default `actor`) is its entity id, and a percentage rollout buckets by it. A context without that kind has the entity id `""`. Every kind, that one too, flattens to the strings Flipt's constraints name: `<kind>.id` and `<kind>.<attribute>` (`actor.plan`, `customer.seats`); a number or boolean becomes its text.
+**Context.** Flipt evaluates one entity per call: the `id` of the `entityKind` entry (default `actor`) is its entity id, and a percentage rollout buckets by it. A context without that kind has the entity id `"anonymous"` (shared by every such context, so a percentage rollout puts them in one bucket), which lets a flag without targeting still evaluate. Every kind, that one too, flattens to the strings Flipt's constraints name: `<kind>.id` and `<kind>.<attribute>` (`actor.plan`, `customer.seats`); a number or boolean becomes its text.
 
 **Start.** The client does not retry its own start, so a start Flipt did not answer (`ready` settles `failed` or `timeout`) is tried again every `retryMs` (default 5000) until it connects; reads are fallbacks until then. `clientToken` is a static token sent as a bearer token. The OpenTelemetry provider name is `flipt`.
 

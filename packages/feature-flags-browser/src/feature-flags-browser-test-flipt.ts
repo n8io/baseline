@@ -1,4 +1,11 @@
-import type { FeatureFlagContextResolved } from "@n8io/baseline-feature-flags/adapter";
+import {
+	type FeatureFlagContextResolved,
+	featureFlagsFliptContextEntityIdAnonymous,
+} from "@n8io/baseline-feature-flags/adapter";
+import {
+	featureFlagsFliptTestEvaluatorCreate,
+	featureFlagsFliptTestEvaluatorFlagOf,
+} from "@n8io/baseline-feature-flags/test-contracts";
 import type { FeatureFlagsBrowserFliptClient } from "./feature-flags-browser-flipt-source.ts";
 
 /** Raw values by flag key for the entity a request names, as Flipt would hold them. */
@@ -20,17 +27,10 @@ export type FeatureFlagsBrowserTestFliptClient =
 		valuesSet(values: Values): void;
 	};
 
-const variantOf = (
-	value: unknown,
-): { variantAttachment: string; variantKey: string } =>
-	typeof value === "string"
-		? { variantAttachment: "", variantKey: value }
-		: { variantAttachment: JSON.stringify(value), variantKey: "variant" };
-
 /**
- * An in-memory stand-in for Flipt's browser client, with the engine's behaviour: a missing flag
- * and a flag of the other type throw. The context a request carries is its entity id, as an
- * `actor`.
+ * An in-memory stand-in for Flipt's browser client, answering as Flipt's engine does (see
+ * `featureFlagsFliptTestEvaluatorCreate`). The entity id of a request is its context's `actor`;
+ * the anonymous entity id is a context with none.
  */
 export const featureFlagsBrowserTestFliptCreate = ({
 	values,
@@ -41,15 +41,19 @@ export const featureFlagsBrowserTestFliptCreate = ({
 	let closes = 0;
 	const listeners = new Set<() => void>();
 	const requests: FeatureFlagsBrowserTestFliptClient["requests"][number][] = [];
-	const flagOf = (request: { entityId: string; flagKey: string }): unknown => {
-		const all = current(
-			request.entityId === "" ? {} : { actor: { id: request.entityId } },
-		);
-		if (!Object.hasOwn(all, request.flagKey)) {
-			throw new Error(`flag "default/${request.flagKey}" not found`);
-		}
-		return all[request.flagKey];
-	};
+	const evaluatorOf = (entityId: string) =>
+		featureFlagsFliptTestEvaluatorCreate({
+			flagOf: (flagKey) => {
+				const all = current(
+					entityId === featureFlagsFliptContextEntityIdAnonymous
+						? {}
+						: { actor: { id: entityId } },
+				);
+				return Object.hasOwn(all, flagKey)
+					? featureFlagsFliptTestEvaluatorFlagOf(all[flagKey])
+					: undefined;
+			},
+		});
 	return {
 		addStateUpdateListener: (listener) => {
 			listeners.add(listener);
@@ -64,23 +68,11 @@ export const featureFlagsBrowserTestFliptCreate = ({
 		closes: () => closes,
 		evaluateBoolean: (request) => {
 			requests.push(request);
-			const value = flagOf(request);
-			if (typeof value !== "boolean") {
-				throw new Error("flag type mismatch: not a boolean flag");
-			}
-			return { enabled: value, reason: "MATCH_EVALUATION_REASON" };
+			return evaluatorOf(request.entityId).evaluateBoolean(request);
 		},
 		evaluateVariant: (request) => {
 			requests.push(request);
-			const value = flagOf(request);
-			if (typeof value === "boolean") {
-				throw new Error("flag type mismatch: not a variant flag");
-			}
-			return {
-				match: true,
-				reason: "MATCH_EVALUATION_REASON",
-				...variantOf(value),
-			};
+			return evaluatorOf(request.entityId).evaluateVariant(request);
 		},
 		requests,
 		valuesSet: (next) => {

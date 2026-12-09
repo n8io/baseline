@@ -1,0 +1,6 @@
+// A31: Flipt's client is a flag vendor's SDK too
+// expect: A31: only @n8io/baseline-feature-flags-server and -browser import a flag vendor's SDK
+// @file src/contexts/bar/application/bar-checkout.ts
+import { FliptClient } from "@flipt-io/flipt-client-js/node";
+
+export const barCheckout = () => FliptClient;

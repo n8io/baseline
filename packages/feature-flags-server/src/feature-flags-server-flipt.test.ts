@@ -91,7 +91,7 @@ describe("featureFlagsServerFlipt source", () => {
 		]);
 	});
 
-	it("takes the entity id from entityKind, and is empty without that kind", async () => {
+	it("takes the entity id from entityKind, and is anonymous without that kind", async () => {
 		const client = featureFlagsServerTestFliptCreate({
 			values: { "item-limit": 3 },
 		});
@@ -101,14 +101,24 @@ describe("featureFlagsServerFlipt source", () => {
 			.context({ actor: { id: "a1" }, customer: { id: "c1" } })
 			.get("itemLimit");
 		await featureFlags.context(actor).get("itemLimit");
-		expect(client.requests.map(({ entityId }) => entityId)).toEqual(["c1", ""]);
+		expect(client.requests.map(({ entityId }) => entityId)).toEqual([
+			"c1",
+			"anonymous",
+		]);
 	});
 
-	it("reads a number from the attachment or a numeric key, and an object from the attachment", async () => {
+	it("reads a number from a numeric key or the attachment's value, and an object from the attachment", async () => {
 		const featureFlags = flagsOf(
 			sourceOf(
 				featureFlagsServerTestFliptCreate({
-					values: { "item-limit": 7, theme: { mode: "dark" } },
+					flags: {
+						"item-limit": {
+							defaultVariant: "v",
+							type: "variant",
+							variants: { v: { value: 7 } },
+						},
+					},
+					values: { theme: { mode: "dark" } },
 				}),
 			),
 		);
@@ -118,14 +128,33 @@ describe("featureFlagsServerFlipt source", () => {
 		expect(await handle.get("theme")).toEqual({ mode: "dark" });
 		const keyed = flagsOf(
 			sourceOf(
-				featureFlagsServerTestFliptCreate({ values: { "item-limit": "4" } }),
+				featureFlagsServerTestFliptCreate({ values: { "item-limit": 4 } }),
 			),
 		);
 		await keyed.ready;
 		expect(await keyed.context(actor).get("itemLimit")).toBe(4);
 	});
 
-	it("reads a variant that does not match as the declared value, not as a failure", async () => {
+	it("reads a flag's default variant, and a disabled flag's, as Flipt answers", async () => {
+		const featureFlags = flagsOf(
+			sourceOf(
+				featureFlagsServerTestFliptCreate({
+					flags: {
+						"item-limit": {
+							defaultVariant: "25",
+							enabled: false,
+							type: "variant",
+							variants: { "25": undefined },
+						},
+					},
+				}),
+			),
+		);
+		await featureFlags.ready;
+		expect(await featureFlags.context(actor).get("itemLimit")).toBe(25);
+	});
+
+	it("reads a variant flag with no variant to give as the declared value, not as a failure", async () => {
 		const fallbacks: unknown[] = [];
 		const featureFlags = featureFlagsServerCreate({
 			flags: featureFlagsTestDefs,
@@ -133,8 +162,13 @@ describe("featureFlagsServerFlipt source", () => {
 			onFallback: (fallback) => fallbacks.push(fallback),
 			source: sourceOf(
 				featureFlagsServerTestFliptCreate({
-					disabled: ["item-limit"],
-					values: { "item-limit": 3 },
+					flags: {
+						"item-limit": {
+							enabled: false,
+							type: "variant",
+							variants: { "25": undefined },
+						},
+					},
 				}),
 			),
 		});

@@ -1,6 +1,11 @@
+import {
+	type FeatureFlagsFliptTestFlag,
+	featureFlagsFliptTestEvaluatorCreate,
+	featureFlagsFliptTestEvaluatorFlagOf,
+} from "@n8io/baseline-feature-flags/test-contracts";
 import type { FeatureFlagsServerFliptClient } from "./feature-flags-server-flipt-source.ts";
 
-/** A Flipt client over raw values by flag key, as Flipt's engine answers: booleans are boolean flags, the rest variants. */
+/** A Flipt client over raw values by flag key, answering as Flipt's engine does. */
 export type FeatureFlagsServerTestFliptClient =
 	FeatureFlagsServerFliptClient & {
 		/** Every request the client was asked, in order. */
@@ -12,32 +17,28 @@ export type FeatureFlagsServerTestFliptClient =
 		readonly closes: () => number;
 	};
 
-const variantOf = (
-	value: unknown,
-): { variantAttachment: string; variantKey: string } =>
-	typeof value === "string"
-		? { variantAttachment: "", variantKey: value }
-		: { variantAttachment: JSON.stringify(value), variantKey: "variant" };
-
 /**
- * An in-memory stand-in for Flipt's Node client, with the engine's behaviour: a missing flag and
- * a flag of the other type throw, and a variant in `disabled` does not match.
+ * An in-memory stand-in for Flipt's Node client. `values` are raw values by flag key (see
+ * `featureFlagsFliptTestEvaluatorFlagOf`); `flags` are flags as Flipt holds them, for a case a
+ * raw value cannot say (a disabled flag, a matched rule, an attachment object).
  */
 export const featureFlagsServerTestFliptCreate = ({
-	disabled = [],
-	values,
+	flags = {},
+	values = {},
 }: {
-	disabled?: readonly string[];
-	values: Readonly<Record<string, unknown>>;
+	flags?: Readonly<Record<string, FeatureFlagsFliptTestFlag>>;
+	values?: Readonly<Record<string, unknown>>;
 }): FeatureFlagsServerTestFliptClient => {
 	const requests: FeatureFlagsServerTestFliptClient["requests"][number][] = [];
 	let closes = 0;
-	const flagOf = (flagKey: string): unknown => {
-		if (!Object.hasOwn(values, flagKey)) {
-			throw new Error(`flag "default/${flagKey}" not found`);
-		}
-		return values[flagKey];
-	};
+	const evaluator = featureFlagsFliptTestEvaluatorCreate({
+		flagOf: (flagKey) =>
+			Object.hasOwn(flags, flagKey)
+				? flags[flagKey]
+				: Object.hasOwn(values, flagKey)
+					? featureFlagsFliptTestEvaluatorFlagOf(values[flagKey])
+					: undefined,
+	});
 	return {
 		close: () => {
 			closes += 1;
@@ -45,30 +46,11 @@ export const featureFlagsServerTestFliptCreate = ({
 		closes: () => closes,
 		evaluateBoolean: (request) => {
 			requests.push(request);
-			const value = flagOf(request.flagKey);
-			if (typeof value !== "boolean") {
-				throw new Error("flag type mismatch: not a boolean flag");
-			}
-			return { enabled: value, reason: "MATCH_EVALUATION_REASON" };
+			return evaluator.evaluateBoolean(request);
 		},
 		evaluateVariant: (request) => {
 			requests.push(request);
-			const value = flagOf(request.flagKey);
-			if (typeof value === "boolean") {
-				throw new Error("flag type mismatch: not a variant flag");
-			}
-			return disabled.includes(request.flagKey)
-				? {
-						match: false,
-						reason: "FLAG_DISABLED_EVALUATION_REASON",
-						variantAttachment: "",
-						variantKey: "",
-					}
-				: {
-						match: true,
-						reason: "MATCH_EVALUATION_REASON",
-						...variantOf(value),
-					};
+			return evaluator.evaluateVariant(request);
 		},
 		requests,
 	};

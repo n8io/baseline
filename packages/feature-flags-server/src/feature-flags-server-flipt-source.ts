@@ -1,14 +1,14 @@
 import type { FeatureFlagsReadyStatus } from "@n8io/baseline-feature-flags";
-import type { FeatureFlagsServerSource } from "@n8io/baseline-feature-flags/adapter";
-import { sharedTimeRace } from "@n8io/baseline-shared";
-import { featureFlagsServerFliptContext } from "./feature-flags-server-flipt-context.ts";
 import {
-	type FeatureFlagsServerFliptEvaluator,
-	featureFlagsServerFliptRead,
-} from "./feature-flags-server-flipt-read.ts";
+	type FeatureFlagsFliptEvaluator,
+	type FeatureFlagsServerSource,
+	featureFlagsFliptContext,
+	featureFlagsFliptRead,
+} from "@n8io/baseline-feature-flags/adapter";
+import { sharedTimeRace } from "@n8io/baseline-shared";
 
 /** Flipt's client as the source uses it: its evaluations, and closing it. */
-export type FeatureFlagsServerFliptClient = FeatureFlagsServerFliptEvaluator & {
+export type FeatureFlagsServerFliptClient = FeatureFlagsFliptEvaluator & {
 	close(): void;
 };
 
@@ -50,14 +50,19 @@ export const featureFlagsServerFliptSourceCreate = ({
 			return false;
 		}
 	};
-	const retry = async (): Promise<void> => {
-		await sleep(retryMs);
-		if (!closed && !(await attempt())) {
-			await retry();
-		}
-	};
 	const first = attempt();
-	void first.then((connected) => (connected ? undefined : retry()));
+	// The client does not retry its own start: try again every `retryMs` until connected or closed.
+	void (async () => {
+		if (await first) {
+			return;
+		}
+		while (!closed) {
+			await sleep(retryMs);
+			if (closed || (await attempt())) {
+				return;
+			}
+		}
+	})();
 	return {
 		close: async () => {
 			closed = true;
@@ -68,11 +73,11 @@ export const featureFlagsServerFliptSourceCreate = ({
 			if (client === null) {
 				return { found: false, reason: "vendorError" };
 			}
-			const { attributes, entityId } = featureFlagsServerFliptContext({
+			const { attributes, entityId } = featureFlagsFliptContext({
 				context,
 				entityKind,
 			});
-			return featureFlagsServerFliptRead({
+			return featureFlagsFliptRead({
 				attributes,
 				entityId,
 				evaluator: client,

@@ -106,7 +106,7 @@ describe("featureFlagsBrowserFlipt source", () => {
 		});
 	});
 
-	it("reads a number and an object from the variant attachment", async () => {
+	it("reads a number from a numeric key and an object from the variant attachment", async () => {
 		const client = clientOf({
 			client: featureFlagsBrowserTestFliptCreate({
 				values: () => ({ "item-limit": 7, theme: { mode: "dark" } }),
@@ -117,7 +117,7 @@ describe("featureFlagsBrowserFlipt source", () => {
 		expect(client.flags.get("theme")).toEqual({ mode: "dark" });
 	});
 
-	it("uses the empty entity id for an anonymous context", async () => {
+	it("uses the anonymous entity id for a context without the entity kind", async () => {
 		const flipt = featureFlagsBrowserTestFliptCreate({
 			values: () => ({ "item-limit": 3 }),
 		});
@@ -127,7 +127,7 @@ describe("featureFlagsBrowserFlipt source", () => {
 		});
 		await client.ready;
 		client.flags.get("itemLimit");
-		expect(flipt.requests[0]?.entityId).toBe("");
+		expect(flipt.requests[0]?.entityId).toBe("anonymous");
 	});
 
 	it("reports ready failed when Flipt is down, then connects on a retry and tells subscribers", async () => {

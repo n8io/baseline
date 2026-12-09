@@ -71,9 +71,9 @@ If the page sends a Content Security Policy, its `connect-src` must allow the or
 
 <details><summary><b>Flipt</b></summary>
 
-Flipt has boolean and variant flags only, so each flag's declared fallback picks how it is read: a boolean fallback reads a boolean flag; a string one a variant flag's key; a number one the variant's JSON attachment (`3`), or a key that spells a number; an object one the variant's JSON attachment. A disabled variant flag reads as the declared fallback. An attachment that is not the declared type is a fallback with a reason.
+Flipt has boolean and variant flags only, so each flag's declared fallback picks how it is read: a boolean fallback reads a boolean flag; a string one a variant flag's key; a number one the attachment object's `value` (`{"value": 3}`; Flipt v2 takes no bare number as an attachment), or else a key that spells a number; an object one the variant's attachment. A variant is what Flipt answers, including the flag's default variant when no rule matches; a flag with no variant to give reads as the declared fallback. An attachment that is not the declared type is a fallback with a reason.
 
-**Context.** The `id` of the `entityKind` entry (default `actor`) is Flipt's entity id, which a percentage rollout buckets by; a context without it has the entity id `""`. Every kind flattens to `<kind>.id` and `<kind>.<attribute>` strings, which is what a Flipt constraint names. `contextSet` replaces the whole context and calls the subscribers.
+**Context.** The `id` of the `entityKind` entry (default `actor`) is Flipt's entity id, which a percentage rollout buckets by; a context without it has the entity id `"anonymous"` (shared by every such context, so a percentage rollout puts them in one bucket), which lets a flag without targeting still evaluate. Every kind flattens to `<kind>.id` and `<kind>.<attribute>` strings, which is what a Flipt constraint names. `contextSet` replaces the whole context and calls the subscribers.
 
 **Authentication.** The browser's stream is an `EventSource`, which cannot send an authorization header, so an authenticated Flipt answers it 401. Point `url` at a same-origin route that proxies `/client/v2/**` to Flipt and adds a read-only token: the browser holds no token and Flipt stays private. `vendor.authentication` is refused.
 

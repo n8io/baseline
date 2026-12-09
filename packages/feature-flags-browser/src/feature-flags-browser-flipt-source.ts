@@ -1,22 +1,19 @@
 import type { FeatureFlagsReadyStatus } from "@n8io/baseline-feature-flags";
-import type {
-	FeatureFlagContextResolved,
-	FeatureFlagsClientSource,
+import {
+	type FeatureFlagContextResolved,
+	type FeatureFlagsClientSource,
+	type FeatureFlagsFliptEvaluator,
+	featureFlagsFliptContext,
+	featureFlagsFliptRead,
 } from "@n8io/baseline-feature-flags/adapter";
 import { sharedTimeRace } from "@n8io/baseline-shared";
-import { featureFlagsBrowserFliptContext } from "./feature-flags-browser-flipt-context.ts";
-import {
-	type FeatureFlagsBrowserFliptEvaluator,
-	featureFlagsBrowserFliptRead,
-} from "./feature-flags-browser-flipt-read.ts";
 
 /** Flipt's client as the source uses it: its evaluations, its change events, and closing it. */
-export type FeatureFlagsBrowserFliptClient =
-	FeatureFlagsBrowserFliptEvaluator & {
-		/** Calls `listener` after the client applied changed flag state; returns the way to stop. */
-		addStateUpdateListener(listener: () => void): () => void;
-		close(): void;
-	};
+export type FeatureFlagsBrowserFliptClient = FeatureFlagsFliptEvaluator & {
+	/** Calls `listener` after the client applied changed flag state; returns the way to stop. */
+	addStateUpdateListener(listener: () => void): () => void;
+	close(): void;
+};
 
 const sleep = (ms: number): Promise<void> =>
 	new Promise((resolve) => {
@@ -67,14 +64,19 @@ export const featureFlagsBrowserFliptSourceCreate = ({
 			return false;
 		}
 	};
-	const retry = async (): Promise<void> => {
-		await sleep(retryMs);
-		if (!closed && !(await attempt())) {
-			await retry();
-		}
-	};
 	const first = attempt();
-	void first.then((connected) => (connected ? undefined : retry()));
+	// The client does not retry its own start: try again every `retryMs` until connected or closed.
+	void (async () => {
+		if (await first) {
+			return;
+		}
+		while (!closed) {
+			await sleep(retryMs);
+			if (closed || (await attempt())) {
+				return;
+			}
+		}
+	})();
 	return {
 		close: async () => {
 			closed = true;
@@ -90,11 +92,11 @@ export const featureFlagsBrowserFliptSourceCreate = ({
 			if (client === null) {
 				return { found: false, reason: "vendorError" };
 			}
-			const { attributes, entityId } = featureFlagsBrowserFliptContext({
+			const { attributes, entityId } = featureFlagsFliptContext({
 				context: current,
 				entityKind,
 			});
-			return featureFlagsBrowserFliptRead({
+			return featureFlagsFliptRead({
 				attributes,
 				entityId,
 				evaluator: client,
