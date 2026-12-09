@@ -87,39 +87,12 @@ jobs:
         with:
           # The release tags go through the GitHub API with this token.
           github-token: ${{ steps.app-token.outputs.token }}
-          # Publishes, then waits for npm to serve every Package so the release tags follow installable versions.
+          # Publishes, waits for npm to serve every Package, then points v<major> at the release commit.
+          # The action pushes the release tags only after that, so Projects on app-ci.yml@v<major> never see
+          # an app@<version> tag before v<major> exists.
           publish-script: pnpm release:publish
         env:
           # Provenance needs n8io/baseline to be public.
           NPM_CONFIG_PROVENANCE: "true"
-      # Point v<major> at the newest app@<major>.x.y release, so projects on
-      # app-ci.yml@v<major> get it.
-      - if: steps.changesets.outputs.has-changesets == 'false'
-        run: |
-          # The push goes to an explicit URL with the App token, not a credential left by checkout.
-          remote="${PUSH_URL:-origin}"
-          git fetch --force --tags origin
-          tag=$(git tag --list 'app@*' --sort=-version:refname | head -n 1)
-          if [ -z "$tag" ]; then exit 0; fi
-          major="v${tag#app@}"
-          major="${major%%.*}"
-          # app@0.x (the untagged app's first tag) is not a release.
-          if [ "$major" = "v0" ]; then exit 0; fi
-          new=$(git rev-parse "$tag^{commit}")
-          old=$(git rev-parse -q --verify "refs/tags/$major^{commit}" || true)
-          if [ -z "$old" ]; then
-            git tag "$major" "$new"
-            git push "$remote" "refs/tags/$major"
-            exit 0
-          fi
-          if [ "$old" = "$new" ]; then exit 0; fi
-          # Only move forward: a v<major> already ahead of (or beside) the newest app@<major> tag stays put.
-          if ! git merge-base --is-ancestor "$old" "$new"; then
-            echo "$major is not behind $tag, leaving it"
-            exit 0
-          fi
-          # The lease fails the push if someone moved the tag since the fetch above.
-          git tag -f "$major" "$new"
-          git push --force-with-lease="refs/tags/$major:$old" "$remote" "refs/tags/$major"
-        env:
+          # The v<major> push goes to an explicit URL with the App token, not a credential left by checkout.
           PUSH_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}.git

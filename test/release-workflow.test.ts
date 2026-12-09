@@ -57,27 +57,32 @@ describe("release.yml", () => {
 		]);
 	});
 
-	it("pushes the v<major> tag to an explicit URL with the App token", () => {
-		expect(release).toContain(
+	it("hands the v<major> push the App token as an explicit URL, kept out of the checkout", () => {
+		const step = release.slice(release.lastIndexOf("- id: changesets"));
+		expect(step).toContain(
 			// biome-ignore lint/plugin: this is the workflow's YAML text, with its `${{ }}` expressions, not a URL the test builds.
 			`PUSH_URL: https://x-access-token:\${{ steps.app-token.outputs.token }}@github.com/\${{ github.repository }}.git`,
 		);
-		expect(release).toContain('"$remote" "refs/tags/$major"');
+		expect(release).not.toContain("git push");
 	});
 
-	// The tag step is in the job that publishes, after changesets/action, so the run that merges the
-	// Version packages PR moves the tag. The docs say so; this keeps them and the workflow in step.
-	it("moves v<major> in the same run, as the docs say", () => {
-		const changesets = release.lastIndexOf("- id: changesets");
-		const tag = release.indexOf(
-			"- if: steps.changesets.outputs.has-changesets == 'false'",
-		);
+	// changesets/action pushes app@<version> right after publish-script exits, and a Project's CI on
+	// app-ci.yml@v<major> can start the moment that tag is there. So v<major> is moved by the script,
+	// last, and the workflow has no later step for it.
+	it("moves v<major> inside the publish script, before the release tags are pushed", () => {
+		const scripts = JSON.parse(
+			readFileSync(join(root, "package.json"), "utf8"),
+		) as { scripts: Record<string, string> };
+		const steps = (scripts.scripts["release:publish"] ?? "").split(" && ");
 
-		expect(changesets).toBeGreaterThan(-1);
-		expect(tag).toBeGreaterThan(changesets);
-		expect(release.slice(tag)).toContain(
-			'git push --force-with-lease="refs/tags/$major:$old" "$remote" "refs/tags/$major"',
-		);
+		expect(release).toContain("publish-script: pnpm release:publish");
+		expect(steps[0]).toBe("changeset publish");
+		expect(steps[1]).toContain("scripts/release-npm-wait.ts");
+		expect(steps[2]).toContain("scripts/release-major-tag.ts");
+		expect(steps).toHaveLength(3);
+
+		const changesets = release.lastIndexOf("- id: changesets");
+		expect(release.slice(changesets)).not.toMatch(/\n {6}- /);
 
 		const contextRelease = readFileSync(join(root, "CONTEXT.md"), "utf8").match(
 			/^\*\*Release\*\*:\n(.*)$/m,
@@ -90,5 +95,8 @@ describe("release.yml", () => {
 		expect(contextRelease).toContain("the same `release.yml` run");
 		expect(contextRelease).not.toContain("next push");
 		expect(releaseDoc).toContain("The same `release.yml` run");
+		expect(releaseDoc).toContain(
+			"before the run pushes the `app@<version>` tag",
+		);
 	});
 });
