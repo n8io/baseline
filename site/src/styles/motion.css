@@ -1,0 +1,26 @@
+/* Motion is CSS only and only for readers who allow it. A section fades up as it scrolls into view;
+   where scroll-driven animation is missing, it is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+	@keyframes reveal {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	@supports (animation-timeline: view()) {
+		[data-reveal] {
+			animation: reveal 400ms ease-out both;
+			animation-range: entry 0% entry 35%;
+			animation-timeline: view();
+		}
+	}
+
+	.sl-markdown-content {
+		animation: reveal 300ms ease-out both;
+	}
+}

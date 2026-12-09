@@ -1,0 +1,19 @@
+{
+	"$schema": "../node_modules/turbo/schema.json",
+	"extends": ["//"],
+	"tasks": {
+		// The build reads the READMEs and docs the root config leaves out of every task's inputs.
+		"build": {
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"../README.md",
+				"../docs/**",
+				"../packages/*/README.md",
+				"../apps/app/package.json",
+				"!../docs/agents/**"
+			],
+			"outputs": ["dist/**", "dist-*/**"]
+		},
+		"check": { "dependsOn": ["^build"] }
+	}
+}

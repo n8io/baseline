@@ -64,6 +64,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      published: ${{ steps.changesets.outputs.published }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,3 +98,59 @@ jobs:
           NPM_CONFIG_PROVENANCE: "true"
           # The v<major> push goes to an explicit URL with the App token, not a credential left by checkout.
           PUSH_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}.git
+
+  # With a release published, builds the site twice, as v<major> and as latest, and adds both to the
+  # gh-pages branch beside the older majors. No id-token and no install scripts; the App token exists
+  # only after the builds, and reaches the push through PUSH_URL, never a credential left by checkout.
+  site:
+    needs: publish
+    if: needs.publish.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - id: version
+        run: echo "release=v$(node -p 'require("./apps/app/package.json").version.split(".")[0]')" >> "$GITHUB_OUTPUT"
+      # Repository links in both builds point at this release's app@<version> tag.
+      - env:
+          RELEASE: ${{ steps.version.outputs.release }}
+          SITE_OUT: ${{ runner.temp }}/site-release
+          SITE_RELEASE: "true"
+        run: SITE_BASE="/baseline/$RELEASE/" pnpm --filter site build
+      - env:
+          SITE_OUT: ${{ runner.temp }}/site-latest
+          SITE_RELEASE: "true"
+        run: SITE_BASE=/baseline/latest/ pnpm --filter site build
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          permission-contents: write
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      # The fetch goes to an explicit URL with the App token. A first release has no gh-pages yet: the branch starts empty.
+      - env:
+          PUSH_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}.git
+        run: |
+          git init --quiet "$RUNNER_TEMP/pages"
+          git -C "$RUNNER_TEMP/pages" checkout --quiet --orphan gh-pages
+          if git ls-remote --exit-code --heads "$PUSH_URL" gh-pages > /dev/null; then
+            git -C "$RUNNER_TEMP/pages" fetch --quiet --depth 1 "$PUSH_URL" gh-pages
+            git -C "$RUNNER_TEMP/pages" reset --quiet --hard FETCH_HEAD
+          fi
+      # Copies both builds in, rewrites versions.json and the root redirect, commits and pushes.
+      - env:
+          PUSH_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}.git
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: >-
+          node site/scripts/site-publish.ts --release "$RELEASE" --built "$RUNNER_TEMP/site-release"
+          --latest "$RUNNER_TEMP/site-latest" --target "$RUNNER_TEMP/pages" --push

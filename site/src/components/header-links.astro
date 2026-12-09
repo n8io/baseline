@@ -1,0 +1,27 @@
+---
+import VersionSwitch from "./version-switch.astro";
+---
+
+<div class="links">
+	<VersionSwitch />
+	<a href="https://github.com/n8io/baseline">GitHub</a>
+</div>
+
+<style>
+	@layer starlight.core {
+		.links {
+			align-items: center;
+			display: flex;
+			gap: 1rem;
+		}
+		a {
+			color: var(--sl-color-gray-2);
+			font-size: var(--sl-text-sm);
+			text-decoration: none;
+			transition: color 150ms;
+		}
+		a:hover {
+			color: var(--sl-color-white);
+		}
+	}
+</style>

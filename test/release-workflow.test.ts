@@ -50,15 +50,19 @@ describe("release.yml", () => {
 
 		expect(version).not.toContain("id-token: write");
 		expect(publish.match(/id-token: write/g)).toHaveLength(1);
-		expect(release.match(/persist-credentials: false/g)).toHaveLength(2);
+		expect(release.match(/persist-credentials: false/g)).toHaveLength(3);
 		expect(release.match(/pnpm install .*/g)).toEqual([
+			"pnpm install --frozen-lockfile --ignore-scripts",
 			"pnpm install --frozen-lockfile --ignore-scripts",
 			"pnpm install --frozen-lockfile --ignore-scripts",
 		]);
 	});
 
 	it("hands the v<major> push the App token as an explicit URL, kept out of the checkout", () => {
-		const step = release.slice(release.lastIndexOf("- id: changesets"));
+		const step = release.slice(
+			release.lastIndexOf("- id: changesets"),
+			release.indexOf("\n  site:\n"),
+		);
 		expect(step).toContain(
 			// biome-ignore lint/plugin: this is the workflow's YAML text, with its `${{ }}` expressions, not a URL the test builds.
 			`PUSH_URL: https://x-access-token:\${{ steps.app-token.outputs.token }}@github.com/\${{ github.repository }}.git`,
@@ -82,7 +86,9 @@ describe("release.yml", () => {
 		expect(steps).toHaveLength(3);
 
 		const changesets = release.lastIndexOf("- id: changesets");
-		expect(release.slice(changesets)).not.toMatch(/\n {6}- /);
+		expect(
+			release.slice(changesets, release.indexOf("\n  site:\n")),
+		).not.toMatch(/\n {6}- /);
 
 		const contextRelease = readFileSync(join(root, "CONTEXT.md"), "utf8").match(
 			/^\*\*Release\*\*:\n(.*)$/m,

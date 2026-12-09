@@ -20,6 +20,16 @@
 			// isbot: used by react-router-hono-server's plugin (why it stays: apps/app/dependencies-allowed.json). shadcn: a CLI the ui docs run. swagger-ui-dist: read by path, not imported.
 			"ignoreDependencies": ["isbot", "shadcn", "swagger-ui-dist"]
 		},
+		// Astro reads the pages, components and content config; the scripts and examples run by name.
+		"site": {
+			"entry": [
+				"scripts/*.ts",
+				"examples/*.ts",
+				"src/components/*.astro",
+				"src/**/*.test.ts",
+				"scripts/*.test.ts"
+			]
+		},
 		"packages/*": {
 			"entry": [
 				"src/*-test-fixtures/**/*.ts",

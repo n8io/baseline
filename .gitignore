@@ -11,3 +11,10 @@ node_modules/
 .stryker-tmp/
 .stryker-incremental.json
 stryker-setup-*.js
+
+# The site's generated content and its build (site/scripts/site-content-write.ts)
+site/.astro/
+site/dist*/
+site/public/readme/
+site/src/content/docs/
+site/src/generated/

@@ -2,6 +2,7 @@ packages:
   - apps/*
   - apps/app/clients/*
   - packages/*
+  - site
 # pnpm reads only auth and registry lines from .npmrc; every other setting lives here.
 # Peers install only where a manifest lists them, so build-only peers stay out of the image.
 autoInstallPeers: false

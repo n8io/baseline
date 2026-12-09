@@ -1,0 +1,8 @@
+---
+import { landingTextSplit } from "../landing-text.ts";
+
+// A README text, its `backtick` spans shown as code.
+const { text } = Astro.props;
+---
+
+{landingTextSplit(text).map((part) => (part.code ? <code>{part.text}</code> : part.text))}
