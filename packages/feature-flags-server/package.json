@@ -50,8 +50,8 @@
 	},
 	"devDependencies": {
 		"@flipt-io/flipt-client-js": "^0.7.0",
-		"@launchdarkly/node-server-sdk": "^9.17.1",
-		"@launchdarkly/openfeature-node-server": "^2.1.12",
+		"@launchdarkly/node-server-sdk": "^9.17.2",
+		"@launchdarkly/openfeature-node-server": "^2.1.13",
 		"@openfeature/server-sdk": "^1.23.0",
 		"@opentelemetry/api": "^1.10.0",
 		"@stryker-mutator/core": "^10.1.1",
@@ -61,7 +61,7 @@
 	"peerDependencies": {
 		"@flipt-io/flipt-client-js": "^0.7.0",
 		"@launchdarkly/node-server-sdk": "^9.0.0",
-		"@launchdarkly/openfeature-node-server": "^2.1.12",
+		"@launchdarkly/openfeature-node-server": "^2.1.13",
 		"@openfeature/server-sdk": "^1.23.0",
 		"@opentelemetry/api": "^1.10.0"
 	},
