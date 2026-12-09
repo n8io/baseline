@@ -1,43 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 336" width="880" height="336" role="img" aria-label="Authn client: a loader reads the Actor from the load context or redirects to sign-in with a return path, and the browser refresh middleware renews a token with under a minute left once per tab before a navigation">
 <title>Authn client: a loader reads the Actor from the load context or redirects to sign-in with a return path, and the browser refresh middleware renews a token with under a minute left once per tab before a navigation</title>
 <style>
-.display{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#DCEBF7}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#DCEBF7}
-.dim{fill:#86A3BE}
-.accent{fill:#F5B544}
-.ok{fill:#6CD4A0}
-.fail{fill:#FF7A6B}
+.display{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#EDEDED}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#EDEDED}
+.dim{fill:#8A8A8A}
+.accent{fill:#60A5FA}
+.ok{fill:#4ADE80}
+.fail{fill:#F87171}
 
 @media (prefers-reduced-motion: no-preference){
-@keyframes lane0box1{0%,13.33%,25.56%,100%{stroke:#5FA8D3}16.67%{stroke:#F5B544}}.lane0box1 rect{animation:lane0box1 9.000000000000002s linear infinite}
-@keyframes lane0box2{0%,25.56%,37.78%,100%{stroke:#5FA8D3}28.89%{stroke:#F5B544}}.lane0box2 rect{animation:lane0box2 9.000000000000002s linear infinite}
-@keyframes lane1box1{0%,42.22%,54.44%,100%{stroke:#5FA8D3}45.56%{stroke:#F5B544}}.lane1box1 rect{animation:lane1box1 9.000000000000002s linear infinite}
-@keyframes lane1box2{0%,54.44%,66.67%,100%{stroke:#5FA8D3}57.78%{stroke:#F5B544}}.lane1box2 rect{animation:lane1box2 9.000000000000002s linear infinite}
-@keyframes lane2box1{0%,71.11%,83.33%,100%{stroke:#5FA8D3}74.44%{stroke:#F5B544}}.lane2box1 rect{animation:lane2box1 9.000000000000002s linear infinite}
-@keyframes lane2box2{0%,83.33%,95.56%,100%{stroke:#5FA8D3}86.67%{stroke:#F5B544}}.lane2box2 rect{animation:lane2box2 9.000000000000002s linear infinite}
+@keyframes lane0box1{0%,13.33%,25.56%,100%{stroke:#525252}16.67%{stroke:#60A5FA}}.lane0box1 rect{animation:lane0box1 9.000000000000002s linear infinite}
+@keyframes lane0box2{0%,25.56%,37.78%,100%{stroke:#525252}28.89%{stroke:#60A5FA}}.lane0box2 rect{animation:lane0box2 9.000000000000002s linear infinite}
+@keyframes lane1box1{0%,42.22%,54.44%,100%{stroke:#525252}45.56%{stroke:#60A5FA}}.lane1box1 rect{animation:lane1box1 9.000000000000002s linear infinite}
+@keyframes lane1box2{0%,54.44%,66.67%,100%{stroke:#525252}57.78%{stroke:#60A5FA}}.lane1box2 rect{animation:lane1box2 9.000000000000002s linear infinite}
+@keyframes lane2box1{0%,71.11%,83.33%,100%{stroke:#525252}74.44%{stroke:#60A5FA}}.lane2box1 rect{animation:lane2box1 9.000000000000002s linear infinite}
+@keyframes lane2box2{0%,83.33%,95.56%,100%{stroke:#525252}86.67%{stroke:#60A5FA}}.lane2box2 rect{animation:lane2box2 9.000000000000002s linear infinite}
 }
 @media (prefers-reduced-motion: reduce){.typed{clip-path:none}.moving{display:none}}
 </style>
-<rect width="880" height="336" rx="6" fill="#0C1C30"/>
-<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0V20M0 0H20" fill="none" stroke="#14304F" stroke-width="2"/></pattern></defs><rect width="880" height="336" rx="6" fill="url(#grid)"/>
+<rect width="880" height="336" rx="6" fill="#0A0A0A"/>
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0V20M0 0H20" fill="none" stroke="#1A1A1A" stroke-width="2"/></pattern></defs><rect width="880" height="336" rx="6" fill="url(#grid)"/>
 <text x="40" y="44" class="display" font-size="15" font-weight="700">Loaders read the Actor, the browser keeps it fresh</text>
 <text x="40" y="76" class="mono accent" font-size="12">Signed in</text>
-<path d="M140 110 H740" fill="none" stroke="#5FA8D3" stroke-width="1.5" stroke-dasharray="4 5"/>
-<g class="lane0box0"><rect x="40" y="84" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="140" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Load context</text><text x="140" y="125" text-anchor="middle" class="mono dim" font-size="11">actorContext</text></g>
-<g class="lane0box1"><rect x="340" y="84" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="440" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Loader or action</text><text x="440" y="125" text-anchor="middle" class="mono dim" font-size="11">authnClientPageActorRequire</text></g>
-<g class="lane0box2"><rect x="640" y="84" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="740" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Actor</text><text x="740" y="125" text-anchor="middle" class="mono dim" font-size="11">returned to your code</text></g>
-<circle class="moving" r="7" fill="#F5B544"><animateMotion dur="9.000000000000002s" repeatCount="indefinite" path="M140 110 H740" keyPoints="0;0;1;1" keyTimes="0;0.044;0.289;1" calcMode="linear"/></circle>
+<path d="M140 110 H740" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g class="lane0box0"><rect x="40" y="84" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="140" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Load context</text><text x="140" y="125" text-anchor="middle" class="mono dim" font-size="11">actorContext</text></g>
+<g class="lane0box1"><rect x="340" y="84" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="440" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Loader or action</text><text x="440" y="125" text-anchor="middle" class="mono dim" font-size="11">authnClientPageActorRequire</text></g>
+<g class="lane0box2"><rect x="640" y="84" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="740" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Actor</text><text x="740" y="125" text-anchor="middle" class="mono dim" font-size="11">returned to your code</text></g>
+<circle class="moving" r="7" fill="#60A5FA"><animateMotion dur="9.000000000000002s" repeatCount="indefinite" path="M140 110 H740" keyPoints="0;0;1;1" keyTimes="0;0.044;0.289;1" calcMode="linear"/></circle>
 <text x="40" y="150" class="mono accent" font-size="12">No Actor</text>
-<path d="M140 184 H740" fill="none" stroke="#5FA8D3" stroke-width="1.5" stroke-dasharray="4 5"/>
-<g class="lane1box0"><rect x="40" y="158" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="140" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Load context</text><text x="140" y="199" text-anchor="middle" class="mono dim" font-size="11">actorContext is empty</text></g>
-<g class="lane1box1"><rect x="340" y="158" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="440" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Loader or action</text><text x="440" y="199" text-anchor="middle" class="mono dim" font-size="11">authnClientPageActorRequire</text></g>
-<g class="lane1box2"><rect x="640" y="158" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="740" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Redirect</text><text x="740" y="199" text-anchor="middle" class="mono dim" font-size="11">/auth/sign-in?returnTo=…</text></g>
-<circle class="moving" r="7" fill="#F5B544"><animateMotion dur="9.000000000000002s" repeatCount="indefinite" path="M140 184 H740" keyPoints="0;0;1;1" keyTimes="0;0.333;0.578;1" calcMode="linear"/></circle>
+<path d="M140 184 H740" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g class="lane1box0"><rect x="40" y="158" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="140" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Load context</text><text x="140" y="199" text-anchor="middle" class="mono dim" font-size="11">actorContext is empty</text></g>
+<g class="lane1box1"><rect x="340" y="158" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="440" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Loader or action</text><text x="440" y="199" text-anchor="middle" class="mono dim" font-size="11">authnClientPageActorRequire</text></g>
+<g class="lane1box2"><rect x="640" y="158" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="740" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Redirect</text><text x="740" y="199" text-anchor="middle" class="mono dim" font-size="11">/auth/sign-in?returnTo=…</text></g>
+<circle class="moving" r="7" fill="#60A5FA"><animateMotion dur="9.000000000000002s" repeatCount="indefinite" path="M140 184 H740" keyPoints="0;0;1;1" keyTimes="0;0.333;0.578;1" calcMode="linear"/></circle>
 <text x="40" y="224" class="mono accent" font-size="12">Navigation or form submit, under a minute left</text>
-<path d="M140 258 H740" fill="none" stroke="#5FA8D3" stroke-width="1.5" stroke-dasharray="4 5"/>
-<g class="lane2box0"><rect x="40" y="232" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="140" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">Browser</text><text x="140" y="273" text-anchor="middle" class="mono dim" font-size="11">authnExpiresAt from root</text></g>
-<g class="lane2box1"><rect x="340" y="232" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="440" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">Refresh middleware</text><text x="440" y="273" text-anchor="middle" class="mono dim" font-size="11">once per tab, Web Locks</text></g>
-<g class="lane2box2"><rect x="640" y="232" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="740" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">/auth/refresh</text><text x="740" y="273" text-anchor="middle" class="mono dim" font-size="11">new expiry, then navigate</text></g>
-<circle class="moving" r="7" fill="#F5B544"><animateMotion dur="9.000000000000002s" repeatCount="indefinite" path="M140 258 H740" keyPoints="0;0;1;1" keyTimes="0;0.622;0.867;1" calcMode="linear"/></circle>
+<path d="M140 258 H740" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g class="lane2box0"><rect x="40" y="232" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="140" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">Browser</text><text x="140" y="273" text-anchor="middle" class="mono dim" font-size="11">authnExpiresAt from root</text></g>
+<g class="lane2box1"><rect x="340" y="232" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="440" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">Refresh middleware</text><text x="440" y="273" text-anchor="middle" class="mono dim" font-size="11">once per tab, Web Locks</text></g>
+<g class="lane2box2"><rect x="640" y="232" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="740" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">/auth/refresh</text><text x="740" y="273" text-anchor="middle" class="mono dim" font-size="11">new expiry, then navigate</text></g>
+<circle class="moving" r="7" fill="#60A5FA"><animateMotion dur="9.000000000000002s" repeatCount="indefinite" path="M140 258 H740" keyPoints="0;0;1;1" keyTimes="0;0.622;0.867;1" calcMode="linear"/></circle>
 <text x="40" y="322" class="mono dim" font-size="12">The Server's cookie middleware fills the load context; /auth routes stay on the Server.</text>
 </svg>

@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" width="880" height="440" role="img" aria-label="A server flag read: when the flag service answers, flags.get returns its value; when it is slow, down or answers the wrong type, flags.get returns the declared fallback and logs a warning. ready settles connected, failed or timeout after 2000 ms and never rejects, so boot never waits">
 <title>A server flag read: when the flag service answers, flags.get returns its value; when it is slow, down or answers the wrong type, flags.get returns the declared fallback and logs a warning. ready settles connected, failed or timeout after 2000 ms and never rejects, so boot never waits</title>
 <style>
-.display{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#DCEBF7}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#DCEBF7}
-.dim{fill:#86A3BE}
-.accent{fill:#F5B544}
-.ok{fill:#6CD4A0}
-.fail{fill:#FF7A6B}
+.display{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#EDEDED}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#EDEDED}
+.dim{fill:#8A8A8A}
+.accent{fill:#60A5FA}
+.ok{fill:#4ADE80}
+.fail{fill:#F87171}
 
 @media (prefers-reduced-motion: no-preference){
 @keyframes okCard{0%,22.00%{opacity:0}26.00%,46.00%{opacity:1}50.00%,100%{opacity:0}}.okCard{animation:okCard 10s linear infinite}
@@ -14,21 +14,21 @@
 }
 @media (prefers-reduced-motion: reduce){.typed{clip-path:none}.moving{display:none}}
 </style>
-<rect width="880" height="440" rx="6" fill="#0C1C30"/>
-<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0V20M0 0H20" fill="none" stroke="#14304F" stroke-width="2"/></pattern></defs><rect width="880" height="440" rx="6" fill="url(#grid)"/>
+<rect width="880" height="440" rx="6" fill="#0A0A0A"/>
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0V20M0 0H20" fill="none" stroke="#1A1A1A" stroke-width="2"/></pattern></defs><rect width="880" height="440" rx="6" fill="url(#grid)"/>
 <text x="40" y="44" class="display" font-size="15" font-weight="700">A server flag read always returns a value</text>
 <text x="40" y="68" class="mono dim" font-size="12">The flag service answers, or the declared fallback does. Nothing throws.</text>
 <text x="40" y="98" class="mono ok" font-size="11">ANSWERED</text>
 <text x="40" y="208" class="mono fail" font-size="11">SLOW, DOWN OR WRONG TYPE</text>
-<path d="M290 140 H610" fill="none" stroke="#5FA8D3" stroke-width="1.5" stroke-dasharray="4 5"/>
-<path d="M290 250 H610" fill="none" stroke="#5FA8D3" stroke-width="1.5" stroke-dasharray="4 5"/>
-<g class=""><rect x="40" y="108" width="250" height="64" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="165" y="145" text-anchor="middle" class="display" font-size="12" font-weight="600">flags.get(&quot;checkoutRedesign&quot;)</text></g><g class=""><rect x="350" y="108" width="180" height="64" rx="2" fill="#10243D" stroke="#6CD4A0" stroke-width="1.5"/><text x="440" y="138" text-anchor="middle" class="display" font-size="13" font-weight="600">flag service</text><text x="440" y="155" text-anchor="middle" class="mono dim" font-size="11">answers true</text></g>
-<g class=""><rect x="40" y="218" width="250" height="64" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="165" y="255" text-anchor="middle" class="display" font-size="12" font-weight="600">flags.get(&quot;checkoutRedesign&quot;)</text></g><g class=""><rect x="350" y="218" width="180" height="64" rx="2" fill="#10243D" stroke="#FF7A6B" stroke-width="1.5"/><text x="440" y="248" text-anchor="middle" class="display" font-size="13" font-weight="600">flag service</text><text x="440" y="265" text-anchor="middle" class="mono dim" font-size="11">no answer in time</text></g>
-<g class="okCard"><rect x="610" y="108" width="230" height="64" rx="2" fill="#10243D" stroke="#6CD4A0" stroke-width="1.5"/><text x="624" y="134" class="mono ok" font-size="12">true</text><text x="624" y="154" class="mono dim" font-size="12">the service's value</text></g>
-<g class="failCard"><rect x="610" y="218" width="230" height="64" rx="2" fill="#10243D" stroke="#F5B544" stroke-width="1.5"/><text x="624" y="244" class="mono accent" font-size="12">false  (declared fallback)</text><text x="624" y="264" class="mono dim" font-size="12">warn { flag, key, reason }</text></g>
-<circle class="moving" r="6" fill="#6CD4A0"><animateMotion dur="10s" repeatCount="indefinite" path="M290 140 H610" keyPoints="0;0;1;1" keyTimes="0;0.05;0.22;1" calcMode="linear"/></circle>
-<circle class="moving" r="6" fill="#F5B544"><animateMotion dur="10s" repeatCount="indefinite" path="M290 250 H610" keyPoints="0;0;1;1" keyTimes="0;0.55;0.72;1" calcMode="linear"/></circle>
-<rect x="40" y="320" width="800" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/>
+<path d="M290 140 H610" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<path d="M290 250 H610" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g class=""><rect x="40" y="108" width="250" height="64" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="165" y="145" text-anchor="middle" class="display" font-size="12" font-weight="600">flags.get(&quot;checkoutRedesign&quot;)</text></g><g class=""><rect x="350" y="108" width="180" height="64" rx="2" fill="#141414" stroke="#4ADE80" stroke-width="1.5"/><text x="440" y="138" text-anchor="middle" class="display" font-size="13" font-weight="600">flag service</text><text x="440" y="155" text-anchor="middle" class="mono dim" font-size="11">answers true</text></g>
+<g class=""><rect x="40" y="218" width="250" height="64" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="165" y="255" text-anchor="middle" class="display" font-size="12" font-weight="600">flags.get(&quot;checkoutRedesign&quot;)</text></g><g class=""><rect x="350" y="218" width="180" height="64" rx="2" fill="#141414" stroke="#F87171" stroke-width="1.5"/><text x="440" y="248" text-anchor="middle" class="display" font-size="13" font-weight="600">flag service</text><text x="440" y="265" text-anchor="middle" class="mono dim" font-size="11">no answer in time</text></g>
+<g class="okCard"><rect x="610" y="108" width="230" height="64" rx="2" fill="#141414" stroke="#4ADE80" stroke-width="1.5"/><text x="624" y="134" class="mono ok" font-size="12">true</text><text x="624" y="154" class="mono dim" font-size="12">the service's value</text></g>
+<g class="failCard"><rect x="610" y="218" width="230" height="64" rx="2" fill="#141414" stroke="#60A5FA" stroke-width="1.5"/><text x="624" y="244" class="mono accent" font-size="12">false  (declared fallback)</text><text x="624" y="264" class="mono dim" font-size="12">warn { flag, key, reason }</text></g>
+<circle class="moving" r="6" fill="#4ADE80"><animateMotion dur="10s" repeatCount="indefinite" path="M290 140 H610" keyPoints="0;0;1;1" keyTimes="0;0.05;0.22;1" calcMode="linear"/></circle>
+<circle class="moving" r="6" fill="#60A5FA"><animateMotion dur="10s" repeatCount="indefinite" path="M290 250 H610" keyPoints="0;0;1;1" keyTimes="0;0.55;0.72;1" calcMode="linear"/></circle>
+<rect x="40" y="320" width="800" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/>
 <text x="54" y="344" class="mono accent" font-size="12">ready  →  connected | failed | timeout (2000 ms)</text>
 <text x="54" y="362" class="mono dim" font-size="11.5">Never rejects, so boot never waits on it. Until connected, reads are declared fallbacks.</text>
 <text x="40" y="400" class="mono dim" font-size="12">A read is never a thrown error: a missing flag or a value of another type is a fallback too.</text>

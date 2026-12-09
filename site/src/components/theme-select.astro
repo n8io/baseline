@@ -1,0 +1,49 @@
+---
+// Two states, dark by default. The button names the theme it switches to.
+---
+
+<theme-toggle>
+	<button type="button" aria-label="Switch theme"></button>
+</theme-toggle>
+
+<style>
+	@layer starlight.components {
+		button {
+			background: none;
+			border: 1px solid var(--sl-color-hairline);
+			border-radius: 0.25rem;
+			color: var(--sl-color-gray-2);
+			cursor: pointer;
+			font: inherit;
+			font-size: var(--sl-text-sm);
+			padding: 0.25rem 0.6rem;
+			transition: border-color 150ms, color 150ms;
+		}
+		button:hover {
+			border-color: var(--sl-color-accent);
+			color: var(--sl-color-white);
+		}
+	}
+</style>
+
+<script>
+	const storageKey = 'starlight-theme';
+
+	class ThemeToggle extends HTMLElement {
+		constructor() {
+			super();
+			const button = this.querySelector('button');
+			const apply = (theme: 'dark' | 'light') => {
+				document.documentElement.dataset.theme = theme;
+				if (button) button.textContent = theme === 'dark' ? 'Light' : 'Dark';
+			};
+			apply(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+			button?.addEventListener('click', () => {
+				const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+				apply(next);
+				localStorage.setItem(storageKey, next);
+			});
+		}
+	}
+	customElements.define('theme-toggle', ThemeToggle);
+</script>

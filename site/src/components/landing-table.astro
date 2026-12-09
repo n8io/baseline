@@ -1,0 +1,50 @@
+---
+import LandingText from "./landing-text.astro";
+
+// A README table as a plain table: its column titles and rows of README text.
+const { columns, rows } = Astro.props as {
+	columns: string[];
+	rows: string[][];
+};
+---
+
+<div class="wrap">
+	<table>
+		<thead>
+			<tr>{columns.map((column) => <th>{column}</th>)}</tr>
+		</thead>
+		<tbody>
+			{rows.map((row) => (
+				<tr>{row.map((cell) => <td><LandingText text={cell} /></td>)}</tr>
+			))}
+		</tbody>
+	</table>
+</div>
+
+<style>
+	.wrap {
+		overflow-x: auto;
+	}
+	table {
+		border-collapse: collapse;
+		font-size: var(--sl-text-sm);
+		width: 100%;
+	}
+	th,
+	td {
+		border-bottom: 1px solid var(--sl-color-hairline);
+		padding: 0.55rem 0.75rem 0.55rem 0;
+		text-align: left;
+		vertical-align: top;
+	}
+	th {
+		color: var(--sl-color-gray-3);
+		font-weight: 500;
+	}
+	td {
+		color: var(--sl-color-gray-2);
+	}
+	td:first-child {
+		white-space: nowrap;
+	}
+</style>

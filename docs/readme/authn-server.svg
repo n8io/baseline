@@ -1,51 +1,51 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 410" width="880" height="410" role="img" aria-label="Authn server: the middleware turns a valid cookie or bearer token into the Actor, leaves a request with no token anonymous, answers a bad token with a 401 or a sign-in, and sends a page GET about to expire through the refresh route">
 <title>Authn server: the middleware turns a valid cookie or bearer token into the Actor, leaves a request with no token anonymous, answers a bad token with a 401 or a sign-in, and sends a page GET about to expire through the refresh route</title>
 <style>
-.display{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#DCEBF7}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#DCEBF7}
-.dim{fill:#86A3BE}
-.accent{fill:#F5B544}
-.ok{fill:#6CD4A0}
-.fail{fill:#FF7A6B}
+.display{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#EDEDED}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#EDEDED}
+.dim{fill:#8A8A8A}
+.accent{fill:#60A5FA}
+.ok{fill:#4ADE80}
+.fail{fill:#F87171}
 
 @media (prefers-reduced-motion: no-preference){
-@keyframes lane0box1{0%,10.34%,19.83%,100%{stroke:#5FA8D3}12.93%{stroke:#F5B544}}.lane0box1 rect{animation:lane0box1 11.600000000000001s linear infinite}
-@keyframes lane0box2{0%,19.83%,29.31%,100%{stroke:#5FA8D3}22.41%{stroke:#F5B544}}.lane0box2 rect{animation:lane0box2 11.600000000000001s linear infinite}
-@keyframes lane1box1{0%,32.76%,42.24%,100%{stroke:#5FA8D3}35.34%{stroke:#F5B544}}.lane1box1 rect{animation:lane1box1 11.600000000000001s linear infinite}
-@keyframes lane1box2{0%,42.24%,51.72%,100%{stroke:#5FA8D3}44.83%{stroke:#F5B544}}.lane1box2 rect{animation:lane1box2 11.600000000000001s linear infinite}
-@keyframes lane2box1{0%,55.17%,64.66%,100%{stroke:#5FA8D3}57.76%{stroke:#F5B544}}.lane2box1 rect{animation:lane2box1 11.600000000000001s linear infinite}
-@keyframes lane2box2{0%,64.66%,74.14%,100%{stroke:#5FA8D3}67.24%{stroke:#F5B544}}.lane2box2 rect{animation:lane2box2 11.600000000000001s linear infinite}
-@keyframes lane3box1{0%,77.59%,87.07%,100%{stroke:#5FA8D3}80.17%{stroke:#F5B544}}.lane3box1 rect{animation:lane3box1 11.600000000000001s linear infinite}
-@keyframes lane3box2{0%,87.07%,96.55%,100%{stroke:#5FA8D3}89.66%{stroke:#F5B544}}.lane3box2 rect{animation:lane3box2 11.600000000000001s linear infinite}
+@keyframes lane0box1{0%,10.34%,19.83%,100%{stroke:#525252}12.93%{stroke:#60A5FA}}.lane0box1 rect{animation:lane0box1 11.600000000000001s linear infinite}
+@keyframes lane0box2{0%,19.83%,29.31%,100%{stroke:#525252}22.41%{stroke:#60A5FA}}.lane0box2 rect{animation:lane0box2 11.600000000000001s linear infinite}
+@keyframes lane1box1{0%,32.76%,42.24%,100%{stroke:#525252}35.34%{stroke:#60A5FA}}.lane1box1 rect{animation:lane1box1 11.600000000000001s linear infinite}
+@keyframes lane1box2{0%,42.24%,51.72%,100%{stroke:#525252}44.83%{stroke:#60A5FA}}.lane1box2 rect{animation:lane1box2 11.600000000000001s linear infinite}
+@keyframes lane2box1{0%,55.17%,64.66%,100%{stroke:#525252}57.76%{stroke:#60A5FA}}.lane2box1 rect{animation:lane2box1 11.600000000000001s linear infinite}
+@keyframes lane2box2{0%,64.66%,74.14%,100%{stroke:#525252}67.24%{stroke:#60A5FA}}.lane2box2 rect{animation:lane2box2 11.600000000000001s linear infinite}
+@keyframes lane3box1{0%,77.59%,87.07%,100%{stroke:#525252}80.17%{stroke:#60A5FA}}.lane3box1 rect{animation:lane3box1 11.600000000000001s linear infinite}
+@keyframes lane3box2{0%,87.07%,96.55%,100%{stroke:#525252}89.66%{stroke:#60A5FA}}.lane3box2 rect{animation:lane3box2 11.600000000000001s linear infinite}
 }
 @media (prefers-reduced-motion: reduce){.typed{clip-path:none}.moving{display:none}}
 </style>
-<rect width="880" height="410" rx="6" fill="#0C1C30"/>
-<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0V20M0 0H20" fill="none" stroke="#14304F" stroke-width="2"/></pattern></defs><rect width="880" height="410" rx="6" fill="url(#grid)"/>
+<rect width="880" height="410" rx="6" fill="#0A0A0A"/>
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0V20M0 0H20" fill="none" stroke="#1A1A1A" stroke-width="2"/></pattern></defs><rect width="880" height="410" rx="6" fill="url(#grid)"/>
 <text x="40" y="44" class="display" font-size="15" font-weight="700">One request, one verdict from the middleware</text>
 <text x="40" y="76" class="mono accent" font-size="12">Valid token</text>
-<path d="M140 110 H740" fill="none" stroke="#5FA8D3" stroke-width="1.5" stroke-dasharray="4 5"/>
-<g class="lane0box0"><rect x="40" y="84" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="140" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Cookie or bearer</text><text x="140" y="125" text-anchor="middle" class="mono dim" font-size="11">sign-in cookie / header</text></g>
-<g class="lane0box1"><rect x="340" y="84" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="440" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Middleware</text><text x="440" y="125" text-anchor="middle" class="mono dim" font-size="11">verifies the token</text></g>
-<g class="lane0box2"><rect x="640" y="84" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="740" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Actor</text><text x="740" y="125" text-anchor="middle" class="mono dim" font-size="11">c.var.actor</text></g>
-<circle class="moving" r="7" fill="#F5B544"><animateMotion dur="11.600000000000001s" repeatCount="indefinite" path="M140 110 H740" keyPoints="0;0;1;1" keyTimes="0;0.034;0.224;1" calcMode="linear"/></circle>
+<path d="M140 110 H740" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g class="lane0box0"><rect x="40" y="84" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="140" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Cookie or bearer</text><text x="140" y="125" text-anchor="middle" class="mono dim" font-size="11">sign-in cookie / header</text></g>
+<g class="lane0box1"><rect x="340" y="84" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="440" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Middleware</text><text x="440" y="125" text-anchor="middle" class="mono dim" font-size="11">verifies the token</text></g>
+<g class="lane0box2"><rect x="640" y="84" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="740" y="108" text-anchor="middle" class="display" font-size="13" font-weight="600">Actor</text><text x="740" y="125" text-anchor="middle" class="mono dim" font-size="11">c.var.actor</text></g>
+<circle class="moving" r="7" fill="#60A5FA"><animateMotion dur="11.600000000000001s" repeatCount="indefinite" path="M140 110 H740" keyPoints="0;0;1;1" keyTimes="0;0.034;0.224;1" calcMode="linear"/></circle>
 <text x="40" y="150" class="mono accent" font-size="12">No token</text>
-<path d="M140 184 H740" fill="none" stroke="#5FA8D3" stroke-width="1.5" stroke-dasharray="4 5"/>
-<g class="lane1box0"><rect x="40" y="158" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="140" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Request</text><text x="140" y="199" text-anchor="middle" class="mono dim" font-size="11">no cookie, no header</text></g>
-<g class="lane1box1"><rect x="340" y="158" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="440" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Middleware</text><text x="440" y="199" text-anchor="middle" class="mono dim" font-size="11">never rejects it</text></g>
-<g class="lane1box2"><rect x="640" y="158" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="740" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Anonymous</text><text x="740" y="199" text-anchor="middle" class="mono dim" font-size="11">c.var.actor is undefined</text></g>
-<circle class="moving" r="7" fill="#F5B544"><animateMotion dur="11.600000000000001s" repeatCount="indefinite" path="M140 184 H740" keyPoints="0;0;1;1" keyTimes="0;0.259;0.448;1" calcMode="linear"/></circle>
+<path d="M140 184 H740" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g class="lane1box0"><rect x="40" y="158" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="140" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Request</text><text x="140" y="199" text-anchor="middle" class="mono dim" font-size="11">no cookie, no header</text></g>
+<g class="lane1box1"><rect x="340" y="158" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="440" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Middleware</text><text x="440" y="199" text-anchor="middle" class="mono dim" font-size="11">never rejects it</text></g>
+<g class="lane1box2"><rect x="640" y="158" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="740" y="182" text-anchor="middle" class="display" font-size="13" font-weight="600">Anonymous</text><text x="740" y="199" text-anchor="middle" class="mono dim" font-size="11">c.var.actor is undefined</text></g>
+<circle class="moving" r="7" fill="#60A5FA"><animateMotion dur="11.600000000000001s" repeatCount="indefinite" path="M140 184 H740" keyPoints="0;0;1;1" keyTimes="0;0.259;0.448;1" calcMode="linear"/></circle>
 <text x="40" y="224" class="mono accent" font-size="12">Invalid token</text>
-<path d="M140 258 H740" fill="none" stroke="#5FA8D3" stroke-width="1.5" stroke-dasharray="4 5"/>
-<g class="lane2box0"><rect x="40" y="232" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="140" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">Cookie or bearer</text><text x="140" y="273" text-anchor="middle" class="mono dim" font-size="11">forged or malformed</text></g>
-<g class="lane2box1"><rect x="340" y="232" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="440" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">Middleware</text><text x="440" y="273" text-anchor="middle" class="mono dim" font-size="11">never anonymous</text></g>
-<g class="lane2box2"><rect x="640" y="232" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="740" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">401 or sign-in</text><text x="740" y="273" text-anchor="middle" class="mono dim" font-size="11">API 401, page sign-in</text></g>
-<circle class="moving" r="7" fill="#F5B544"><animateMotion dur="11.600000000000001s" repeatCount="indefinite" path="M140 258 H740" keyPoints="0;0;1;1" keyTimes="0;0.483;0.672;1" calcMode="linear"/></circle>
+<path d="M140 258 H740" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g class="lane2box0"><rect x="40" y="232" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="140" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">Cookie or bearer</text><text x="140" y="273" text-anchor="middle" class="mono dim" font-size="11">forged or malformed</text></g>
+<g class="lane2box1"><rect x="340" y="232" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="440" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">Middleware</text><text x="440" y="273" text-anchor="middle" class="mono dim" font-size="11">never anonymous</text></g>
+<g class="lane2box2"><rect x="640" y="232" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="740" y="256" text-anchor="middle" class="display" font-size="13" font-weight="600">401 or sign-in</text><text x="740" y="273" text-anchor="middle" class="mono dim" font-size="11">API 401, page sign-in</text></g>
+<circle class="moving" r="7" fill="#60A5FA"><animateMotion dur="11.600000000000001s" repeatCount="indefinite" path="M140 258 H740" keyPoints="0;0;1;1" keyTimes="0;0.483;0.672;1" calcMode="linear"/></circle>
 <text x="40" y="298" class="mono accent" font-size="12">Page GET, token expires within 10 s</text>
-<path d="M140 332 H740" fill="none" stroke="#5FA8D3" stroke-width="1.5" stroke-dasharray="4 5"/>
-<g class="lane3box0"><rect x="40" y="306" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="140" y="330" text-anchor="middle" class="display" font-size="13" font-weight="600">Cookie</text><text x="140" y="347" text-anchor="middle" class="mono dim" font-size="11">page GET</text></g>
-<g class="lane3box1"><rect x="340" y="306" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="440" y="330" text-anchor="middle" class="display" font-size="13" font-weight="600">Middleware</text><text x="440" y="347" text-anchor="middle" class="mono dim" font-size="11">redirects first</text></g>
-<g class="lane3box2"><rect x="640" y="306" width="200" height="52" rx="2" fill="#10243D" stroke="#5FA8D3" stroke-width="1.5"/><text x="740" y="330" text-anchor="middle" class="display" font-size="13" font-weight="600">/auth/refresh</text><text x="740" y="347" text-anchor="middle" class="mono dim" font-size="11">renews, back to the page</text></g>
-<circle class="moving" r="7" fill="#F5B544"><animateMotion dur="11.600000000000001s" repeatCount="indefinite" path="M140 332 H740" keyPoints="0;0;1;1" keyTimes="0;0.707;0.897;1" calcMode="linear"/></circle>
+<path d="M140 332 H740" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g class="lane3box0"><rect x="40" y="306" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="140" y="330" text-anchor="middle" class="display" font-size="13" font-weight="600">Cookie</text><text x="140" y="347" text-anchor="middle" class="mono dim" font-size="11">page GET</text></g>
+<g class="lane3box1"><rect x="340" y="306" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="440" y="330" text-anchor="middle" class="display" font-size="13" font-weight="600">Middleware</text><text x="440" y="347" text-anchor="middle" class="mono dim" font-size="11">redirects first</text></g>
+<g class="lane3box2"><rect x="640" y="306" width="200" height="52" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="740" y="330" text-anchor="middle" class="display" font-size="13" font-weight="600">/auth/refresh</text><text x="740" y="347" text-anchor="middle" class="mono dim" font-size="11">renews, back to the page</text></g>
+<circle class="moving" r="7" fill="#60A5FA"><animateMotion dur="11.600000000000001s" repeatCount="indefinite" path="M140 332 H740" keyPoints="0;0;1;1" keyTimes="0;0.707;0.897;1" calcMode="linear"/></circle>
 <text x="40" y="396" class="mono dim" font-size="12">The cookie middleware serves pages; the bearer middleware serves the API.</text>
 </svg>

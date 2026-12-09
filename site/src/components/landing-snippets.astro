@@ -1,0 +1,21 @@
+---
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import idExample from "../../examples/id.ts?raw";
+import queueExample from "../../examples/queue.ts?raw";
+import resultExample from "../../examples/result.ts?raw";
+
+// Each file is type-checked in CI and run by examples/examples.test.ts, so a snippet cannot go stale.
+const examples = [
+	{ code: resultExample, name: "result" },
+	{ code: idExample, name: "id" },
+	{ code: queueExample, name: "queue" },
+];
+---
+
+<Tabs syncKey="example">
+	{examples.map(({ code, name }) => (
+		<TabItem label={name}>
+			<Code code={code.trim()} lang="ts" title={`${name}.ts`} />
+		</TabItem>
+	))}
+</Tabs>
