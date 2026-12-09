@@ -40,16 +40,29 @@ const projectCreate = (): DisposableTempDir => {
 const read = (directory: string, path: string) =>
 	readFileSync(join(directory, path), "utf8");
 
-// A registry on localhost that serves a version only after `missesBefore` requests for it.
-const registryServe = async (versions: Record<string, number>) => {
+// A registry on localhost that serves a version document only after `versions[path]` misses, and a
+// package's packument (listing every version named for it) only after `packuments[path]` misses.
+const registryServe = async (
+	versions: Record<string, number>,
+	packuments: Record<string, number> = {},
+) => {
 	const asked: string[] = [];
 	const server = createServer((request, response) => {
 		const path = request.url ?? "";
 		asked.push(path);
-		const misses = versions[path];
+		const misses = versions[path] ?? packuments[path];
 		const served =
 			misses !== undefined && asked.filter((p) => p === path).length > misses;
-		response.writeHead(served ? 200 : 404).end("{}");
+		const listed = Object.keys(versions)
+			.filter((key) => key.startsWith(`${path}/`))
+			.map((key) => key.slice(path.length + 1));
+		response.writeHead(served ? 200 : 404).end(
+			path in packuments
+				? JSON.stringify({
+						versions: Object.fromEntries(listed.map((v) => [v, {}])),
+					})
+				: "{}",
+		);
 	});
 	server.listen(0, "127.0.0.1");
 	await once(server, "listening");
@@ -178,10 +191,13 @@ describe("app-create", () => {
 	});
 
 	it("polls npm until it serves every pinned version, with one status line", async () => {
-		await using fake = await registryServe({
-			"/@n8io/baseline-http/2.1.0": 2,
-			"/@n8io/baseline-id/1.0.0": 0,
-		});
+		await using fake = await registryServe(
+			{
+				"/@n8io/baseline-http/2.1.0": 2,
+				"/@n8io/baseline-id/1.0.0": 0,
+			},
+			{ "/@n8io/baseline-http": 0, "/@n8io/baseline-id": 0 },
+		);
 		const lines: string[] = [];
 		await npmVersionsWait({
 			intervalMs: 10,
@@ -198,8 +214,26 @@ describe("app-create", () => {
 			"Waiting for npm to serve @n8io/baseline-http@2.1.0: a fresh release takes a few minutes. Checking every 0.01 s for up to 1 min.",
 		]);
 		// A served version is not asked again.
-		expect(fake.asked.filter((p) => p.includes("baseline-id"))).toHaveLength(1);
+		expect(fake.asked.filter((p) => p.includes("baseline-id"))).toHaveLength(2);
 		expect(fake.asked.filter((p) => p.includes("baseline-http"))).toHaveLength(
+			4,
+		);
+	});
+
+	it("keeps waiting while the packument lags the version document", async () => {
+		await using fake = await registryServe(
+			{ "/@n8io/baseline-id/1.0.0": 0 },
+			{ "/@n8io/baseline-id": 2 },
+		);
+		await npmVersionsWait({
+			intervalMs: 10,
+			log: () => {},
+			packages: [{ name: "@n8io/baseline-id", version: "1.0.0" }],
+			registry: fake.registry,
+			timeoutMs: 60_000,
+		});
+
+		expect(fake.asked.filter((p) => p === "/@n8io/baseline-id")).toHaveLength(
 			3,
 		);
 	});

@@ -2,8 +2,35 @@
 import { setTimeout } from "node:timers/promises";
 import type { PackageVersion } from "./baseline-packages-pinned.ts";
 
+// A version counts as served when its own document answers and the packument lists it: pnpm resolves
+// from the packument, which can lag the version document.
+const versionServed = async ({
+	name,
+	registryUrl,
+	version,
+}: PackageVersion & { registryUrl: URL }): Promise<boolean> => {
+	try {
+		const document = await fetch(new URL(`${name}/${version}`, registryUrl));
+		await document.body?.cancel();
+		if (!document.ok) return false;
+		const packument = await fetch(new URL(name, registryUrl), {
+			headers: { accept: "application/vnd.npm.install-v1+json" },
+		});
+		if (!packument.ok) {
+			await packument.body?.cancel();
+			return false;
+		}
+		const { versions } = (await packument.json()) as {
+			versions?: Record<string, unknown>;
+		};
+		return versions !== undefined && version in versions;
+	} catch {
+		return false;
+	}
+};
+
 // npm serves a fresh release minutes after it publishes. Polls each version until the registry
-// answers, with one status line, and fails after `timeoutMs`.
+// serves it, with one status line, and fails after `timeoutMs`.
 export const npmVersionsWait = async ({
 	intervalMs,
 	log,
@@ -27,17 +54,7 @@ export const npmVersionsWait = async ({
 	let waiting = false;
 	for (;;) {
 		const served = await Promise.all(
-			missing.map(async ({ name, version }) => {
-				try {
-					const response = await fetch(
-						new URL(`${name}/${version}`, registryUrl),
-					);
-					await response.body?.cancel();
-					return response.ok;
-				} catch {
-					return false;
-				}
-			}),
+			missing.map((pkg) => versionServed({ ...pkg, registryUrl })),
 		);
 		missing = missing.filter((_, index) => !served[index]);
 		if (missing.length === 0) return;
