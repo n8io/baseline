@@ -52,11 +52,7 @@ export const connectionsOpen = async ({
 	let steps: ShutdownSteps = { intakes: [], resources: [] };
 	// piece-start: error-tracking
 	// First, so it reports what the other connections log while they open. It closes first too.
-	steps = errorTrackingOpen({
-		dsn: ENV.SENTRY_DSN ?? null,
-		environment: ENV.APP_ENV,
-		steps,
-	});
+	steps = errorTrackingOpen({ env: ENV, steps });
 	// piece-end: error-tracking
 	if (database !== "memory") {
 		steps = shutdownStepAdd({
@@ -80,12 +76,7 @@ export const connectionsOpen = async ({
 	steps = redisOpened.steps;
 	// piece-end: redis
 	// piece-start: analytics
-	const analyticsOpened = analyticsOpen({
-		steps,
-		apiUrl: ENV.OPENPANEL_API_URL ?? null,
-		clientId: ENV.OPENPANEL_CLIENT_ID ?? null,
-		clientSecret: ENV.OPENPANEL_CLIENT_SECRET ?? null,
-	});
+	const analyticsOpened = analyticsOpen({ env: ENV, steps });
 	steps = analyticsOpened.steps;
 	// piece-end: analytics
 	// piece-start: feature-flags

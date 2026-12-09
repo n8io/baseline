@@ -2,7 +2,7 @@ import type { Analytics, AnalyticsEvent } from "@n8io/baseline-analytics";
 import { describe, expect, it } from "vitest";
 import { analyticsBrowserStart } from "./analytics-browser-start.ts";
 
-const config = { actorId: "a1", apiUrl: null, clientId: "c1" };
+const config = { actorId: "a1", settings: { clientId: "c1" } };
 
 const fakeCreate = () => {
 	const tracked: AnalyticsEvent[] = [];
@@ -35,6 +35,32 @@ describe("analyticsBrowserStart", () => {
 		});
 		await flush();
 		expect(fake.tracked).toEqual([{ actorId: "a1", name: "app.opened" }]);
+	});
+
+	it("opens the client with the settings, not the Actor", async () => {
+		const seen: unknown[] = [];
+		analyticsBrowserStart({
+			config,
+			create: async (options) => {
+				seen.push(options);
+				return null;
+			},
+			target: new EventTarget(),
+		});
+		await flush();
+		expect(seen).toEqual([{ settings: { clientId: "c1" } }]);
+	});
+
+	it("tracks nothing when there is no client to open", async () => {
+		const target = new EventTarget();
+		const stop = analyticsBrowserStart({
+			config,
+			create: async () => null,
+			target,
+		});
+		target.dispatchEvent(new Event("pagehide"));
+		await flush();
+		expect(stop).not.toThrow();
 	});
 
 	it("closes the client when the page hides", async () => {

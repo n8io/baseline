@@ -47,7 +47,15 @@ const ingestOpen = async () => {
 
 describe("errorTrackingOpen", () => {
 	it("reports nothing, with nothing to close, when there is no DSN", () => {
-		expect(errorTrackingOpen({ environment: "test", steps })).toEqual(steps);
+		expect(errorTrackingOpen({ env: { APP_ENV: "test" }, steps })).toEqual(
+			steps,
+		);
+	});
+
+	it("reports nothing when the DSN is empty", () => {
+		expect(
+			errorTrackingOpen({ env: { APP_ENV: "test", SENTRY_DSN: "" }, steps }),
+		).toEqual(steps);
 	});
 
 	it("reports each error the logger logs until shutdown, then closes", async () => {
@@ -60,7 +68,10 @@ describe("errorTrackingOpen", () => {
 		onTestFinished(() => {
 			writable.level = level;
 		});
-		const opened = errorTrackingOpen({ dsn, environment: "test", steps });
+		const opened = errorTrackingOpen({
+			env: { APP_ENV: "test", SENTRY_DSN: dsn },
+			steps,
+		});
 		class QueueFailure extends Error {}
 
 		logger.error({ err: new QueueFailure("boom") }, "Queue error");

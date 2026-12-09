@@ -13,9 +13,9 @@
 		"directory": "packages/feature-flags-browser"
 	},
 	"exports": {
-		".": "./src/index.ts",
 		"./origins": "./src/origins.ts",
-		"./flipt": "./src/flipt.ts"
+		"./flipt": "./src/flipt.ts",
+		"./launch-darkly": "./src/launch-darkly.ts"
 	},
 	"files": [
 		"dist",
@@ -25,10 +25,6 @@
 	"publishConfig": {
 		"access": "public",
 		"exports": {
-			".": {
-				"types": "./dist/index.d.ts",
-				"default": "./dist/index.js"
-			},
 			"./origins": {
 				"types": "./dist/origins.d.ts",
 				"default": "./dist/origins.js"
@@ -36,6 +32,10 @@
 			"./flipt": {
 				"types": "./dist/flipt.d.ts",
 				"default": "./dist/flipt.js"
+			},
+			"./launch-darkly": {
+				"types": "./dist/launch-darkly.d.ts",
+				"default": "./dist/launch-darkly.js"
 			}
 		},
 		"registry": "https://registry.npmjs.org"

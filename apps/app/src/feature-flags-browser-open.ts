@@ -33,7 +33,7 @@ export const featureFlagsBrowserOpen = async ({
 	}
 	if (settings["clientSideId"] !== undefined) {
 		const { featureFlagsBrowserLaunchDarklyCreate } = await import(
-			"@n8io/baseline-feature-flags-browser"
+			"@n8io/baseline-feature-flags-browser/launch-darkly"
 		);
 		return featureFlagsBrowserLaunchDarklyCreate({
 			clientSideId: settings["clientSideId"],

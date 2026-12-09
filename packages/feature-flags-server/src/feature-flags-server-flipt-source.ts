@@ -1,10 +1,10 @@
 import type { FeatureFlagsReadyStatus } from "@n8io/baseline-feature-flags";
+import type { FeatureFlagsServerSource } from "@n8io/baseline-feature-flags/adapter";
 import {
 	type FeatureFlagsFliptEvaluator,
-	type FeatureFlagsServerSource,
 	featureFlagsFliptContext,
 	featureFlagsFliptRead,
-} from "@n8io/baseline-feature-flags/adapter";
+} from "@n8io/baseline-feature-flags/adapter-flipt";
 import { sharedTimeRace } from "@n8io/baseline-shared";
 
 /** Flipt's client as the source uses it: its evaluations, and closing it. */

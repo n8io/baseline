@@ -1,0 +1,6 @@
+// A36: a vendor's name is written only in the src/*-open.ts files
+// expect: src/server.ts: 3: OPENPANEL_CLIENT_ID names a vendor
+// @file src/server.ts
+import { ENV } from "#env";
+
+export const analyticsOn = Boolean(ENV.OPENPANEL_CLIENT_ID);

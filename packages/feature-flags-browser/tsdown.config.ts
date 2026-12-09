@@ -5,7 +5,7 @@ export default defineConfig({
 	dts: true,
 	entry: {
 		flipt: "src/flipt.ts",
-		index: "src/index.ts",
+		"launch-darkly": "src/launch-darkly.ts",
 		origins: "src/origins.ts",
 	},
 	fixedExtension: false,

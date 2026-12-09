@@ -156,7 +156,7 @@ Read the match.
 - Closing what a test, script or helper opens (`await using`): [docs/agents/using.md](docs/agents/using.md)
 - A context's tests: [docs/agents/tests.md](docs/agents/tests.md)
 - An outside service (email, payments, a partner API): [docs/agents/ports.md](docs/agents/ports.md)
-- Passing a vendor-only setting (Postgres TLS, an OpenPanel API URL) to a Package: [docs/agents/vendor-settings.md](docs/agents/vendor-settings.md)
+- A vendor-only setting (Postgres TLS), or a vendor name (only `src/*-open.ts`, A36): [docs/agents/vendor-settings.md](docs/agents/vendor-settings.md)
 - A script that calls the running app (flags, token, exit code): [docs/agents/scripts.md](docs/agents/scripts.md)
 - Removing, restoring or keeping (`piecesKept`) a piece, or writing code that uses one: [docs/agents/pieces.md](docs/agents/pieces.md)
 - Using, publishing or installing the SDK and CLI: [docs/agents/clients.md](docs/agents/clients.md)

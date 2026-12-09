@@ -100,15 +100,16 @@ const indexExportsOf = (source: string): { file: string; name: string }[] =>
 			.map((name) => ({ file: m[2] ?? "", name })),
 	);
 
-// Each subpath entry of a Package: `src/index.ts`, `src/<subpath>/index.ts`, and so on, read from
+// Each subpath entry of a Package: `src/index.ts`, `src/<subpath>/index.ts`, a vendor's own entry (`src/flipt.ts`, `src/launch-darkly.ts`), and so on, read from
 // the `exports` map. An entry that only re-exports another entry's names is read too, and resolves
 // each name against the entry's own directory.
 const entriesOf = (pkg: string): string[] => {
 	const packageJson = JSON.parse(
 		readFileSync(path.join(repoRoot, "packages", pkg, "package.json"), "utf8"),
 	) as { exports: Record<string, string> };
-	return Object.values(packageJson.exports).filter((file) =>
-		file.endsWith("index.ts"),
+	return Object.values(packageJson.exports).filter(
+		(file) =>
+			file.endsWith("index.ts") || /\/(?:flipt|launch-darkly)\.ts$/.test(file),
 	);
 };
 

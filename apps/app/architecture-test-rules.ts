@@ -323,6 +323,8 @@ const layerOfParts = (parts: string[]): string | undefined => {
 const layerOf = (p: string): string | undefined =>
 	contextOf(p) ? layerOfParts(partsOf(p)) : undefined;
 const testIs = (p: string): boolean => /\.test\.tsx?$/.test(p);
+// A wiring file: the one place per piece that names a vendor.
+const openFileIs = (p: string): boolean => /^src\/[a-z-]+-open\.ts$/.test(p);
 // application/ holds the Use cases and ports.ts, the ports they take.
 const applicationUseCaseIs = (p: string): boolean =>
 	layerOf(p) === "application" &&
@@ -778,13 +780,11 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 		}),
 		...textCheck({
 			files,
-			fileIs: (f) =>
-				!testIs(f.path) &&
-				!/^src\/(connections|[a-z-]+-open)\.ts$/.test(f.path),
+			fileIs: (f) => !testIs(f.path) && !openFileIs(f.path),
 			pattern:
 				/\b(analyticsOpenpanelCreate|cacheStoreRedisCreate|errorTrackingSentryCreate|liveHubRedisCreate|postgresPoolCreate|queueCreate|redisClientCreate)\(/g,
 			reason: (m) =>
-				`${m[1]}( picks a vendor and takes its settings; only src/connections.ts and the src/*-open.ts files do that`,
+				`${m[1]}( picks a vendor and takes its settings; only the src/*-open.ts files do that`,
 		}),
 	],
 
@@ -1219,6 +1219,21 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 			pattern: /__reactRouterContext/g,
 			reason: () =>
 				"entry.client reads __reactRouterContext, which is empty before hydration; read the page's config script with featureFlagsBrowserStart({ page: document })",
+		}),
+
+	// A36: a vendor's name is written only in the wiring files. Everywhere else in src/ (code, strings,
+	// comments, env keys) a vendor swap must not change a caller, so server.ts, connections.ts and the UI
+	// ask a src/*-open.ts file for neutral handles and settings. Case-insensitive, so `launchDarkly`,
+	// `flipt` and `OPENPANEL_CLIENT_ID` all count. src/env.d.ts is generated from .env.schema, which names
+	// the variables; tests are exempt.
+	A36: (files) =>
+		textCheck({
+			files,
+			fileIs: (f) =>
+				!testIs(f.path) && !openFileIs(f.path) && f.path !== "src/env.d.ts",
+			pattern: /\w*(?:openpanel|sentry|launch-?darkly|flipt)\w*/gi,
+			reason: (m, f) =>
+				`${f.source.slice(0, m.index).split("\n").length}: ${m[0]} names a vendor; only the src/*-open.ts files do, so move it there and hand callers a neutral handle or setting (docs/agents/vendor-settings.md)`,
 		}),
 
 	// A function that changes its input leaves every caller guessing what it changed, and an error

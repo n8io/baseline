@@ -10,18 +10,18 @@ On Flipt instead, add `@flipt-io/flipt-client-js` and skip the LaunchDarkly and 
 
 ## Guarantees
 
-| You get                  | How                                                                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **A read never throws**  | An outage, a wrong type or a missing flag returns the declared fallback and logs `{ flag, key, reason }` at warn, once per outage or flag.                                           |
-| **Never blocks boot**    | `ready` settles `connected`, `failed` or `timeout` (default 2000 ms) and never rejects. Until it is `connected`, reads return fallbacks.                                             |
-| **Its own context**      | Each instance has its own OpenFeature domain, and `close()` closes only that instance, never OpenFeature's global.                                                                   |
-| **Evaluation telemetry** | Each read is a `feature_flag.evaluation` OpenTelemetry log record on the active trace. The context, which may be personal data, never is one.                                        |
-| **Only its own peers**   | `/flipt` imports only Flipt's client and the main entry only the LaunchDarkly ones, so a Project installs one vendor's peers. The browser and React surfaces are their own Packages. |
+| You get                  | How                                                                                                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A read never throws**  | An outage, a wrong type or a missing flag returns the declared fallback and logs `{ flag, key, reason }` at warn, once per outage or flag.                                             |
+| **Never blocks boot**    | `ready` settles `connected`, `failed` or `timeout` (default 2000 ms) and never rejects. Until it is `connected`, reads return fallbacks.                                               |
+| **Its own context**      | Each instance has its own OpenFeature domain, and `close()` closes only that instance, never OpenFeature's global.                                                                     |
+| **Evaluation telemetry** | Each read is a `feature_flag.evaluation` OpenTelemetry log record on the active trace. The context, which may be personal data, never is one.                                          |
+| **Only its own peers**   | `/flipt` imports only Flipt's client and `/launch-darkly` only the LaunchDarkly ones, so a Project installs one vendor's peers. The browser and React surfaces are their own Packages. |
 
 ## Example
 
 ```ts
-import { featureFlagsServerLaunchDarklyCreate } from "@n8io/baseline-feature-flags-server";
+import { featureFlagsServerLaunchDarklyCreate } from "@n8io/baseline-feature-flags-server/launch-darkly";
 
 const featureFlags = featureFlagsServerLaunchDarklyCreate({
 	flags: flagDefs,
@@ -32,7 +32,7 @@ const flags = featureFlags.context({ actor: { id: user.id } });
 const redesign = await flags.get("checkoutRedesign"); // boolean
 ```
 
-On Flipt, import from `/flipt`; the options and the rest are the same:
+Each vendor has its own entry, `/launch-darkly` and `/flipt`, and the package has no root entry. On Flipt the options and the rest are the same:
 
 ```ts
 import { featureFlagsServerFliptCreate } from "@n8io/baseline-feature-flags-server/flipt";
@@ -51,9 +51,9 @@ In tests, use `featureFlagsMemoryCreate({ flags, values })` from `@n8io/baseline
 
 <details><summary><b>Exports</b></summary>
 
-| Export                                                                                                                                            | Does                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `featureFlagsServerLaunchDarklyCreate({ flags, kinds?, sdkKey, vendor?, onFallback?, readyTimeoutMs? })`, `FeatureFlagsServerLaunchDarklyOptions` | The server flags on LaunchDarkly. `vendor` passes its SDK options through. Throws a `TypeError` on an empty `sdkKey` or a bad `readyTimeoutMs`. |
+| Export                                                                                                                                                                                                 | Does                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@n8io/baseline-feature-flags-server/launch-darkly`: `featureFlagsServerLaunchDarklyCreate({ flags, kinds?, sdkKey, vendor?, onFallback?, readyTimeoutMs? })`, `FeatureFlagsServerLaunchDarklyOptions` | The server flags on LaunchDarkly. `vendor` passes its SDK options through. Throws a `TypeError` on an empty `sdkKey` or a bad `readyTimeoutMs`. |
 
 | `@n8io/baseline-feature-flags-server/flipt`: `featureFlagsServerFliptCreate({ flags, url, kinds?, clientToken?, entityKind?, environment?, namespace?, vendor?, onFallback?, readyTimeoutMs?, retryMs? })`, `FeatureFlagsServerFliptOptions` | The server flags on Flipt v2, on its own client in streaming mode. Throws a `TypeError` on an empty `url` or `clientToken`, a bad `readyTimeoutMs` or `retryMs`, or a `vendor` key the options own (`url`, `environment`, `namespace`, `authentication`, `fetchMode`, `updateInterval`). |
 
