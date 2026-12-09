@@ -1,4 +1,5 @@
 import { frontmatterCreate } from "./frontmatter.ts";
+import { pageDescriptionFind } from "./page-description.ts";
 
 export type PackagePageOptions = {
 	markdown: string;
@@ -22,5 +23,7 @@ export const packagePageCreate = ({
 		);
 	}
 
-	return `${frontmatterCreate({ sidebar: { label: name, order }, title })}${rest.join("\n").trimStart()}`;
+	const body = rest.join("\n").trimStart();
+
+	return `${frontmatterCreate({ description: pageDescriptionFind(body), sidebar: { label: name, order }, title })}${body}`;
 };

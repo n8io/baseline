@@ -16,6 +16,7 @@ export default defineConfig({
 			credits: false,
 			customCss: ["./src/styles/theme.css", "./src/styles/motion.css"],
 			plugins: [starlightLinksValidator()],
+			routeMiddleware: "./src/route-data.ts",
 			sidebar: [
 				{ label: "Getting started", slug: "getting-started" },
 				{

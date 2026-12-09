@@ -27,8 +27,12 @@
 				"examples/*.ts",
 				"src/components/*.astro",
 				"src/**/*.test.ts",
-				"scripts/*.test.ts"
-			]
+				"scripts/*.test.ts",
+				// Named by path in astro.config.ts's routeMiddleware.
+				"src/route-data.ts"
+			],
+			// @fontsource/inter: the OG image route loads its font files by path (src/pages/og).
+			"ignoreDependencies": ["@fontsource/inter"]
 		},
 		"packages/*": {
 			"entry": [
