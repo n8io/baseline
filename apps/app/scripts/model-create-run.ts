@@ -22,11 +22,15 @@ import {
 	templateJsonRead,
 } from "./template-render.ts";
 
+// `lintOff` formats and sorts imports only: a context with no Model yet fails the lint
+// (unused variables) until `model-create` adds one, so `context-create` must not fail on it.
 export const filesFormat = ({
 	appDirectory,
+	lintOff,
 	paths,
 }: {
 	appDirectory: string;
+	lintOff?: boolean | null;
 	paths: string[];
 }): void => {
 	processRun({
@@ -44,7 +48,14 @@ export const filesFormat = ({
 	});
 	processRun({
 		command: "pnpm",
-		args: ["exec", "biome", "check", "--write", ...paths],
+		args: [
+			"exec",
+			"biome",
+			"check",
+			"--write",
+			...(lintOff ? ["--linter-enabled=false"] : []),
+			...paths,
+		],
 		options: { cwd: appDirectory },
 	});
 };
