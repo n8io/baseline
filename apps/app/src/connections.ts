@@ -90,7 +90,7 @@ export const connectionsOpen = async ({
 	// piece-end: analytics
 	// piece-start: feature-flags
 	const featureFlagsOpened = featureFlagsOpen({
-		sdkKey: ENV.LAUNCHDARKLY_SDK_KEY ?? null,
+		env: ENV,
 		steps,
 	});
 	steps = featureFlagsOpened.steps;

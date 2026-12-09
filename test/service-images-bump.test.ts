@@ -53,6 +53,16 @@ describe("service image bump", () => {
 		]);
 	});
 
+	it("reads an image under a registry host and path", () => {
+		expect(
+			serviceImagesRead(
+				`image: docker.flipt.io/flipt/flipt:v2@sha256:${oldDigest}`,
+			),
+		).toEqual([
+			{ digest: oldDigest, name: "docker.flipt.io/flipt/flipt", tag: "v2" },
+		]);
+	});
+
 	// One moving pin: every place that names a service image carries the same digest, so the weekly
 	// bump (which rewrites all of serviceImageFiles) cannot leave one behind.
 	it("pins each service image to one digest across every file the bump rewrites", () => {
@@ -71,7 +81,11 @@ describe("service image bump", () => {
 				digests.set(key, byDigest);
 			}
 		}
-		expect([...digests.keys()].sort()).toEqual(["postgres:18", "redis:8"]);
+		expect([...digests.keys()].sort()).toEqual([
+			"docker.flipt.io/flipt/flipt:v2",
+			"postgres:18",
+			"redis:8",
+		]);
 		const split = [...digests].filter(([, byDigest]) => byDigest.size > 1);
 		expect(
 			split.map(

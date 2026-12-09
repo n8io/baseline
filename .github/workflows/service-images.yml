@@ -1,7 +1,7 @@
 name: service-images
 
-# Re-resolves the digests pinned for the service images (postgres, redis) in CI, the Template's
-# compose.yaml and the root test setups, and opens a pull request when one moved. The PR merges
+# Re-resolves the digests pinned for the service images (postgres, redis, flipt) in CI, the Template's
+# compose.yaml, the Flipt manifest and the root test setups, and opens a pull request when one moved. The PR merges
 # itself once the main ruleset's checks pass, so a service image's security fix reaches CI within
 # a week without a person.
 on:
@@ -54,10 +54,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          if ! git diff --quiet -- apps/app/compose.yaml; then
-            printf '%s\n' '---' '"app": patch' '---' '' 'The Postgres and Redis images in `compose.yaml` moved to the current digest of their tag.' > ".changeset/service-images-${GITHUB_RUN_ID}.md"
+          if ! git diff --quiet -- apps/app/compose.yaml apps/app/deploy; then
+            printf '%s\n' '---' '"app": patch' '---' '' 'The Postgres, Redis and Flipt images in `compose.yaml` and `deploy/flipt/kubernetes.yaml` moved to the current digest of their tag.' > ".changeset/service-images-${GITHUB_RUN_ID}.md"
           fi
-          git add .github/workflows apps/app/compose.yaml test/postgres test/redis .changeset
+          git add .github/workflows apps/app/compose.yaml apps/app/deploy test/postgres test/redis .changeset
           git commit -m "🔒 Bump the service image digests"
           git push -u "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
           gh pr create --base main --head "$branch" \

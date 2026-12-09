@@ -16,7 +16,7 @@ const integration: TestProjectConfiguration = {
 		env: { APP_ENV: "test" },
 		exclude: [integrationTemplateTest],
 		include: [
-			"src/**/*.{postgres,redis}.test.ts",
+			"src/**/*.{flipt,postgres,redis}.test.ts",
 			"test/integration/**/*.test.{ts,tsx}",
 		],
 		globalSetup: ["test/integration/global-setup.ts"],
@@ -76,7 +76,7 @@ export default defineConfig({
 				test: {
 					env: unitEnv,
 					exclude: [
-						"src/**/*.{postgres,redis}.test.ts",
+						"src/**/*.{flipt,postgres,redis}.test.ts",
 						"src/contexts/**/*.test.{ts,tsx}",
 					],
 					include: [
@@ -97,7 +97,7 @@ export default defineConfig({
 				extends: true,
 				test: {
 					env: unitEnv,
-					exclude: ["src/**/*.{postgres,redis}.test.ts"],
+					exclude: ["src/**/*.{flipt,postgres,redis}.test.ts"],
 					include: ["src/contexts/**/*.test.{ts,tsx}"],
 					// Context tests run on memory adapters and share no module state, so one module graph
 					// per worker is safe. Isolating each file cost ~96 s on a CI runner (six bounded contexts),

@@ -1,6 +1,6 @@
 # Feature flags
 
-Read when you add, read, test or remove a feature flag, or add a flag kind (`customer`, `worker`). The Packages are `@n8io/baseline-feature-flags` (declarations, types, fallback and `/testing`), `@n8io/baseline-feature-flags-server` (the server adapter, imported only in `src/feature-flags-open.ts`), `@n8io/baseline-feature-flags-browser` (the browser adapter, imported only in `src/ui/feature-flags-browser.tsx`, and `/origins` for the CSP) and `@n8io/baseline-feature-flags-react` (the Provider and hook); their READMEs have the full API. Removing the piece is in [pieces.md](pieces.md#feature-flags).
+Read when you add, read, test or remove a feature flag, or add a flag kind (`customer`, `worker`). The Packages are `@n8io/baseline-feature-flags` (declarations, types, fallback and `/testing`), `@n8io/baseline-feature-flags-server` (the server adapter, imported only in `src/feature-flags-open.ts`), `@n8io/baseline-feature-flags-browser` (the browser adapter, imported only in `src/feature-flags-browser-open.ts`, and `/origins` for the CSP in `src/feature-flags-open.ts`) and `@n8io/baseline-feature-flags-react` (the Provider and hook); their READMEs have the full API. Removing the piece is in [pieces.md](pieces.md#feature-flags).
 
 ## Rules
 
@@ -17,25 +17,33 @@ Read when you add, read, test or remove a feature flag, or add a flag kind (`cus
 
 ## Add a flag
 
-Add it to `flagDefs` in `src/flags.ts`, one tab deep as `name: { key: "...", fallback: ... }` (A33 reads the names from that shape), with a distinctive key. Create the flag with that key in LaunchDarkly: keys are the same in every environment.
+Add it to `flagDefs` in `src/flags.ts`, one tab deep as `name: { key: "...", fallback: ... }` (A33 reads the names from that shape), with a distinctive key. Create the flag with that key in the flag service (LaunchDarkly, or Flipt's namespace `FLIPT_NAMESPACE`): keys are the same in every environment.
 
 ## Add a kind (customer, worker)
 
 1. Add it to `flagKinds` in `src/flags.ts`: `{ actor: "required", customer: "optional", worker: "optional" }`. Make required only a kind every context has. Widen the type annotation on `flagKinds` to match, or it does not compile.
-2. Create a context kind of the same name in LaunchDarkly.
+2. Create a context kind of the same name in LaunchDarkly. Flipt needs nothing: a constraint names an attribute `<kind>.<attribute>`.
 3. Pass it where it applies: `featureFlags.context({ actor: { id }, customer: { id: customerId } })`, or `featureFlags.context({ worker: { id: jobId } })` in a job. `featureFlagsForActor` builds an actor-only context; write a sibling for another shape.
+
+## Choosing the vendor
+
+`src/feature-flags-open.ts` is the one place the Server picks the flag service, from the variables in `.env.schema`: Flipt with `FLIPT_URL`, else LaunchDarkly with `LAUNCHDARKLY_SDK_KEY`, else every flag answers its fallback. The same file turns them into what the browser needs: `featureFlagsOpenSettingsGet`: `client` (the public settings the page carries), `origins` (the CSP's `connect-src`), `scriptSrc` and `proxy` (the Flipt route below, pinned to `FLIPT_ENVIRONMENT` and `FLIPT_NAMESPACE`). `src/feature-flags-browser-open.ts` is the browser's side, reading those settings. Nothing else in the Template names a vendor or reads a vendor's variable; moving off one edits those two files and `.env.schema`. Flipt itself, its tokens and the deploy are in [deploy.md](deploy.md#flipt-as-the-feature-flag-service).
 
 ## Browser and React
 
-`src/ui/entry.client.tsx` awaits `featureFlagsBrowserStart({ page: document, tree })` (read the config script, open the client, wrap the app) before `hydrateRoot`, so the first client render has settled values. `LAUNCHDARKLY_CLIENT_SIDE_ID` is public and optional; without it, or without a signed-in Actor, no client is made and every flag reads its fallback. A Project that removes and restores the piece, or one created before it, adds four blocks by hand (the CSP one is described under Content Security Policy below), each inside `// piece-start: feature-flags` and `// piece-end: feature-flags`: in `src/server.ts` the `loadContext.set(featureFlagsClientSideIdContext, ENV.LAUNCHDARKLY_CLIENT_SIDE_ID || null)` call, in the `src/ui/root.tsx` loader `featureFlags: featureFlagsClientConfigGet({ actor, clientSideId })`, and in the `Layout` head `<FeatureFlagsConfigScript />`. The browser cannot read the loader's data before it hydrates (React Router builds its state during hydration), so `FeatureFlagsConfigScript` renders the config as a JSON `<script id="feature-flags-config">` in the HTML and `featureFlagsBrowserStart` reads that element from `document` (`featureFlagsClientConfigRead`). `entry.client.tsx` never reads `window.__reactRouterContext` (A35).
+`src/ui/entry.client.tsx` awaits `featureFlagsBrowserStart({ page: document, tree })` (read the config script, open the client, wrap the app) before `hydrateRoot`, so the first client render has settled values. The client settings are public and optional (`LAUNCHDARKLY_CLIENT_SIDE_ID`, or Flipt's `FLIPT_URL`); without them, or without a signed-in Actor, no client is made and every flag reads its fallback. A Project that removes and restores the piece, or one created before it, adds the blocks by hand, each inside `// piece-start: feature-flags` and `// piece-end: feature-flags`: in `src/server.ts` the CSP block (below), the `/flags` route (`featureFlagsOpenSettingsGet`'s `proxy`, `featureFlagsProxyRoutesCreate`) and the `loadContext.set(featureFlagsClientSettingsContext, featureFlagsOpenSettingsGet({ env: ENV }).client)` call, in the `src/ui/root.tsx` loader `featureFlags: featureFlagsClientConfigGet({ actor, settings })`, and in the `Layout` head `<FeatureFlagsConfigScript />`. The browser cannot read the loader's data before it hydrates (React Router builds its state during hydration), so `FeatureFlagsConfigScript` renders the config as a JSON `<script id="feature-flags-config">` in the HTML and `featureFlagsBrowserStart` reads that element from `document` (`featureFlagsClientConfigRead`). `entry.client.tsx` never reads `window.__reactRouterContext` (A35).
 
 ## Content Security Policy
 
-The browser client reaches LaunchDarkly itself, so the CSP's `connect-src` must allow its origins or the browser blocks every request and each flag reads its fallback. `src/server.ts` passes `featureFlagsBrowserLaunchDarklyOrigins()` to `httpSecureHeadersCreate({ connectSrc })` in a `feature-flags` block, only when `LAUNCHDARKLY_CLIENT_SIDE_ID` is set. A Project that gives the browser client `vendor` options (a relay, or the EU or federal endpoints) passes the same `vendor` to `featureFlagsBrowserLaunchDarklyOrigins({ vendor })`. `test/integration/feature-flags-config.test.ts` checks the policy the real server sends.
+LaunchDarkly's browser client reaches LaunchDarkly itself, so the CSP's `connect-src` must allow its origins or the browser blocks every request and each flag reads its fallback. `src/server.ts` spreads `featureFlagsOpenSettingsGet({ env: ENV }).origins` into `httpSecureHeadersCreate({ connectSrc })` in a `feature-flags` block: LaunchDarkly's origins when `LAUNCHDARKLY_CLIENT_SIDE_ID` is set, and nothing for Flipt, whose browser client reads `/flags` on the Server's own origin. A Project that gives the LaunchDarkly browser client `vendor` options (a relay, or the EU or federal endpoints) passes the same `vendor` to `featureFlagsBrowserLaunchDarklyOrigins({ vendor })` in `featureFlagsOpenSettingsGet`. `test/integration/feature-flags-config.test.ts` checks the policy the real server sends.
+
+## Flipt's route
+
+The browser's event stream cannot send an authorization header, so a Flipt that requires a token cannot be reached from the page. `src/feature-flags-proxy-routes.ts` mounts `/flags` on the Server: a signed-in Actor's GET under Flipt's `/client/v2/` (the stream) or `/internal/v1/evaluation/snapshot/` (the browser client's first snapshot) is forwarded to `FLIPT_URL` with `FLIPT_BROWSER_TOKEN` as its bearer token, the answer comes back as it arrives (the stream stays open and ends with the browser's), and any other path or method is a 404. `src/feature-flags-open.flipt.test.ts` runs it against the Flipt in `compose.yaml`.
 
 ## Telemetry
 
-Each evaluation by the LaunchDarkly server adapter is a `feature_flag.evaluation` log record (no span event, no context recorded); see [tracing.md](tracing.md). The browser client records none yet, and there is no evaluation counter.
+Each evaluation by a server adapter (LaunchDarkly or Flipt) is a `feature_flag.evaluation` log record (no span event, no context recorded); see [tracing.md](tracing.md). The browser client records none yet, and there is no evaluation counter.
 
 ## Tests
 

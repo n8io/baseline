@@ -99,15 +99,15 @@ export const readmeRender = ({
 	return lines.join("\n");
 };
 
-// A Project's own ports, from its name, so two Projects run side by side on one machine: seven in a
+// A Project's own ports, from its name, so two Projects run side by side on one machine: eight in a
 // row at a multiple of ten from 20000 to 29999, below the range the OS hands out to outgoing
-// connections. compose.yaml publishes the four *_HOST_PORT ones (.env.schema); `pnpm dev` serves on
+// connections. compose.yaml publishes the five *_HOST_PORT ones (.env.schema); `pnpm dev` serves on
 // PORT and HEALTH_PORT (.env.development) and runs the Worker on HEALTH_PORT + 1. A linked git
 // worktree's dev instance gets its own from its instance name (scripts/dev-instance.ts). The
 // Template keeps 5432, 6379, 3000, 9000 and 9001. Two names can land on the same block (one in a
-// thousand): change the four *_HOST_PORT values in .env.schema and PORT and HEALTH_PORT in
+// thousand): change the five *_HOST_PORT values in .env.schema and PORT and HEALTH_PORT in
 // .env.development then (in .env.development.local for a worktree). The block's seventh port,
-// HEALTH_PORT + 1, is the Worker's.
+// HEALTH_PORT + 1, is the Worker's, and its eighth is Flipt's.
 export const hostPortsCreate = (name: string): Record<string, number> => {
 	const block =
 		createHash("sha256").update(name).digest().readUInt32BE(0) % 1000;
@@ -119,6 +119,7 @@ export const hostPortsCreate = (name: string): Record<string, number> => {
 		HEALTH_HOST_PORT: first + 3,
 		PORT: first + 4,
 		HEALTH_PORT: first + 5,
+		FLIPT_HOST_PORT: first + 7,
 	};
 };
 
@@ -137,6 +138,7 @@ const hostPortItems: Record<string, string[]> = {
 		"REDIS_HOST_PORT",
 		"SERVER_HOST_PORT",
 		"HEALTH_HOST_PORT",
+		"FLIPT_HOST_PORT",
 	],
 };
 

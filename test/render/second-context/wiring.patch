@@ -1,3 +1,35 @@
+diff --git a/CONTEXT-MAP.md b/CONTEXT-MAP.md
+index a89e1cf..eb4fb5f 100644
+--- a/CONTEXT-MAP.md
++++ b/CONTEXT-MAP.md
+@@ -4,17 +4,17 @@ The bounded contexts of this app, and how they relate. [CONTEXT.md](CONTEXT.md)
+ 
+ ## Contexts
+ 
+-| Context | Language |
+-| ------- | -------- |
+-| `customer` | [src/contexts/customer/CONTEXT.md](src/contexts/customer/CONTEXT.md) |
++| Context        | Language                                                                     |
++| -------------- | ---------------------------------------------------------------------------- |
++| `customer`     | [src/contexts/customer/CONTEXT.md](src/contexts/customer/CONTEXT.md)         |
+ | `invoice-line` | [src/contexts/invoice-line/CONTEXT.md](src/contexts/invoice-line/CONTEXT.md) |
+-| `badge` | [src/contexts/badge/CONTEXT.md](src/contexts/badge/CONTEXT.md) |
+-| `basket` | [src/contexts/basket/CONTEXT.md](src/contexts/basket/CONTEXT.md) |
+-| `ticket` | [src/contexts/ticket/CONTEXT.md](src/contexts/ticket/CONTEXT.md) |
+-| `shipment` | [src/contexts/shipment/CONTEXT.md](src/contexts/shipment/CONTEXT.md) |
+-| `payment` | [src/contexts/payment/CONTEXT.md](src/contexts/payment/CONTEXT.md) |
+-| `refund` | [src/contexts/refund/CONTEXT.md](src/contexts/refund/CONTEXT.md) |
+-| `vendor` | [src/contexts/vendor/CONTEXT.md](src/contexts/vendor/CONTEXT.md) |
++| `badge`        | [src/contexts/badge/CONTEXT.md](src/contexts/badge/CONTEXT.md)               |
++| `basket`       | [src/contexts/basket/CONTEXT.md](src/contexts/basket/CONTEXT.md)             |
++| `ticket`       | [src/contexts/ticket/CONTEXT.md](src/contexts/ticket/CONTEXT.md)             |
++| `shipment`     | [src/contexts/shipment/CONTEXT.md](src/contexts/shipment/CONTEXT.md)         |
++| `payment`      | [src/contexts/payment/CONTEXT.md](src/contexts/payment/CONTEXT.md)           |
++| `refund`       | [src/contexts/refund/CONTEXT.md](src/contexts/refund/CONTEXT.md)             |
++| `vendor`       | [src/contexts/vendor/CONTEXT.md](src/contexts/vendor/CONTEXT.md)             |
+ 
+ ## Relationships
+ 
 diff --git a/src/contexts/invoice-line/adapters/outbound/invoice-line-repository.memory.ts b/src/contexts/invoice-line/adapters/outbound/invoice-line-repository.memory.ts
 index f014c14..5de1b4a 100644
 --- a/src/contexts/invoice-line/adapters/outbound/invoice-line-repository.memory.ts
@@ -48,7 +80,7 @@ index 5e27579..2241159 100644
  		const deleted = await db
  			.delete(invoiceLine)
 diff --git a/src/contexts/invoice-line/adapters/outbound/invoice-line-table.ts b/src/contexts/invoice-line/adapters/outbound/invoice-line-table.ts
-index 8afd4f3..59e93ed 100644
+index 6424398..3512ce0 100644
 --- a/src/contexts/invoice-line/adapters/outbound/invoice-line-table.ts
 +++ b/src/contexts/invoice-line/adapters/outbound/invoice-line-table.ts
 @@ -19,6 +19,7 @@ export const invoiceLine = invoiceLineSchema.table(
@@ -59,7 +91,7 @@ index 8afd4f3..59e93ed 100644
  	},
  	(t) => [
  		uniqueIndex("invoice_line_name_key").on(t.name),
-@@ -29,5 +30,6 @@ export const invoiceLine = invoiceLineSchema.table(
+@@ -27,5 +28,6 @@ export const invoiceLine = invoiceLineSchema.table(
  		index("invoice_line_name_c_id_idx").on(sql`${t.name} COLLATE "C"`, t.id),
  		index("invoice_line_created_at_id_idx").on(t.createdAt, t.id),
  		index("invoice_line_updated_at_id_idx").on(t.updatedAt, t.id),
@@ -174,10 +206,10 @@ index 6c4f928..5724ee3 100644
  		],
  		schedules: [
 diff --git a/src/env.d.ts b/src/env.d.ts
-index 690cfe4..712eca8 100644
+index 41c6e9b..60ecf38 100644
 --- a/src/env.d.ts
 +++ b/src/env.d.ts
-@@ -249,13 +249,32 @@ export type CoercedEnvSchema = {
+@@ -290,13 +290,32 @@ export type CoercedEnvSchema = {
     */
    INFISICAL_CLIENT_ID?: string;
    
@@ -202,36 +234,36 @@ index 690cfe4..712eca8 100644
 +  
  };
  
--type _CoercedEnvSchema_b679e72b = CoercedEnvSchema;
-+type _CoercedEnvSchema_7981ac3e = CoercedEnvSchema;
+-type _CoercedEnvSchema_969594cf = CoercedEnvSchema;
++type _CoercedEnvSchema_ff0c20a2 = CoercedEnvSchema;
  
  declare module 'varlock/env' {
--  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_b679e72b> {}
--  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_b679e72b, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID'>> {}
-+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_7981ac3e> {}
-+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_7981ac3e, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_PAYMENT_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_CONTACT_STALE_ARCHIVE'>> {}
+-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_969594cf> {}
+-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_969594cf, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID'>> {}
++  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_ff0c20a2> {}
++  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_ff0c20a2, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_PAYMENT_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_CONTACT_STALE_ARCHIVE'>> {}
  }
  
  
-@@ -265,17 +284,17 @@ export type EnvSchemaAsStrings = {
+@@ -306,17 +325,17 @@ export type EnvSchemaAsStrings = {
        : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
  };
  
--type _EnvSchemaAsStrings_b679e72b = EnvSchemaAsStrings;
-+type _EnvSchemaAsStrings_7981ac3e = EnvSchemaAsStrings;
+-type _EnvSchemaAsStrings_969594cf = EnvSchemaAsStrings;
++type _EnvSchemaAsStrings_ff0c20a2 = EnvSchemaAsStrings;
  declare global {
  
    // add types for global import.meta.env
--  interface ImportMetaEnv extends _EnvSchemaAsStrings_b679e72b {}
-+  interface ImportMetaEnv extends _EnvSchemaAsStrings_7981ac3e {}
+-  interface ImportMetaEnv extends _EnvSchemaAsStrings_969594cf {}
++  interface ImportMetaEnv extends _EnvSchemaAsStrings_ff0c20a2 {}
    interface ImportMeta {
      readonly env: ImportMetaEnv;
    }
  
    // add types for global process.env
    namespace NodeJS {
--    interface ProcessEnv extends _EnvSchemaAsStrings_b679e72b {}
-+    interface ProcessEnv extends _EnvSchemaAsStrings_7981ac3e {}
+-    interface ProcessEnv extends _EnvSchemaAsStrings_969594cf {}
++    interface ProcessEnv extends _EnvSchemaAsStrings_ff0c20a2 {}
    }
  }
 \ No newline at end of file

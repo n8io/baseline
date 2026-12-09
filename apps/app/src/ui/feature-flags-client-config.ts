@@ -1,4 +1,4 @@
-// What the browser needs to open its feature flags: the public client-side ID and the Actor's id.
+// What the browser needs to open its feature flags: the public client settings and the Actor's id.
 // The root loader sends it with the page, the head carries it as JSON, and entry.client reads it
 // before hydrating.
 // `pnpm piece-remove feature-flags` deletes this file.
@@ -6,23 +6,26 @@ import type { Actor } from "@n8io/baseline-authn";
 import { z } from "zod";
 
 export const featureFlagsClientConfigSchema = z
-	.object({ actorId: z.string(), clientSideId: z.string() })
+	.object({
+		actorId: z.string(),
+		settings: z.record(z.string(), z.string()),
+	})
 	.nullable();
 
 export type FeatureFlagsClientConfig = z.infer<
 	typeof featureFlagsClientConfigSchema
 >;
 
-// Null when there is no client-side ID or no signed-in Actor: the browser then reads every flag as
+// Null when there are no client settings or no signed-in Actor: the browser then reads every flag as
 // its declared fallback and makes no request.
 export const featureFlagsClientConfigGet = ({
 	actor,
-	clientSideId,
+	settings,
 }: {
 	actor: Actor | null | undefined;
-	clientSideId: string | null | undefined;
+	settings: Record<string, string> | null | undefined;
 }): FeatureFlagsClientConfig =>
-	actor && clientSideId ? { actorId: actor.id, clientSideId } : null;
+	actor && settings ? { actorId: actor.id, settings } : null;
 
 // The id of the JSON `<script>` the server renders into the page's head (FeatureFlagsConfigScript).
 export const featureFlagsClientConfigScriptId = "feature-flags-config";

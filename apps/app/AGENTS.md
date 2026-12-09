@@ -14,23 +14,22 @@ Run Node 26 (`.node-version`), pnpm from `packageManager`.
 - unit tests: `pnpm test` (2 min budget; memory adapters only)
 - integration tests: `pnpm test:integration` (4 min budget), one file: `pnpm test:integration <path>`; needs Postgres and Redis (`pnpm dev` starts them)
 - most of CI: `pnpm run ci` = check, unit, integration, piece-check (HEAD only, commit first); not oasdiff, migrations, sast, image
-- dev server: `pnpm dev` at the URL it prints runs Postgres, Redis, migrate, seed, Worker. `pnpm dev:reset` wipes data, `dev:prune` removed worktrees'
+- dev server: `pnpm dev` at the URL it prints runs Postgres, Redis, migrate, seed, Worker. `dev:reset` wipes data, `dev:prune` removed worktrees'
 - build, migrate, seed: `pnpm build`, `pnpm migrate`, `pnpm seed`
 - codegen: `pnpm codegen` (after editing a `*-table.ts` file)
 - new context: `pnpm context-create`; new Model: `pnpm model-create`
 - API check (oasdiff): `pnpm api-check`
 - pieces removable: `pnpm piece-check`
 - template upgrade: `pnpm template-upgrade`
-- glossary: `pnpm glossary-check`
 
 Dev, tests, the Worker, migrate and seed run TypeScript directly, erasable syntax only. Imports carry the `.ts` extension and use `#imports`, not path aliases.
 
-CI fails a command at its budget. Make the code faster, or set a new budget on purpose.
+CI fails a command at its budget: make it faster, or set a new budget on purpose.
 
 ## Tests
 
 - A unit test sits beside the file it covers in `src/` or `scripts/`, as `<name>.test.ts` or `<name>-<aspect>.test.ts` (`src/env-memory.test.ts`).
-- A test that needs Postgres or Redis names it before `.test` (`invoice-repository.postgres.test.ts`) and runs with `pnpm test:integration`.
+- A test that needs Postgres, Redis or Flipt names it before `.test` (`invoice-repository.postgres.test.ts`) and runs with `pnpm test:integration`.
 - A test that boots a process or spans many modules goes in `test/integration/` or `test/e2e/` (browser).
 - A whole-app check sits at the app root (`architecture.test.ts`).
 - A test helper sits beside its tests with `test` in its name (`src/ui/routes/router-test-context.ts`).
@@ -120,7 +119,7 @@ Other hard rules: no `any`; every Biome suppression states a reason, and so does
 - No slow outside calls inside a transaction; the 5 s timeout is the only guard.
 - Track an analytics event after commit, named like the Event for the same change (`invoice.created`). The Model's analytics port lists every name it sends.
 - A scheduled Use case handles everything due as of now, not a fixed batch: one run covers any number of missed ticks, and a repeat changes nothing.
-- Make cut-off work safe to redo. Delivery is at least once everywhere.
+- Make cut-off work safe to redo (delivery is at least once).
 - Reuse a shadcn component; add one only with `pnpm exec shadcn add <name>`, never by hand.
 
 ## Env and secrets
@@ -162,5 +161,5 @@ Read the match.
 - Removing, restoring or keeping (`piecesKept`) a piece, or writing code that uses one: [docs/agents/pieces.md](docs/agents/pieces.md)
 - Using, publishing or installing the SDK and CLI: [docs/agents/clients.md](docs/agents/clients.md)
 - Planning a build of several contexts: [docs/agents/planning.md](docs/agents/planning.md)
-- A feature flag or a flag kind: [docs/agents/feature-flags.md](docs/agents/feature-flags.md)
+- A feature flag or kind (Flipt MCP: `@flipt-io/mcp-server-flipt-v2`): [docs/agents/feature-flags.md](docs/agents/feature-flags.md)
 - A fresh cloud machine (Node, Docker, proxy): [docs/agents/agent-setup.md](docs/agents/agent-setup.md)

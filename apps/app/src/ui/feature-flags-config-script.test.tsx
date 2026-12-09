@@ -37,7 +37,7 @@ const pageRender = async (featureFlags: unknown): Promise<Document> => {
 
 describe("FeatureFlagsConfigScript", () => {
 	it("renders the config where entry.client reads it", async () => {
-		const config = { actorId: "a1", clientSideId: "c1" };
+		const config = { actorId: "a1", settings: { clientSideId: "c1" } };
 		expect(featureFlagsClientConfigRead(await pageRender(config))).toEqual(
 			config,
 		);
@@ -49,7 +49,10 @@ describe("FeatureFlagsConfigScript", () => {
 	});
 
 	it("cannot be closed early by a `<` in the config", async () => {
-		const config = { actorId: "</script><b>x", clientSideId: "c1" };
+		const config = {
+			actorId: "</script><b>x",
+			settings: { clientSideId: "c1" },
+		};
 		expect(featureFlagsClientConfigRead(await pageRender(config))).toEqual(
 			config,
 		);

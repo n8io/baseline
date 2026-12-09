@@ -9,17 +9,19 @@ import {
 const actor = { id: "a1", kind: "user", scopes: [] } as const;
 
 describe("featureFlagsClientConfigGet", () => {
-	it("holds the Actor's id and the client-side ID", () => {
-		expect(featureFlagsClientConfigGet({ actor, clientSideId: "c1" })).toEqual({
+	it("holds the Actor's id and the client settings", () => {
+		expect(
+			featureFlagsClientConfigGet({ actor, settings: { clientSideId: "c1" } }),
+		).toEqual({
 			actorId: "a1",
-			clientSideId: "c1",
+			settings: { clientSideId: "c1" },
 		});
 	});
 
 	it.each([
-		["no client-side ID", { actor, clientSideId: undefined }],
-		["an empty client-side ID", { actor, clientSideId: "" }],
-		["no Actor", { actor: undefined, clientSideId: "c1" }],
+		["no settings", { actor, settings: null }],
+		["undefined settings", { actor, settings: undefined }],
+		["no Actor", { actor: undefined, settings: { clientSideId: "c1" } }],
 	])("is null with %s", (_name, input) => {
 		expect(featureFlagsClientConfigGet(input)).toBeNull();
 	});
@@ -34,7 +36,7 @@ const pageWith = (textContent: string | null): FeatureFlagsClientPage => ({
 
 describe("featureFlagsClientConfigRead", () => {
 	it("reads the config from the page's JSON block", () => {
-		const config = { actorId: "a1", clientSideId: "c1" };
+		const config = { actorId: "a1", settings: { clientSideId: "c1" } };
 		expect(
 			featureFlagsClientConfigRead(pageWith(JSON.stringify(config))),
 		).toEqual(config);

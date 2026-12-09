@@ -1,0 +1,47 @@
+# Flipt v2's config for local development, mounted by compose.yaml at /etc/flipt/config/default.yml.
+# The tokens below are for this machine only and are committed on purpose: a Flipt anyone can reach
+# needs its own, in a Secret (deploy/flipt/kubernetes.yaml), never these. src/feature-flags-open.ts
+# reads FLIPT_TOKEN and FLIPT_BROWSER_TOKEN, which a developer sets in .env.development.local.
+authentication:
+  required: true
+  methods:
+    token:
+      enabled: true
+      storage:
+        tokens:
+          # The Server's flag client (FLIPT_TOKEN).
+          server:
+            credential: dev-flipt-token-server
+          # What the Server's /flags route sends for the browser (FLIPT_BROWSER_TOKEN).
+          browser:
+            credential: dev-flipt-token-browser
+
+# Flags are Git files and a change is a commit. `backend.type: local` keeps the repository on disk at
+# `path`, so it survives a restart only when that path is on a volume (compose.yaml's named volume,
+# kubernetes.yaml's PVC). Without `backend` Flipt keeps the repository in memory and a restart loses every
+# flag. For a shared Flipt, or one whose flags must outlive its disk, point it at a remote instead, which
+# each replica syncs from:
+#   storage:
+#     default:
+#       name: default
+#       remote: https://github.com/OWNER/flags.git
+#       branch: main
+#       poll_interval: 30s
+#       credentials: default
+#   credentials:
+#     default:
+#       type: access_token
+#       access_token: ${FLIPT_GIT_TOKEN}
+storage:
+  default:
+    name: default
+    backend:
+      type: local
+      path: /var/opt/flipt/default
+    branch: main
+
+environments:
+  default:
+    name: default
+    storage: default
+    default: true

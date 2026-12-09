@@ -37,14 +37,20 @@ const openpanelLines = ["CLIENT_ID", "CLIENT_SECRET", "API_URL"].map(
 );
 // The SENTRY_DSN line, its comment and its decorators.
 const sentryDsnLines = /^(# Sentry.*\n)?(# @.*\n)*SENTRY_DSN=.*\n/m;
-// The LAUNCHDARKLY_SDK_KEY line, its comment and its decorators.
-const launchDarklySdkKeyLines =
-	/^(# LaunchDarkly.*\n)?(# @.*\n)*LAUNCHDARKLY_SDK_KEY=.*\n/m;
-// The LAUNCHDARKLY_CLIENT_SIDE_ID line, its comment and its decorators.
-const launchDarklyClientSideIdLines =
-	/^(# LaunchDarkly.*\n)?(# @.*\n)*LAUNCHDARKLY_CLIENT_SIDE_ID=.*\n/m;
+// The feature flag service's block in .env.schema: the LAUNCHDARKLY_SDK_KEY comment through the last
+// FLIPT_* line, whichever vendor's lines it holds.
+const featureFlagsSchemaLines =
+	/^# LaunchDarkly server SDK key[\s\S]*?^FLIPT_BROWSER_TOKEN=.*\n/m;
+// The Flipt dev tokens and their comment in .env.development.
+const featureFlagsDevelopmentLines =
+	/^# Flipt from compose\.yaml[\s\S]*?^FLIPT_BROWSER_TOKEN=.*\n/m;
+// The vendors' references in .env.production, once a Project adds them.
+const featureFlagsProductionLines = /^(?:LAUNCHDARKLY|FLIPT)_[A-Z_]+=.*\n/gm;
 // The CACHE_URL line and the comment lines above it.
 const cacheUrlLines = /^(#.*\n)*CACHE_URL=.*\n/m;
+// The FLIPT_HOST_PORT line and its decorator.
+const fliptHostPortLines =
+	/^# @type=port @sensitive=false\nFLIPT_HOST_PORT=.*\n/m;
 // The REDIS_HOST_PORT line and its decorator.
 const redisHostPortLines =
 	/^# @type=port @sensitive=false\nREDIS_HOST_PORT=.*\n/m;
@@ -101,16 +107,19 @@ export const pieceManifest = {
 	},
 	"feature-flags": {
 		envs: [
+			{ envs: ["development"], lines: [featureFlagsDevelopmentLines] },
 			{
-				envs: ["schema", "production"],
-				lines: [launchDarklySdkKeyLines, launchDarklyClientSideIdLines],
+				envs: ["schema"],
+				lines: [featureFlagsSchemaLines, fliptHostPortLines],
 			},
+			{ envs: ["production"], lines: [featureFlagsProductionLines] },
 		],
 		packages: [
 			"@n8io/baseline-feature-flags",
 			"@n8io/baseline-feature-flags-browser",
 			"@n8io/baseline-feature-flags-react",
 			"@n8io/baseline-feature-flags-server",
+			"@flipt-io/flipt-client-js",
 			"@launchdarkly/js-client-sdk",
 			"@launchdarkly/node-server-sdk",
 			"@launchdarkly/openfeature-node-server",
@@ -121,9 +130,17 @@ export const pieceManifest = {
 			"happy-dom",
 		],
 		paths: [
+			"deploy/flipt/default.yml",
+			"deploy/flipt/kubernetes.yaml",
+			"src/feature-flags-browser-open.ts",
 			"src/feature-flags-for-actor.ts",
 			"src/feature-flags-open.ts",
+			"src/feature-flags-open.flipt.test.ts",
+			"test/integration/integration-flipt-flag-set.ts",
+			"test/integration/integration-flipt-url.ts",
 			"src/feature-flags-open.test.ts",
+			"src/feature-flags-proxy-routes.ts",
+			"src/feature-flags-proxy-routes.test.ts",
 			"src/flags.ts",
 			"src/ui/entry.client.tsx",
 			"src/ui/feature-flag-example.tsx",
@@ -132,7 +149,7 @@ export const pieceManifest = {
 			"src/ui/feature-flags-browser.test.tsx",
 			"src/ui/feature-flags-browser.tsx",
 			"src/ui/feature-flags-client-config.test.ts",
-			"src/ui/feature-flags-client-side-id-context.ts",
+			"src/ui/feature-flags-client-settings-context.ts",
 			"src/ui/feature-flags-client-config.ts",
 			"src/ui/feature-flags.ts",
 			"test/e2e/feature-flags-smoke.test.ts",
