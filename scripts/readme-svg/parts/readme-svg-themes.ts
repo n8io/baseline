@@ -21,35 +21,36 @@ const monoFonts = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
 const sansFonts =
 	"-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
-// `marquee` is the root README's; `blueprint` is every Package README's.
+// `marquee` is the root README's; `blueprint` is every Package README's. Both use the Graphite palette
+// the project site (site/src/styles/theme.css) shares: neutral near-black, one blue accent.
 export const readmeSvgThemes = {
 	blueprint: {
-		accent: "#F5B544",
-		background: "#0C1C30",
-		dim: "#86A3BE",
+		accent: "#60A5FA",
+		background: "#0A0A0A",
+		dim: "#8A8A8A",
 		display: monoFonts,
-		fail: "#FF7A6B",
-		grid: "#14304F",
-		line: "#5FA8D3",
+		fail: "#F87171",
+		grid: "#1A1A1A",
+		line: "#525252",
 		mono: monoFonts,
-		ok: "#6CD4A0",
-		panel: "#10243D",
+		ok: "#4ADE80",
+		panel: "#141414",
 		radius: 2,
-		text: "#DCEBF7",
+		text: "#EDEDED",
 	},
 	marquee: {
-		accent: "#FF5A36",
-		accentSecondary: "#FFC24B",
-		background: "#15100E",
-		dim: "#B09C8E",
+		accent: "#3B82F6",
+		accentSecondary: "#93B8FF",
+		background: "#0A0A0A",
+		dim: "#8A8A8A",
 		display: sansFonts,
-		fail: "#FF4D6D",
-		grid: "#2C211C",
-		line: "#55433A",
+		fail: "#F87171",
+		grid: "#222222",
+		line: "#3A3A3A",
 		mono: monoFonts,
-		ok: "#7BDCB5",
-		panel: "#221915",
+		ok: "#4ADE80",
+		panel: "#141414",
 		radius: 14,
-		text: "#F7EEE6",
+		text: "#EDEDED",
 	},
 } as const satisfies Record<string, ReadmeSvgTheme>;

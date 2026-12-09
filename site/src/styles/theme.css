@@ -1,5 +1,5 @@
-/* The palette is the README diagrams' (scripts/readme-svg/parts/readme-svg-themes.ts, `marquee`):
-   a near-black ground, warm off-white text, hairline borders and one accent. */
+/* Graphite: the README diagrams' palette (scripts/readme-svg/parts/readme-svg-themes.ts): a neutral
+   near-black ground, off-white text, hairline borders and one blue accent. */
 :root {
 	--sl-font:
 		-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -8,42 +8,42 @@
 	--sl-text-base: 1rem;
 	--sl-line-height: 1.65;
 
-	--sl-color-white: #f7eee6;
-	--sl-color-gray-1: #e6dacf;
-	--sl-color-gray-2: #cbbdb0;
-	--sl-color-gray-3: #b09c8e;
-	--sl-color-gray-4: #7f6e63;
-	--sl-color-gray-5: #3b2e27;
-	--sl-color-gray-6: #221915;
-	--sl-color-gray-7: #1b1411;
-	--sl-color-black: #15100e;
-	--sl-color-accent-low: #3a1a12;
-	--sl-color-accent: #d94323;
-	--sl-color-accent-high: #ff8f74;
+	--sl-color-white: #ededed;
+	--sl-color-gray-1: #d4d4d4;
+	--sl-color-gray-2: #a3a3a3;
+	--sl-color-gray-3: #8a8a8a;
+	--sl-color-gray-4: #5c5c5c;
+	--sl-color-gray-5: #2a2a2a;
+	--sl-color-gray-6: #161616;
+	--sl-color-gray-7: #111111;
+	--sl-color-black: #0a0a0a;
+	--sl-color-accent-low: #1a2540;
+	--sl-color-accent: #3b82f6;
+	--sl-color-accent-high: #93b8ff;
 	--sl-color-text-accent: var(--sl-color-accent-high);
-	--sl-color-hairline-light: #2c211c;
-	--sl-color-hairline: #2c211c;
-	--sl-color-hairline-shade: #1d1511;
+	--sl-color-hairline-light: #222222;
+	--sl-color-hairline: #222222;
+	--sl-color-hairline-shade: #141414;
 	--sl-color-bg-nav: var(--sl-color-black);
 	--sl-color-bg-sidebar: var(--sl-color-black);
 }
 
 :root[data-theme="light"] {
-	--sl-color-white: #1b1410;
-	--sl-color-gray-1: #2a201b;
-	--sl-color-gray-2: #43362f;
-	--sl-color-gray-3: #6b5a4f;
-	--sl-color-gray-4: #8d7b6f;
-	--sl-color-gray-5: #d9cdc3;
-	--sl-color-gray-6: #ece3da;
-	--sl-color-gray-7: #f6f0ea;
-	--sl-color-black: #fbf8f4;
-	--sl-color-accent-low: #ffe3da;
-	--sl-color-accent: #c93a14;
-	--sl-color-accent-high: #a52c0b;
-	--sl-color-hairline-light: #e3d8ce;
-	--sl-color-hairline: #e3d8ce;
-	--sl-color-hairline-shade: #efe6dd;
+	--sl-color-white: #0a0a0a;
+	--sl-color-gray-1: #1f1f1f;
+	--sl-color-gray-2: #3a3a3a;
+	--sl-color-gray-3: #5c5c5c;
+	--sl-color-gray-4: #8a8a8a;
+	--sl-color-gray-5: #d4d4d4;
+	--sl-color-gray-6: #ebebeb;
+	--sl-color-gray-7: #f5f5f5;
+	--sl-color-black: #ffffff;
+	--sl-color-accent-low: #dbe8fe;
+	--sl-color-accent: #2563eb;
+	--sl-color-accent-high: #1d4ed8;
+	--sl-color-hairline-light: #e5e5e5;
+	--sl-color-hairline: #e5e5e5;
+	--sl-color-hairline-shade: #f0f0f0;
 }
 
 /* Tight scale: headings differ by weight and size, never by color. */
