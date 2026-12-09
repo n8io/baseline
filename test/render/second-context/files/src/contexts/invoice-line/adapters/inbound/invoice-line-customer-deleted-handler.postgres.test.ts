@@ -62,6 +62,7 @@ describe("the customer.deleted Event handler on Postgres", () => {
 				events: queueEventsCreate(queue),
 				// piece-start: feature-flags
 				featureFlags: featureFlagsOpen({
+					env: {},
 					steps: { intakes: [], resources: [] },
 				}).featureFlags,
 				// piece-end: feature-flags
