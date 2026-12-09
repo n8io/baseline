@@ -13,6 +13,8 @@ pnpm dev          # Postgres, Redis, migrations, seed, the Worker and the dev se
 
 Run `pnpm app-create` from a clone of this repo after `fnm use && pnpm install`, then `pnpm dev` inside the new Project. Needs the Node version in `.node-version` ([fnm](https://github.com/Schniz/fnm) reads `.node-version`), pnpm 12, Docker and a logged-in [GitHub CLI](https://cli.github.com), which creates the Project's repo (`--no-github` skips it).
 
+New here? [Getting started](docs/getting-started.md) takes you from `app-create` to your first context and a call to its API.
+
 <details><summary><b>What the two commands do</b></summary>
 
 **`pnpm app-create`** renders the latest `app@` release with no bounded context yet, creates a private GitHub repo whose main takes squash-merged pull requests only and needs every CI check, and runs CI once on main.
