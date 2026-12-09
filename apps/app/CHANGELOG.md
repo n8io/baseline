@@ -1,5 +1,46 @@
 # app
 
+## 28.0.0
+
+### Major Changes
+
+- 890a574: `src/analytics-open.ts` builds its CSP origins with `analyticsOpenpanelOrigins({ vendor })` from `@n8io/baseline-analytics/openpanel`'s new major. A Project upgrading the analytics Package makes the same one-line change.
+
+### Patch Changes
+
+- ab1c941: `pnpm context-create` formats the files it writes but no longer fails on lint, which a context with no Model reports until `pnpm model-create` adds one.
+- Updated dependencies [d0cea59]
+- Updated dependencies [d0cea59]
+- Updated dependencies [d0cea59]
+- Updated dependencies [c0757b8]
+- Updated dependencies [d0cea59]
+- Updated dependencies [d0cea59]
+- Updated dependencies [c0757b8]
+- Updated dependencies [c0757b8]
+- Updated dependencies [890a574]
+- Updated dependencies [890a574]
+- Updated dependencies [890a574]
+- Updated dependencies [890a574]
+- Updated dependencies [890a574]
+  - @n8io/baseline-analytics@6.0.0
+  - @n8io/baseline-authn-server@2.0.2
+  - @n8io/baseline-authn-client@1.0.3
+  - @n8io/baseline-feature-flags-browser@3.0.0
+  - @n8io/baseline-feature-flags@4.0.1
+  - @n8io/baseline-feature-flags-react@1.0.2
+  - @n8io/baseline-feature-flags-server@2.0.1
+  - @n8io/baseline-http@6.1.1
+  - @n8io/baseline-logger@5.0.0
+  - @n8io/baseline-authn@10.0.0
+  - @n8io/baseline-postgres@9.0.0
+  - @n8io/baseline-cache@8.0.1
+  - @n8io/baseline-error-tracking@3.0.1
+  - @n8io/baseline-live@8.1.1
+  - @n8io/baseline-queue@11.0.3
+  - @n8io/baseline-redis@2.1.1
+  - @n8io/baseline-shutdown@3.6.1
+  - @n8io/baseline-telemetry@2.1.5
+
 ## 27.0.0
 
 ### Major Changes

@@ -1,5 +1,17 @@
 # @n8io/baseline-postgres
 
+## 9.0.0
+
+### Major Changes
+
+- 890a574: Remove `postgresUniqueViolationRead` and `PostgresUniqueViolation`, which nothing called. `postgresErrorIsUniqueViolation(error, constraint)` is the one check for a unique violation.
+
+### Patch Changes
+
+- Updated dependencies [c0757b8]
+- Updated dependencies [890a574]
+  - @n8io/baseline-logger@5.0.0
+
 ## 8.1.0
 
 ### Minor Changes

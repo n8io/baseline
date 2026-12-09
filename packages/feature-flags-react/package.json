@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-feature-flags-react",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"description": "A React Provider and hook for the browser's feature flags, typed from the Project's flag declarations.",
 	"license": "MIT",
 	"type": "module",

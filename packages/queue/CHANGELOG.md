@@ -1,5 +1,13 @@
 # @n8io/baseline-queue
 
+## 11.0.3
+
+### Patch Changes
+
+- Updated dependencies [c0757b8]
+- Updated dependencies [890a574]
+  - @n8io/baseline-logger@5.0.0
+
 ## 11.0.2
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @n8io/baseline-telemetry
 
+## 2.1.5
+
+### Patch Changes
+
+- Updated dependencies [c0757b8]
+- Updated dependencies [890a574]
+  - @n8io/baseline-logger@5.0.0
+
 ## 2.1.4
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @n8io/baseline-feature-flags
 
+## 4.0.1
+
+### Patch Changes
+
+- c0757b8: The README now shows in a diagram how one declaration feeds every surface, and its Example shows the declaration with a Server, a Browser and a test stand-in use.
+
 ## 4.0.0
 
 ### Major Changes

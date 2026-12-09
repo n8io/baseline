@@ -1,5 +1,16 @@
 # @n8io/baseline-feature-flags-server
 
+## 2.0.1
+
+### Patch Changes
+
+- d0cea59: The README now shows how a read works in a diagram, with a LaunchDarkly, a Flipt and a test stand-in example.
+- Updated dependencies [c0757b8]
+- Updated dependencies [c0757b8]
+- Updated dependencies [890a574]
+  - @n8io/baseline-feature-flags@4.0.1
+  - @n8io/baseline-logger@5.0.0
+
 ## 2.0.0
 
 ### Major Changes
