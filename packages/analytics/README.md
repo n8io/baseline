@@ -30,14 +30,14 @@ pnpm add @n8io/baseline-analytics
 import { analyticsOpenpanelCreate } from "@n8io/baseline-analytics";
 
 const analytics = analyticsOpenpanelCreate({
-  clientId: ENV.OPENPANEL_CLIENT_ID,
-  clientSecret: ENV.OPENPANEL_CLIENT_SECRET,
+	clientId: ENV.OPENPANEL_CLIENT_ID,
+	clientSecret: ENV.OPENPANEL_CLIENT_SECRET,
 });
 
 analytics.track({
-  actorId: actor.id,
-  name: "foo.created",
-  properties: { fooId: foo.id },
+	actorId: actor.id,
+	name: "foo.created",
+	properties: { fooId: foo.id },
 });
 
 await analytics.close(); // at shutdown
@@ -51,11 +51,11 @@ Call `track` after the change commits.
 import { analyticsOpenpanelCreate } from "@n8io/baseline-analytics";
 
 const analytics = analyticsOpenpanelCreate({
-  clientId: PUBLIC_OPENPANEL_CLIENT_ID, // no secret in a browser
+	clientId: PUBLIC_OPENPANEL_CLIENT_ID, // no secret in a browser
 });
 
 button.addEventListener("click", () => {
-  analytics.track({ actorId, name: "foo.opened", properties: { fooId } });
+	analytics.track({ actorId, name: "foo.opened", properties: { fooId } });
 });
 
 addEventListener("pagehide", () => void analytics.close());
@@ -83,8 +83,8 @@ Tests pass `analyticsLoggerCreate()`, the Package's stand-in with no account (a 
 
 ```ts
 const analytics = analyticsOpenpanelCreate({
-  clientId: ENV.OPENPANEL_CLIENT_ID,
-  clientSecret: ENV.OPENPANEL_CLIENT_SECRET, // leave out in a browser
+	clientId: ENV.OPENPANEL_CLIENT_ID,
+	clientSecret: ENV.OPENPANEL_CLIENT_SECRET, // leave out in a browser
 });
 ```
 
