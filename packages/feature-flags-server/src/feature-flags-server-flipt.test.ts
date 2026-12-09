@@ -1,0 +1,219 @@
+import { featureFlagsServerCreate } from "@n8io/baseline-feature-flags/adapter";
+import {
+	featureFlagsServerContractRun,
+	featureFlagsTestDefs,
+	featureFlagsTestKinds,
+} from "@n8io/baseline-feature-flags/test-contracts";
+import { describe, expect, it } from "vitest";
+import { featureFlagsServerFliptCreate } from "./feature-flags-server-flipt.ts";
+import { featureFlagsServerFliptEvaluationReport } from "./feature-flags-server-flipt-evaluation-report.ts";
+import { featureFlagsServerFliptSourceCreate } from "./feature-flags-server-flipt-source.ts";
+import { featureFlagsServerTestFliptCreate } from "./feature-flags-server-test-flipt.ts";
+
+const sourceOf = (
+	client: ReturnType<typeof featureFlagsServerTestFliptCreate>,
+	options: { entityKind?: string; readyTimeoutMs?: number } = {},
+) =>
+	featureFlagsServerFliptSourceCreate({
+		entityKind: options.entityKind ?? "actor",
+		open: async () => client,
+		readyTimeoutMs: options.readyTimeoutMs ?? 2000,
+		retryMs: 1,
+	});
+
+const flagsOf = (source: ReturnType<typeof sourceOf>) =>
+	featureFlagsServerCreate({
+		flags: featureFlagsTestDefs,
+		kinds: featureFlagsTestKinds,
+		onEvaluation: featureFlagsServerFliptEvaluationReport,
+		source,
+	});
+
+featureFlagsServerContractRun({
+	create: ({ onFallback, values }) =>
+		featureFlagsServerCreate({
+			flags: featureFlagsTestDefs,
+			kinds: featureFlagsTestKinds,
+			onFallback,
+			source: sourceOf(featureFlagsServerTestFliptCreate({ values })),
+		}),
+	name: "Flipt",
+});
+
+const actor = { actor: { id: "a1" } } as const;
+
+describe("featureFlagsServerFliptCreate options", () => {
+	const base = { flags: featureFlagsTestDefs, url: "http://flipt:8080" };
+
+	it.each([
+		["url", { url: " " }],
+		["clientToken", { clientToken: "" }],
+		["readyTimeoutMs", { readyTimeoutMs: 0 }],
+		["retryMs", { retryMs: 1.5 }],
+		["vendor.url", { vendor: { url: "http://other" } }],
+		[
+			"vendor.authentication",
+			{ vendor: { authentication: { clientToken: "x" } } },
+		],
+		["vendor.updateInterval", { vendor: { updateInterval: 5 } }],
+	])("throws a TypeError naming %s", (name, options) => {
+		expect(() =>
+			featureFlagsServerFliptCreate({ ...base, ...options }),
+		).toThrow(new RegExp(`featureFlagsServerFliptCreate: .*${name}`));
+	});
+});
+
+describe("featureFlagsServerFlipt source", () => {
+	it("evaluates for the actor's id, with every kind flattened to <kind>.<attribute>", async () => {
+		const client = featureFlagsServerTestFliptCreate({
+			values: { "item-limit": 3 },
+		});
+		const featureFlags = flagsOf(sourceOf(client));
+		await featureFlags.ready;
+		await featureFlags
+			.context({
+				actor: { attributes: { admin: true, plan: "pro" }, id: "a1" },
+				customer: { attributes: { seats: 4 }, id: "c1" },
+			})
+			.get("itemLimit");
+		expect(client.requests).toEqual([
+			{
+				context: {
+					"actor.admin": "true",
+					"actor.id": "a1",
+					"actor.plan": "pro",
+					"customer.id": "c1",
+					"customer.seats": "4",
+				},
+				entityId: "a1",
+				flagKey: "item-limit",
+			},
+		]);
+	});
+
+	it("takes the entity id from entityKind, and is empty without that kind", async () => {
+		const client = featureFlagsServerTestFliptCreate({
+			values: { "item-limit": 3 },
+		});
+		const featureFlags = flagsOf(sourceOf(client, { entityKind: "customer" }));
+		await featureFlags.ready;
+		await featureFlags
+			.context({ actor: { id: "a1" }, customer: { id: "c1" } })
+			.get("itemLimit");
+		await featureFlags.context(actor).get("itemLimit");
+		expect(client.requests.map(({ entityId }) => entityId)).toEqual(["c1", ""]);
+	});
+
+	it("reads a number from the attachment or a numeric key, and an object from the attachment", async () => {
+		const featureFlags = flagsOf(
+			sourceOf(
+				featureFlagsServerTestFliptCreate({
+					values: { "item-limit": 7, theme: { mode: "dark" } },
+				}),
+			),
+		);
+		await featureFlags.ready;
+		const handle = featureFlags.context(actor);
+		expect(await handle.get("itemLimit")).toBe(7);
+		expect(await handle.get("theme")).toEqual({ mode: "dark" });
+		const keyed = flagsOf(
+			sourceOf(
+				featureFlagsServerTestFliptCreate({ values: { "item-limit": "4" } }),
+			),
+		);
+		await keyed.ready;
+		expect(await keyed.context(actor).get("itemLimit")).toBe(4);
+	});
+
+	it("reads a variant that does not match as the declared value, not as a failure", async () => {
+		const fallbacks: unknown[] = [];
+		const featureFlags = featureFlagsServerCreate({
+			flags: featureFlagsTestDefs,
+			kinds: featureFlagsTestKinds,
+			onFallback: (fallback) => fallbacks.push(fallback),
+			source: sourceOf(
+				featureFlagsServerTestFliptCreate({
+					disabled: ["item-limit"],
+					values: { "item-limit": 3 },
+				}),
+			),
+		});
+		await featureFlags.ready;
+		expect(await featureFlags.context(actor).get("itemLimit")).toBe(10);
+		expect(fallbacks).toEqual([]);
+	});
+
+	it("falls back, and logs wrongType, for an attachment that is not the declared type", async () => {
+		const fallbacks: unknown[] = [];
+		const featureFlags = featureFlagsServerCreate({
+			flags: featureFlagsTestDefs,
+			kinds: featureFlagsTestKinds,
+			onFallback: (fallback) => fallbacks.push(fallback),
+			source: sourceOf(
+				featureFlagsServerTestFliptCreate({
+					values: { "item-limit": { not: "a number" }, theme: [1] },
+				}),
+			),
+		});
+		await featureFlags.ready;
+		const handle = featureFlags.context(actor);
+		expect(await handle.get("itemLimit")).toBe(10);
+		expect(await handle.get("theme")).toEqual({ mode: "light" });
+		expect(fallbacks).toEqual([
+			{ flag: "itemLimit", key: "item-limit", reason: "wrongType" },
+			{ flag: "theme", key: "theme", reason: "wrongType" },
+		]);
+	});
+
+	it("reports ready failed when Flipt is down, then connects on a retry", async () => {
+		const client = featureFlagsServerTestFliptCreate({
+			values: { "item-limit": 3 },
+		});
+		let tries = 0;
+		const featureFlags = featureFlagsServerCreate({
+			flags: featureFlagsTestDefs,
+			kinds: featureFlagsTestKinds,
+			source: featureFlagsServerFliptSourceCreate({
+				entityKind: "actor",
+				open: async () => {
+					tries += 1;
+					if (tries < 3) {
+						throw new Error("connect ECONNREFUSED");
+					}
+					return client;
+				},
+				readyTimeoutMs: 2000,
+				retryMs: 1,
+			}),
+		});
+		expect(await featureFlags.ready).toBe("failed");
+		expect(await featureFlags.context(actor).get("itemLimit")).toBe(10);
+		await expect
+			.poll(() => featureFlags.context(actor).get("itemLimit"))
+			.toBe(3);
+		await featureFlags.close();
+		expect(client.closes()).toBe(1);
+	});
+
+	it("settles ready as timeout when Flipt does not answer in time, and closes a late client", async () => {
+		const client = featureFlagsServerTestFliptCreate({ values: {} });
+		const release: { resolve: () => void } = { resolve: () => undefined };
+		const featureFlags = featureFlagsServerCreate({
+			flags: featureFlagsTestDefs,
+			kinds: featureFlagsTestKinds,
+			source: featureFlagsServerFliptSourceCreate({
+				entityKind: "actor",
+				open: () =>
+					new Promise((resolve) => {
+						release.resolve = () => resolve(client);
+					}),
+				readyTimeoutMs: 1,
+				retryMs: 1,
+			}),
+		});
+		expect(await featureFlags.ready).toBe("timeout");
+		await featureFlags.close();
+		release.resolve();
+		await expect.poll(() => client.closes()).toBe(1);
+	});
+});

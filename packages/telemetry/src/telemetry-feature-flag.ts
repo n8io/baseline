@@ -1,4 +1,4 @@
-// Copied to packages/feature-flags-server/src/feature-flags-server-launch-darkly-evaluation.ts; keep the two in step.
+// Copied to packages/feature-flags-server/src/feature-flags-server-evaluation.ts; keep the two in step.
 import { logs, SeverityNumber } from "@opentelemetry/api";
 import { telemetryScope } from "./telemetry-scope.ts";
 

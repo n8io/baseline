@@ -1,7 +1,7 @@
 {
 	"name": "@n8io/baseline-feature-flags-browser",
 	"version": "1.0.2",
-	"description": "Browser feature flags read from LaunchDarkly through OpenFeature with live updates, falling back to each flag's declared value when the flag service is slow or down.",
+	"description": "Browser feature flags read from LaunchDarkly or Flipt with live updates, falling back to each flag's declared value when the flag service is slow or down.",
 	"license": "MIT",
 	"type": "module",
 	"engines": {
@@ -14,7 +14,8 @@
 	},
 	"exports": {
 		".": "./src/index.ts",
-		"./origins": "./src/origins.ts"
+		"./origins": "./src/origins.ts",
+		"./flipt": "./src/flipt.ts"
 	},
 	"files": [
 		"dist",
@@ -31,6 +32,10 @@
 			"./origins": {
 				"types": "./dist/origins.d.ts",
 				"default": "./dist/origins.js"
+			},
+			"./flipt": {
+				"types": "./dist/flipt.d.ts",
+				"default": "./dist/flipt.js"
 			}
 		},
 		"registry": "https://registry.npmjs.org"
@@ -48,6 +53,7 @@
 		"@n8io/baseline-shared": "workspace:^"
 	},
 	"devDependencies": {
+		"@flipt-io/flipt-client-js": "^0.7.0",
 		"@launchdarkly/js-client-sdk": "^4.14.4",
 		"@openfeature/launchdarkly-client-provider": "^0.4.0",
 		"@openfeature/web-sdk": "^1.10.0",
@@ -56,8 +62,23 @@
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
+		"@flipt-io/flipt-client-js": "^0.7.0",
 		"@launchdarkly/js-client-sdk": "^4.7.0",
 		"@openfeature/launchdarkly-client-provider": "^0.4.0",
 		"@openfeature/web-sdk": "^1.10.0"
+	},
+	"peerDependenciesMeta": {
+		"@flipt-io/flipt-client-js": {
+			"optional": true
+		},
+		"@launchdarkly/js-client-sdk": {
+			"optional": true
+		},
+		"@openfeature/launchdarkly-client-provider": {
+			"optional": true
+		},
+		"@openfeature/web-sdk": {
+			"optional": true
+		}
 	}
 }

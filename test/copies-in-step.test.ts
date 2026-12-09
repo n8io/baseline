@@ -10,8 +10,16 @@ const copiesWithDriftTests: Readonly<Record<string, string>> = {
 	"packages/authn-server/src/authn-server-test-helpers.ts":
 		"test/copies-in-step.test.ts",
 	"packages/authn/src/authn-test-helpers.ts": "test/copies-in-step.test.ts",
-	"packages/feature-flags-server/src/feature-flags-server-launch-darkly-evaluation.ts":
+	"packages/feature-flags-browser/src/feature-flags-browser-flipt-context.ts":
+		"test/feature-flag-flipt-copies.test.ts",
+	"packages/feature-flags-browser/src/feature-flags-browser-flipt-read.ts":
+		"test/feature-flag-flipt-copies.test.ts",
+	"packages/feature-flags-server/src/feature-flags-server-evaluation.ts":
 		"test/feature-flag-copies.test.ts",
+	"packages/feature-flags-server/src/feature-flags-server-flipt-context.ts":
+		"test/feature-flag-flipt-copies.test.ts",
+	"packages/feature-flags-server/src/feature-flags-server-flipt-read.ts":
+		"test/feature-flag-flipt-copies.test.ts",
 	"packages/telemetry/src/telemetry-feature-flag.ts":
 		"test/feature-flag-copies.test.ts",
 };

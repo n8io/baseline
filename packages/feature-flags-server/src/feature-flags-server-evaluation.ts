@@ -32,7 +32,7 @@ const valueScalar = (value: unknown): boolean | number | null =>
  * feature-flag conventions define (Release Candidate). The record carries the active trace, so it
  * is found from the request's span; the span itself gets nothing. Never throws.
  */
-export const featureFlagsServerLaunchDarklyEvaluationRecord = (
+export const featureFlagsServerEvaluationRecord = (
 	evaluation: Evaluation,
 ): void => {
 	try {

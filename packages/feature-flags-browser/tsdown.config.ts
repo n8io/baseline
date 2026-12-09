@@ -4,6 +4,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
 	dts: true,
 	entry: {
+		flipt: "src/flipt.ts",
 		index: "src/index.ts",
 		origins: "src/origins.ts",
 	},

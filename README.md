@@ -75,32 +75,32 @@ A Project starts with everything, and most Projects don't need all of it. A **pi
 
 Projects depend on these. They are public on npmjs, so `pnpm add @n8io/baseline-<name>` needs no registry setup. Each wraps one concern behind a contract that does not name its vendor, and its README lists its exports, an example, and the env vars and peers it needs.
 
-| I need to…                                                            | Package                                                   | Runs on            |
-| --------------------------------------------------------------------- | --------------------------------------------------------- | ------------------ |
-| save a Model in one transaction, migrate, page by keyset, take a lock | [`postgres`](packages/postgres)                           | pg, Drizzle        |
-| tell another context something happened, or run on a Schedule         | [`queue`](packages/queue)                                 | pg-boss            |
-| refresh open pages when data changes                                  | [`live`](packages/live)                                   | SSE, Redis pub/sub |
-| skip a slow read, and keep working when the store is down             | [`cache`](packages/cache)                                 | Redis or memory    |
-| share one connection between the cache and live updates               | [`redis`](packages/redis)                                 | node-redis         |
-| know who is calling: OIDC sign-in, JWT checks and the Actor           | [`authn`](packages/authn)                                 | any OIDC provider  |
-| mount sign-in and put the Actor on every API and page request         | [`authn-server`](packages/authn-server)                   | Hono               |
-| read the Actor in loaders, and refresh its token in the browser       | [`authn-client`](packages/authn-client)                   | React Router       |
-| return an expected business error as `err(…)`, not a throw            | [`result`](packages/result)                               |                    |
-| give a model a prefixed id no other model's id can pass for           | [`id`](packages/id)                                       | TypeID, UUIDv7     |
-| shape API errors and add the API helpers                              | [`http`](packages/http)                                   | Hono               |
-| see a request across processes                                        | [`telemetry`](packages/telemetry)                         | OpenTelemetry      |
-| log through the one logger, with credentials redacted                 | [`logger`](packages/logger)                               | pino               |
-| hear about unexpected errors, linked to their trace                   | [`error-tracking`](packages/error-tracking)               | Sentry             |
-| track what an Actor did, sent without blocking                        | [`analytics`](packages/analytics)                         | OpenPanel          |
-| answer `/livez` and `/readyz`                                         | [`health`](packages/health)                               |                    |
-| call the API from the generated SDK, with timeouts and safe retries   | [`sdk`](packages/sdk)                                     | ky                 |
-| give API clients a command line, from the OpenAPI document            | [`cli`](packages/cli)                                     | commander          |
-| shut down gracefully, in order                                        | [`shutdown`](packages/shutdown)                           |                    |
-| read a feature flag, with a safe fallback when the service is down    | [`feature-flags`](packages/feature-flags)                 |                    |
-| read the flags on the server, recorded as telemetry                   | [`feature-flags-server`](packages/feature-flags-server)   | LaunchDarkly       |
-| read the flags in the browser, live                                   | [`feature-flags-browser`](packages/feature-flags-browser) | LaunchDarkly       |
-| read a flag in a React component, typed from its declaration          | [`feature-flags-react`](packages/feature-flags-react)     | React              |
-| write a helper once for the Packages (a Project never calls it)       | [`shared`](packages/shared)                               |                    |
+| I need to…                                                            | Package                                                   | Runs on             |
+| --------------------------------------------------------------------- | --------------------------------------------------------- | ------------------- |
+| save a Model in one transaction, migrate, page by keyset, take a lock | [`postgres`](packages/postgres)                           | pg, Drizzle         |
+| tell another context something happened, or run on a Schedule         | [`queue`](packages/queue)                                 | pg-boss             |
+| refresh open pages when data changes                                  | [`live`](packages/live)                                   | SSE, Redis pub/sub  |
+| skip a slow read, and keep working when the store is down             | [`cache`](packages/cache)                                 | Redis or memory     |
+| share one connection between the cache and live updates               | [`redis`](packages/redis)                                 | node-redis          |
+| know who is calling: OIDC sign-in, JWT checks and the Actor           | [`authn`](packages/authn)                                 | any OIDC provider   |
+| mount sign-in and put the Actor on every API and page request         | [`authn-server`](packages/authn-server)                   | Hono                |
+| read the Actor in loaders, and refresh its token in the browser       | [`authn-client`](packages/authn-client)                   | React Router        |
+| return an expected business error as `err(…)`, not a throw            | [`result`](packages/result)                               |                     |
+| give a model a prefixed id no other model's id can pass for           | [`id`](packages/id)                                       | TypeID, UUIDv7      |
+| shape API errors and add the API helpers                              | [`http`](packages/http)                                   | Hono                |
+| see a request across processes                                        | [`telemetry`](packages/telemetry)                         | OpenTelemetry       |
+| log through the one logger, with credentials redacted                 | [`logger`](packages/logger)                               | pino                |
+| hear about unexpected errors, linked to their trace                   | [`error-tracking`](packages/error-tracking)               | Sentry              |
+| track what an Actor did, sent without blocking                        | [`analytics`](packages/analytics)                         | OpenPanel           |
+| answer `/livez` and `/readyz`                                         | [`health`](packages/health)                               |                     |
+| call the API from the generated SDK, with timeouts and safe retries   | [`sdk`](packages/sdk)                                     | ky                  |
+| give API clients a command line, from the OpenAPI document            | [`cli`](packages/cli)                                     | commander           |
+| shut down gracefully, in order                                        | [`shutdown`](packages/shutdown)                           |                     |
+| read a feature flag, with a safe fallback when the service is down    | [`feature-flags`](packages/feature-flags)                 |                     |
+| read the flags on the server, recorded as telemetry                   | [`feature-flags-server`](packages/feature-flags-server)   | LaunchDarkly, Flipt |
+| read the flags in the browser, live                                   | [`feature-flags-browser`](packages/feature-flags-browser) | LaunchDarkly, Flipt |
+| read a flag in a React component, typed from its declaration          | [`feature-flags-react`](packages/feature-flags-react)     | React               |
+| write a helper once for the Packages (a Project never calls it)       | [`shared`](packages/shared)                               |                     |
 
 ## In a Project
 

@@ -1,7 +1,7 @@
 {
 	"name": "@n8io/baseline-feature-flags-server",
 	"version": "1.0.2",
-	"description": "Server feature flags read from LaunchDarkly through OpenFeature, falling back to each flag's declared value when the flag service is slow or down, with each evaluation recorded as OpenTelemetry.",
+	"description": "Server feature flags read from LaunchDarkly or Flipt, falling back to each flag's declared value when the flag service is slow or down, with each evaluation recorded as OpenTelemetry.",
 	"license": "MIT",
 	"type": "module",
 	"engines": {
@@ -13,7 +13,8 @@
 		"directory": "packages/feature-flags-server"
 	},
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./flipt": "./src/flipt.ts"
 	},
 	"files": [
 		"dist",
@@ -26,6 +27,10 @@
 			".": {
 				"types": "./dist/index.d.ts",
 				"default": "./dist/index.js"
+			},
+			"./flipt": {
+				"types": "./dist/flipt.d.ts",
+				"default": "./dist/flipt.js"
 			}
 		},
 		"registry": "https://registry.npmjs.org"
@@ -44,6 +49,7 @@
 		"@n8io/baseline-shared": "workspace:^"
 	},
 	"devDependencies": {
+		"@flipt-io/flipt-client-js": "^0.7.0",
 		"@launchdarkly/node-server-sdk": "^9.17.1",
 		"@launchdarkly/openfeature-node-server": "^2.1.12",
 		"@openfeature/server-sdk": "^1.23.0",
@@ -53,9 +59,24 @@
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
+		"@flipt-io/flipt-client-js": "^0.7.0",
 		"@launchdarkly/node-server-sdk": "^9.0.0",
 		"@launchdarkly/openfeature-node-server": "^2.1.12",
 		"@openfeature/server-sdk": "^1.23.0",
 		"@opentelemetry/api": "^1.10.0"
+	},
+	"peerDependenciesMeta": {
+		"@flipt-io/flipt-client-js": {
+			"optional": true
+		},
+		"@launchdarkly/node-server-sdk": {
+			"optional": true
+		},
+		"@launchdarkly/openfeature-node-server": {
+			"optional": true
+		},
+		"@openfeature/server-sdk": {
+			"optional": true
+		}
 	}
 }
