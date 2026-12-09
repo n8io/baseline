@@ -20,7 +20,8 @@ export const assetReloadListen = (): void => {
 			const url = link ? target.href : target.src;
 			// React Router's inline module script has no src: one of its imports failed.
 			const ours = url
-				? url.startsWith(`${window.location.origin}/assets/`)
+				? new URL(url).origin === window.location.origin &&
+					new URL(url).pathname.startsWith("/assets/")
 				: !link && target.type === "module";
 			if (!ours) return;
 			try {

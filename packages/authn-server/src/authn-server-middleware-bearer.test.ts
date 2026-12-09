@@ -41,9 +41,12 @@ describe("authnServerMiddlewareCreate with the bearer token", () => {
 	it("sets the actor from a memory-issuer token through actorFromClaims", async () => {
 		const { app, authn } = await authnServerTestAppCreate();
 		const token = await authnTestTokenCreate({ actor: machine, authn });
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/me`, {
-			headers: { Authorization: `Bearer ${token}` },
-		});
+		const res = await app.request(
+			new URL("/api/v1/me", authnServerTestOrigin).href,
+			{
+				headers: { Authorization: `Bearer ${token}` },
+			},
+		);
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toStrictEqual(machine);
@@ -59,7 +62,7 @@ describe("authnServerMiddlewareCreate with the bearer token", () => {
 		const { app, authn } = await authnServerTestAppCreate();
 		const token = await authnTestTokenCreate({ actor: machine, authn });
 		await context.with(trace.setSpan(context.active(), span), () =>
-			app.request(`${authnServerTestOrigin}/api/v1/me`, {
+			app.request(new URL("/api/v1/me", authnServerTestOrigin).href, {
 				headers: { Authorization: `Bearer ${token}` },
 			}),
 		);
@@ -69,7 +72,9 @@ describe("authnServerMiddlewareCreate with the bearer token", () => {
 
 	it("answers 401 AuthnRequired when a route needs an actor and none is sent", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/me`);
+		const res = await app.request(
+			new URL("/api/v1/me", authnServerTestOrigin).href,
+		);
 
 		expect(res.status).toBe(401);
 		expect(await res.json()).toStrictEqual({
@@ -81,7 +86,9 @@ describe("authnServerMiddlewareCreate with the bearer token", () => {
 
 	it("leaves the actor undefined without a token and never rejects", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/whoami`);
+		const res = await app.request(
+			new URL("/api/v1/whoami", authnServerTestOrigin).href,
+		);
 
 		expect(await res.json()).toStrictEqual({ actor: null });
 	});
@@ -92,9 +99,12 @@ describe("authnServerMiddlewareCreate with the bearer token", () => {
 		["another scheme", "Basic dXNlcjpwYXNz"],
 	])("answers 401 AuthnInvalid for %s, never anonymous", async (_, header) => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/whoami`, {
-			headers: { Authorization: header },
-		});
+		const res = await app.request(
+			new URL("/api/v1/whoami", authnServerTestOrigin).href,
+			{
+				headers: { Authorization: header },
+			},
+		);
 
 		expect(res.status).toBe(401);
 		expect(await res.json()).toMatchObject({ code: "AuthnInvalid" });
@@ -106,9 +116,12 @@ describe("authnServerMiddlewareCreate with the bearer token", () => {
 			actor: machine,
 			expiresInSeconds: -60,
 		});
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/whoami`, {
-			headers: { Authorization: `Bearer ${token}` },
-		});
+		const res = await app.request(
+			new URL("/api/v1/whoami", authnServerTestOrigin).href,
+			{
+				headers: { Authorization: `Bearer ${token}` },
+			},
+		);
 
 		expect(res.status).toBe(401);
 		expect(res.headers.get("Location")).toBeNull();
@@ -124,18 +137,24 @@ describe("authnServerMiddlewareCreate with the bearer token", () => {
 			authn: other.authn,
 		});
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/whoami`, {
-			headers: { Authorization: `Bearer ${token}` },
-		});
+		const res = await app.request(
+			new URL("/api/v1/whoami", authnServerTestOrigin).href,
+			{
+				headers: { Authorization: `Bearer ${token}` },
+			},
+		);
 
 		expect(res.status).toBe(401);
 	});
 
 	it("never accepts the cookie on the API", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/me`, {
-			headers: { Cookie: "__Host-authn=anything" },
-		});
+		const res = await app.request(
+			new URL("/api/v1/me", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: "__Host-authn=anything" },
+			},
+		);
 
 		expect(await res.json()).toMatchObject({ code: "AuthnRequired" });
 	});
@@ -186,7 +205,7 @@ describe("authnServerMiddlewareCreate context variables", () => {
 		"%s: leaves actor and authnExpiresAt unset when no token is sent",
 		async (source) => {
 			const { app } = await appAfterUpstream(source);
-			const res = await app.request(`${authnServerTestOrigin}/x`);
+			const res = await app.request(new URL("/x", authnServerTestOrigin).href);
 
 			expect(await res.json()).toStrictEqual({ actor: null, expiresAt: null });
 		},
@@ -194,7 +213,7 @@ describe("authnServerMiddlewareCreate context variables", () => {
 
 	it("cookie: leaves them unset on the auth routes' own paths", async () => {
 		const { app } = await appAfterUpstream("cookie");
-		const res = await app.request(`${authnServerTestOrigin}/auth`);
+		const res = await app.request(new URL("/auth", authnServerTestOrigin).href);
 
 		expect(await res.json()).toStrictEqual({ actor: null, expiresAt: null });
 	});
@@ -209,18 +228,24 @@ describe("authnServerMiddlewareCreate", () => {
 
 	it("leaves /auth alone when the access cookie is not valid", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/auth`, {
-			headers: { Cookie: "__Host-authn=garbage" },
-		});
+		const res = await app.request(
+			new URL("/auth", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: "__Host-authn=garbage" },
+			},
+		);
 
 		expect(res.status).toBe(404);
 	});
 
 	it("still checks a path that only starts like /auth", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/authors`, {
-			headers: { Cookie: "__Host-authn=garbage" },
-		});
+		const res = await app.request(
+			new URL("/authors", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: "__Host-authn=garbage" },
+			},
+		);
 
 		expect(res.status).toBe(302);
 		expect(res.headers.get("Location")).toBe(
@@ -233,7 +258,7 @@ describe("authnServerMiddlewareCreate bearer header", () => {
 	const get = async (header: string) => {
 		const { app, authn } = await authnServerTestAppCreate();
 		const token = await authnTestTokenCreate({ actor: dev, authn });
-		return app.request(`${authnServerTestOrigin}/api/v1/whoami`, {
+		return app.request(new URL("/api/v1/whoami", authnServerTestOrigin).href, {
 			headers: { Authorization: header.replace("TOKEN", token) },
 		});
 	};
@@ -258,10 +283,13 @@ describe("authnServerMiddlewareCreate expiring cookie", () => {
 			actor: dev,
 			expiresInSeconds: 5,
 		});
-		const res = await app.request(`${authnServerTestOrigin}/foos`, {
-			headers: { Cookie: cookie },
-			method,
-		});
+		const res = await app.request(
+			new URL("/foos", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: cookie },
+				method,
+			},
+		);
 
 		expect(res.status).toBe(302);
 		expect(res.headers.get("Location")).toBe("/auth/refresh?returnTo=%2Ffoos");
@@ -273,10 +301,13 @@ describe("authnServerMiddlewareCreate expiring cookie", () => {
 			actor: dev,
 			expiresInSeconds: 5,
 		});
-		const res = await app.request(`${authnServerTestOrigin}/foos`, {
-			headers: { Cookie: cookie },
-			method: "POST",
-		});
+		const res = await app.request(
+			new URL("/foos", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: cookie },
+				method: "POST",
+			},
+		);
 
 		expect(res.headers.get("Location")).toBe("/auth/sign-in?returnTo=%2Ffoos");
 	});

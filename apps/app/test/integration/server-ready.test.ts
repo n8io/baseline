@@ -27,7 +27,7 @@ describe("server readiness", () => {
 			expect(server.stdout()).toContain(readyLog);
 			expect(server.stderr()).not.toContain("DeprecationWarning");
 			// Idle connections outlast a load balancer's 60 s: Node announces server.keepAliveTimeout.
-			const response = await fetch(`${server.url}/auth/sign-in`);
+			const response = await fetch(new URL("/auth/sign-in", server.url).href);
 			await response.body?.cancel();
 			expect(response.headers.get("keep-alive")).toBe("timeout=65");
 		},
@@ -122,7 +122,10 @@ describe("server readiness", () => {
 			}
 			try {
 				await using server = await productionServerSpawn({
-					databaseUrl: `postgres://baseline:baseline@127.0.0.1:${address.port}/baseline`,
+					databaseUrl: Object.assign(
+						new URL("postgres://baseline:baseline@127.0.0.1/baseline"),
+						{ port: String(address.port) },
+					).href,
 					env: { LOG_LEVEL: "info" },
 				});
 				const statuses = new Set<number | undefined>();

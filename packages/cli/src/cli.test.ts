@@ -31,7 +31,7 @@ describe("cliCreate", () => {
 			"--invoice-line-id",
 			"i",
 			"--url",
-			`${url}/`,
+			new URL("/", url).href,
 		]);
 		expect(JSON.parse(assign.stdout).args).toEqual([
 			"i",
@@ -147,7 +147,10 @@ describe("cliCreate", () => {
 			await baseUrlOf(["--env", "production"], { ACME_APP_URL: url }),
 		).toBe(production);
 		expect(
-			await baseUrlOf(["--env", "production", "--url", `${url}/`], {}),
+			await baseUrlOf(
+				["--env", "production", "--url", new URL("/", url).href],
+				{},
+			),
 		).toBe(url);
 	});
 

@@ -13,8 +13,11 @@ const server = createServer((_request, response) => {
 
 server.listen(0, "127.0.0.1", async () => {
 	const { port } = server.address() as AddressInfo;
-	await (await fetch(`http://127.0.0.1:${port}/foos?name=canary`)).text();
-	await (await fetch(`http://127.0.0.1:${port}/livez`)).text();
+	const origin = Object.assign(new URL("http://127.0.0.1"), {
+		port: String(port),
+	});
+	await (await fetch(new URL("/foos?name=canary", origin))).text();
+	await (await fetch(new URL("/livez", origin))).text();
 	server.close();
 	await telemetryShutdown();
 });

@@ -1,0 +1,4 @@
+// url-native: R4: a string ending in ? added to a value
+// expect: url-native: build URLs with new URL(path, base)
+// @file src/demo.ts
+export const demoPath = (query: string) => "/foos?" + query;

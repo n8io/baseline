@@ -1,0 +1,4 @@
+// url-native: R1: a template literal that runs a scheme into an interpolation
+// expect: url-native: build URLs with new URL(path, base)
+// @file src/demo.ts
+export const demoUrl = (port: number) => `http://localhost:${port}`;

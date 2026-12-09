@@ -42,7 +42,7 @@ export const semgrepRulesWrite = async (commit: string): Promise<void> => {
 		await Promise.all(
 			semgrepPacks.map(async (pack) => {
 				const packIds = semgrepRuleIdsRead(
-					await textFetch(`https://semgrep.dev/c/p/${pack}`),
+					await textFetch(new URL(`c/p/${pack}`, "https://semgrep.dev/").href),
 				);
 				if (packIds.length === 0) throw new Error(`p/${pack} has no rules`);
 				return packIds;

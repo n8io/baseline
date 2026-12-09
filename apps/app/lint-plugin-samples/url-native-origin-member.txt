@@ -1,0 +1,4 @@
+// url-native: R3: a member that ends in origin, followed by a path
+// expect: url-native: build URLs with new URL(path, base)
+// @file src/demo.ts
+export const demoPage = () => `${window.location.origin}/assets/`;

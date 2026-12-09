@@ -29,7 +29,12 @@ describe("sharedKeepAlive", () => {
 		);
 		const { port } = server.address() as AddressInfo;
 
-		const response = await fetch(`http://127.0.0.1:${port}/`);
+		const response = await fetch(
+			new URL(
+				"/",
+				Object.assign(new URL("http://127.0.0.1"), { port: String(port) }),
+			).href,
+		);
 		await response.text();
 		server.closeAllConnections();
 		await new Promise<void>((resolve) => server.close(() => resolve()));

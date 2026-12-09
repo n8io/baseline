@@ -24,6 +24,7 @@ describe("the sast jobs' Semgrep rules", () => {
 
 	it("app-ci fetches the snapshot from its own commit of baseline", () => {
 		expect(read(".github/workflows/app-ci.yml")).toContain(
+			// biome-ignore lint/plugin: this is the workflow's YAML text, with its `${{ }}` expressions, not a URL the test builds.
 			`PIN: https://raw.githubusercontent.com/\${{ job.workflow_repository }}/\${{ job.workflow_sha }}/.github/semgrep`,
 		);
 	});

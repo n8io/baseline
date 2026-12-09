@@ -57,7 +57,7 @@ beforeAll(async () => {
 		}),
 	]);
 	page = await context.newPage();
-	await page.goto(`${server.url}/auth/sign-in`);
+	await page.goto(new URL("/auth/sign-in", server.url).href);
 	await page.getByRole("button", { name: "Dev user" }).click();
 	await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
 	// Where sign-in lands: the list itself, not the "/" that redirects to it.

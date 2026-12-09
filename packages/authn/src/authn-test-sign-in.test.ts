@@ -37,9 +37,12 @@ describe("authnTestSignIn", () => {
 		expect(signedIn.accessCookie.split(".")).toHaveLength(5);
 		expect(signedIn.cookie).toContain(`__Host-authn=${signedIn.accessCookie}`);
 		expect(signedIn.cookie).toContain("__Secure-authn-refresh=");
-		const api = await app.request(`${authnTestOrigin}/api/v1/whoami`, {
-			headers: { Authorization: signedIn.authorization },
-		});
+		const api = await app.request(
+			new URL("/api/v1/whoami", authnTestOrigin).href,
+			{
+				headers: { Authorization: signedIn.authorization },
+			},
+		);
 		expect(await api.json()).toMatchObject({
 			actor: { id: "dev-admin", scopes: ["foo:delete", "foo:update"] },
 		});
@@ -55,9 +58,12 @@ describe("authnTestSignIn", () => {
 			who: "dev-user",
 		});
 
-		const api = await app.request(`${authnTestOrigin}/api/v1/whoami`, {
-			headers: { Authorization: authorization },
-		});
+		const api = await app.request(
+			new URL("/api/v1/whoami", authnTestOrigin).href,
+			{
+				headers: { Authorization: authorization },
+			},
+		);
 		expect(await api.json()).toMatchObject({
 			actor: { id: "dev-user", scopes: [] },
 		});
@@ -72,7 +78,7 @@ describe("authnTestSignIn", () => {
 				who: "dev-user",
 			}),
 		).rejects.toThrow(
-			`authnTestSignIn: POST ${authnTestOrigin}/auth/sign-in answered 403`,
+			`authnTestSignIn: POST ${new URL("/auth/sign-in", authnTestOrigin).href} answered 403`,
 		);
 	});
 

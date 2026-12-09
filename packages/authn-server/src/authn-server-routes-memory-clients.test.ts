@@ -36,9 +36,12 @@ describe("authnMemoryTokenFetch at the routes", () => {
 			fetch: fetchApp,
 			scopes: ["foo:read"],
 		});
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/me`, {
-			headers: { Authorization: fetched.authorization },
-		});
+		const res = await app.request(
+			new URL("/api/v1/me", authnServerTestOrigin).href,
+			{
+				headers: { Authorization: fetched.authorization },
+			},
+		);
 
 		expect(requests[0]?.headers.get("origin")).toBe(authnServerTestOrigin);
 		expect(await res.json()).toStrictEqual({
@@ -69,9 +72,12 @@ describe("authnMemoryAuthorizationCreate at the routes", () => {
 			clientId: "feed",
 			fetch: fetchApp,
 		});
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/me`, {
-			headers: { Authorization: await authorization() },
-		});
+		const res = await app.request(
+			new URL("/api/v1/me", authnServerTestOrigin).href,
+			{
+				headers: { Authorization: await authorization() },
+			},
+		);
 
 		expect(await res.json()).toStrictEqual({
 			id: "feed",
@@ -91,12 +97,18 @@ describe("authnTestSignIn at the routes", () => {
 			secret: authnServerTestSecret,
 			who: "dev-admin",
 		});
-		const api = await app.request(`${authnServerTestOrigin}/api/v1/me`, {
-			headers: { Authorization: signedIn.authorization },
-		});
-		const page = await app.request(`${authnServerTestOrigin}/foos`, {
-			headers: { Cookie: signedIn.cookie },
-		});
+		const api = await app.request(
+			new URL("/api/v1/me", authnServerTestOrigin).href,
+			{
+				headers: { Authorization: signedIn.authorization },
+			},
+		);
+		const page = await app.request(
+			new URL("/foos", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: signedIn.cookie },
+			},
+		);
 
 		expect(signedIn.cookie).toContain("__Secure-authn-refresh=");
 		expect(await api.json()).toMatchObject({

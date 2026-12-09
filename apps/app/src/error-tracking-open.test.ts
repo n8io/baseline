@@ -42,7 +42,10 @@ const ingestOpen = async () => {
 		await new Promise((resolve) => server.close(resolve));
 	});
 	const { port } = server.address() as AddressInfo;
-	return { bodies, dsn: `http://public@127.0.0.1:${port}/1` };
+	const dsn = new URL("http://127.0.0.1/1");
+	dsn.username = "public";
+	dsn.port = String(port);
+	return { bodies, dsn: dsn.href };
 };
 
 describe("errorTrackingOpen", () => {

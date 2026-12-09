@@ -4,7 +4,10 @@
 // `pnpm piece-remove feature-flags` deletes this file.
 import { integrationFliptUrl } from "./integration-flipt-url.ts";
 
-const resources = `${integrationFliptUrl}/api/v2/environments/default/namespaces/default/resources`;
+const resources = new URL(
+	"/api/v2/environments/default/namespaces/default/resources",
+	integrationFliptUrl,
+).href;
 
 const apiSend = (init: { body?: unknown; method: string; path?: string }) =>
 	fetch(`${resources}${init.path ?? ""}`, {

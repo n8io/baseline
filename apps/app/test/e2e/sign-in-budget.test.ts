@@ -54,7 +54,7 @@ describe("sign-in page performance budget", {
 }, () => {
 	it("stays within the Lighthouse budget", async () => {
 		const result = await lighthouseMedianRun(() =>
-			lighthouse(`${server.url}/auth/sign-in`, {
+			lighthouse(new URL("/auth/sign-in", server.url).href, {
 				logLevel: "error",
 				onlyCategories: ["performance"],
 				output: "json",

@@ -26,7 +26,9 @@ const registryServe = async (
 	await once(server, "listening");
 	return {
 		asked,
-		registry: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+		registry: Object.assign(new URL("http://127.0.0.1"), {
+			port: String((server.address() as AddressInfo).port),
+		}).origin,
 		[Symbol.asyncDispose]: async () => {
 			server.close();
 			await once(server, "close");

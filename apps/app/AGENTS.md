@@ -4,7 +4,7 @@ Glossaries: [CONTEXT.md](CONTEXT.md), shared, and each context's own, listed in 
 
 @CONTEXT.md
 
-Run Node 26 (`.node-version`), pnpm from `packageManager`.
+Node 26 (`.node-version`), pnpm from `packageManager`.
 
 ## Verify
 
@@ -22,7 +22,7 @@ Run Node 26 (`.node-version`), pnpm from `packageManager`.
 - pieces removable: `pnpm piece-check`
 - template upgrade: `pnpm template-upgrade`
 
-Dev, tests, the Worker, migrate and seed run TypeScript directly, erasable syntax only. Imports carry the `.ts` extension and use `#imports`, not path aliases.
+Dev, tests, the Worker, migrate and seed run TypeScript directly (erasable syntax only); imports carry `.ts` and use `#imports`, not path aliases.
 
 CI fails a command at its budget: make it faster, or set a new budget on purpose.
 
@@ -33,9 +33,9 @@ CI fails a command at its budget: make it faster, or set a new budget on purpose
 - A test that boots a process or spans many modules goes in `test/integration/` or `test/e2e/` (browser).
 - A whole-app check sits at the app root (`architecture.test.ts`).
 - A test helper sits beside its tests with `test` in its name (`src/ui/routes/router-test-context.ts`).
-- A Package's test helpers come from `@n8io/baseline-<package>/testing`, imported only by `*.test.ts(x)` and `test/` files (A24). Use them and its memory adapter; never copy its internals.
+- A Package's test helpers come from `@n8io/baseline-<package>/testing`, imported only by `*.test.ts(x)` and `test/` files (A24). Use them and its memory adapter, not copies of its internals.
 - Test a context through its interface on memory connections (tests.md).
-- Biome reads a helper named `use<Name>` as a React hook and `before` or `after` as a test hook: name helpers otherwise.
+- Biome reads a helper named `use<Name>` as a React hook, `before` or `after` as a test hook: name helpers otherwise.
 
 ## Where new work goes
 
@@ -101,7 +101,7 @@ Stop and ask the user when:
 
 For several contexts at once, one approved plan answers the questions it covers (planning.md).
 
-Other hard rules: no `any`; every Biome suppression states a reason, and so does every Semgrep one (`// nosemgrep: <rule-id> -- <reason>`; `.semgrepignore` holds generated paths only); no `@ts-expect-error` or `@ts-ignore` in `src/contexts/**`; every test asserts with `expect()`; no `vi.mock`, `vi.fn`, `vi.spyOn` or fake timers; Vitest is the only runner.
+Other hard rules: no `any`; every Biome and Semgrep suppression states a reason (`// nosemgrep: <rule-id> -- <reason>`; `.semgrepignore` holds generated paths only); no `@ts-expect-error` or `@ts-ignore` in `src/contexts/**`; every test asserts with `expect()`; no `vi.mock`, `vi.fn`, `vi.spyOn` or fake timers; Vitest is the only runner; no URL from joined strings: `new URL()` (`url-native`).
 
 ## Glossary rules
 
@@ -120,7 +120,7 @@ Other hard rules: no `any`; every Biome suppression states a reason, and so does
 - Track an analytics event after commit, named like the Event for the same change (`invoice.created`). The Model's analytics port lists every name it sends.
 - A scheduled Use case handles everything due as of now, not a fixed batch: one run covers any number of missed ticks, and a repeat changes nothing.
 - Make cut-off work safe to redo (delivery is at least once).
-- Reuse a shadcn component; add one only with `pnpm exec shadcn add <name>`, never by hand.
+- Reuse a shadcn component; add one only with `pnpm exec shadcn add <name>`.
 
 ## Env and secrets
 

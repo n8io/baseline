@@ -46,7 +46,7 @@ describe("live updates across server instances", () => {
 		];
 		const reader = await integrationSignIn(streaming.url, "user");
 		const writer = await integrationSignIn(changing.url, "user");
-		const created = await fetch(`${changing.url}/api/v1/foos`, {
+		const created = await fetch(new URL("/api/v1/foos", changing.url).href, {
 			body: JSON.stringify({ name: "Watched" }),
 			headers: {
 				authorization: writer.authorization,
@@ -59,7 +59,7 @@ describe("live updates across server instances", () => {
 
 		const abort = new AbortController();
 		try {
-			const res = await fetch(`${streaming.url}/live/foo/${id}`, {
+			const res = await fetch(new URL(`/live/foo/${id}`, streaming.url).href, {
 				headers: { accept: "text/event-stream", cookie: reader.cookie },
 				signal: abort.signal,
 			});
@@ -69,14 +69,17 @@ describe("live updates across server instances", () => {
 			// Subscribed on Redis: anything sent from now on reaches this stream.
 			await sse.until("event: ready");
 
-			const renamed = await fetch(`${changing.url}/api/v1/foos/${id}`, {
-				body: JSON.stringify({ name: "Watched and renamed" }),
-				headers: {
-					authorization: writer.authorization,
-					"content-type": "application/merge-patch+json",
+			const renamed = await fetch(
+				new URL(`/api/v1/foos/${id}`, changing.url).href,
+				{
+					body: JSON.stringify({ name: "Watched and renamed" }),
+					headers: {
+						authorization: writer.authorization,
+						"content-type": "application/merge-patch+json",
+					},
+					method: "PATCH",
 				},
-				method: "PATCH",
-			});
+			);
 			expect(renamed.status).toBe(200);
 
 			// The event arrives while the stream stays open: @preventLeaks' response scan

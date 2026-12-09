@@ -40,7 +40,8 @@ export const authnTestSignIn = async ({
 	who,
 }: AuthnTestSignInOptions): Promise<AuthnTestSignedIn> => {
 	const origin = new URL(baseUrl).origin;
-	const res = await (fetchOption ?? fetch)(`${origin}/auth/sign-in`, {
+	const signInUrl = new URL("/auth/sign-in", origin);
+	const res = await (fetchOption ?? fetch)(signInUrl, {
 		body: new URLSearchParams({ who }),
 		// Node's fetch sends no Origin, and a form post without one can answer 403.
 		headers: { origin },
@@ -53,7 +54,7 @@ export const authnTestSignIn = async ({
 	const access = pairs.find((pair) => pair?.startsWith(prefix));
 	if (access === undefined)
 		throw new Error(
-			`authnTestSignIn: POST ${origin}/auth/sign-in answered ${res.status}`,
+			`authnTestSignIn: POST ${signInUrl.href} answered ${res.status}`,
 		);
 	const accessCookie = access.slice(prefix.length);
 	const token = await authnCookieOpen({

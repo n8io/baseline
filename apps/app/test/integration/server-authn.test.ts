@@ -13,7 +13,9 @@ describe("the memory issuer in the production build", () => {
 				databaseUrl: "memory://",
 			});
 
-			const html = await (await fetch(`${server.url}/auth/sign-in`)).text();
+			const html = await (
+				await fetch(new URL("/auth/sign-in", server.url).href)
+			).text();
 
 			expect(html).toContain("Dev user");
 			expect(html).toContain("Dev admin");
@@ -32,10 +34,15 @@ describe("the memory issuer in the production build", () => {
 				clientId: "dev-client",
 				baseUrl: server.url,
 			});
-			const authorized = await fetch(`${server.url}/api/v1/unknown`, {
-				headers: { authorization },
-			});
-			const anonymous = await fetch(`${server.url}/api/v1/unknown`);
+			const authorized = await fetch(
+				new URL("/api/v1/unknown", server.url).href,
+				{
+					headers: { authorization },
+				},
+			);
+			const anonymous = await fetch(
+				new URL("/api/v1/unknown", server.url).href,
+			);
 			await authorized.body?.cancel();
 			await anonymous.body?.cancel();
 

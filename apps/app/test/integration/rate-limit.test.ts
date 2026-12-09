@@ -41,7 +41,7 @@ afterAll(async () => {
 });
 
 const apiRead = (server: ProductionServer, forwardedFor: string) =>
-	fetch(`${server.url}/api/v1/anything`, {
+	fetch(new URL("/api/v1/anything", server.url).href, {
 		headers: { "x-forwarded-for": forwardedFor },
 	});
 
@@ -76,7 +76,7 @@ describe("the rate limits", () => {
 	it("ignores X-Forwarded-For when no proxy is trusted: one caller, one count", async () => {
 		const statuses: number[] = [];
 		for (const ip of ["203.0.113.1", "203.0.113.2", "203.0.113.3"]) {
-			const res = await fetch(`${direct.url}/api/v1/anything`, {
+			const res = await fetch(new URL("/api/v1/anything", direct.url).href, {
 				headers: { "x-forwarded-for": ip },
 			});
 			statuses.push(res.status);

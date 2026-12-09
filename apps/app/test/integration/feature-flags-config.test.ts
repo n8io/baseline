@@ -31,7 +31,10 @@ afterAll(async () => {
 });
 
 const pageGet = async (headers: Record<string, string>) => {
-	const res = await fetch(`${server.url}/`, { headers, redirect: "follow" });
+	const res = await fetch(new URL("/", server.url).href, {
+		headers,
+		redirect: "follow",
+	});
 	const html = await res.text();
 	const window = new Window();
 	window.document.documentElement.innerHTML = html;
@@ -65,7 +68,7 @@ describe("the browser's feature flag config on the production build", () => {
 // a page that blocks its requests renders every flag as its fallback, with nothing to say why.
 describe("the Content Security Policy on the production build", () => {
 	it("lets the browser reach the origins the LaunchDarkly client uses", async () => {
-		const res = await fetch(`${server.url}/auth/sign-in`);
+		const res = await fetch(new URL("/auth/sign-in", server.url).href);
 		const policy = res.headers.get("content-security-policy") ?? "";
 		const connectSrc = policy
 			.split("; ")
@@ -109,7 +112,7 @@ describe("the production build with Flipt", () => {
 	});
 
 	it("sends the route, not Flipt's address or a token, and keeps connect-src to the Server's origin", async () => {
-		const res = await fetch(`${fliptServer.url}/`, {
+		const res = await fetch(new URL("/", fliptServer.url).href, {
 			headers: { cookie: fliptCookie },
 		});
 		const window = new Window();

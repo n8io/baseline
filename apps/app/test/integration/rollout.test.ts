@@ -1,3 +1,4 @@
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cspNonce } from "./csp-nonce.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
@@ -40,7 +41,7 @@ afterAll(async () => {
 // A page every project has, signed out: the root error boundary's 404, with the root's scripts
 // and stylesheet.
 const page = async (server: ProductionServer) => {
-	const res = await fetch(`${server.url}/no-such-page`);
+	const res = await fetch(new URL("/no-such-page", server.url).href);
 	const html = await res.text();
 	const assets = [...new Set(html.match(/\/assets\/[\w.-]+/g))];
 	return { assets, html, res };
@@ -55,7 +56,15 @@ const manifestVersion = (assets: string[]): string => {
 };
 
 const routesDiscover = (server: ProductionServer, version: string) =>
-	fetch(`${server.url}/__manifest?paths=%2F&version=${version}`);
+	fetch(
+		new URL(
+			sharedUrlPathCreate({
+				path: "/__manifest",
+				query: { paths: "/", version },
+			}),
+			server.url,
+		).href,
+	);
 
 describe("pods of two UI versions during a rolling deploy", () => {
 	it("answers a hashed file only the other version has with a 404 nothing may cache", async () => {

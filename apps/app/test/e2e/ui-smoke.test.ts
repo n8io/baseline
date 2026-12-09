@@ -30,11 +30,11 @@ describe("ui pages render", () => {
 		});
 		page.on("pageerror", (error) => consoleErrors.push(error.message));
 		try {
-			await page.goto(`${server.url}/auth/sign-in`);
+			await page.goto(new URL("/auth/sign-in", server.url).href);
 			await page.getByRole("button", { name: "Dev user" }).click();
 			await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
 
-			await page.goto(`${server.url}/`);
+			await page.goto(new URL("/", server.url).href);
 			expect(new URL(page.url()).pathname).not.toBe("/");
 			await page.getByLabel("Name").waitFor();
 

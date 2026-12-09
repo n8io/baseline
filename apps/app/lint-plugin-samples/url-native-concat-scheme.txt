@@ -1,0 +1,4 @@
+// url-native: R4: a string with a scheme added to a value
+// expect: url-native: build URLs with new URL(path, base)
+// @file src/demo.ts
+export const demoUrl = (host: string) => "http://" + host;

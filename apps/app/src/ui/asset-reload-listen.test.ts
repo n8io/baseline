@@ -14,7 +14,7 @@ const script = (fields: { src?: string; type?: string }) =>
 	Object.assign(new HTMLScriptElement(), fields);
 
 const origin = "https://app.example";
-const css = `${origin}/assets/app-aUG88TLR.css`;
+const css = new URL("/assets/app-aUG88TLR.css", origin).href;
 
 type Failed = (event: { target: unknown }) => void;
 
@@ -74,7 +74,10 @@ const pageCreate = ({
 describe("assetReloadListen", () => {
 	it.each([
 		["stylesheet", link(css)],
-		["script", script({ src: `${origin}/assets/entry.client-SVWlXy5I.js` })],
+		[
+			"script",
+			script({ src: new URL("/assets/entry.client-SVWlXy5I.js", origin).href }),
+		],
 		["inline module script whose import failed", script({ type: "module" })],
 	])(
 		"reloads the page when one of the build's own files fails to load: %s",
@@ -91,9 +94,9 @@ describe("assetReloadListen", () => {
 			"a script from another origin",
 			script({ src: "https://cdn.example/a.js" }),
 		],
-		["a file outside /assets/", link(`${origin}/favicon.ico`)],
+		["a file outside /assets/", link(new URL("/favicon.ico", origin).href)],
 		["an inline classic script", script({})],
-		["an image", { src: `${origin}/assets/logo-aUG88TLR.png` }],
+		["an image", { src: new URL("/assets/logo-aUG88TLR.png", origin).href }],
 		["a script that threw (the event's target is window)", undefined],
 	])("leaves the page alone for %s", (_, target) => {
 		const page = pageCreate();

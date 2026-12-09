@@ -387,7 +387,9 @@ describe("httpRouterCreate answering a QUERY route as a GET", () => {
 	])(
 		"answers a GET with ?%s with the 400 a QUERY gives, pointing at %j",
 		async (search, pointer) => {
-			const res = await appCreate().request(`/accounts/acme/foos?${search}`);
+			const url = new URL("/accounts/acme/foos", "http://localhost");
+			url.search = search;
+			const res = await appCreate().request(url);
 
 			expect(res.status).toBe(400);
 			expect(await res.json()).toMatchObject({

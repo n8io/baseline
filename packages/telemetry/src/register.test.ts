@@ -185,7 +185,10 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const started = await receiverStart();
 			const port = await serverListen(started.server);
 			const fixture = await fixtureStart({
-				OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
+				OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
+					new URL("http://127.0.0.1"),
+					{ port: String(port) },
+				).origin,
 			});
 			return { fixture, spans: started.spans };
 		});
@@ -217,7 +220,12 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const started = await receiverStart();
 			const port = await serverListen(started.server);
 			const fixture = await fixtureStart(
-				{ OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}` },
+				{
+					OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
+						new URL("http://127.0.0.1"),
+						{ port: String(port) },
+					).origin,
+				},
 				{ fixture: "src/telemetry-test-fixtures/redis.ts" },
 			);
 			return { fixture, spans: started.spans };
@@ -245,7 +253,10 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const fixture = await fixtureStart(
 				{
 					OTEL_BLRP_SCHEDULE_DELAY: "50",
-					OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
+					OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
+						new URL("http://127.0.0.1"),
+						{ port: String(port) },
+					).origin,
 					OTEL_LOGS_EXPORTER: "otlp",
 					OTEL_TRACES_EXPORTER: "none",
 				},
@@ -267,7 +278,10 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const started = await receiverStart();
 			const port = await serverListen(started.server);
 			const fixture = await fixtureStart({
-				OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
+				OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
+					new URL("http://127.0.0.1"),
+					{ port: String(port) },
+				).origin,
 				OTEL_EXPORTER_OTLP_PROTOCOL: "grpc",
 				OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: "http/json",
 			});
@@ -335,7 +349,9 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const closed = createServer();
 			closed.on("connection", (socket) => socket.resetAndDestroy());
 			const port = await serverListen(closed);
-			const endpoint = `http://127.0.0.1:${port}`;
+			const endpoint = Object.assign(new URL("http://127.0.0.1"), {
+				port: String(port),
+			}).origin;
 			const fixture = await fixtureStart(
 				{ OTEL_EXPORTER_OTLP_ENDPOINT: endpoint, OTEL_LOGS_EXPORTER: "otlp" },
 				{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
@@ -361,7 +377,10 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const port = await serverListen(createServer(() => undefined));
 			return fixtureStart(
 				{
-					OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
+					OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
+						new URL("http://127.0.0.1"),
+						{ port: String(port) },
+					).origin,
 					OTEL_LOGS_EXPORTER: "otlp",
 				},
 				{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },

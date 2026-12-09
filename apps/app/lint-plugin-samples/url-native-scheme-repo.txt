@@ -1,0 +1,4 @@
+// url-native: R1: a clone URL joined from a repository name
+// expect: url-native: build URLs with new URL(path, base)
+// @file src/demo.ts
+export const demoClone = (repo: string) => `https://github.com/${repo}.git`;

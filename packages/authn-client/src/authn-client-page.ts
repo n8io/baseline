@@ -1,4 +1,5 @@
 import { type Actor, authnRequestUrlPagePath } from "@n8io/baseline-authn";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { type RouterContextProvider, redirectDocument } from "react-router";
 import { actorContext } from "./actor-context.ts";
 
@@ -14,6 +15,6 @@ export const authnClientPageActorRequire = (args: {
 	if (actor !== undefined) return actor;
 	const returnTo = authnRequestUrlPagePath(new URL(args.request.url));
 	throw redirectDocument(
-		`/auth/sign-in?returnTo=${encodeURIComponent(returnTo)}`,
+		sharedUrlPathCreate({ path: "/auth/sign-in", query: { returnTo } }),
 	);
 };

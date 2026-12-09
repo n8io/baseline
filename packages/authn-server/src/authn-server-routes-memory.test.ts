@@ -1,5 +1,6 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { describe, expect, it } from "vitest";
 import { authnServerTestAppCreate } from "./authn-server-test-app.ts";
 import { authnServerTestCookieForge } from "./authn-server-test-forge.ts";
@@ -14,25 +15,31 @@ import {
 type App = Awaited<ReturnType<typeof authnServerTestAppCreate>>["app"];
 
 const tokenRequest = (app: App, form: Record<string, string>) =>
-	app.request(`${authnServerTestOrigin}/auth/token`, {
+	app.request(new URL("/auth/token", authnServerTestOrigin).href, {
 		body: new URLSearchParams(form),
 		method: "POST",
 	});
 
 const whoami = async (app: App, token: string) => {
-	const res = await app.request(`${authnServerTestOrigin}/api/v1/whoami`, {
-		headers: { Authorization: `Bearer ${token}` },
-	});
+	const res = await app.request(
+		new URL("/api/v1/whoami", authnServerTestOrigin).href,
+		{
+			headers: { Authorization: `Bearer ${token}` },
+		},
+	);
 	return { body: (await res.json()) as { actor: Actor | null }, res };
 };
 
 const signIn = async (who: string, returnTo = "/foos") => {
 	const { app, authn } = await authnServerTestAppCreate();
 	const jar = authnServerTestCookieJarCreate();
-	const res = await app.request(`${authnServerTestOrigin}/auth/sign-in`, {
-		body: new URLSearchParams({ returnTo, who }),
-		method: "POST",
-	});
+	const res = await app.request(
+		new URL("/auth/sign-in", authnServerTestOrigin).href,
+		{
+			body: new URLSearchParams({ returnTo, who }),
+			method: "POST",
+		},
+	);
 	jar.store(res);
 	const page = (path: string, init: RequestInit = {}) =>
 		app.request(`${authnServerTestOrigin}${path}`, {
@@ -53,7 +60,10 @@ describe("memory issuer sign-in", () => {
 	it("shows a dev page offering Dev user and Dev admin, keeping returnTo", async () => {
 		const { app } = await authnServerTestAppCreate();
 		const res = await app.request(
-			`${authnServerTestOrigin}/auth/sign-in?returnTo=%2Ffoos%3Fpage%3D2`,
+			new URL(
+				"/auth/sign-in?returnTo=%2Ffoos%3Fpage%3D2",
+				authnServerTestOrigin,
+			).href,
 		);
 		const html = await res.text();
 
@@ -69,7 +79,13 @@ describe("memory issuer sign-in", () => {
 	it("escapes returnTo in the page", async () => {
 		const { app } = await authnServerTestAppCreate();
 		const res = await app.request(
-			`${authnServerTestOrigin}/auth/sign-in?returnTo=${encodeURIComponent('/x"><script>')}`,
+			new URL(
+				sharedUrlPathCreate({
+					path: "/auth/sign-in",
+					query: { returnTo: '/x"><script>' },
+				}),
+				authnServerTestOrigin,
+			).href,
 		);
 
 		expect(await res.text()).not.toContain("<script>");
@@ -109,10 +125,13 @@ describe("memory issuer sign-in", () => {
 
 	it("refuses an unknown choice", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/auth/sign-in`, {
-			body: new URLSearchParams({ who: "root" }),
-			method: "POST",
-		});
+		const res = await app.request(
+			new URL("/auth/sign-in", authnServerTestOrigin).href,
+			{
+				body: new URLSearchParams({ who: "root" }),
+				method: "POST",
+			},
+		);
 
 		expect(res.status).toBe(400);
 	});
@@ -147,9 +166,14 @@ describe("cookies", () => {
 
 	it("rejects a refresh cookie moved into the access cookie", async () => {
 		const { app, jar } = await signIn("dev-user");
-		const res = await app.request(`${authnServerTestOrigin}/foos`, {
-			headers: { Cookie: `__Host-authn=${jar.get("__Secure-authn-refresh")}` },
-		});
+		const res = await app.request(
+			new URL("/foos", authnServerTestOrigin).href,
+			{
+				headers: {
+					Cookie: `__Host-authn=${jar.get("__Secure-authn-refresh")}`,
+				},
+			},
+		);
 
 		expect(res.status).toBe(302);
 		expect(res.headers.get("Location")).toBe("/auth/sign-in?returnTo=%2Ffoos");
@@ -159,7 +183,7 @@ describe("cookies", () => {
 describe("authnServerMiddlewareCreate with the cookie", () => {
 	it("leaves the actor undefined without a cookie and never rejects", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/foos`);
+		const res = await app.request(new URL("/foos", authnServerTestOrigin).href);
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toStrictEqual({ actor: null, expiresAt: null });
@@ -167,9 +191,12 @@ describe("authnServerMiddlewareCreate with the cookie", () => {
 
 	it("clears both cookies and redirects to sign-in for an invalid cookie, never anonymous", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/foos?page=2`, {
-			headers: { Cookie: "__Host-authn=forged" },
-		});
+		const res = await app.request(
+			new URL("/foos?page=2", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: "__Host-authn=forged" },
+			},
+		);
 
 		expect(res.status).toBe(302);
 		expect(res.headers.get("Location")).toBe(
@@ -190,9 +217,12 @@ describe("authnServerMiddlewareCreate with the cookie", () => {
 				.authnServerTestMemoryOptions,
 			secret: Buffer.alloc(32, 9).toString("base64url"),
 		});
-		const res = await app.request(`${authnServerTestOrigin}/foos`, {
-			headers: { Cookie: jar.header() },
-		});
+		const res = await app.request(
+			new URL("/foos", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: jar.header() },
+			},
+		);
 
 		expect(res.headers.get("Location")).toBe("/auth/sign-in?returnTo=%2Ffoos");
 	});
@@ -200,7 +230,7 @@ describe("authnServerMiddlewareCreate with the cookie", () => {
 	it("answers a React Router data request with its document-redirect signal", async () => {
 		const { app } = await authnServerTestAppCreate();
 		const res = await app.request(
-			`${authnServerTestOrigin}/foos.data?_routes=root`,
+			new URL("/foos.data?_routes=root", authnServerTestOrigin).href,
 			{
 				headers: { Cookie: "__Host-authn=forged" },
 			},
@@ -215,15 +245,18 @@ describe("authnServerMiddlewareCreate with the cookie", () => {
 
 	it("redirects a page GET with an expiring token to /auth/refresh", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/foos?page=2`, {
-			// A token with 5 s left, as one 15 minutes old would have.
-			headers: {
-				Cookie: await authnServerTestCookieForge({
-					actor: dev,
-					expiresInSeconds: 5,
-				}),
+		const res = await app.request(
+			new URL("/foos?page=2", authnServerTestOrigin).href,
+			{
+				// A token with 5 s left, as one 15 minutes old would have.
+				headers: {
+					Cookie: await authnServerTestCookieForge({
+						actor: dev,
+						expiresInSeconds: 5,
+					}),
+				},
 			},
-		});
+		);
 
 		expect(res.status).toBe(302);
 		expect(res.headers.get("Location")).toBe(
@@ -233,29 +266,35 @@ describe("authnServerMiddlewareCreate with the cookie", () => {
 
 	it("redirects a page GET with an expired token to /auth/refresh", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/foos`, {
-			headers: {
-				Cookie: await authnServerTestCookieForge({
-					actor: dev,
-					expiresInSeconds: -60,
-				}),
+		const res = await app.request(
+			new URL("/foos", authnServerTestOrigin).href,
+			{
+				headers: {
+					Cookie: await authnServerTestCookieForge({
+						actor: dev,
+						expiresInSeconds: -60,
+					}),
+				},
 			},
-		});
+		);
 
 		expect(res.headers.get("Location")).toBe("/auth/refresh?returnTo=%2Ffoos");
 	});
 
 	it("sends a post with an expired token to sign-in", async () => {
 		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(`${authnServerTestOrigin}/foos`, {
-			headers: {
-				Cookie: await authnServerTestCookieForge({
-					actor: dev,
-					expiresInSeconds: -60,
-				}),
+		const res = await app.request(
+			new URL("/foos", authnServerTestOrigin).href,
+			{
+				headers: {
+					Cookie: await authnServerTestCookieForge({
+						actor: dev,
+						expiresInSeconds: -60,
+					}),
+				},
+				method: "POST",
 			},
-			method: "POST",
-		});
+		);
 
 		expect(res.status).toBe(302);
 		expect(res.headers.get("Location")).toBe("/auth/sign-in?returnTo=%2Ffoos");
@@ -266,9 +305,12 @@ describe("authnServerMiddlewareCreate with the cookie", () => {
 
 	it("never reads the cookie on the API", async () => {
 		const { app, jar } = await signIn("dev-user");
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/whoami`, {
-			headers: { Cookie: jar.header() },
-		});
+		const res = await app.request(
+			new URL("/api/v1/whoami", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: jar.header() },
+			},
+		);
 
 		expect(await res.json()).toStrictEqual({ actor: null });
 	});
@@ -279,7 +321,7 @@ describe("/auth/refresh", () => {
 		const { app, jar, page } = await signIn("dev-admin");
 		// The access token has lapsed; the refresh cookie still holds.
 		const res = await app.request(
-			`${authnServerTestOrigin}/auth/refresh?returnTo=%2Ffoos`,
+			new URL("/auth/refresh?returnTo=%2Ffoos", authnServerTestOrigin).href,
 			{
 				headers: {
 					Cookie: await authnServerTestCookieForge({
@@ -318,14 +360,15 @@ describe("/auth/refresh", () => {
 		const { app } = await authnServerTestAppCreate();
 
 		expect(
-			(await app.request(`${authnServerTestOrigin}/auth/refresh`)).status,
+			(await app.request(new URL("/auth/refresh", authnServerTestOrigin).href))
+				.status,
 		).toBe(401);
 	});
 
 	it("redirects to sign-in when there is no refresh token", async () => {
 		const { app } = await authnServerTestAppCreate();
 		const res = await app.request(
-			`${authnServerTestOrigin}/auth/refresh?returnTo=%2Ffoos`,
+			new URL("/auth/refresh?returnTo=%2Ffoos", authnServerTestOrigin).href,
 		);
 
 		expect(res.headers.get("Location")).toBe("/auth/sign-in?returnTo=%2Ffoos");
@@ -334,16 +377,19 @@ describe("/auth/refresh", () => {
 	// The access token has lapsed; the refresh cookie still holds, so only the guard stops a rotation.
 	const lapsedRefresh = async (site: string | undefined, query = "") => {
 		const { app, jar } = await signIn("dev-admin");
-		return app.request(`${authnServerTestOrigin}/auth/refresh${query}`, {
-			headers: {
-				Cookie: await authnServerTestCookieForge({
-					actor: admin,
-					expiresInSeconds: -60,
-					keep: jar.header(),
-				}),
-				...(site === undefined ? {} : { "Sec-Fetch-Site": site }),
+		return app.request(
+			new URL(`/auth/refresh${query}`, authnServerTestOrigin).href,
+			{
+				headers: {
+					Cookie: await authnServerTestCookieForge({
+						actor: admin,
+						expiresInSeconds: -60,
+						keep: jar.header(),
+					}),
+					...(site === undefined ? {} : { "Sec-Fetch-Site": site }),
+				},
 			},
-		});
+		);
 	};
 
 	it.each(["cross-site", "same-site"])(
@@ -415,7 +461,7 @@ describe("memory users", () => {
 			],
 		});
 		const html = await (
-			await app.request(`${authnServerTestOrigin}/auth/sign-in`)
+			await app.request(new URL("/auth/sign-in", authnServerTestOrigin).href)
 		).text();
 
 		expect(html).toContain('name="who" value="commish"');
@@ -429,7 +475,7 @@ describe("memory users", () => {
 		const { memoryUsers, ...options } = authnServerTestMemoryOptions;
 		const { app } = await authnServerTestAppCreate(options);
 		const html = await (
-			await app.request(`${authnServerTestOrigin}/auth/sign-in`)
+			await app.request(new URL("/auth/sign-in", authnServerTestOrigin).href)
 		).text();
 
 		expect(html.match(/name="who"/g)).toHaveLength(1);
@@ -514,7 +560,7 @@ describe("memory token endpoint, request edges", () => {
 		app: Awaited<ReturnType<typeof authnServerTestAppCreate>>["app"],
 		body: Record<string, string>,
 	) =>
-		app.request(`${authnServerTestOrigin}/auth/token`, {
+		app.request(new URL("/auth/token", authnServerTestOrigin).href, {
 			body: new URLSearchParams(body),
 			headers: { Origin: authnServerTestOrigin },
 			method: "POST",
@@ -547,9 +593,12 @@ describe("memory token endpoint, request edges", () => {
 			scope: "",
 		});
 		const { access_token } = (await res.json()) as { access_token: string };
-		const whoami = await app.request(`${authnServerTestOrigin}/api/v1/whoami`, {
-			headers: { Authorization: `Bearer ${access_token}` },
-		});
+		const whoami = await app.request(
+			new URL("/api/v1/whoami", authnServerTestOrigin).href,
+			{
+				headers: { Authorization: `Bearer ${access_token}` },
+			},
+		);
 
 		expect(res.status).toBe(200);
 		expect(
@@ -565,11 +614,14 @@ describe("memory sign-in when the Project's mapping refuses the user", () => {
 			{ ...authnServerTestMemoryOptions, actorFromClaims: () => ({}) as never },
 			{ error: (...args: unknown[]) => void logged.push(args) },
 		);
-		const res = await app.request(`${authnServerTestOrigin}/auth/sign-in`, {
-			body: new URLSearchParams({ who: "dev-user" }),
-			headers: { Origin: authnServerTestOrigin },
-			method: "POST",
-		});
+		const res = await app.request(
+			new URL("/auth/sign-in", authnServerTestOrigin).href,
+			{
+				body: new URLSearchParams({ who: "dev-user" }),
+				headers: { Origin: authnServerTestOrigin },
+				method: "POST",
+			},
+		);
 
 		expect(res.status).toBe(500);
 		expect(logged).toHaveLength(1);

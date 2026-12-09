@@ -16,7 +16,7 @@ describe("app instances", () => {
 			expect(new Set(urls).size).toBe(3);
 			const statuses = await Promise.all(
 				urls.map((url) =>
-					fetch(`${url}/auth/sign-in`).then((res) => res.status),
+					fetch(new URL("/auth/sign-in", url).href).then((res) => res.status),
 				),
 			);
 			expect(statuses).toEqual([200, 200, 200]);
@@ -25,7 +25,7 @@ describe("app instances", () => {
 			stopped.push(...(first ? [first] : []));
 			const [stoppedStatus, ...restStatuses] = await Promise.all(
 				[first, ...rest].map((server) =>
-					fetch(`${server?.url}/auth/sign-in`).then(
+					fetch(new URL("/auth/sign-in", server?.url).href).then(
 						(res) => res.status,
 						() => "down",
 					),

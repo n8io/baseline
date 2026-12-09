@@ -3,10 +3,12 @@ export const authnRequestUrlPagePath = (url: URL): string => {
 	const pathname = url.pathname.endsWith("/_.data")
 		? url.pathname.replace(/_\.data$/, "")
 		: url.pathname.replace(/\.data$/, "");
-	const search = new URLSearchParams(url.search);
-	search.delete("_routes");
-	const query = search.toString();
-	return query ? `${pathname}?${query}` : pathname;
+	// Set on a URL of our own, not parsed from the path, so a path that starts `//` stays a path.
+	const page = new URL("http://page.invalid");
+	page.pathname = pathname;
+	page.search = url.search;
+	page.searchParams.delete("_routes");
+	return page.href.slice(page.origin.length);
 };
 
 /** True for React Router's client-side data requests (`/foos.data`). */

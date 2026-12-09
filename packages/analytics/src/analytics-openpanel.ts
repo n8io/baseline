@@ -62,7 +62,12 @@ export const analyticsOpenpanelCreate = ({
 			`analyticsOpenpanelCreate: vendor.${refused} is not allowed: only ${vendorKeys.join(", ")} reaches OpenPanel`,
 		);
 	}
-	const trackUrl = `${analyticsOpenpanelApiUrlParse(vendor?.apiUrl ?? analyticsOpenpanelApiUrlDefault)}/track`;
+	const trackUrl = new URL(
+		"track",
+		analyticsOpenpanelApiUrlParse(
+			vendor?.apiUrl ?? analyticsOpenpanelApiUrlDefault,
+		),
+	);
 	const server = clientSecret != null;
 	const headers: Record<string, string> = {
 		"content-type": "application/json",

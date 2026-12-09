@@ -17,7 +17,7 @@ afterAll(async () => {
 
 describe("API reference page on the production build", () => {
 	it("answers without a token under the unchanged CSP, with its nonce on both script tags", async () => {
-		const res = await fetch(`${server.url}/api/v1/docs`);
+		const res = await fetch(new URL("/api/v1/docs", server.url).href);
 		const html = await res.text();
 
 		expect(res.status).toBe(200);
@@ -34,7 +34,9 @@ describe("API reference page on the production build", () => {
 	});
 
 	it("serves the viewer's files from this origin without a token", async () => {
-		const html = await (await fetch(`${server.url}/api/v1/docs`)).text();
+		const html = await (
+			await fetch(new URL("/api/v1/docs", server.url).href)
+		).text();
 		for (const url of [
 			/src="([^"]+\.js)"/.exec(html)?.[1],
 			/href="([^"]+\.css)"/.exec(html)?.[1],
@@ -46,7 +48,7 @@ describe("API reference page on the production build", () => {
 	});
 
 	it("keeps the API itself behind a token", async () => {
-		const res = await fetch(`${server.url}/api/v1/nothing-here`);
+		const res = await fetch(new URL("/api/v1/nothing-here", server.url).href);
 
 		expect(res.status).toBe(401);
 	});

@@ -36,6 +36,13 @@ export const featureFlagsProxyRoutesCreate = ({
 }) => {
 	const base = upstream.replace(/\/+$/, "");
 	const basePath = new URL(base).pathname.replace(/\/+$/, "");
+	// The upstream's URL at `pathname` below its own path. Set through `url.pathname`, never parsed from a
+	// joined string, so a `//host` in the browser's path stays a path and cannot change the host.
+	const upstreamUrlAt = (pathname: string): URL => {
+		const url = new URL(base);
+		url.pathname = `${basePath}${pathname}`;
+		return url;
+	};
 	const router = httpRouterCreate();
 	router.get("/*", async (c) => {
 		authnServerActorRequire(c);
@@ -43,12 +50,13 @@ export const featureFlagsProxyRoutesCreate = ({
 			return c.body(null, 404);
 		}
 		const rest = c.req.path.slice(path.length);
-		const target = new URL(`${base}${rest}${new URL(c.req.url).search}`);
+		const target = upstreamUrlAt(rest);
+		target.search = new URL(c.req.url).search;
 		// Checked after the URL has resolved any `..`, so a path cannot climb out of `allowed`. A whole
 		// segment must match: `/namespaces/default` is not `/namespaces/default2`.
 		if (
 			!allowed.some((prefix) => {
-				const full = `${basePath}${prefix}`;
+				const full = upstreamUrlAt(prefix).pathname;
 				return (
 					target.pathname === full || target.pathname.startsWith(`${full}/`)
 				);

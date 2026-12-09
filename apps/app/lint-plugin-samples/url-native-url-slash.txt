@@ -1,0 +1,4 @@
+// url-native: R3: a url value followed by a path
+// expect: url-native: build URLs with new URL(path, base)
+// @file src/demo.ts
+export const demoPath = (baseUrl: string) => `${baseUrl}/api/v1/foos`;

@@ -4,4 +4,6 @@ import { integrationPortsRead } from "./integration-ports.ts";
 
 export const integrationFliptUrl =
 	process.env["INTEGRATION_FLIPT_URL"] ||
-	`http://localhost:${integrationPortsRead("FLIPT_HOST_PORT")}`;
+	Object.assign(new URL("http://localhost"), {
+		port: String(integrationPortsRead("FLIPT_HOST_PORT")),
+	}).origin;

@@ -77,6 +77,6 @@ export const githubCreate = async ({
 	processRun({ command: "gh", args: mergeSettingsCall(repository) });
 	for (const args of securityUpdatesCalls(repository))
 		processRun({ command: "gh", args });
-	console.log(`Set up https://github.com/${repository}`);
+	console.log(`Set up ${new URL(repository, "https://github.com/").href}`);
 	console.log(await ciDispatch({ repository }));
 };

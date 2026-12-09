@@ -6,6 +6,13 @@ import {
 	envTlsRefused,
 } from "./env.ts";
 
+// A database URL with its query pairs set, in order, through the URL API.
+const urlWithQuery = (base: string, pairs: [string, string][]): string => {
+	const url = new URL(base);
+	for (const [name, value] of pairs) url.searchParams.append(name, value);
+	return url.href;
+};
+
 // The file this test reads, so `pnpm test --changed` runs it when it changes.
 import.meta.glob(["../.env.test"], { query: "?raw" });
 
@@ -108,8 +115,14 @@ describe("envTlsRefused", () => {
 			expect(
 				envTlsRefused({
 					APP_ENV: "production",
-					DATABASE_MIGRATE_URL: `postgres://db/app?sslmode=${mode}&application_name=x`,
-					DATABASE_URL: `postgresql://db/app?connect_timeout=5&sslmode=${mode}`,
+					DATABASE_MIGRATE_URL: urlWithQuery("postgres://db/app", [
+						["sslmode", mode],
+						["application_name", "x"],
+					]),
+					DATABASE_URL: urlWithQuery("postgresql://db/app", [
+						["connect_timeout", "5"],
+						["sslmode", mode],
+					]),
 				}),
 			).toEqual([]);
 		},
@@ -121,7 +134,7 @@ describe("envTlsRefused", () => {
 			expect(
 				envTlsRefused({
 					APP_ENV: "production",
-					DATABASE_URL: `postgres://db/app?sslmode=${mode}`,
+					DATABASE_URL: urlWithQuery("postgres://db/app", [["sslmode", mode]]),
 				}),
 			).toEqual(["DATABASE_URL"]);
 		},

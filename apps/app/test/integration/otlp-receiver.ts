@@ -95,7 +95,9 @@ export const otlpReceiverStart = async (): Promise<OtlpReceiver> => {
 		[Symbol.asyncDispose]: close,
 		bodies,
 		close,
-		endpoint: `http://127.0.0.1:${address.port}`,
+		endpoint: Object.assign(new URL("http://127.0.0.1"), {
+			port: String(address.port),
+		}).origin,
 		metrics: () =>
 			otlpDecode<{
 				resourceMetrics: { scopeMetrics: { metrics: OtlpMetric[] }[] }[];

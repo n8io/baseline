@@ -437,7 +437,9 @@ describe("sharedConnectionSslAssert parameters", () => {
 			expect(() =>
 				sharedConnectionSslAssert({
 					caller: "fooCreate",
-					databaseUrl: `postgres://h/db?${name}=x`,
+					databaseUrl: Object.assign(new URL("postgres://h/db"), {
+						search: new URLSearchParams({ [name]: "x" }).toString(),
+					}).href,
 					vendor: { ssl: false },
 				}),
 			).toThrow(
