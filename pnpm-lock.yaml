@@ -477,6 +477,9 @@ importers:
       '@n8io/baseline-authn':
         specifier: workspace:^
         version: link:../authn
+      '@n8io/baseline-shared':
+        specifier: workspace:^
+        version: link:../shared
     devDependencies:
       '@stryker-mutator/core':
         specifier: ^10.1.1
@@ -499,6 +502,9 @@ importers:
       '@n8io/baseline-logger':
         specifier: workspace:^
         version: link:../logger
+      '@n8io/baseline-shared':
+        specifier: workspace:^
+        version: link:../shared
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -956,6 +962,9 @@ importers:
       '@stryker-mutator/vitest-runner':
         specifier: ^10.1.1
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.11))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
 
   packages/shutdown:
     dependencies:

@@ -608,7 +608,9 @@ describe("templateUpgradeRun", () => {
 		});
 		server.listen(0, "127.0.0.1");
 		await once(server, "listening");
-		const registry = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+		const registry = Object.assign(new URL("http://127.0.0.1"), {
+			port: String((server.address() as AddressInfo).port),
+		}).origin;
 		try {
 			using folder = projectCreate("one\ntwo\nthree\nfour\nfive\n");
 			const app = folder.path;

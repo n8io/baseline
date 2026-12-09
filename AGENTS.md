@@ -12,13 +12,12 @@ The glossary is [CONTEXT.md](CONTEXT.md); use its terms for every name. This lin
 
 Run with the `.node-version` Node (`fnm use`), pnpm from `packageManager`. Bump: edit it, `pnpm node-version-sync`, then the Dockerfile digest its test names.
 
-- cloud setup (Node, pnpm, install, Docker): `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
-- setup: `pnpm install`
-- format: `pnpm format`
+- cloud setup (Node, Docker): `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
+- setup, format: `pnpm install`, `pnpm format`
 - lint + typecheck: `pnpm check`
-- test (root files): `pnpm test` (starts Postgres and Redis in Docker)
-- test in a Package: `pnpm test` runs every test; cache, live, postgres, queue and redis need Docker for `*.redis.test.ts` and `*.postgres.test.ts` only
-- unit tests, no Docker: `pnpm test:unit` (root runs it in every Package, or run it in one)
+- test (root files): `pnpm test` (needs Docker)
+- test in a Package: `pnpm test` runs every test; only `*.redis.test.ts` and `*.postgres.test.ts` need Docker
+- unit tests, no Docker: `pnpm test:unit` (root: every Package)
 - dead code: `pnpm knip`
 - glossary check, fails on a hit (`CONTEXT.md`): `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
 - CI's `packages` job: `pnpm exec turbo run check test build`; a Template change also passes the others ([docs/agents/template.md](docs/agents/template.md))
@@ -39,13 +38,17 @@ Names follow [apps/app/AGENTS.md](apps/app/AGENTS.md#where-new-work-goes): gener
 
 As in [apps/app/AGENTS.md](apps/app/AGENTS.md): at most two positional inputs, then one typed object with `?: T | null` optionals. `useMaxParams` misses `export default function` and type signatures; test helpers are exempt.
 
+## URLs
+
+Build a URL with `new URL(path, base)` and `URLSearchParams`, never a template literal or `+` (`url-native`); `sharedUrlPathCreate` for a path and query.
+
 ## Tests
 
 - A test for one source file sits beside it as `<name>.test.ts`.
 - A test that needs a real service names it before `.test` (`.postgres.test.ts`, `.redis.test.ts`).
 - Root `test/` checks the Template, its render, the docs and the Packages' metadata and names, and holds service setup the Packages share (`test/postgres/`, `test/redis/`). A Package has no `test/` folder.
 
-Tests assert with `expect()` only: `expect.requireAssertions` ignores chai `assert` (Biome bans it).
+Tests assert with `expect()` only: chai `assert` goes uncounted (Biome bans it).
 
 ## Read when
 
@@ -58,7 +61,7 @@ Read the one that matches before you start.
 
 ## Walkthroughs
 
-Each guides a person through a process step by step. Read the match before you start, or when asked to walk someone through it.
+Step-by-step guides. Read the match before you start, or when asked to walk someone through it.
 
 - Creating a Project: [docs/agents/project-create.md](docs/agents/project-create.md)
 - Shipping a change to a Package, the Template or `app-ci.yml`: [docs/agents/release.md](docs/agents/release.md)

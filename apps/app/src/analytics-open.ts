@@ -6,9 +6,11 @@
 import {
 	type Analytics,
 	analyticsLoggerCreate,
+} from "@n8io/baseline-analytics";
+import {
 	analyticsOpenpanelCreate,
 	analyticsOpenpanelOrigin,
-} from "@n8io/baseline-analytics";
+} from "@n8io/baseline-analytics/openpanel";
 import { resourceOpen } from "./resource-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
 

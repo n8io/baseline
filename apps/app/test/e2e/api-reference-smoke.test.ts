@@ -26,7 +26,9 @@ describe("api reference page", () => {
 		const consoleErrors: string[] = [];
 		page.on("pageerror", (error) => consoleErrors.push(error.message));
 		try {
-			const response = await page.goto(`${server.url}/api/v1/docs`);
+			const response = await page.goto(
+				new URL("/api/v1/docs", server.url).href,
+			);
 			expect(response?.status()).toBe(200);
 			await page.locator(".swagger-ui").waitFor();
 			expect(consoleErrors).toEqual([]);

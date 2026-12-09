@@ -23,7 +23,8 @@ const apiStart = async (...answers: Answer[]) => {
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 	const { port } = server.address() as AddressInfo;
 	return {
-		baseUrl: `http://127.0.0.1:${port}`,
+		baseUrl: Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
+			.origin,
 		requests,
 		[Symbol.asyncDispose]: () =>
 			new Promise<void>((resolve) => {
@@ -75,7 +76,9 @@ describe("sdkFetchCreate", () => {
 			empty(204),
 			json(404, { code: "FooNotFound", title: "Not found" }),
 		);
-		const { sdkFetch } = overrideCreate({ baseUrl: `${api.baseUrl}/` });
+		const { sdkFetch } = overrideCreate({
+			baseUrl: new URL("/", api.baseUrl).href,
+		});
 
 		const ok = await sdkFetch<Answered>("/api/v1/foos/1", { method: "GET" });
 		const text = await sdkFetch<Answered>("/api/v1/foos", { method: "POST" });
@@ -118,11 +121,11 @@ describe("sdkFetchCreate", () => {
 		});
 
 		await expect(sdkFetch("/api/v1/foos", { method: "GET" })).rejects.toThrow(
-			"sdkFetch: refusing to send a token to http://api.example.com: it is not https",
+			"sdkFetch: refusing to send a token to http://api.example.com, which is not https",
 		);
 		await expect(
 			sdkFetch("/api/v1/foos", { baseUrl: "http://[::2]:80", method: "GET" }),
-		).rejects.toThrow("it is not https");
+		).rejects.toThrow("which is not https");
 	});
 
 	it.each(["http://localhost", "http://127.0.0.1", "http://[::1]"])(
@@ -136,7 +139,10 @@ describe("sdkFetchCreate", () => {
 
 			// Nothing listens on port 9, so the call fails on the network, not on the token rule.
 			await expect(
-				sdkFetch("/api/v1/foos", { baseUrl: `${baseUrl}:9`, method: "GET" }),
+				sdkFetch("/api/v1/foos", {
+					baseUrl: Object.assign(new URL(baseUrl), { port: "9" }).origin,
+					method: "GET",
+				}),
 			).rejects.not.toThrow("refusing to send a token");
 		},
 	);
@@ -144,7 +150,7 @@ describe("sdkFetchCreate", () => {
 	it("does not follow a redirect with a token, and resolves the 302", async () => {
 		await using target = await apiStart(empty(204));
 		await using api = await apiStart(
-			empty(302, { location: `${target.baseUrl}/api/v1/foos` }),
+			empty(302, { location: new URL("/api/v1/foos", target.baseUrl).href }),
 		);
 		const { sdkFetch } = overrideCreate({ baseUrl: api.baseUrl, token: "t1" });
 
@@ -154,7 +160,7 @@ describe("sdkFetchCreate", () => {
 
 		expect(response.status).toBe(302);
 		expect(response.headers.get("location")).toBe(
-			`${target.baseUrl}/api/v1/foos`,
+			new URL("/api/v1/foos", target.baseUrl).href,
 		);
 		expect(api.requests).toHaveLength(1);
 		expect(target.requests).toHaveLength(0);
@@ -163,7 +169,7 @@ describe("sdkFetchCreate", () => {
 	it("follows a redirect when no token is sent", async () => {
 		await using target = await apiStart(json(200, { id: "1" }));
 		await using api = await apiStart(
-			empty(302, { location: `${target.baseUrl}/api/v1/foos` }),
+			empty(302, { location: new URL("/api/v1/foos", target.baseUrl).href }),
 		);
 		const { sdkFetch } = overrideCreate({ baseUrl: api.baseUrl });
 
@@ -327,7 +333,9 @@ describe("sdkFetchCreate", () => {
 
 	it("drops every trailing slash of the base URL", async () => {
 		await using api = await apiStart(empty(204));
-		const { sdkFetch } = overrideCreate({ baseUrl: `${api.baseUrl}///` });
+		const { sdkFetch } = overrideCreate({
+			baseUrl: Object.assign(new URL(api.baseUrl), { pathname: "///" }).href,
+		});
 
 		await sdkFetch("/api/v1/foos", { method: "GET" });
 
@@ -685,7 +693,10 @@ describe("sdkFetchCreate environments", () => {
 	it("sends a call to the environment sdkConfigure picked", async () => {
 		await using api = await apiStart(empty(204));
 		const { sdkConfigure, sdkFetch } = sdkFetchCreate({
-			environments: { development: `${api.baseUrl}/`, production: "x" },
+			environments: {
+				development: new URL("/", api.baseUrl).href,
+				production: "x",
+			},
 		});
 		sdkConfigure({ environment: "development" });
 

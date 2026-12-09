@@ -13,7 +13,8 @@
 		"directory": "packages/analytics"
 	},
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./openpanel": "./src/openpanel.ts"
 	},
 	"files": [
 		"dist",
@@ -25,6 +26,10 @@
 			".": {
 				"types": "./dist/index.d.ts",
 				"default": "./dist/index.js"
+			},
+			"./openpanel": {
+				"types": "./dist/openpanel.d.ts",
+				"default": "./dist/openpanel.js"
 			}
 		},
 		"registry": "https://registry.npmjs.org"

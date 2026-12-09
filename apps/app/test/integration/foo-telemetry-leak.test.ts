@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 import { integrationSignIn, type SignedIn } from "./integration-sign-in.ts";
@@ -76,7 +77,10 @@ beforeAll(async () => {
 	).toBe(400);
 	expect(
 		await request(
-			`/foos?cursor=${encodeURIComponent(otlpReceiverCanaries.email)}`,
+			sharedUrlPathCreate({
+				path: "/foos",
+				query: { cursor: otlpReceiverCanaries.email },
+			}),
 			{
 				headers: { cookie: session.cookie },
 			},

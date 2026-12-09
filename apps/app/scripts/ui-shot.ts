@@ -82,7 +82,7 @@ const entryShoot = async ({
 	origin: string;
 	page: Page;
 }): Promise<void> => {
-	await page.goto(`${origin}/`);
+	await page.goto(new URL("/", origin).href);
 	await page.getByLabel("Name").waitFor();
 	await page.screenshot({ fullPage: true, path: files.list });
 	console.log(files.list);
@@ -119,7 +119,7 @@ const shoot = async ({
 			});
 			const page = await context.newPage();
 			if (signIn || entryFiles !== undefined) {
-				await page.goto(`${origin}/auth/sign-in`);
+				await page.goto(new URL("/auth/sign-in", origin).href);
 				await page.getByRole("button", { name: "Dev user" }).click();
 				await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
 			}

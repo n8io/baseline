@@ -3,6 +3,7 @@ import {
 	authnTestIdpOrigin,
 	authnTestOidcProviderCreate,
 } from "@n8io/baseline-authn/testing";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import type { Hono } from "hono";
 import { beforeEach, describe, expect, it } from "vitest";
 import { authnServerTestAppCreate } from "./authn-server-test-app.ts";
@@ -58,11 +59,13 @@ const accessNearlySpent = () => {
 	provider.options.accessTtl = "30s";
 };
 
+// An app URL, its query built with URLSearchParams.
+const appUrl = (path: string, query: Record<string, string>): string =>
+	new URL(sharedUrlPathCreate({ path, query }), authnServerTestOrigin).href;
+
 const signInStart = async (app: Hono, returnTo = "/foos") => {
 	const jar = authnServerTestCookieJarCreate();
-	const res = await app.request(
-		`${authnServerTestOrigin}/auth/sign-in?returnTo=${encodeURIComponent(returnTo)}`,
-	);
+	const res = await app.request(appUrl("/auth/sign-in", { returnTo }));
 	jar.store(res);
 	return { authorizeUrl: res.headers.get("Location") ?? "", jar, res };
 };
@@ -72,7 +75,7 @@ const signIn = async (app: Hono) => {
 	const state = new URL(authorizeUrl).searchParams.get("state") ?? "";
 	const code = provider.authorize(authorizeUrl);
 	const res = await app.request(
-		`${authnServerTestOrigin}/auth/callback?code=${code}&state=${state}&iss=${encodeURIComponent(authnTestIdpOrigin)}`,
+		appUrl("/auth/callback", { code, state, iss: authnTestIdpOrigin }),
 		{ headers: { Cookie: jar.header() } },
 	);
 	jar.store(res);
@@ -82,13 +85,16 @@ const signIn = async (app: Hono) => {
 describe("OIDC sign-in", () => {
 	it("has no client-credentials endpoint: the provider issues machine tokens", async () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
-		const res = await app.request(`${authnServerTestOrigin}/auth/token`, {
-			body: new URLSearchParams({
-				client_id: "feed",
-				grant_type: "client_credentials",
-			}),
-			method: "POST",
-		});
+		const res = await app.request(
+			new URL("/auth/token", authnServerTestOrigin).href,
+			{
+				body: new URLSearchParams({
+					client_id: "feed",
+					grant_type: "client_credentials",
+				}),
+				method: "POST",
+			},
+		);
 
 		expect(res.status).toBe(404);
 	});
@@ -99,9 +105,9 @@ describe("OIDC sign-in", () => {
 		const params = new URL(authorizeUrl).searchParams;
 
 		expect(res.status).toBe(302);
-		expect(authorizeUrl.startsWith(`${authnTestIdpOrigin}/authorize?`)).toBe(
-			true,
-		);
+		expect(
+			authorizeUrl.startsWith(new URL("/authorize?", authnTestIdpOrigin).href),
+		).toBe(true);
 		expect(params.get("client_id")).toBe("app-client");
 		expect(params.get("response_type")).toBe("code");
 		expect(params.get("code_challenge_method")).toBe("S256");
@@ -110,7 +116,7 @@ describe("OIDC sign-in", () => {
 		expect(params.get("nonce")).toBeTruthy();
 		expect(params.get("scope")).toBe("openid offline_access");
 		expect(params.get("redirect_uri")).toBe(
-			`${authnServerTestOrigin}/auth/callback`,
+			new URL("/auth/callback", authnServerTestOrigin).href,
 		);
 	});
 
@@ -148,7 +154,7 @@ describe("OIDC sign-in", () => {
 			new URL(res.headers.get("Location") ?? "").searchParams.get(
 				"redirect_uri",
 			),
-		).toBe(`${authnServerTestOrigin}/auth/callback`);
+		).toBe(new URL("/auth/callback", authnServerTestOrigin).href);
 	});
 
 	it("exchanges the code, sets both cookies, clears the flow cookie and returns", async () => {
@@ -160,9 +166,12 @@ describe("OIDC sign-in", () => {
 		expect(authnServerTestSetCookieLine(res, "__Secure-authn-flow")).toMatch(
 			/Max-Age=0/,
 		);
-		const page = await app.request(`${authnServerTestOrigin}/foos`, {
-			headers: { Cookie: jar.header() },
-		});
+		const page = await app.request(
+			new URL("/foos", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: jar.header() },
+			},
+		);
 		expect((await authnServerTestPageBodyRead(page)).actor).toStrictEqual({
 			id: "user-1",
 			kind: "user",
@@ -175,7 +184,7 @@ describe("OIDC sign-in", () => {
 		const { authorizeUrl, jar } = await signInStart(app);
 		const code = provider.authorize(authorizeUrl);
 		const res = await app.request(
-			`${authnServerTestOrigin}/auth/callback?code=${code}&state=wrong`,
+			appUrl("/auth/callback", { code, state: "wrong" }),
 			{
 				headers: { Cookie: jar.header() },
 			},
@@ -191,7 +200,7 @@ describe("OIDC sign-in", () => {
 		const { authorizeUrl, jar } = await signInStart(app);
 		const state = new URL(authorizeUrl).searchParams.get("state") ?? "";
 		const res = await app.request(
-			`${authnServerTestOrigin}/auth/callback?error=access_denied&state=${state}`,
+			appUrl("/auth/callback", { error: "access_denied", state }),
 			{ headers: { Cookie: jar.header() } },
 		);
 
@@ -202,7 +211,7 @@ describe("OIDC sign-in", () => {
 	it("shows the failure page without the flow cookie", async () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
 		const res = await app.request(
-			`${authnServerTestOrigin}/auth/callback?code=x&state=y`,
+			new URL("/auth/callback?code=x&state=y", authnServerTestOrigin).href,
 		);
 
 		expect(res.status).toBe(400);
@@ -225,7 +234,7 @@ describe("OIDC sign-in", () => {
 		const state = new URL(authorizeUrl).searchParams.get("state") ?? "";
 		const code = provider.authorize(authorizeUrl, "user-2");
 		const res = await app.request(
-			`${authnServerTestOrigin}/auth/callback?code=${code}&state=${state}&iss=${encodeURIComponent(authnTestIdpOrigin)}`,
+			appUrl("/auth/callback", { code, state, iss: authnTestIdpOrigin }),
 			{ headers: { Cookie: `${jar.header()}; ${secondJar.header()}` } },
 		);
 
@@ -239,9 +248,12 @@ describe("OIDC sign-in", () => {
 describe("OIDC bearer tokens", () => {
 	it("verifies a provider token through the remote JWKS", async () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
-		const res = await app.request(`${authnServerTestOrigin}/api/v1/me`, {
-			headers: { Authorization: `Bearer ${await provider.accessToken()}` },
-		});
+		const res = await app.request(
+			new URL("/api/v1/me", authnServerTestOrigin).href,
+			{
+				headers: { Authorization: `Bearer ${await provider.accessToken()}` },
+			},
+		);
 
 		expect(await res.json()).toStrictEqual({
 			id: "user-1",
@@ -269,9 +281,12 @@ describe("OIDC bearer tokens", () => {
 			const { app } = await authnServerTestAppCreate(oidcOptions, errorLogger);
 			const token = await provider.accessToken();
 			breakJwks();
-			const res = await app.request(`${authnServerTestOrigin}/api/v1/whoami`, {
-				headers: { Authorization: `Bearer ${token}` },
-			});
+			const res = await app.request(
+				new URL("/api/v1/whoami", authnServerTestOrigin).href,
+				{
+					headers: { Authorization: `Bearer ${token}` },
+				},
+			);
 
 			expect(res.status).toBe(500);
 			expect(errorsLogged).toHaveLength(1);
@@ -288,7 +303,7 @@ const refreshGet = ({
 	jar: AuthnServerTestCookieJar;
 	query?: string;
 }) =>
-	app.request(`${authnServerTestOrigin}/auth/refresh${query}`, {
+	app.request(new URL(`/auth/refresh${query}`, authnServerTestOrigin).href, {
 		headers: { Cookie: jar.header() },
 	});
 
@@ -402,10 +417,13 @@ describe("OIDC sign-out", () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
 		const { jar } = await signIn(app);
 		const refreshToken = [...provider.refreshTokens][0];
-		const res = await app.request(`${authnServerTestOrigin}/auth/sign-out`, {
-			headers: { Cookie: jar.header() },
-			method: "POST",
-		});
+		const res = await app.request(
+			new URL("/auth/sign-out", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: jar.header() },
+				method: "POST",
+			},
+		);
 		const location = new URL(res.headers.get("Location") ?? "");
 
 		expect(provider.revoked).toStrictEqual([refreshToken]);
@@ -416,11 +434,11 @@ describe("OIDC sign-out", () => {
 			/Max-Age=0/,
 		);
 		expect(`${location.origin}${location.pathname}`).toBe(
-			`${authnTestIdpOrigin}/logout`,
+			new URL("/logout", authnTestIdpOrigin).href,
 		);
 		expect(location.searchParams.get("client_id")).toBe("app-client");
 		expect(location.searchParams.get("post_logout_redirect_uri")).toBe(
-			`${authnServerTestOrigin}/`,
+			new URL("/", authnServerTestOrigin).href,
 		);
 	});
 
@@ -428,10 +446,13 @@ describe("OIDC sign-out", () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
 		const { jar } = await signIn(app);
 		provider.options.revokeFails = true;
-		const res = await app.request(`${authnServerTestOrigin}/auth/sign-out`, {
-			headers: { Cookie: jar.header() },
-			method: "POST",
-		});
+		const res = await app.request(
+			new URL("/auth/sign-out", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: jar.header() },
+				method: "POST",
+			},
+		);
 
 		expect(res.status).toBe(302);
 		expect(authnServerTestSetCookieLine(res, "__Host-authn")).toMatch(
@@ -470,9 +491,9 @@ describe("OIDC sign-in, edges", () => {
 	}: {
 		app: Hono;
 		cookie: string;
-		query: string;
+		query: Record<string, string>;
 	}) =>
-		app.request(`${authnServerTestOrigin}/auth/callback?${query}`, {
+		app.request(appUrl("/auth/callback", query), {
 			headers: { Cookie: cookie },
 		});
 
@@ -481,7 +502,7 @@ describe("OIDC sign-in, edges", () => {
 		const res = await callbackWith({
 			app,
 			cookie: "__Secure-authn-flow=garbage",
-			query: "code=x&state=y",
+			query: { code: "x", state: "y" },
 		});
 
 		expect(res.status).toBe(400);
@@ -493,7 +514,7 @@ describe("OIDC sign-in, edges", () => {
 		const res = await callbackWith({
 			app,
 			cookie: "",
-			query: "code=x&state=y",
+			query: { code: "x", state: "y" },
 		});
 
 		expect(await res.text()).toContain('href="/auth/sign-in?returnTo=%2F"');
@@ -506,7 +527,7 @@ describe("OIDC sign-in, edges", () => {
 		const res = await callbackWith({
 			app,
 			cookie: jar.header(),
-			query: `error=access_denied&state=${state}`,
+			query: { error: "access_denied", state },
 		});
 
 		expect(await res.text()).toContain("returnTo=%2Ffoos%3Ftab%3D2");
@@ -530,7 +551,7 @@ describe("OIDC sign-in, edges", () => {
 		const res = await callbackWith({
 			app,
 			cookie: jar.header(),
-			query: `code=${code}&state=${state}&iss=${encodeURIComponent(authnTestIdpOrigin)}`,
+			query: { code, iss: authnTestIdpOrigin, state },
 		});
 
 		expect(res.status).toBe(500);
@@ -541,16 +562,21 @@ describe("OIDC sign-in, edges", () => {
 describe("OIDC refresh, edges", () => {
 	it("answers 401 for the client's fetch when there is no refresh cookie", async () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
-		const res = await app.request(`${authnServerTestOrigin}/auth/refresh`);
+		const res = await app.request(
+			new URL("/auth/refresh", authnServerTestOrigin).href,
+		);
 
 		expect(res.status).toBe(401);
 	});
 
 	it("answers 401 for the client's fetch when the refresh cookie cannot be opened", async () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
-		const res = await app.request(`${authnServerTestOrigin}/auth/refresh`, {
-			headers: { Cookie: "__Secure-authn-refresh=garbage" },
-		});
+		const res = await app.request(
+			new URL("/auth/refresh", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: "__Secure-authn-refresh=garbage" },
+			},
+		);
 
 		expect(res.status).toBe(401);
 	});
@@ -558,9 +584,12 @@ describe("OIDC refresh, edges", () => {
 	it("tells caches not to keep the client's answer", async () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
 		const { jar } = await signIn(app);
-		const res = await app.request(`${authnServerTestOrigin}/auth/refresh`, {
-			headers: { Cookie: jar.header() },
-		});
+		const res = await app.request(
+			new URL("/auth/refresh", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: jar.header() },
+			},
+		);
 
 		expect(res.status).toBe(200);
 		expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -569,7 +598,7 @@ describe("OIDC refresh, edges", () => {
 
 describe("OIDC sign-out, edges", () => {
 	const signOut = (app: Hono, cookie: string) =>
-		app.request(`${authnServerTestOrigin}/auth/sign-out`, {
+		app.request(new URL("/auth/sign-out", authnServerTestOrigin).href, {
 			headers: { Cookie: cookie },
 			method: "POST",
 		});
@@ -597,9 +626,11 @@ describe("OIDC sign-out, edges", () => {
 		const res = await signOut(app, "");
 
 		expect(provider.revoked).toStrictEqual([]);
-		expect(res.headers.get("Location")).toMatch(
-			new RegExp(`^${authnTestIdpOrigin}/logout`),
-		);
+		expect(
+			res.headers
+				.get("Location")
+				?.startsWith(new URL("/logout", authnTestIdpOrigin).href),
+		).toBe(true);
 	});
 
 	it("revokes nothing when the refresh cookie cannot be opened", async () => {
@@ -617,9 +648,11 @@ describe("OIDC sign-out, edges", () => {
 		const res = await signOut(app, jar.header());
 
 		expect(provider.revoked).toStrictEqual([]);
-		expect(res.headers.get("Location")).toMatch(
-			new RegExp(`^${authnTestIdpOrigin}/logout`),
-		);
+		expect(
+			res.headers
+				.get("Location")
+				?.startsWith(new URL("/logout", authnTestIdpOrigin).href),
+		).toBe(true);
 	});
 
 	it("goes home when the provider has no end-session endpoint, cookies cleared", async () => {

@@ -33,7 +33,7 @@ describe("sign-in page", () => {
 		page.on("pageerror", (error) => {
 			consoleErrors.push(error.message);
 		});
-		const response = await page.goto(`${server.url}/auth/sign-in`);
+		const response = await page.goto(new URL("/auth/sign-in", server.url).href);
 		expect(response?.status()).toBe(200);
 	});
 

@@ -10,15 +10,22 @@ describe("analyticsOpenpanelApiUrlParse", () => {
 	});
 
 	it.each([
-		["https://analytics.example.com/api", "https://analytics.example.com/api"],
-		["https://analytics.example.com/api/", "https://analytics.example.com/api"],
-		["https://analytics.example.com", "https://analytics.example.com"],
+		["https://analytics.example.com/api", "https://analytics.example.com/api/"],
+		[
+			"https://analytics.example.com/api/",
+			"https://analytics.example.com/api/",
+		],
+		[
+			"https://analytics.example.com/api//",
+			"https://analytics.example.com/api/",
+		],
+		["https://analytics.example.com", "https://analytics.example.com/"],
 		[
 			"https://analytics.example.com:8443/",
-			"https://analytics.example.com:8443",
+			"https://analytics.example.com:8443/",
 		],
 	])("accepts %s as %s", (given, expected) => {
-		expect(analyticsOpenpanelApiUrlParse(given)).toBe(expected);
+		expect(analyticsOpenpanelApiUrlParse(given).href).toBe(expected);
 	});
 
 	it.each([

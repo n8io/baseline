@@ -27,7 +27,7 @@ describe("live updates on a foo's detail page", () => {
 		const context = await browser.newContext();
 		const page = await context.newPage();
 		try {
-			await page.goto(`${server.url}/auth/sign-in`);
+			await page.goto(new URL("/auth/sign-in", server.url).href);
 			await page.getByRole("button", { name: "Dev user" }).click();
 			await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
 

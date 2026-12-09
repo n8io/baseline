@@ -38,7 +38,10 @@ it("sends traceparent when telemetry is started and a span is active", async () 
 		await import("@n8io/baseline-telemetry/register");
 		const { sdkFetch } = sdkFetchCreate({
 			defaults: { environment: "test" },
-			environments: { test: `http://127.0.0.1:${port}` },
+			environments: {
+				test: Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
+					.origin,
+			},
 		});
 		await telemetrySpanRun("caller", () =>
 			sdkFetch("/api/v1/foos", { method: "GET" }),

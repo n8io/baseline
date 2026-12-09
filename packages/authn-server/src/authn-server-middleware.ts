@@ -8,6 +8,7 @@ import {
 	authnRequestUrlPagePath,
 	authnState,
 } from "@n8io/baseline-authn";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { trace } from "@opentelemetry/api";
 import type { Context, MiddlewareHandler } from "hono";
 import {
@@ -33,7 +34,10 @@ const refreshWindowMs = 10_000;
  * a cross-site redirect, so they get its 204 redirect headers and load the target as a document.
  */
 const authnPageRedirect = (c: Context, path: string): Response => {
-	const target = `${path}?returnTo=${encodeURIComponent(authnRequestUrlPagePath(new URL(c.req.url)))}`;
+	const target = sharedUrlPathCreate({
+		path,
+		query: { returnTo: authnRequestUrlPagePath(new URL(c.req.url)) },
+	});
 	if (!authnRequestUrlIsData(new URL(c.req.url)))
 		return c.redirect(target, 302);
 	return c.body(null, 204, {

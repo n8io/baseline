@@ -44,7 +44,9 @@ beforeAll(async () => {
 	await new Promise<void>((resolve) =>
 		upstream.listen(0, "127.0.0.1", resolve),
 	);
-	origin = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`;
+	origin = Object.assign(new URL("http://127.0.0.1"), {
+		port: String((upstream.address() as AddressInfo).port),
+	}).origin;
 });
 
 afterAll(() => {

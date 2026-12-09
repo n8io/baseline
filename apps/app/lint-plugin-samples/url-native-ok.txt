@@ -1,0 +1,18 @@
+// url-native: a message with a space after the URL, the URL API and plain templates are not flagged
+// expect:
+// @file src/demo.ts
+export const demoMessage = (origin: string) =>
+	`such as https://app.example, found "${origin}"`;
+
+export const demoUrl = (path: string, base: string) => new URL(path, base).href;
+
+export const demoPort = (port: number) => {
+	const url = new URL("http://localhost");
+	url.port = String(port);
+	return url.origin;
+};
+
+export const demoLabel = (url: string, name: string) => `${name} at ${url}`;
+export const demoLength = (url: string) => `${url.length}/${url.length}`;
+export const demoSum = (a: number, b: number) => a + b;
+export const demoText = (name: string) => "hello " + name;

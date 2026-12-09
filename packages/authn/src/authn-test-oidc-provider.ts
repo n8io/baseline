@@ -123,16 +123,20 @@ export const authnTestOidcProviderCreate = async ({
 
 	const discovery = () =>
 		Response.json({
-			authorization_endpoint: `${authnTestIdpOrigin}/authorize`,
+			authorization_endpoint: new URL("/authorize", authnTestIdpOrigin).href,
 			...(options.noEndSession
 				? {}
-				: { end_session_endpoint: `${authnTestIdpOrigin}/logout` }),
+				: {
+						end_session_endpoint: new URL("/logout", authnTestIdpOrigin).href,
+					}),
 			issuer: authnTestIdpOrigin,
-			...(options.noJwksUri ? {} : { jwks_uri: `${authnTestIdpOrigin}/jwks` }),
+			...(options.noJwksUri
+				? {}
+				: { jwks_uri: new URL("/jwks", authnTestIdpOrigin).href }),
 			...(options.noRevocation
 				? {}
-				: { revocation_endpoint: `${authnTestIdpOrigin}/revoke` }),
-			token_endpoint: `${authnTestIdpOrigin}/token`,
+				: { revocation_endpoint: new URL("/revoke", authnTestIdpOrigin).href }),
+			token_endpoint: new URL("/token", authnTestIdpOrigin).href,
 		});
 	const keySet = () =>
 		options.jwksFails

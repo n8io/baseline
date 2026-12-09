@@ -8,11 +8,11 @@ const fetchOriginal = globalThis.fetch;
 // Stands in for OpenPanel: each request stays open until the test answers it.
 const requestsCatch = () => {
 	const requests: {
-		url: string;
+		url: URL;
 		init: RequestInit;
 		answer: (response: Response | Error) => void;
 	}[] = [];
-	globalThis.fetch = ((url: string, init: RequestInit) =>
+	globalThis.fetch = ((url: URL, init: RequestInit) =>
 		new Promise<Response>((resolve, reject) => {
 			requests.push({
 				answer: (response) =>
@@ -45,7 +45,7 @@ describe("analyticsOpenpanelCreate", () => {
 		});
 		analytics.track({ actorId: "user-2", name: "foo.deleted" });
 
-		expect(requests.map((r) => r.url)).toEqual([
+		expect(requests.map((r) => r.url.href)).toEqual([
 			"https://api.openpanel.dev/track",
 			"https://api.openpanel.dev/track",
 		]);
@@ -129,7 +129,7 @@ describe("analyticsOpenpanelCreate", () => {
 
 		analytics.track({ actorId: "u", name: "e" });
 
-		expect(requests.map((r) => r.url)).toEqual([
+		expect(requests.map((r) => r.url.href)).toEqual([
 			"https://analytics.example.com/api/track",
 		]);
 		requests[0]?.answer(ok());
@@ -144,7 +144,7 @@ describe("analyticsOpenpanelCreate", () => {
 
 			analytics.track({ actorId: "u", name: "e" });
 
-			expect(requests[0]?.url).toBe("https://api.openpanel.dev/track");
+			expect(requests[0]?.url.href).toBe("https://api.openpanel.dev/track");
 			requests[0]?.answer(ok());
 			await analytics.close();
 		},

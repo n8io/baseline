@@ -1,0 +1,4 @@
+// url-native: R2: a name=value pair in a template literal
+// expect: url-native: build URLs with new URL(path, base)
+// @file src/demo.ts
+export const demoPath = (cursor: string) => `/items?limit=2&cursor=${cursor}`;

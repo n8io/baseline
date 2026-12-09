@@ -204,9 +204,15 @@ export const productionServerHttpStatus = async (
 	port: number,
 	path: string,
 ): Promise<number | undefined> => {
-	const res = await fetch(`http://127.0.0.1:${port}${path}`, {
-		signal: AbortSignal.timeout(2_000),
-	}).catch(() => undefined);
+	const res = await fetch(
+		new URL(
+			path,
+			Object.assign(new URL("http://127.0.0.1"), { port: String(port) }),
+		),
+		{
+			signal: AbortSignal.timeout(2_000),
+		},
+	).catch(() => undefined);
 	await res?.body?.cancel();
 	return res?.status;
 };
@@ -358,7 +364,9 @@ export const productionServerStart = async (
 		entry: serverEntry,
 		options,
 		extraEnv: {
-			APP_URL: `http://127.0.0.1:${port}`,
+			APP_URL: Object.assign(new URL("http://127.0.0.1"), {
+				port: String(port),
+			}).origin,
 			PORT: String(port),
 		},
 	});
@@ -374,7 +382,12 @@ export const productionServerStart = async (
 		await app.stop();
 		throw error;
 	}
-	return { ...app, port, url: `http://127.0.0.1:${port}` };
+	return {
+		...app,
+		port,
+		url: Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
+			.origin,
+	};
 };
 
 // piece-start: queue

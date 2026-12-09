@@ -43,7 +43,7 @@ describe("server-rendered foo pages on the production build", () => {
 	});
 
 	it("creates a foo from a plain form post and renders it on both pages", async () => {
-		const created = await fetch(`${server.url}/foos`, {
+		const created = await fetch(new URL("/foos", server.url).href, {
 			body: new URLSearchParams({ name: "Rendered on the server" }),
 			headers: { cookie: session.cookie, origin: server.url },
 			method: "POST",
@@ -63,7 +63,7 @@ describe("server-rendered foo pages on the production build", () => {
 
 	it("refuses a cross-site form post to the create action and creates nothing", async () => {
 		const name = "Posted from another site";
-		const res = await fetch(`${server.url}/foos`, {
+		const res = await fetch(new URL("/foos", server.url).href, {
 			body: new URLSearchParams({ name }),
 			headers: { cookie: session.cookie, origin: "https://evil.example" },
 			method: "POST",
@@ -76,7 +76,9 @@ describe("server-rendered foo pages on the production build", () => {
 	});
 
 	it("redirects a signed-out page load to sign-in", async () => {
-		const res = await fetch(`${server.url}/foos`, { redirect: "manual" });
+		const res = await fetch(new URL("/foos", server.url).href, {
+			redirect: "manual",
+		});
 
 		expect(res.status).toBe(302);
 		expect(res.headers.get("location")).toBe("/auth/sign-in?returnTo=%2Ffoos");

@@ -30,9 +30,12 @@ describe("authnTestBearerCreate", () => {
 			actorFromClaims: authnTestMemoryOptions.actorFromClaims,
 		});
 		const { app } = await authnTestServerCreate();
-		const res = await app.request(`${authnTestOrigin}/api/v1/whoami`, {
-			headers: { Authorization: `Bearer ${await tokenFor(admin)}` },
-		});
+		const res = await app.request(
+			new URL("/api/v1/whoami", authnTestOrigin).href,
+			{
+				headers: { Authorization: `Bearer ${await tokenFor(admin)}` },
+			},
+		);
 
 		expect(res.status).toBe(401);
 	});

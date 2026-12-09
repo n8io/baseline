@@ -483,6 +483,10 @@
 			"plugins": ["./lint-plugins/log-message-literal.grit"]
 		},
 		{
+			"includes": ["**"],
+			"plugins": ["./lint-plugins/url-native.grit"]
+		},
+		{
 			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
 			"plugins": ["./lint-plugins/log-secret-field.grit"]
 		}

@@ -74,7 +74,11 @@ const collectorStart = async (): Promise<{
 		response.writeHead(200, { "content-type": "application/x-protobuf" }).end();
 	});
 	const port = await listen(server);
-	return { spans, url: `http://127.0.0.1:${port}` };
+	return {
+		spans,
+		url: Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
+			.origin,
+	};
 };
 
 // A port that resets every connection. It stays bound until the test ends, so no other process's
@@ -83,7 +87,8 @@ const closedUrl = async (): Promise<string> => {
 	const server = createServer(() => undefined);
 	server.on("connection", (socket) => socket.resetAndDestroy());
 	const port = await listen(server);
-	return `http://127.0.0.1:${port}`;
+	return Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
+		.origin;
 };
 
 // Starts telemetry with only traces exported to a collector, runs `work`, shuts down, and returns
@@ -146,7 +151,10 @@ describe("telemetryStart's database instrumentations", () => {
 					});
 				}),
 			);
-			const client = createClient({ url: `redis://127.0.0.1:${port}` });
+			const client = createClient({
+				url: Object.assign(new URL("redis://127.0.0.1"), { port: String(port) })
+					.href,
+			});
 			try {
 				await client.connect();
 				await client.get("outside");

@@ -68,7 +68,7 @@ type CiWatchApi = (path: string, init?: RequestInit) => Promise<unknown>;
 const ciWatchApiCreate =
 	(token: string): CiWatchApi =>
 	async (path, init) => {
-		const response = await fetch(`https://api.github.com${path}`, {
+		const response = await fetch(new URL(path, "https://api.github.com"), {
 			...init,
 			headers: {
 				accept: "application/vnd.github+json",

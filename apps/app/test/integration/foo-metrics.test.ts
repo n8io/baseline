@@ -24,7 +24,7 @@ beforeAll(async () => {
 		env: otlpReceiverEnvCreate(receiver),
 	});
 	const session = await integrationSignIn(server.url);
-	const res = await fetch(`${server.url}/api/v1/foos`, {
+	const res = await fetch(new URL("/api/v1/foos", server.url).href, {
 		body: JSON.stringify({ name: "Metered" }),
 		headers: {
 			authorization: session.authorization,

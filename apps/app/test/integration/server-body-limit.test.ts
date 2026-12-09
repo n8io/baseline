@@ -30,12 +30,12 @@ const chunkedPost = (bytes: number): Promise<Response> => {
 		headers: { "content-type": "application/json" },
 		method: "POST",
 	};
-	return fetch(`${server.url}/api/v1/anything`, init);
+	return fetch(new URL("/api/v1/anything", server.url).href, init);
 };
 
 describe("the API body limit", () => {
 	it("passes a DELETE with no body on to authentication", async () => {
-		const res = await fetch(`${server.url}/api/v1/anything`, {
+		const res = await fetch(new URL("/api/v1/anything", server.url).href, {
 			method: "DELETE",
 		});
 		expect(res.status).toBe(401);

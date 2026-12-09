@@ -114,7 +114,7 @@ describe("cliCreate in process: arguments", () => {
 				"--invoice-line-id",
 				"i",
 				"--url",
-				`${url}///`,
+				Object.assign(new URL(url), { pathname: "///" }).href,
 			],
 			{},
 		);
@@ -540,10 +540,18 @@ describe("cliCreate in process: the base URL", () => {
 			await baseUrlOf(["--env", "development"], { ACME_APP_ENV: "production" }),
 		).toBe(url);
 		expect(
-			await baseUrlOf(["--env", "production", "--url", `${url}/`], {}),
+			await baseUrlOf(
+				["--env", "production", "--url", new URL("/", url).href],
+				{},
+			),
 		).toBe(url);
 		expect(
-			await baseUrlOf(["--url", `${url}//`], { ACME_APP_ENV: "production" }),
+			await baseUrlOf(
+				["--url", Object.assign(new URL(url), { pathname: "//" }).href],
+				{
+					ACME_APP_ENV: "production",
+				},
+			),
 		).toBe(url);
 	});
 
@@ -869,7 +877,9 @@ describe("login in process", () => {
 			server.listen(0, "127.0.0.1", resolve),
 		);
 		const address = server.address();
-		base = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
+		base = Object.assign(new URL("http://127.0.0.1"), {
+			port: String(typeof address === "object" && address ? address.port : 0),
+		}).origin;
 	});
 
 	afterAll(async () => {
@@ -1105,12 +1115,17 @@ describe("login in process", () => {
 		const address = closed.address();
 		const port = typeof address === "object" && address ? address.port : 0;
 		await new Promise((resolve) => closed.close(resolve));
+		const closedUrl = Object.assign(new URL("http://127.0.0.1"), {
+			port: String(port),
+		});
 		const run = await cliRun(["login", "--client-id", "ci"], {
-			env: { ACME_APP_URL: `http://127.0.0.1:${port}` },
+			env: {
+				ACME_APP_URL: closedUrl.origin,
+			},
 		});
 		expect(run.code).toBe(1);
 		expect(run.stderr).toMatch(
-			`login failed: POST http://127.0.0.1:${port}/auth/token got no answer: `,
+			`login failed: POST ${new URL("/auth/token", closedUrl).href} got no answer: `,
 		);
 		expect(run.stderr).toMatch(/\(.*ECONNREFUSED.*\)\n$/);
 	});

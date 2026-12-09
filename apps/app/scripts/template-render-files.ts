@@ -92,10 +92,16 @@ export const readmeRender = ({
 	}
 	if (release === "") throw new Error("README.md: package.json has no version");
 	const tag = `app@${release}`;
+	const github = "https://github.com/";
+	const repositoryUrl = new URL(templateRepository, github);
+	const changelogUrl = new URL(
+		`${templateRepository}/blob/${encodeURIComponent(tag)}/apps/app/CHANGELOG.md`,
+		github,
+	);
 	lines[0] = `# ${answers.name}`;
 	lines[description] = `**${answers.description.trim()}**`;
 	lines[made] =
-		`<sub>Made from [baseline](https://github.com/${templateRepository}) [${tag}](https://github.com/${templateRepository}/blob/${encodeURIComponent(tag)}/apps/app/CHANGELOG.md). \`pnpm template-upgrade\` takes a newer release.</sub>`;
+		`<sub>Made from [baseline](${repositoryUrl.href}) [${tag}](${changelogUrl.href}). \`pnpm template-upgrade\` takes a newer release.</sub>`;
 	return lines.join("\n");
 };
 
@@ -159,7 +165,9 @@ const hostPortsRender = (file: TemplateFile, name: string): string => {
 const developmentUrlRender = (text: string, name: string): string =>
 	text.replaceAll(
 		"http://localhost:3000",
-		`http://localhost:${hostPortsCreate(name)["PORT"]}`,
+		Object.assign(new URL("http://localhost"), {
+			port: String(hostPortsCreate(name)["PORT"]),
+		}).origin,
 	);
 
 // The SDK's files (the sdk Piece). Its generated files are rendered as pnpm sdk-generate writes

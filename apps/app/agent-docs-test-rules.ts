@@ -55,7 +55,9 @@ export const agentDocsViolations = ({
 			/\]\(([^)#\s]+\.md)(#[^)]*)?\)/g,
 		)) {
 			if (/^[a-z]+:/.test(target)) continue;
-			const resolved = new URL(target, `file:///${dir}`).pathname.slice(1);
+			const base = new URL("file:///");
+			base.pathname = dir;
+			const resolved = new URL(target, base).pathname.slice(1);
 			if (!exists(resolved))
 				problems.push(`${path}: links ${target}, which does not exist`);
 		}

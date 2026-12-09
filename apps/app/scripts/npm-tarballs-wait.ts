@@ -25,11 +25,14 @@ export const npmTarballsWait = async ({
 	const interval = intervalMs ?? 15_000;
 	const timeout = timeoutMs ?? 5 * 60_000;
 	const lockfile = readFileSync(join(directory, "pnpm-lock.yaml"), "utf8");
+	// A registry may sit under a path (a proxy), so it ends in one slash and the tarball path is relative.
+	const registryUrl = new URL(registry ?? "https://registry.npmjs.org");
+	registryUrl.pathname = registryUrl.pathname.replace(/\/*$/, "/");
 	const urls = [
 		...lockfile.matchAll(/^ {2}'?@n8io\/(baseline-[^@']+)@([^:'(]+)'?:$/gm),
 	].map(
 		([, name, version]) =>
-			`${registry ?? "https://registry.npmjs.org"}/@n8io/${name}/-/${name}-${version}.tgz`,
+			new URL(`@n8io/${name}/-/${name}-${version}.tgz`, registryUrl).href,
 	);
 	const deadline = Date.now() + timeout;
 	for (const url of new Set(urls)) {

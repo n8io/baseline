@@ -74,6 +74,8 @@ const uiServerBoot = async ({
 	timeoutMs: number;
 }): Promise<Boot> => {
 	const [port = 0, healthPort = 0] = await uiServerPortsFree(2);
+	const appUrl = new URL("http://127.0.0.1");
+	appUrl.port = String(port);
 	const child = spawn(
 		process.execPath,
 		[
@@ -84,7 +86,7 @@ const uiServerBoot = async ({
 		{
 			env: childEnvCreate({
 				APP_ENV: "test",
-				APP_URL: `http://127.0.0.1:${port}`,
+				APP_URL: appUrl.origin,
 				CACHE_URL: "memory://",
 				DATABASE_URL: "memory://",
 				HEALTH_PORT: String(healthPort),
@@ -104,7 +106,7 @@ const uiServerBoot = async ({
 			output += String(chunk);
 		});
 	}
-	const url = `http://127.0.0.1:${port}`;
+	const url = appUrl.origin;
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
 		if (child.exitCode !== null) {
@@ -113,7 +115,7 @@ const uiServerBoot = async ({
 				`the Server exited ${child.exitCode} on boot:\n${output}`,
 			);
 		}
-		const status = await fetch(`${url}/auth/sign-in`).then(
+		const status = await fetch(new URL("/auth/sign-in", url)).then(
 			(res) => res.status,
 			() => undefined,
 		);

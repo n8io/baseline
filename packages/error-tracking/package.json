@@ -13,7 +13,8 @@
 		"directory": "packages/error-tracking"
 	},
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./sentry": "./src/sentry.ts"
 	},
 	"files": [
 		"dist",
@@ -25,6 +26,10 @@
 			".": {
 				"types": "./dist/index.d.ts",
 				"default": "./dist/index.js"
+			},
+			"./sentry": {
+				"types": "./dist/sentry.d.ts",
+				"default": "./dist/sentry.js"
 			}
 		},
 		"registry": "https://registry.npmjs.org"

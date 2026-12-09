@@ -18,16 +18,19 @@ beforeAll(async () => {
 	const options = {
 		databaseUrl: database.databaseUrl,
 	};
-	// The live update is an Event handler: a Worker sends it once the change commits.
-	const started = await Promise.allSettled([
+	// The live update is an Event handler: a Worker sends it once the change commits. All three start
+	// together: one after another, their boots add up to most of the hook's time limit.
+	const [first, second, working] = await Promise.allSettled([
 		productionServerStart(options),
 		productionServerStart(options),
+		productionServerWorkerStart(options),
 	]);
-	worker = await productionServerWorkerStart(options);
-	for (const result of started) {
+	// Kept before any throw, so afterAll stops whatever did start.
+	if (working.status === "fulfilled") worker = working.value;
+	for (const result of [first, second]) {
 		if (result.status === "fulfilled") servers.push(result.value);
 	}
-	for (const result of started) {
+	for (const result of [first, second, working]) {
 		if (result.status === "rejected") throw result.reason;
 	}
 });
@@ -46,7 +49,7 @@ describe("live updates across server instances", () => {
 		];
 		const reader = await integrationSignIn(streaming.url, "user");
 		const writer = await integrationSignIn(changing.url, "user");
-		const created = await fetch(`${changing.url}/api/v1/foos`, {
+		const created = await fetch(new URL("/api/v1/foos", changing.url).href, {
 			body: JSON.stringify({ name: "Watched" }),
 			headers: {
 				authorization: writer.authorization,
@@ -59,7 +62,7 @@ describe("live updates across server instances", () => {
 
 		const abort = new AbortController();
 		try {
-			const res = await fetch(`${streaming.url}/live/foo/${id}`, {
+			const res = await fetch(new URL(`/live/foo/${id}`, streaming.url).href, {
 				headers: { accept: "text/event-stream", cookie: reader.cookie },
 				signal: abort.signal,
 			});
@@ -69,14 +72,17 @@ describe("live updates across server instances", () => {
 			// Subscribed on Redis: anything sent from now on reaches this stream.
 			await sse.until("event: ready");
 
-			const renamed = await fetch(`${changing.url}/api/v1/foos/${id}`, {
-				body: JSON.stringify({ name: "Watched and renamed" }),
-				headers: {
-					authorization: writer.authorization,
-					"content-type": "application/merge-patch+json",
+			const renamed = await fetch(
+				new URL(`/api/v1/foos/${id}`, changing.url).href,
+				{
+					body: JSON.stringify({ name: "Watched and renamed" }),
+					headers: {
+						authorization: writer.authorization,
+						"content-type": "application/merge-patch+json",
+					},
+					method: "PATCH",
 				},
-				method: "PATCH",
-			});
+			);
 			expect(renamed.status).toBe(200);
 
 			// The event arrives while the stream stays open: @preventLeaks' response scan

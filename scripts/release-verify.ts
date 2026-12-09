@@ -122,7 +122,7 @@ if (values !== undefined) {
 				...pkg,
 				entryFetch: async ({ name, version }) => {
 					const response = await fetch(
-						`https://registry.npmjs.org/${name}/${version}`,
+						new URL(`${name}/${version}`, "https://registry.npmjs.org/"),
 					);
 					return response.ok ? response.json() : undefined;
 				},

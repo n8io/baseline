@@ -30,7 +30,7 @@ describe("security headers on the production build", () => {
 		const session = await integrationSignIn(server.url);
 		const nonces: string[] = [];
 		for (let i = 0; i < 2; i += 1) {
-			const res = await fetch(`${server.url}/no-such-page`, {
+			const res = await fetch(new URL("/no-such-page", server.url).href, {
 				headers: { cookie: session.cookie },
 			});
 			expect(res.status).toBe(404);
@@ -44,7 +44,7 @@ describe("security headers on the production build", () => {
 	// piece-end: ui
 
 	it("serves the sign-in page under the CSP with no inline styles", async () => {
-		const res = await fetch(`${server.url}/auth/sign-in`);
+		const res = await fetch(new URL("/auth/sign-in", server.url).href);
 
 		expect(res.headers.get("content-security-policy")).toContain(
 			"default-src 'self'",
@@ -56,7 +56,7 @@ describe("security headers on the production build", () => {
 	});
 
 	it("answers a body over 5 MB on a page route with a 413 problem", async () => {
-		const res = await fetch(`${server.url}/auth/sign-in`, {
+		const res = await fetch(new URL("/auth/sign-in", server.url).href, {
 			body: "x".repeat(5 * 1024 * 1024 + 1),
 			headers: { "content-type": "text/plain" },
 			method: "POST",
@@ -70,7 +70,7 @@ describe("security headers on the production build", () => {
 	});
 
 	it("sends upgrade-insecure-requests and a deny-all Permissions-Policy on a page", async () => {
-		const res = await fetch(`${server.url}/auth/sign-in`);
+		const res = await fetch(new URL("/auth/sign-in", server.url).href);
 		const csp = res.headers.get("content-security-policy");
 
 		expect(csp).toContain("upgrade-insecure-requests");
@@ -80,11 +80,14 @@ describe("security headers on the production build", () => {
 	});
 
 	it("answers a body over 1 MB on the API with a 413 problem", async () => {
-		const res = await fetch(`${server.url}/api/v1/no-such-resource`, {
-			body: JSON.stringify({ name: "x".repeat(2 * 1024 * 1024) }),
-			headers: { "content-type": "application/json" },
-			method: "POST",
-		});
+		const res = await fetch(
+			new URL("/api/v1/no-such-resource", server.url).href,
+			{
+				body: JSON.stringify({ name: "x".repeat(2 * 1024 * 1024) }),
+				headers: { "content-type": "application/json" },
+				method: "POST",
+			},
+		);
 
 		expect(res.status).toBe(413);
 		expect(res.headers.get("content-type")).toBe("application/problem+json");

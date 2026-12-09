@@ -71,8 +71,12 @@ describe("span cleanup", () => {
 
 	it("replaces query values in url.query and url.full and keeps url.path", () => {
 		const span = trace.getTracer("test").startSpan("GET");
+		const full = new URL("https://api.example.com/foos");
+		full.searchParams.set("email", canary);
+		full.searchParams.set("page", "2");
+		full.hash = "top";
 		span.setAttributes({
-			"url.full": `https://api.example.com/foos?email=${canary}&page=2#top`,
+			"url.full": full.href,
 			"url.path": "/foos",
 			"url.query": `email=${canary}&page=2`,
 		});

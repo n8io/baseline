@@ -40,6 +40,7 @@
 	"dependencies": {
 		"@n8io/baseline-authn": "workspace:^",
 		"@n8io/baseline-logger": "workspace:^",
+		"@n8io/baseline-shared": "workspace:^",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {

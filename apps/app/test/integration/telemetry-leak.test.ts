@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 import { integrationSignIn, type SignedIn } from "./integration-sign-in.ts";
@@ -20,10 +21,10 @@ import {
 
 const clientSecret = `canary-client-secret-${randomUUID()}`;
 // The canaries ride in queries and bodies; url.path is exported as is, so none goes there.
-const canaryQuery = new URLSearchParams({
+const canaryQuery = {
 	card: otlpReceiverCanaries.card,
 	email: otlpReceiverCanaries.email,
-}).toString();
+};
 const canaryBody = JSON.stringify(otlpReceiverCanaries);
 
 let receiver: OtlpReceiver;
@@ -66,9 +67,12 @@ beforeAll(async () => {
 	).toBe(400);
 	// A page load with the cookie and canaries in the query.
 	expect(
-		await request(`/no-such-page?${canaryQuery}`, {
-			headers: { cookie: session.cookie },
-		}),
+		await request(
+			sharedUrlPathCreate({ path: "/no-such-page", query: canaryQuery }),
+			{
+				headers: { cookie: session.cookie },
+			},
+		),
 	).toBe(404);
 	// The API with the bearer token.
 	expect(
@@ -78,14 +82,20 @@ beforeAll(async () => {
 	).toBe(200);
 	// An unknown API path with canaries in the query and the body.
 	expect(
-		await request(`/api/v1/no-such-thing?${canaryQuery}`, {
-			body: canaryBody,
-			headers: {
-				authorization: session.authorization,
-				"content-type": "application/json",
+		await request(
+			sharedUrlPathCreate({
+				path: "/api/v1/no-such-thing",
+				query: canaryQuery,
+			}),
+			{
+				body: canaryBody,
+				headers: {
+					authorization: session.authorization,
+					"content-type": "application/json",
+				},
+				method: "POST",
 			},
-			method: "POST",
-		}),
+		),
 	).toBe(404);
 	// SIGTERM ends with telemetryShutdown, which flushes every signal.
 	exitCode = await server.stop();

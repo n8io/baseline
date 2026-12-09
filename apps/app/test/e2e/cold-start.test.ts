@@ -11,7 +11,7 @@ describe("cold start", () => {
 		const started = performance.now();
 		await using server = await uiServerStart({ telemetry: true });
 		const elapsedMs = performance.now() - started;
-		const response = await fetch(`${server.url}/auth/sign-in`);
+		const response = await fetch(new URL("/auth/sign-in", server.url).href);
 		expect(response.status).toBe(200);
 		expect(elapsedMs).toBeLessThanOrEqual(coldStartMsMax);
 	});

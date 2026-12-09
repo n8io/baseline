@@ -91,6 +91,8 @@ export const cliLoginRun = async ({
 			error: `login failed: ${url} is not https, so the client secret would travel in the clear`,
 		};
 	}
+	const tokenUrl = new URL(url);
+	tokenUrl.pathname = `${tokenUrl.pathname.replace(/\/+$/, "")}/auth/token`;
 	const secret = await clientSecretRead(name);
 	const sent = await sdkFetch<{ data: unknown; status: number }>(
 		"/auth/token",
@@ -116,11 +118,11 @@ export const cliLoginRun = async ({
 			error instanceof SyntaxError
 				? "answered with a body that is not JSON"
 				: `got no answer: ${error instanceof Error ? error.message : String(error)}${error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : ""}`;
-		return { error: `login failed: POST ${url}/auth/token ${reason}` };
+		return { error: `login failed: POST ${tokenUrl.href} ${reason}` };
 	}
 	if (sent.status >= 300 && sent.status < 400) {
 		return {
-			error: `login failed: POST ${url}/auth/token answered ${sent.status}, a redirect; login does not follow redirects, so the client secret goes nowhere else`,
+			error: `login failed: POST ${tokenUrl.href} answered ${sent.status}, a redirect; login does not follow redirects, so the client secret goes nowhere else`,
 		};
 	}
 	const body = (
@@ -134,7 +136,7 @@ export const cliLoginRun = async ({
 	) {
 		return {
 			error:
-				`login failed: POST ${url}/auth/token answered ${sent.status} ${typeof body["error"] === "string" ? body["error"] : ""}`.trimEnd(),
+				`login failed: POST ${tokenUrl.href} answered ${sent.status} ${typeof body["error"] === "string" ? body["error"] : ""}`.trimEnd(),
 		};
 	}
 	const logins = {

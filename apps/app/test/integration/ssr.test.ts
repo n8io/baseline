@@ -25,7 +25,7 @@ afterAll(async () => {
 describe("server-rendered pages on the production build", () => {
 	// piece-start: ui
 	const notFound = async (headers: Record<string, string>): Promise<string> => {
-		const res = await fetch(`${server.url}/no-such-page`, {
+		const res = await fetch(new URL("/no-such-page", server.url).href, {
 			headers,
 			redirect: "manual",
 		});
@@ -50,7 +50,7 @@ describe("server-rendered pages on the production build", () => {
 	// piece-end: ui
 
 	it("serves the memory issuer's sign-in page as HTML", async () => {
-		const res = await fetch(`${server.url}/auth/sign-in`);
+		const res = await fetch(new URL("/auth/sign-in", server.url).href);
 
 		expect(res.status).toBe(200);
 		expect(res.headers.get("content-type")).toMatch(/^text\/html/);

@@ -22,7 +22,10 @@ export const ciDispatch = async ({
 }): Promise<string> => {
 	const ask = gh ?? ghAsk;
 	const limit = attempts ?? 20;
-	const page = `https://github.com/${repository}/actions/workflows/ci.yml`;
+	const page = new URL(
+		`${repository}/actions/workflows/ci.yml`,
+		"https://github.com/",
+	).href;
 	const since = new Date(Date.now() - 60_000).toISOString().slice(0, 19);
 	for (let attempt = 1; ; attempt++) {
 		try {

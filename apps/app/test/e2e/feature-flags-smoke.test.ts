@@ -32,7 +32,7 @@ describe("feature flags on the page", () => {
 		});
 		page.on("pageerror", (error) => consoleErrors.push(error.message));
 		try {
-			await page.goto(`${server.url}/auth/sign-in`);
+			await page.goto(new URL("/auth/sign-in", server.url).href);
 			await page.getByRole("button", { name: "Dev user" }).click();
 			await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
 			await page.getByLabel("Name").waitFor();

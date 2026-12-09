@@ -42,7 +42,7 @@ describe("authnRequestUrlIsData", () => {
 		["/foos", false],
 		["/data", false],
 	])("reads %s as a data request: %s", (path, expected) => {
-		expect(authnRequestUrlIsData(new URL(`https://app.test${path}`))).toBe(
+		expect(authnRequestUrlIsData(new URL(path, "https://app.test"))).toBe(
 			expected,
 		);
 	});

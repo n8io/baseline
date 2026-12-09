@@ -44,12 +44,23 @@ const issuerOf = async (
 	return issuer;
 };
 
+// The redirect URI with the provider's answer in its query.
+const redirectedWith = (answer: Record<string, string>): URL => {
+	const url = new URL(redirectUri);
+	for (const [name, value] of Object.entries(answer)) {
+		url.searchParams.set(name, value);
+	}
+	return url;
+};
+
 // The provider's answer to the browser: the callback URL with a code for this sign-in.
 const callbackFor = (url: string, state = new URL(url).searchParams) => {
 	const code = provider.authorize(url);
-	return new URL(
-		`${redirectUri}?code=${code}&state=${state.get("state")}&iss=${encodeURIComponent(authnTestIdpOrigin)}`,
-	);
+	return redirectedWith({
+		code,
+		iss: authnTestIdpOrigin,
+		state: state.get("state") ?? "null",
+	});
 };
 
 const signedIn = async (issuer: AuthnOidcIssuer) => {
@@ -105,7 +116,9 @@ describe("AuthnOidcIssuer.signInStart", () => {
 		const { flow, url } = await issuer.signInStart(redirectUri);
 		const params = new URL(url).searchParams;
 
-		expect(url.startsWith(`${authnTestIdpOrigin}/authorize?`)).toBe(true);
+		expect(
+			url.startsWith(new URL("/authorize?", authnTestIdpOrigin).href),
+		).toBe(true);
 		expect(Object.fromEntries(params)).toMatchObject({
 			client_id: clientId,
 			code_challenge_method: "S256",
@@ -208,9 +221,10 @@ describe("AuthnOidcIssuer.signInFinish", () => {
 	it("reports an error the provider sends back as refused", async () => {
 		const issuer = await issuerOf();
 		const { flow } = await issuer.signInStart(redirectUri);
-		const callbackUrl = new URL(
-			`${redirectUri}?error=access_denied&state=${flow.state}`,
-		);
+		const callbackUrl = redirectedWith({
+			error: "access_denied",
+			state: flow.state,
+		});
 
 		expect(await issuer.signInFinish({ callbackUrl, flow })).toMatchObject({
 			status: "refused",
@@ -311,7 +325,9 @@ describe("AuthnOidcIssuer.signOutUrl", () => {
 		const issuer = await issuerOf();
 		const url = new URL(issuer.signOutUrl("https://app.test/") ?? "");
 
-		expect(url.origin + url.pathname).toBe(`${authnTestIdpOrigin}/logout`);
+		expect(url.origin + url.pathname).toBe(
+			new URL("/logout", authnTestIdpOrigin).href,
+		);
 		expect(url.searchParams.get("client_id")).toBe(clientId);
 		expect(url.searchParams.get("post_logout_redirect_uri")).toBe(
 			"https://app.test/",

@@ -38,7 +38,9 @@ describe("login", () => {
 			server.listen(0, "127.0.0.1", resolve),
 		);
 		const address = server.address();
-		base = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
+		base = Object.assign(new URL("http://127.0.0.1"), {
+			port: String(typeof address === "object" && address ? address.port : 0),
+		}).origin;
 	});
 
 	afterAll(async () => {
@@ -194,7 +196,12 @@ describe("login", () => {
 		const redirector = createServer((req, res) => {
 			req.resume();
 			res.writeHead(307, {
-				location: `http://127.0.0.1:${targetPort}/auth/token`,
+				location: new URL(
+					"/auth/token",
+					Object.assign(new URL("http://127.0.0.1"), {
+						port: String(targetPort),
+					}),
+				).href,
 			});
 			res.end();
 		});
@@ -206,7 +213,13 @@ describe("login", () => {
 		const login = await cli.run(["login", "--client-id", "ci"], {
 			env: {
 				ACME_APP_CLIENT_SECRET: "s3cret",
-				ACME_APP_URL: `http://127.0.0.1:${typeof redirectorAddress === "object" && redirectorAddress ? redirectorAddress.port : 0}`,
+				ACME_APP_URL: Object.assign(new URL("http://127.0.0.1"), {
+					port: String(
+						typeof redirectorAddress === "object" && redirectorAddress
+							? redirectorAddress.port
+							: 0,
+					),
+				}).origin,
 				XDG_CONFIG_HOME: home,
 			},
 		});
@@ -260,7 +273,9 @@ describe("login without an answer", () => {
 			silent.listen(0, "127.0.0.1", resolve),
 		);
 		const address = silent.address();
-		base = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
+		base = Object.assign(new URL("http://127.0.0.1"), {
+			port: String(typeof address === "object" && address ? address.port : 0),
+		}).origin;
 	});
 
 	afterAll(async () => {
@@ -276,14 +291,17 @@ describe("login without an answer", () => {
 		const address = closed.address();
 		const port = typeof address === "object" && address ? address.port : 0;
 		await new Promise((resolve) => closed.close(resolve));
+		const closedUrl = Object.assign(new URL("http://127.0.0.1"), {
+			port: String(port),
+		});
 		const { code, stderr } = await cli.run(["login", "--client-id", "ci"], {
 			env: {
-				ACME_APP_URL: `http://127.0.0.1:${port}`,
+				ACME_APP_URL: closedUrl.origin,
 			},
 		});
 		expect(code).toBe(1);
 		expect(stderr).toMatch(
-			`login failed: POST http://127.0.0.1:${port}/auth/token got no answer:`,
+			`login failed: POST ${new URL("/auth/token", closedUrl).href} got no answer:`,
 		);
 		expect(stderr).toMatch("ECONNREFUSED");
 	});

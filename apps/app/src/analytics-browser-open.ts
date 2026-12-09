@@ -11,7 +11,9 @@ export const analyticsBrowserOpen = async ({
 }): Promise<Analytics | null> => {
 	const clientId = settings["clientId"];
 	if (clientId === undefined) return null;
-	const { analyticsOpenpanelCreate } = await import("@n8io/baseline-analytics");
+	const { analyticsOpenpanelCreate } = await import(
+		"@n8io/baseline-analytics/openpanel"
+	);
 	const apiUrl = settings["apiUrl"];
 	return analyticsOpenpanelCreate({
 		clientId,

@@ -864,6 +864,7 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 						const camelOther = camel(other);
 						const capital = `${camelOther.charAt(0).toUpperCase()}${camelOther.slice(1)}`;
 						return new RegExp(
+							// biome-ignore lint/plugin: this template is a regular expression source (`)?${` is an optional group before a name), not a URL.
 							`postgresIdColumnCreate(?:<[^>]*>)?\\(\\s*["'\`](?:${other}|${snake(other)}|${camelOther})["'\`]\\s*,?\\s*\\)|["'\`](?:[a-z0-9_]*_)?${snake(other)}_id["'\`]|(?:\\b${camelOther}|[a-z0-9]${capital})Id\\s*:`,
 						).test(source);
 					})

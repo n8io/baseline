@@ -20,7 +20,10 @@ const server = createServer((socket) => {
 
 server.listen(0, "127.0.0.1", async () => {
 	const { port } = server.address() as AddressInfo;
-	const client = createClient({ url: `redis://127.0.0.1:${port}` });
+	const client = createClient({
+		url: Object.assign(new URL("redis://127.0.0.1"), { port: String(port) })
+			.href,
+	});
 	await client.connect();
 	await client.get("outside");
 	await telemetrySpanRun("inside", () => client.get("inside"));
