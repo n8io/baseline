@@ -1,5 +1,11 @@
 # @n8io/baseline-telemetry
 
+## 2.1.6
+
+### Patch Changes
+
+- aebe4a0: Updates dependencies to their latest minor and patch releases.
+
 ## 2.1.5
 
 ### Patch Changes

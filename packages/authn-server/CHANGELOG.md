@@ -1,5 +1,13 @@
 # @n8io/baseline-authn-server
 
+## 2.0.3
+
+### Patch Changes
+
+- aebe4a0: Updates dependencies to their latest minor and patch releases.
+- Updated dependencies [aebe4a0]
+  - @n8io/baseline-authn@10.0.1
+
 ## 2.0.2
 
 ### Patch Changes
