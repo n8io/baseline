@@ -7,9 +7,12 @@ import type { Actor } from "./index.ts";
 type App = Awaited<ReturnType<typeof authnTestServerCreate>>["app"];
 
 const whoami = async (app: App, token: string) => {
-	const res = await app.request(`${authnTestOrigin}/api/v1/whoami`, {
-		headers: { Authorization: `Bearer ${token}` },
-	});
+	const res = await app.request(
+		new URL("/api/v1/whoami", authnTestOrigin).href,
+		{
+			headers: { Authorization: `Bearer ${token}` },
+		},
+	);
 	return { body: (await res.json()) as { actor: Actor | null }, res };
 };
 
@@ -52,12 +55,12 @@ describe("authnMemoryTokenFetch", () => {
 		const { fetchApp, requests } = await appServe();
 
 		await authnMemoryTokenFetch({
-			baseUrl: `${authnTestOrigin}/`,
+			baseUrl: new URL("/", authnTestOrigin).href,
 			clientId: "feed",
 			fetch: fetchApp,
 		});
 
-		expect(requests[0]?.url).toBe(`${authnTestOrigin}/auth/token`);
+		expect(requests[0]?.url).toBe(new URL("/auth/token", authnTestOrigin).href);
 		expect(requests[0]?.headers.get("origin")).toBe(authnTestOrigin);
 	});
 

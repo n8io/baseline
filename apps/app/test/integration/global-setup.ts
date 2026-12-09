@@ -36,12 +36,20 @@ export default async function integrationGlobalSetup(
 	const databaseUrl = urlCreate(
 		process.env["INTEGRATION_DATABASE_URL"],
 		() =>
-			`postgres://baseline:baseline@localhost:${integrationPortsRead("POSTGRES_HOST_PORT")}/baseline`,
+			Object.assign(
+				new URL("postgres://baseline:baseline@localhost/baseline"),
+				{
+					port: String(integrationPortsRead("POSTGRES_HOST_PORT")),
+				},
+			).href,
 	);
 	// piece-start: redis
 	const cacheUrl = urlCreate(
 		process.env["INTEGRATION_CACHE_URL"],
-		() => `redis://localhost:${integrationPortsRead("REDIS_HOST_PORT")}`,
+		() =>
+			Object.assign(new URL("redis://localhost"), {
+				port: String(integrationPortsRead("REDIS_HOST_PORT")),
+			}).href,
 	);
 	project.provide("integrationCacheUrl", cacheUrl);
 	// piece-end: redis

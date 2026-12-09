@@ -63,7 +63,9 @@ const redisFake = async ({
 			for (const socket of sockets) socket.resetAndDestroy();
 		},
 		sockets,
-		url: `redis://127.0.0.1:${address.port}`,
+		url: Object.assign(new URL("redis://127.0.0.1"), {
+			port: String(address.port),
+		}).href,
 	};
 };
 
@@ -184,7 +186,11 @@ describe("redisClientCreate", () => {
 		try {
 			const started = Date.now();
 			await expect(
-				redisClientCreate({ url: `redis://127.0.0.1:${address.port}` }),
+				redisClientCreate({
+					url: Object.assign(new URL("redis://127.0.0.1"), {
+						port: String(address.port),
+					}).href,
+				}),
 			).rejects.toThrow("Redis not ready within 3000 ms");
 			expect(Date.now() - started).toBeLessThan(4_000);
 		} finally {
@@ -243,7 +249,11 @@ describe("redisClientCreate", () => {
 		if (address === null || typeof address === "string") throw new Error();
 		try {
 			await expect(
-				redisClientCreate({ url: `redis://127.0.0.1:${address.port}` }),
+				redisClientCreate({
+					url: Object.assign(new URL("redis://127.0.0.1"), {
+						port: String(address.port),
+					}).href,
+				}),
 			).rejects.toThrow("Redis not ready within 3000 ms");
 			const [socket] = sockets;
 			await expect.poll(() => socket?.destroyed).toBe(true);

@@ -12,9 +12,10 @@ const devUrlPrint: Plugin = {
 		// mutates: Vite calls printUrls off the server object when it starts
 		server.printUrls = () => {
 			urlsPrint();
-			server.config.logger.info(
-				`  ➜  Open:    http://${process.env["COMPOSE_PROJECT_NAME"]}.localhost:${process.env["PORT"]}/`,
-			);
+			const open = new URL("http://localhost");
+			open.hostname = `${process.env["COMPOSE_PROJECT_NAME"]}.localhost`;
+			open.port = process.env["PORT"] ?? "";
+			server.config.logger.info(`  ➜  Open:    ${open.href}`);
 		};
 	},
 };

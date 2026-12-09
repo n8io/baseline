@@ -14,7 +14,7 @@ const fooNames = async (appEnv: string): Promise<string[]> => {
 		clientId: "dev-client",
 		baseUrl: server.url,
 	});
-	const res = await fetch(`${server.url}/api/v1/foos`, {
+	const res = await fetch(new URL("/api/v1/foos", server.url).href, {
 		headers: { authorization },
 	});
 	const { items } = (await res.json()) as { items: { name: string }[] };

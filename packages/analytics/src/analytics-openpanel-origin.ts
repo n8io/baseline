@@ -9,6 +9,5 @@ import {
  * same `TypeError` as `analyticsOpenpanelCreate` for an `apiUrl` that is not a plain https URL.
  */
 export const analyticsOpenpanelOrigin = (apiUrl?: string | null): string =>
-	new URL(
-		analyticsOpenpanelApiUrlParse(apiUrl || analyticsOpenpanelApiUrlDefault),
-	).origin;
+	analyticsOpenpanelApiUrlParse(apiUrl || analyticsOpenpanelApiUrlDefault)
+		.origin;

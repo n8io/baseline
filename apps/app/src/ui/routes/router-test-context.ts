@@ -26,7 +26,7 @@ export const routerTestArgsCreate = <
 	pattern?: string;
 	url: string;
 }) => {
-	const url = new URL(`http://localhost${options.url}`);
+	const url = new URL(options.url, "http://localhost");
 	return {
 		context: options.context,
 		params: (options.params ?? {}) as Params,

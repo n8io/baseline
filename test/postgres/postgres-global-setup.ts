@@ -85,10 +85,9 @@ export default async function postgresGlobalSetup(
 			marker: "database system is ready to accept connections",
 			name,
 		});
-		project.provide(
-			"postgresAdminUrl",
-			`postgres://postgres:postgres@${hostPort}/postgres`,
-		);
+		const adminUrl = new URL("postgres://postgres:postgres@localhost/postgres");
+		adminUrl.host = hostPort ?? "";
+		project.provide("postgresAdminUrl", adminUrl.href);
 		project.provide("postgresContainer", name);
 	} catch (error) {
 		teardown();

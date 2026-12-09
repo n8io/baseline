@@ -28,7 +28,7 @@ const appServe = async () => {
 	};
 	const whoami = async (authorization: string) =>
 		(
-			await app.request(`${authnTestOrigin}/api/v1/whoami`, {
+			await app.request(new URL("/api/v1/whoami", authnTestOrigin).href, {
 				headers: { authorization },
 			})
 		).json();

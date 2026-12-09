@@ -10,12 +10,16 @@ export const serviceDigestResolve = async ({
 }): Promise<string> => {
 	const hubName = name.replace(/^docker\.flipt\.io\//, "");
 	const repository = hubName.includes("/") ? hubName : `library/${hubName}`;
-	const tokenRes = await fetch(
-		`https://auth.docker.io/token?service=registry.docker.io&scope=repository:${repository}:pull`,
-	);
+	const tokenUrl = new URL("https://auth.docker.io/token");
+	tokenUrl.searchParams.set("service", "registry.docker.io");
+	tokenUrl.searchParams.set("scope", `repository:${repository}:pull`);
+	const tokenRes = await fetch(tokenUrl);
 	const { token } = (await tokenRes.json()) as { token: string };
 	const manifest = await fetch(
-		`https://registry-1.docker.io/v2/${repository}/manifests/${tag}`,
+		new URL(
+			`v2/${repository}/manifests/${tag}`,
+			"https://registry-1.docker.io/",
+		),
 		{
 			headers: {
 				Accept: [

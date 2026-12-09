@@ -36,7 +36,9 @@ const main = async (): Promise<number | undefined> => {
 	const started = performance.now();
 	await using server = await uiServerStart({ timeoutMs: waitSeconds * 1000 });
 	const seconds = ((performance.now() - started) / 1000).toFixed(1);
-	console.log(`ui-up: ${server.url}/ answered 200 in ${seconds} s`);
+	console.log(
+		`ui-up: ${new URL("/", server.url).href} answered 200 in ${seconds} s`,
+	);
 	if (parsed.values.check) return 0;
 	console.log("ui-up: running, Ctrl-C stops it");
 	await Promise.race([once(process, "SIGINT"), once(process, "SIGTERM")]);

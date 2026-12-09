@@ -166,7 +166,7 @@ export const sdkFetchCreate = <E extends string = never>(
 			!sharedUrlIsLoopback(target)
 		) {
 			throw new Error(
-				`sdkFetch: refusing to send a token to ${new URL(target).origin}: it is not https`,
+				`sdkFetch: refusing to send a token to ${new URL(target).origin}, which is not https`,
 			);
 		}
 		const headers = new Headers(init.headers);

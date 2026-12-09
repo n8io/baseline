@@ -59,6 +59,7 @@ describe("release.yml", () => {
 
 	it("pushes the v<major> tag to an explicit URL with the App token", () => {
 		expect(release).toContain(
+			// biome-ignore lint/plugin: this is the workflow's YAML text, with its `${{ }}` expressions, not a URL the test builds.
 			`PUSH_URL: https://x-access-token:\${{ steps.app-token.outputs.token }}@github.com/\${{ github.repository }}.git`,
 		);
 		expect(release).toContain('"$remote" "refs/tags/$major"');

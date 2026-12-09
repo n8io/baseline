@@ -1,4 +1,5 @@
 import { type AuthnState, authnReturnToSafe } from "@n8io/baseline-authn";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import type { Context } from "hono";
 import { authnServerCookieGet } from "./authn-server-cookie.ts";
 import { authnServerRoutesAccessFreshFor } from "./authn-server-routes-access-fresh-for.ts";
@@ -58,7 +59,10 @@ export const authnServerRoutesRefresh = async (
 	const safeReturnTo = authnReturnToSafe(returnTo);
 	return expiresAt === undefined
 		? c.redirect(
-				`/auth/sign-in?returnTo=${encodeURIComponent(safeReturnTo)}`,
+				sharedUrlPathCreate({
+					path: "/auth/sign-in",
+					query: { returnTo: safeReturnTo },
+				}),
 				302,
 			)
 		: c.redirect(safeReturnTo, 302);

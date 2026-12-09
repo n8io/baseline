@@ -1,0 +1,4 @@
+// url-native: R4: a url value added to a string that starts with a slash
+// expect: url-native: build URLs with new URL(path, base)
+// @file src/demo.ts
+export const demoPath = (apiUrl: string) => apiUrl + "/items";

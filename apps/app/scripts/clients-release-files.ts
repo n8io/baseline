@@ -138,7 +138,7 @@ export const clientsManifestPublish = ({
 			repository: {
 				directory: `clients/${client}`,
 				type: "git",
-				url: `git+https://github.com/${repository}.git`,
+				url: `git+${new URL(`${repository}.git`, "https://github.com/").href}`,
 			},
 		}),
 	};

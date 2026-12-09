@@ -1,6 +1,6 @@
 // A12: src/connections.ts is not a wiring file; a vendor's factory is called only in src/*-open.ts
 // expect: src/connections.ts: errorTrackingSentryCreate( picks a vendor
 // @file src/connections.ts
-import { errorTrackingSentryCreate } from "@n8io/baseline-error-tracking";
+import { errorTrackingSentryCreate } from "@n8io/baseline-error-tracking/sentry";
 
 export const errorTracking = errorTrackingSentryCreate({ dsn: "x" });

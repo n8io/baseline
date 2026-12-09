@@ -49,14 +49,14 @@ const pageOpen = async (): Promise<{
 
 // Signs in as the Dev user through the sign-in page's button and waits until the app has left /auth.
 const signIn = async (page: Page) => {
-	await page.goto(`${server.url}/auth/sign-in`);
+	await page.goto(new URL("/auth/sign-in", server.url).href);
 	await page.getByRole("button", { name: "Dev user" }).click();
 	await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
 };
 
 // The home page redirects to the list, whose form is the Name field and a Create button.
 const listOpen = async (page: Page) => {
-	await page.goto(`${server.url}/`);
+	await page.goto(new URL("/", server.url).href);
 	await page.getByLabel("Name").waitFor();
 };
 
@@ -86,7 +86,7 @@ describe("sign-in flow", () => {
 	it("returns a signed-out visit to the page it asked for after sign-in", async () => {
 		const { context, page } = await pageOpen();
 		try {
-			await page.goto(`${server.url}/`);
+			await page.goto(new URL("/", server.url).href);
 			await expect.poll(() => pathOf(page)).toBe("/auth/sign-in");
 			await page.getByRole("button", { name: "Dev user" }).click();
 			await expect.poll(() => pathOf(page)).not.toMatch(/^\/auth\//);
@@ -102,7 +102,7 @@ describe("home and list", () => {
 		const { context, page } = await pageOpen();
 		try {
 			await signIn(page);
-			await page.goto(`${server.url}/`);
+			await page.goto(new URL("/", server.url).href);
 			expect(pathOf(page)).not.toBe("/");
 			await page.getByLabel("Name").waitFor();
 		} finally {

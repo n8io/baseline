@@ -41,6 +41,8 @@ postgresPoolCreate({
 | `featureFlagsServerFliptCreate`        | Flipt's client options (`reference`, `logger`)         | `src/feature-flags-open.ts`  |
 | `redisClientCreate`                    | node-redis's client settings (`socket.ca`)             | `src/redis-open.ts`          |
 
+Each vendor factory is imported from its Package's vendor subpath (`@n8io/baseline-analytics/openpanel`, `@n8io/baseline-error-tracking/sentry`, `@n8io/baseline-feature-flags-server/launch-darkly`); a Package's root names no vendor.
+
 Rules:
 
 - A named option wins. `vendor` throws on a key that a named option sets, that the Package depends on, or that would do nothing, and the error says where the setting belongs.

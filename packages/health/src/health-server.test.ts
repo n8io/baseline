@@ -14,13 +14,20 @@ const portFree = (): Promise<number> =>
 		});
 	});
 
+// The URL of `path` on the loopback server listening at `port`.
+const localUrl = (port: number, path: string): URL =>
+	new URL(
+		path,
+		Object.assign(new URL("http://127.0.0.1"), { port: String(port) }),
+	);
+
 type Probe = { status: number; body: string };
 
 // The server listens asynchronously, so retry until the port accepts a connection.
 const probeGet = async (port: number, path: string): Promise<Probe> => {
 	for (let attempt = 0; ; attempt += 1) {
 		try {
-			const response = await fetch(`http://127.0.0.1:${port}${path}`);
+			const response = await fetch(localUrl(port, path));
 			return { body: await response.text(), status: response.status };
 		} catch (error) {
 			if (attempt >= 50) {
@@ -114,7 +121,14 @@ describe("healthServerCreate", () => {
 		});
 		await probeGet(server.port, "/livez");
 
-		const response = await fetch(`http://127.0.0.1:${server.port}/healthz`);
+		const response = await fetch(
+			new URL(
+				"/healthz",
+				Object.assign(new URL("http://127.0.0.1"), {
+					port: String(server.port),
+				}),
+			).href,
+		);
 
 		expect(await response.text()).toBe("not found");
 		expect(response.headers.get("content-type")).toBe("text/plain");
@@ -129,7 +143,7 @@ describe("healthServerCreate", () => {
 			});
 			await probeGet(server.port, path);
 
-			const response = await fetch(`http://127.0.0.1:${server.port}${path}`);
+			const response = await fetch(localUrl(server.port, path));
 			await response.text();
 
 			expect(response.status).toBe(503);
@@ -144,7 +158,14 @@ describe("healthServerCreate", () => {
 		});
 		await probeGet(server.port, "/livez");
 
-		const response = await fetch(`http://127.0.0.1:${server.port}/livez`);
+		const response = await fetch(
+			new URL(
+				"/livez",
+				Object.assign(new URL("http://127.0.0.1"), {
+					port: String(server.port),
+				}),
+			).href,
+		);
 		await response.text();
 
 		expect(response.headers.get("content-type")).toBe("text/plain");
@@ -157,7 +178,14 @@ describe("healthServerCreate", () => {
 		});
 		await probeGet(server.port, "/livez");
 
-		const response = await fetch(`http://127.0.0.1:${server.port}/livez`);
+		const response = await fetch(
+			new URL(
+				"/livez",
+				Object.assign(new URL("http://127.0.0.1"), {
+					port: String(server.port),
+				}),
+			).href,
+		);
 		await response.text();
 
 		expect(response.headers.get("keep-alive")).toBe("timeout=65");
@@ -192,7 +220,14 @@ describe("healthServerCreate", () => {
 		await server.close();
 
 		await expect(
-			fetch(`http://127.0.0.1:${server.port}/livez`),
+			fetch(
+				new URL(
+					"/livez",
+					Object.assign(new URL("http://127.0.0.1"), {
+						port: String(server.port),
+					}),
+				).href,
+			),
 		).rejects.toThrow();
 	});
 
@@ -207,7 +242,14 @@ describe("healthServerCreate", () => {
 			expect(await probeGet(port, "/livez")).toEqual(ok);
 		}
 
-		await expect(fetch(`http://127.0.0.1:${port}/livez`)).rejects.toThrow();
+		await expect(
+			fetch(
+				new URL(
+					"/livez",
+					Object.assign(new URL("http://127.0.0.1"), { port: String(port) }),
+				).href,
+			),
+		).rejects.toThrow();
 	});
 
 	it("accepts port 0, the low edge of its range, and an OS-chosen port", async () => {

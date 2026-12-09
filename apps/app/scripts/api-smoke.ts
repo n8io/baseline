@@ -92,7 +92,9 @@ const main = async (): Promise<number | undefined> => {
 	const parsed = argsParse({
 		options: {
 			url: {
-				default: `http://localhost:${process.env["PORT"] ?? "3000"}`,
+				default: Object.assign(new URL("http://localhost"), {
+					port: process.env["PORT"] ?? "3000",
+				}).origin,
 				type: "string",
 			},
 			wait: { default: "30", type: "string" },

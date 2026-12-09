@@ -47,7 +47,8 @@ export const authnMemoryTokenFetch = async ({
 	scopes,
 }: AuthnMemoryTokenFetchOptions): Promise<AuthnMemoryToken> => {
 	const origin = new URL(baseUrl).origin;
-	const res = await (fetchOption ?? fetch)(`${origin}/auth/token`, {
+	const tokenUrl = new URL("/auth/token", origin);
+	const res = await (fetchOption ?? fetch)(tokenUrl, {
 		body: new URLSearchParams({
 			client_id: clientId,
 			grant_type: "client_credentials",
@@ -60,7 +61,7 @@ export const authnMemoryTokenFetch = async ({
 	if (res.status === 404) {
 		await res.body?.cancel();
 		throw new Error(
-			`authnMemoryTokenFetch: POST ${origin}/auth/token answered 404: the Project's authn issuerUrl is not memory:// (or its auth routes are not at /auth)`,
+			`authnMemoryTokenFetch: POST ${tokenUrl.href} answered 404: the Project's authn issuerUrl is not memory:// (or its auth routes are not at /auth)`,
 		);
 	}
 	if (!res.ok) {

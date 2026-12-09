@@ -1,4 +1,5 @@
 import type { AuthnMemoryUser } from "@n8io/baseline-authn";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 
 const authnHtmlEscape = (text: string): string =>
 	text
@@ -39,5 +40,5 @@ export const authnServerSignInPageMemoryForm = ({
 export const authnServerSignInPageFailed = (returnTo: string): string =>
 	page(
 		"Sign-in failed",
-		`<h1>Sign-in failed</h1><p><a href="/auth/sign-in?returnTo=${authnHtmlEscape(encodeURIComponent(returnTo))}">Try again</a></p>`,
+		`<h1>Sign-in failed</h1><p><a href="${authnHtmlEscape(sharedUrlPathCreate({ path: "/auth/sign-in", query: { returnTo } }))}">Try again</a></p>`,
 	);

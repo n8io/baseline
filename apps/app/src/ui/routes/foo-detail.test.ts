@@ -1,5 +1,6 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { idCreate } from "@n8io/baseline-id";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { describe, expect, it } from "vitest";
 import { fooUseCasesContext } from "#ui/context.ts";
 import { action, loader } from "#ui/routes/foo-detail.tsx";
@@ -111,7 +112,10 @@ describe("foo detail loader", () => {
 		expect(error).toBeInstanceOf(Response);
 		expect((error as Response).status).toBe(302);
 		expect((error as Response).headers.get("Location")).toBe(
-			`/auth/sign-in?returnTo=${encodeURIComponent(`/foos/${foo.id}`)}`,
+			sharedUrlPathCreate({
+				path: "/auth/sign-in",
+				query: { returnTo: `/foos/${foo.id}` },
+			}),
 		);
 	});
 });

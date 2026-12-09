@@ -1,0 +1,31 @@
+// URLs are built with the native URL API, never by joining strings. A template literal or a `+` that glues URL text to a value (`http://host:${port}`, `${url}/path`, `?a=${b}`, `origin + "/x"`) skips the encoding and the slash handling that new URL(path, base) and URLSearchParams do.
+language js
+
+or {
+	JsTemplateExpression() as $template where {
+		$template <: or {
+			// R1: a scheme's text runs straight into an interpolation
+			r"(?s).*://[^\s`]*\$\{.*",
+			// R2: a query built in the template
+			r"(?s).*\?\$\{.*",
+			r"(?s).*[?&][A-Za-z0-9_.-]+=\$\{.*",
+			// R3: a url, uri, origin, endpoint or href value followed by a path, query or port separator
+			r"(?s).*\$\{[^}`]*(?i:url|uri|origin|endpoint|href)\}[/?:].*"
+		},
+		register_diagnostic(span=$template, message="url-native: build URLs with new URL(path, base) and URLSearchParams, never by joining strings", severity="error")
+	},
+	`$left + $right` as $sum where {
+		or {
+			// R4: a string with a scheme, or ending in ? or =, added to something
+			$left <: r"(?s)[\"'`](?:[^\"'`]*://[^\"'`]*|[^\"'`]*[?=])[\"'`]",
+			// R4: something added to a string with a scheme
+			$right <: r"(?s)[\"'`][^\"'`]*://[^\"'`]*[\"'`]",
+			// R4: a url, uri, origin, endpoint or href value added to a string starting with / or ?
+			and {
+				$left <: r"(?is).*(?:url|uri|origin|endpoint|href)",
+				$right <: r"(?s)[\"'`][/?].*"
+			}
+		},
+		register_diagnostic(span=$sum, message="url-native: build URLs with new URL(path, base) and URLSearchParams, never by joining strings", severity="error")
+	}
+}

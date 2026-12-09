@@ -138,14 +138,17 @@ const collectorStart = async (): Promise<Collector> => {
 		}
 		response.writeHead(200, { "content-type": "application/x-protobuf" }).end();
 	});
-	collector.url = `http://127.0.0.1:${port}`;
+	collector.url = Object.assign(new URL("http://127.0.0.1"), {
+		port: String(port),
+	}).origin;
 	return collector;
 };
 
 // Accepts every connection and never answers.
 const silentStart = async (): Promise<string> => {
 	const { port } = await serverStart(() => undefined);
-	return `http://127.0.0.1:${port}`;
+	return Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
+		.origin;
 };
 
 // A collector no export reaches: it resets every connection, which the exporter fails (and
@@ -155,7 +158,8 @@ const silentStart = async (): Promise<string> => {
 const closedUrl = async (): Promise<string> => {
 	const { port, server } = await serverStart(() => undefined);
 	server.on("connection", (socket) => socket.resetAndDestroy());
-	return `http://127.0.0.1:${port}`;
+	return Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
+		.origin;
 };
 
 // A collector that refuses every export with 400, which the exporter does not retry: the export
@@ -166,7 +170,8 @@ const rejectingUrl = async (): Promise<string> => {
 		request.resume();
 		response.writeHead(400).end();
 	});
-	return `http://127.0.0.1:${port}`;
+	return Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
+		.origin;
 };
 
 const until = async (check: () => boolean, limitMs = 5_000): Promise<void> => {
@@ -540,6 +545,9 @@ describe("telemetryStart", () => {
 				server.listen(0, "127.0.0.1", resolve),
 			);
 			const { port } = server.address() as AddressInfo;
+			const localOrigin = Object.assign(new URL("http://127.0.0.1"), {
+				port: String(port),
+			});
 			for (const path of [
 				"/foos?name=canary",
 				"/livez",
@@ -547,7 +555,7 @@ describe("telemetryStart", () => {
 				"/livez?probe=1",
 				"/readyz/deep",
 			]) {
-				await (await fetch(`http://127.0.0.1:${port}${path}`)).text();
+				await (await fetch(new URL(path, localOrigin))).text();
 			}
 		});
 		const served = collector.spans.filter(
@@ -874,7 +882,9 @@ describe("telemetryShutdown", () => {
 			},
 			collector,
 		);
-		expect(rest.warnings).toEqual([warningFinal(`${metricsUrl}/`)]);
+		expect(rest.warnings).toEqual([
+			warningFinal(new URL("/", metricsUrl).href),
+		]);
 	});
 
 	it("names the OTLP endpoint when none is set to name", async () => {
@@ -927,7 +937,10 @@ describe("telemetryShutdown", () => {
 			{
 				...exporterNone("LOGS", "METRICS"),
 				OTEL_BSP_EXPORT_TIMEOUT: "100",
-				OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${heldPort}`,
+				OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
+					new URL("http://127.0.0.1"),
+					{ port: String(heldPort) },
+				).origin,
 				OTEL_EXPORTER_OTLP_TIMEOUT: "20000",
 			},
 			await collectorStart(),
@@ -958,7 +971,10 @@ describe("telemetryShutdown", () => {
 		const succeeded = await telemetryRun(
 			{
 				...exporterNone("LOGS", "METRICS"),
-				OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
+				OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
+					new URL("http://127.0.0.1"),
+					{ port: String(port) },
+				).origin,
 				OTEL_EXPORTER_OTLP_TIMEOUT: "20000",
 			},
 			await collectorStart(),

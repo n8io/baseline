@@ -143,7 +143,7 @@ const apiGuardsRequire = async ({
 }) => {
 	const csp =
 		/^base-uri 'self'; connect-src 'self'[^;]*; default-src 'self'; .*'nonce-/;
-	const anonymous = await fetch(`${url}/api/v1/invoice-lines`, {
+	const anonymous = await fetch(new URL("/api/v1/invoice-lines", url).href, {
 		body: "{not json",
 		headers: { "content-type": "application/json" },
 		method: "POST",
@@ -178,7 +178,7 @@ const apiGuardsRequire = async ({
 		);
 	}
 	// The docs exemption stays in base code: without the piece the page is the API's JSON 404.
-	const docs = await fetch(`${url}/api/v1/docs`);
+	const docs = await fetch(new URL("/api/v1/docs", url).href);
 	if (
 		docs.status !== 404 ||
 		!(docs.headers.get("content-type") ?? "").includes("json")
@@ -186,7 +186,7 @@ const apiGuardsRequire = async ({
 		guardFail("answered /api/v1/docs with something but a JSON 404", docs);
 	}
 	const signIn = (origin: string) =>
-		fetch(`${url}/auth/sign-in`, {
+		fetch(new URL("/auth/sign-in", url).href, {
 			body: new URLSearchParams({ who: "dev-user" }),
 			headers: { origin },
 			method: "POST",
@@ -233,9 +233,15 @@ const openapiAwait = async ({
 			`the built server never served /api/v1/openapi.json (${reason}). Server output:\n${output() || "(none)"}`,
 		);
 	for (;;) {
-		const res = await fetch(`http://127.0.0.1:${port}/api/v1/openapi.json`, {
-			signal: AbortSignal.timeout(readinessRequestTimeoutMs),
-		}).catch(() => undefined);
+		const res = await fetch(
+			new URL(
+				"/api/v1/openapi.json",
+				Object.assign(new URL("http://127.0.0.1"), { port: String(port) }),
+			).href,
+			{
+				signal: AbortSignal.timeout(readinessRequestTimeoutMs),
+			},
+		).catch(() => undefined);
 		if (res?.status === 200) return res;
 		if (server.exitCode !== null || server.signalCode !== null) {
 			throw failure(
@@ -264,7 +270,9 @@ const apiServe = async (directory: string) => {
 				...process.env,
 				APP_ENV: "test",
 				// The origin the checks below send, so the CSRF check sees the configured APP_URL.
-				APP_URL: `http://127.0.0.1:${port}`,
+				APP_URL: Object.assign(new URL("http://127.0.0.1"), {
+					port: String(port),
+				}).origin,
 				HEALTH_PORT: String(port + 1),
 				PORT: String(port),
 			},
@@ -286,7 +294,8 @@ const apiServe = async (directory: string) => {
 		await apiGuardsRequire({
 			doc,
 			openapi: res,
-			url: `http://127.0.0.1:${port}`,
+			url: Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
+				.origin,
 		});
 	} finally {
 		server.kill("SIGTERM");

@@ -91,7 +91,7 @@ describe("the SDK on the production build", () => {
 		const missing = await fooList(
 			{},
 			{
-				baseUrl: `${server.url}/nowhere`,
+				baseUrl: new URL("/nowhere", server.url).href,
 			},
 		);
 		// Outside /api the pages answer, and a page takes no QUERY.

@@ -145,7 +145,11 @@ const FooList = ({ actionData, loaderData }: Route.ComponentProps) => {
 			{loaderData.nextCursor ? (
 				<Link
 					className="underline"
-					to={`?cursor=${encodeURIComponent(loaderData.nextCursor)}`}
+					to={{
+						search: new URLSearchParams({
+							cursor: loaderData.nextCursor,
+						}).toString(),
+					}}
 				>
 					Next page
 				</Link>

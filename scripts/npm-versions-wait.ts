@@ -20,6 +20,9 @@ export const npmVersionsWait = async ({
 	const interval = intervalMs ?? 15_000;
 	const timeout = timeoutMs ?? 15 * 60_000;
 	const deadline = Date.now() + timeout;
+	// A registry may sit under a path (a proxy), so it ends in one slash and each package path is relative.
+	const registryUrl = new URL(registry ?? "https://registry.npmjs.org");
+	registryUrl.pathname = registryUrl.pathname.replace(/\/*$/, "/");
 	let missing = packages;
 	let waiting = false;
 	for (;;) {
@@ -27,7 +30,7 @@ export const npmVersionsWait = async ({
 			missing.map(async ({ name, version }) => {
 				try {
 					const response = await fetch(
-						`${registry ?? "https://registry.npmjs.org"}/${name}/${version}`,
+						new URL(`${name}/${version}`, registryUrl),
 					);
 					await response.body?.cancel();
 					return response.ok;

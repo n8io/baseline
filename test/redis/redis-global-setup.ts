@@ -59,7 +59,9 @@ export default async function redisGlobalSetup(
 	try {
 		const hostPort = docker("port", name, "6379/tcp").split("\n")[0];
 		await ready({ count: 1, marker: "Ready to accept connections tcp", name });
-		project.provide("redisUrl", `redis://${hostPort}`);
+		const url = new URL("redis://localhost");
+		url.host = hostPort ?? "";
+		project.provide("redisUrl", url.href);
 	} catch (error) {
 		teardown();
 		throw error;

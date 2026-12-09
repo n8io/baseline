@@ -31,9 +31,12 @@ const whoami = async (
 	app: Awaited<ReturnType<typeof authnServerTestAppCreate>>["app"],
 	token: string,
 ) => {
-	const res = await app.request(`${authnServerTestOrigin}/api/v1/whoami`, {
-		headers: { Authorization: `Bearer ${token}` },
-	});
+	const res = await app.request(
+		new URL("/api/v1/whoami", authnServerTestOrigin).href,
+		{
+			headers: { Authorization: `Bearer ${token}` },
+		},
+	);
 	return { body: (await res.json()) as { actor: Actor | null }, res };
 };
 
@@ -71,9 +74,12 @@ describe("the memory issuer's key", () => {
 			keep: cookie,
 		});
 
-		const res = await app.request(`${authnServerTestOrigin}/auth/refresh`, {
-			headers: { Cookie: lapsed },
-		});
+		const res = await app.request(
+			new URL("/auth/refresh", authnServerTestOrigin).href,
+			{
+				headers: { Cookie: lapsed },
+			},
+		);
 
 		expect(res.status).toBe(200);
 		expect(authnServerTestSetCookieLine(res, "__Host-authn")).toBeDefined();
@@ -97,13 +103,19 @@ describe("the memory issuer's key", () => {
 				...authnServerTestMemoryOptions,
 				memoryUsers,
 			});
-			const res = await app.request(`${authnServerTestOrigin}/auth/refresh`, {
-				headers: { Cookie: lapsed },
-			});
+			const res = await app.request(
+				new URL("/auth/refresh", authnServerTestOrigin).href,
+				{
+					headers: { Cookie: lapsed },
+				},
+			);
 			jar.store(res);
-			const page = await app.request(`${authnServerTestOrigin}/foos`, {
-				headers: { Cookie: jar.header() },
-			});
+			const page = await app.request(
+				new URL("/foos", authnServerTestOrigin).href,
+				{
+					headers: { Cookie: jar.header() },
+				},
+			);
 			return { page: await authnServerTestPageBodyRead(page), res };
 		};
 

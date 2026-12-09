@@ -23,7 +23,7 @@ pnpm add @n8io/baseline-analytics
 ## Example
 
 ```ts
-import { analyticsOpenpanelCreate } from "@n8io/baseline-analytics";
+import { analyticsOpenpanelCreate } from "@n8io/baseline-analytics/openpanel";
 
 const analytics = analyticsOpenpanelCreate({
 	clientId: ENV.OPENPANEL_CLIENT_ID,
@@ -36,6 +36,8 @@ analytics.track({
 	properties: { fooId: foo.id },
 });
 ```
+
+OpenPanel has its own entry, `@n8io/baseline-analytics/openpanel`; the root names no vendor (`Analytics`, `AnalyticsEvent`, `analyticsLoggerCreate`).
 
 Call `track` after the change commits, and `await analytics.close()` at shutdown.
 
@@ -66,13 +68,13 @@ const analytics = analyticsOpenpanelCreate({
 
 <details><summary><b>Exports</b></summary>
 
-| Export                                                                                        | Does                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Analytics`                                                                                   | `track({ name, actorId, properties? })` and `close()`. `track` never throws: a failed send is logged at warn and dropped. `await using` calls `close()` when its block ends.                                                                                                                                                                           |
-| `AnalyticsEvent`                                                                              | `name` (`foo.created`), `actorId` and `properties` (`boolean`, `number` or `string` values), which carry ids and counts only, never a Model, an input or personal data.                                                                                                                                                                                |
-| `analyticsOpenpanelCreate({ clientId, clientSecret?, vendor? })`, `AnalyticsOpenpanelOptions` | Posts each event to OpenPanel's `/track` with `fetch` (see "OpenPanel" above). `now` is the clock for the drop warn's throttle. An empty `clientId` or `clientSecret` throws a `TypeError`, as does a `vendor` key other than `apiUrl` or a `vendor.apiUrl` that is not a plain `https` URL. `vendor`'s type is not exported: write the object inline. |
-| `analyticsOpenpanelOrigin(apiUrl?)`                                                           | The origin a browser sends to, for a CSP `connect-src`: OpenPanel cloud's, or `apiUrl`'s. Throws a `TypeError` for an `apiUrl` that is not a plain `https` URL.                                                                                                                                                                                        |
-| `analyticsLoggerCreate({ logger? })`, `AnalyticsLoggerOptions`                                | Logs each event at debug instead, for development and tests. `logger` is anything with a `debug` method (default the Package logger; `null` means the default), so a test passes a plain writer and reads back what it was given.                                                                                                                      |
+| Export                                                                                                                              | Does                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Analytics`                                                                                                                         | `track({ name, actorId, properties? })` and `close()`. `track` never throws: a failed send is logged at warn and dropped. `await using` calls `close()` when its block ends.                                                                                                                                                                           |
+| `AnalyticsEvent`                                                                                                                    | `name` (`foo.created`), `actorId` and `properties` (`boolean`, `number` or `string` values), which carry ids and counts only, never a Model, an input or personal data.                                                                                                                                                                                |
+| `@n8io/baseline-analytics/openpanel`: `analyticsOpenpanelCreate({ clientId, clientSecret?, vendor? })`, `AnalyticsOpenpanelOptions` | Posts each event to OpenPanel's `/track` with `fetch` (see "OpenPanel" above). `now` is the clock for the drop warn's throttle. An empty `clientId` or `clientSecret` throws a `TypeError`, as does a `vendor` key other than `apiUrl` or a `vendor.apiUrl` that is not a plain `https` URL. `vendor`'s type is not exported: write the object inline. |
+| `@n8io/baseline-analytics/openpanel`: `analyticsOpenpanelOrigin(apiUrl?)`                                                           | The origin a browser sends to, for a CSP `connect-src`: OpenPanel cloud's, or `apiUrl`'s. Throws a `TypeError` for an `apiUrl` that is not a plain `https` URL.                                                                                                                                                                                        |
+| `analyticsLoggerCreate({ logger? })`, `AnalyticsLoggerOptions`                                                                      | Logs each event at debug instead, for development and tests. `logger` is anything with a `debug` method (default the Package logger; `null` means the default), so a test passes a plain writer and reads back what it was given.                                                                                                                      |
 
 </details>
 

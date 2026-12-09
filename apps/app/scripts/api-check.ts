@@ -67,6 +67,8 @@ export const documentSave = async ({
 		args: ["build"],
 		options: { cwd: directory, inherit: true },
 	});
+	const appUrl = new URL("http://localhost");
+	appUrl.port = String(port);
 	const server: ChildProcess = spawn(
 		"node",
 		["--import", "varlock/auto-load", "build/server/index.js"],
@@ -75,7 +77,7 @@ export const documentSave = async ({
 			env: {
 				...process.env,
 				APP_ENV: "test",
-				APP_URL: `http://localhost:${port}`,
+				APP_URL: appUrl.origin,
 				CACHE_URL: "memory://",
 				DATABASE_URL: "memory://",
 				HEALTH_PORT: String(port + 6000),
@@ -87,9 +89,7 @@ export const documentSave = async ({
 	try {
 		for (let attempt = 0; attempt < 30; attempt++) {
 			try {
-				const response = await fetch(
-					`http://localhost:${port}/api/v1/openapi.json`,
-				);
+				const response = await fetch(new URL("/api/v1/openapi.json", appUrl));
 				if (response.ok) {
 					const document: unknown = await response.json();
 					writeFileSync(

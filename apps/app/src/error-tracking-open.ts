@@ -1,7 +1,7 @@
 // Error reports for an entry point: with a DSN, every error the logger logs at error or fatal
 // goes to Sentry; without one, errors are only logged. `pnpm piece-remove error-tracking` deletes
 // this file.
-import { errorTrackingSentryCreate } from "@n8io/baseline-error-tracking";
+import { errorTrackingSentryCreate } from "@n8io/baseline-error-tracking/sentry";
 import { loggerErrorListen } from "@n8io/baseline-logger";
 import { resourceOpen } from "./resource-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";

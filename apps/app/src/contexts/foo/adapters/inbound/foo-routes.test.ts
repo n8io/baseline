@@ -1,6 +1,7 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { httpErrorHandle, httpRouterCreate } from "@n8io/baseline-http";
 import { idCreate } from "@n8io/baseline-id";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
@@ -192,7 +193,9 @@ describe("QUERY /", () => {
 		const { send } = setup();
 		const cursor = "a".repeat(cursorSchemaLengthMax + 1);
 		const queried = await list(send, { cursor });
-		const got = await send({ path: `/?cursor=${cursor}` });
+		const got = await send({
+			path: sharedUrlPathCreate({ path: "/", query: { cursor } }),
+		});
 
 		expect(queried.status).toBe(400);
 		expect(await queried.json()).toMatchObject({ code: "ValidationFailed" });
@@ -322,10 +325,12 @@ describe("QUERY /", () => {
 			const { create, send } = setup();
 			await create("alpha");
 			const queried = await list(send, { sort });
-			const query = sort
-				.map((value) => `sort=${encodeURIComponent(value)}`)
-				.join("&");
-			const got = await send({ path: `/?${query}` });
+			const got = await send({
+				path: sharedUrlPathCreate({
+					path: "/",
+					query: sort.map((value) => ["sort", value] as [string, string]),
+				}),
+			});
 
 			expect(queried.status).toBe(400);
 			expect(await queried.json()).toMatchObject({ code: "ValidationFailed" });

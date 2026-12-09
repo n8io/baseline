@@ -1,5 +1,6 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { err } from "@n8io/baseline-result";
+import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { describe, expect, it } from "vitest";
 import { FooForbiddenError } from "#contexts/foo/index.ts";
 import { fooUseCasesContext } from "#ui/context.ts";
@@ -86,7 +87,10 @@ describe("foo list loader", () => {
 		expect(error).toBeInstanceOf(Response);
 		expect((error as Response).status).toBe(302);
 		expect((error as Response).headers.get("Location")).toBe(
-			`/auth/sign-in?returnTo=${encodeURIComponent("/foos")}`,
+			sharedUrlPathCreate({
+				path: "/auth/sign-in",
+				query: { returnTo: "/foos" },
+			}),
 		);
 	});
 });
@@ -117,7 +121,10 @@ describe("foo list action", () => {
 		const error = await thrown(() => action(postArgs(context, { name: "x" })));
 		expect(error).toBeInstanceOf(Response);
 		expect((error as Response).headers.get("Location")).toBe(
-			`/auth/sign-in?returnTo=${encodeURIComponent("/foos")}`,
+			sharedUrlPathCreate({
+				path: "/auth/sign-in",
+				query: { returnTo: "/foos" },
+			}),
 		);
 	});
 

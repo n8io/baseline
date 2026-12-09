@@ -18,18 +18,17 @@ import {
 	templateRepository,
 } from "./template-render-types.ts";
 
+const templateRepositoryUrl = new URL(
+	`${templateRepository}.git`,
+	"https://github.com/",
+).href;
+
 const releaseTag = (version: string): string => `app@${version}`;
 
 export const releaseLatest = (): string => {
 	const tags = processRun({
 		command: "git",
-		args: [
-			"ls-remote",
-			"--tags",
-			"--refs",
-			`https://github.com/${templateRepository}.git`,
-			"app@*",
-		],
+		args: ["ls-remote", "--tags", "--refs", templateRepositoryUrl, "app@*"],
 	});
 	const versions = [...tags.matchAll(/refs\/tags\/app@(\d+)\.(\d+)\.(\d+)$/gm)]
 		.map((m) => [Number(m[1]), Number(m[2]), Number(m[3])] as const)
@@ -217,7 +216,7 @@ const releaseClone = (work: string, version: string): string => {
 			"--filter=blob:none",
 			"--branch",
 			releaseTag(version),
-			`https://github.com/${templateRepository}.git`,
+			templateRepositoryUrl,
 			clone,
 		],
 	});
