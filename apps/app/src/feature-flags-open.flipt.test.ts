@@ -1,21 +1,20 @@
-// Needs Flipt: `pnpm exec varlock run -- docker compose up -d --wait flipt` starts the one in compose.yaml
-// (CI starts it the same way; INTEGRATION_FLIPT_URL names another one). The flag it makes is overwritten on every
+// Needs Flipt: `pnpm test:integration` starts the one in compose.yaml (scripts/services-up.ts; CI starts
+// it under varlock; INTEGRATION_FLIPT_URL names another one, global-setup.ts provides the address). The flag it makes is overwritten on every
 // run, so a run leaves nothing a later one reads.
 import { httpErrorHandle, httpRouterCreate } from "@n8io/baseline-http";
 import { beforeAll, describe, expect, it } from "vitest";
+import { integrationFliptUrl } from "../test/integration/integration-flipt-url.ts";
 import { featureFlagsForActor } from "./feature-flags-for-actor.ts";
 import {
 	featureFlagsOpen,
-	featureFlagsOpenProxyGet,
+	featureFlagsOpenSettingsGet,
 } from "./feature-flags-open.ts";
 import { featureFlagsProxyRoutesCreate } from "./feature-flags-proxy-routes.ts";
 import { flagDefs } from "./flags.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
 // The dev tokens deploy/flipt/default.yml commits.
-const url =
-	process.env["INTEGRATION_FLIPT_URL"] ??
-	`http://localhost:${process.env["FLIPT_HOST_PORT"] ?? "8080"}`;
+const url = integrationFliptUrl;
 const env = {
 	FLIPT_BROWSER_TOKEN: "dev-flipt-token-browser",
 	FLIPT_TOKEN: "dev-flipt-token-server",
@@ -76,7 +75,7 @@ describe("featureFlagsOpen against Flipt", () => {
 			expect(await get()).toBe(true);
 			await flagSet({ enabled: false });
 			// The next evaluation reads the pushed state, not a poll: the client has no timer.
-			await expect.poll(get, { timeout: 8000 }).toBe(false);
+			await expect.poll(get).toBe(false);
 		} finally {
 			await opened.steps.resources[0]?.close();
 		}
@@ -84,7 +83,7 @@ describe("featureFlagsOpen against Flipt", () => {
 });
 
 const appCreate = () => {
-	const proxy = featureFlagsOpenProxyGet({ env });
+	const { proxy } = featureFlagsOpenSettingsGet({ env });
 	const app = httpRouterCreate();
 	app.onError(httpErrorHandle);
 	app.use("*", async (c, next) => {

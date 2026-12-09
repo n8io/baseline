@@ -1,11 +1,22 @@
 # Flipt v2 beside the Server, for a Project that chooses Flipt (FLIPT_URL=http://flipt:8080). One
-# replica: flags are Git files and a replica syncs them from the remote, so a second one only
-# adds a window where the two disagree (docs/agents/deploy.md). Create the Secret
-# `flipt-config` from deploy/flipt/default.yml, with the dev tokens replaced by random ones, a
-# `storage.default.remote` and its `credentials` (a Git remote every flag change is pushed to), and
-# put the same tokens in app-env as FLIPT_TOKEN and FLIPT_BROWSER_TOKEN (Infisical secrets):
+# replica: each replica would hold its own copy of the flags and the two would disagree
+# (docs/agents/deploy.md). The flags live in a Git repository on the `flipt-data` PVC below
+# (default.yml's `storage.default.backend`), which keeps them across a pod restart; an emptyDir there
+# would lose every flag with the pod. To keep them in a Git remote instead, set
+# `storage.default.remote` and its `credentials` in the config and the PVC only holds a checkout.
+# Create the Secret `flipt-config` from deploy/flipt/default.yml, with the dev tokens replaced by
+# random ones, and put the same tokens in app-env as FLIPT_TOKEN and FLIPT_BROWSER_TOKEN (Infisical secrets):
 #   kubectl create secret generic flipt-config --from-file=default.yml=deploy/flipt/default.yml
 # The Server's NetworkPolicy (deploy/kubernetes.yaml) also needs an egress rule to port 8080.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: flipt-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -24,11 +35,12 @@ spec:
         {
           runAsNonRoot: true,
           runAsUser: 100,
+          fsGroup: 100,
           seccompProfile: { type: RuntimeDefault },
         }
       containers:
         - name: flipt
-          image: docker.flipt.io/flipt/flipt:v2
+          image: docker.flipt.io/flipt/flipt:v2@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8
           ports:
             - { containerPort: 8080, name: http }
           readinessProbe:
@@ -48,13 +60,13 @@ spec:
             }
           volumeMounts:
             - { name: config, mountPath: /etc/flipt/config, readOnly: true }
-            # The Git checkout of the remote; it is rebuilt from the remote when the pod restarts.
+            # The flags' Git repository (storage.default.backend.path in default.yml).
             - { name: data, mountPath: /var/opt/flipt }
             - { name: tmp, mountPath: /tmp }
       volumes:
         - name: config
           secret: { secretName: flipt-config }
-        - { name: data, emptyDir: {} }
+        - { name: data, persistentVolumeClaim: { claimName: flipt-data } }
         - { name: tmp, emptyDir: {} }
 ---
 apiVersion: v1

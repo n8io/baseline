@@ -62,7 +62,11 @@ const appCreate = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
 	app.route(
 		"/flags",
 		featureFlagsProxyRoutesCreate({
-			allowed: ["/client/v2/", "/internal/v1/"],
+			allowed: [
+				"/client/v2/environments/default/namespaces/default",
+				"/internal/v1/evaluation/snapshot/namespace/default",
+			],
+			environment: "default",
 			path: "/flags",
 			token: "read-only",
 			upstream: origin,
@@ -83,12 +87,12 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		expect(res.headers.get("x-secret")).toBeNull();
 		expect(seen).toEqual({
 			authorization: "Bearer read-only",
-			environment: undefined,
+			environment: "default",
 			url: "/client/v2/environments/default/namespaces/default?reference=x",
 		});
 	});
 
-	it("forwards the client's environment header on a snapshot under another allowed prefix", async () => {
+	it("sends the pinned environment on a snapshot, whatever environment the client names", async () => {
 		const res = await appCreate().request(
 			"/flags/internal/v1/evaluation/snapshot/namespace/default",
 			{ headers: { "x-flipt-environment": "prod" } },
@@ -96,7 +100,7 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		expect(res.status).toBe(200);
 		expect(seen).toEqual({
 			authorization: "Bearer read-only",
-			environment: "prod",
+			environment: "default",
 			url: "/internal/v1/evaluation/snapshot/namespace/default",
 		});
 	});
@@ -132,13 +136,81 @@ describe("featureFlagsProxyRoutesCreate", () => {
 
 	it.each([
 		["outside the prefix", "/flags/api/v2/environments"],
-		["a climb out of it", "/flags/client/v2/../../api/v2/environments"],
-		["an encoded climb out of it", "/flags/client/v2/%2e%2e/%2e%2e/api"],
+		[
+			"a climb out of it",
+			"/flags/client/v2/environments/default/namespaces/default/../../../../../api/v2/environments",
+		],
+		[
+			"an encoded climb out of it",
+			"/flags/client/v2/environments/default/namespaces/default/%2e%2e/%2e%2e/api",
+		],
+		[
+			"another environment",
+			"/flags/client/v2/environments/prod/namespaces/default/snapshot",
+		],
+		[
+			"another namespace",
+			"/flags/client/v2/environments/default/namespaces/other/snapshot",
+		],
+		[
+			"a longer namespace name",
+			"/flags/client/v2/environments/default/namespaces/default2/snapshot",
+		],
+		[
+			"the snapshot of another namespace",
+			"/flags/internal/v1/evaluation/snapshot/namespace/other",
+		],
+		[
+			"an encoded slash",
+			"/flags/client/v2/environments/default/namespaces/default%2fx",
+		],
+		[
+			"an upper-case encoded slash",
+			"/flags/client/v2/environments/default/namespaces/default%2Fx",
+		],
+		[
+			"an encoded backslash",
+			"/flags/client/v2/environments/default/namespaces/default%5cx",
+		],
+		[
+			"an upper-case encoded backslash",
+			"/flags/client/v2/environments/default/namespaces/default%5Cx",
+		],
 	])("is a 404 for %s", async (_name, path) => {
 		seen = {};
 		const res = await appCreate().request(path);
 		expect(res.status).toBe(404);
 		expect(seen).toEqual({});
+	});
+
+	it("does not follow or pass on a redirect, which would carry the token elsewhere", async () => {
+		const seenInit: RequestInit[] = [];
+		const app = httpRouterCreate();
+		app.use("*", async (c, next) => {
+			c.set("actor", { id: "a1", kind: "user", scopes: [] });
+			await next();
+		});
+		app.route(
+			"/flags",
+			featureFlagsProxyRoutesCreate({
+				allowed: ["/client/v2"],
+				environment: "default",
+				fetcher: async (_input, init) => {
+					seenInit.push(init ?? {});
+					return new Response(null, {
+						headers: { location: "http://evil.test/" },
+						status: 302,
+					});
+				},
+				path: "/flags",
+				token: "read-only",
+				upstream: origin,
+			}),
+		);
+		const res = await app.request("/flags/client/v2/x");
+		expect(seenInit[0]?.redirect).toBe("manual");
+		expect(res.status).toBe(502);
+		expect(res.headers.get("location")).toBeNull();
 	});
 
 	it("only reads: a write is a 404", async () => {
@@ -157,7 +229,8 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		app.route(
 			"/flags",
 			featureFlagsProxyRoutesCreate({
-				allowed: ["/client/v2/"],
+				allowed: ["/client/v2"],
+				environment: "default",
 				path: "/flags",
 				upstream: "http://127.0.0.1:1",
 			}),

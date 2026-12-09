@@ -31,25 +31,6 @@ services:
       retries: 15
   # piece-end: redis
 
-  # piece-start: feature-flags
-  # Flipt v2 with its Git backend and token auth, off until asked for: `docker compose up -d --wait flipt`
-  # under varlock, then FLIPT_URL=http://localhost:8080 in .env.development.local points the Server at it
-  # (the dev tokens are in .env.development).
-  flipt:
-    image: docker.flipt.io/flipt/flipt:v2
-    profiles: [flipt]
-    ports:
-      - "127.0.0.1:${FLIPT_HOST_PORT:-8080}:8080"
-    volumes:
-      - ./deploy/flipt/default.yml:/etc/flipt/config/default.yml:ro
-      # The Git checkout of the flags; an anonymous volume, so `dev:reset` takes it with the stack.
-      - /var/opt/flipt
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/health"]
-      interval: 2s
-      retries: 15
-  # piece-end: feature-flags
-
   otel:
     image: ${IMAGE_REGISTRY:-}grafana/otel-lgtm:0.40.0
     profiles: [telemetry]
@@ -95,3 +76,26 @@ services:
       OTEL_SERVICE_NAME: app-worker
     stop_grace_period: 30s
   # piece-end: queue
+
+  # piece-start: feature-flags
+  # Flipt v2 with its Git backend (on the `flipt` volume below, so flags survive a restart, `up` and a
+  # recreate) and token auth, off until asked for: `pnpm exec varlock run -- docker compose up -d --wait
+  # flipt`, then FLIPT_URL=http://localhost:8080 (FLIPT_HOST_PORT) in .env.development.local points the
+  # Server at it (the dev tokens are in .env.development). `pnpm test:integration` starts it too.
+  flipt:
+    image: docker.flipt.io/flipt/flipt:v2@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8
+    profiles: [flipt]
+    ports:
+      - "127.0.0.1:${FLIPT_HOST_PORT:-8080}:8080"
+    volumes:
+      - ./deploy/flipt/default.yml:/etc/flipt/config/default.yml:ro
+      # The flags' Git repository (storage.default.backend.path); `dev:reset` deletes it with the stack.
+      - flipt:/var/opt/flipt
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/health"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  flipt:
+# piece-end: feature-flags

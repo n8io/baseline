@@ -1,5 +1,6 @@
 // The digest the registry serves for `name:tag` (`sha256:…`), read from the manifest's
-// Docker-Content-Digest header. A Docker Hub official image lives under `library/`.
+// Docker-Content-Digest header. A Docker Hub official image lives under `library/`; Flipt's
+// `docker.flipt.io/flipt/flipt` is Docker Hub's `flipt/flipt` behind its own name.
 export const serviceDigestResolve = async ({
 	name,
 	tag,
@@ -7,7 +8,8 @@ export const serviceDigestResolve = async ({
 	name: string;
 	tag: string;
 }): Promise<string> => {
-	const repository = `library/${name}`;
+	const hubName = name.replace(/^docker\.flipt\.io\//, "");
+	const repository = hubName.includes("/") ? hubName : `library/${hubName}`;
 	const tokenRes = await fetch(
 		`https://auth.docker.io/token?service=registry.docker.io&scope=repository:${repository}:pull`,
 	);

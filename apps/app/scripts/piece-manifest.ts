@@ -48,6 +48,9 @@ const featureFlagsDevelopmentLines =
 const featureFlagsProductionLines = /^(?:LAUNCHDARKLY|FLIPT)_[A-Z_]+=.*\n/gm;
 // The CACHE_URL line and the comment lines above it.
 const cacheUrlLines = /^(#.*\n)*CACHE_URL=.*\n/m;
+// The FLIPT_HOST_PORT line and its decorator.
+const fliptHostPortLines =
+	/^# @type=port @sensitive=false\nFLIPT_HOST_PORT=.*\n/m;
 // The REDIS_HOST_PORT line and its decorator.
 const redisHostPortLines =
 	/^# @type=port @sensitive=false\nREDIS_HOST_PORT=.*\n/m;
@@ -105,7 +108,10 @@ export const pieceManifest = {
 	"feature-flags": {
 		envs: [
 			{ envs: ["development"], lines: [featureFlagsDevelopmentLines] },
-			{ envs: ["schema"], lines: [featureFlagsSchemaLines] },
+			{
+				envs: ["schema"],
+				lines: [featureFlagsSchemaLines, fliptHostPortLines],
+			},
 			{ envs: ["production"], lines: [featureFlagsProductionLines] },
 		],
 		packages: [
@@ -130,6 +136,7 @@ export const pieceManifest = {
 			"src/feature-flags-for-actor.ts",
 			"src/feature-flags-open.ts",
 			"src/feature-flags-open.flipt.test.ts",
+			"test/integration/integration-flipt-url.ts",
 			"src/feature-flags-open.test.ts",
 			"src/feature-flags-proxy-routes.ts",
 			"src/feature-flags-proxy-routes.test.ts",

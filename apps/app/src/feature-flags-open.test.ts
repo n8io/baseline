@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 import { featureFlagsForActor } from "./feature-flags-for-actor.ts";
 import {
 	featureFlagsOpen,
-	featureFlagsOpenClientSettingsGet,
-	featureFlagsOpenOriginsGet,
-	featureFlagsOpenProxyGet,
-	featureFlagsOpenScriptSrcGet,
+	featureFlagsOpenSettingsGet,
 } from "./feature-flags-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
@@ -71,7 +68,7 @@ describe("the browser's side of the choice", () => {
 	};
 
 	it("sends Flipt's same-origin route, never its address or a token", () => {
-		const settings = featureFlagsOpenClientSettingsGet({ env: flipt });
+		const settings = featureFlagsOpenSettingsGet({ env: flipt }).client;
 		expect(settings).toEqual({
 			environment: "prod",
 			namespace: "web",
@@ -83,55 +80,60 @@ describe("the browser's side of the choice", () => {
 
 	it("defaults Flipt's environment and namespace", () => {
 		expect(
-			featureFlagsOpenClientSettingsGet({
+			featureFlagsOpenSettingsGet({
 				env: { FLIPT_URL: "http://flipt:8080" },
-			}),
+			}).client,
 		).toEqual({ environment: "default", namespace: "default", url: "/flags" });
 	});
 
 	it("sends LaunchDarkly's client-side ID without Flipt", () => {
 		expect(
-			featureFlagsOpenClientSettingsGet({
+			featureFlagsOpenSettingsGet({
 				env: { LAUNCHDARKLY_CLIENT_SIDE_ID: "csid" },
-			}),
+			}).client,
 		).toEqual({ clientSideId: "csid" });
-		expect(featureFlagsOpenClientSettingsGet({ env: {} })).toBeNull();
+		expect(featureFlagsOpenSettingsGet({ env: {} }).client).toBeNull();
 	});
 
 	it("needs no CSP origin for Flipt, and LaunchDarkly's with a client-side ID", () => {
-		expect(featureFlagsOpenOriginsGet({ env: flipt })).toEqual([]);
-		expect(featureFlagsOpenOriginsGet({ env: {} })).toEqual([]);
+		expect(featureFlagsOpenSettingsGet({ env: flipt }).origins).toEqual([]);
+		expect(featureFlagsOpenSettingsGet({ env: {} }).origins).toEqual([]);
 		expect(
-			featureFlagsOpenOriginsGet({
+			featureFlagsOpenSettingsGet({
 				env: { LAUNCHDARKLY_CLIENT_SIDE_ID: "csid" },
-			}).length,
+			}).origins.length,
 		).toBeGreaterThan(0);
 	});
 
 	it("proxies only for Flipt, with the browser's token", () => {
-		expect(featureFlagsOpenProxyGet({ env: flipt })).toEqual({
-			allowed: ["/client/v2/", "/internal/v1/evaluation/snapshot/"],
+		expect(featureFlagsOpenSettingsGet({ env: flipt }).proxy).toEqual({
+			allowed: [
+				"/client/v2/environments/prod/namespaces/web",
+				"/internal/v1/evaluation/snapshot/namespace/web",
+			],
+			environment: "prod",
 			path: "/flags",
 			token: "b",
 			upstream: "http://flipt:8080",
 		});
 		expect(
-			featureFlagsOpenProxyGet({ env: { FLIPT_URL: "http://flipt:8080" } })
-				?.token,
+			featureFlagsOpenSettingsGet({ env: { FLIPT_URL: "http://flipt:8080" } })
+				.proxy?.token,
 		).toBeNull();
-		expect(featureFlagsOpenProxyGet({ env: {} })).toBeNull();
+		expect(featureFlagsOpenSettingsGet({ env: {} }).proxy).toBeNull();
 	});
 });
 
 describe("the CSP's script sources", () => {
 	it("allows WebAssembly for Flipt's browser client only", () => {
 		expect(
-			featureFlagsOpenScriptSrcGet({ env: { FLIPT_URL: "http://flipt:8080" } }),
+			featureFlagsOpenSettingsGet({ env: { FLIPT_URL: "http://flipt:8080" } })
+				.scriptSrc,
 		).toEqual(["'wasm-unsafe-eval'"]);
 		expect(
-			featureFlagsOpenScriptSrcGet({
+			featureFlagsOpenSettingsGet({
 				env: { LAUNCHDARKLY_CLIENT_SIDE_ID: "csid" },
-			}),
+			}).scriptSrc,
 		).toEqual([]);
 	});
 });

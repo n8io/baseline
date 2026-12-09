@@ -2,7 +2,7 @@
 // and the root test services' global setups (`image: name:tag@sha256:…`, or the same in a string), so
 // a CVE fix in a service image reaches all of them on the weekly bump and they stay one pin. Writes
 // the files in place and prints the changed ones; the workflow opens the pull request. Docker Hub
-// official images only.
+// images only (and Flipt's, which is Docker Hub's flipt/flipt).
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

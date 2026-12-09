@@ -36,7 +36,8 @@
 		"glossary-check",
 		"oasdiff",
 		"piece-check",
-		"sdk-generate"
+		"sdk-generate",
+		"varlock"
 	],
 	"ignoreIssues": {
 		// The rules file's types are its public shape, exported on purpose.

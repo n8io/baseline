@@ -16,9 +16,11 @@ authentication:
           browser:
             credential: dev-flipt-token-browser
 
-# The Git backend: every flag is a file in a Git repository, and a change is a commit. This one is
-# local, in the container's /var/opt/flipt volume. For a shared Flipt point it at a remote, which each
-# replica syncs from:
+# Flags are Git files and a change is a commit. `backend.type: local` keeps the repository on disk at
+# `path`, so it survives a restart only when that path is on a volume (compose.yaml's named volume,
+# kubernetes.yaml's PVC). Without `backend` Flipt keeps the repository in memory and a restart loses every
+# flag. For a shared Flipt, or one whose flags must outlive its disk, point it at a remote instead, which
+# each replica syncs from:
 #   storage:
 #     default:
 #       name: default
@@ -33,6 +35,9 @@ authentication:
 storage:
   default:
     name: default
+    backend:
+      type: local
+      path: /var/opt/flipt/default
     branch: main
 
 environments:

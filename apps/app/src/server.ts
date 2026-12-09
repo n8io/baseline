@@ -46,12 +46,7 @@ import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
 import { apiReferenceRoutesCreate } from "./api-reference.ts";
 import { connectionsBootOpen } from "./connections.ts";
 import { type ContextMounts, contextsCreate } from "./contexts.ts";
-import {
-	featureFlagsOpenClientSettingsGet,
-	featureFlagsOpenOriginsGet,
-	featureFlagsOpenProxyGet,
-	featureFlagsOpenScriptSrcGet,
-} from "./feature-flags-open.ts";
+import { featureFlagsOpenSettingsGet } from "./feature-flags-open.ts";
 import { featureFlagsProxyRoutesCreate } from "./feature-flags-proxy-routes.ts";
 import { type RateLimits, rateLimitOpen } from "./rate-limit-open.ts";
 // piece-start: redis
@@ -87,12 +82,12 @@ const appCreate = ({
 				// piece-end: analytics
 				// piece-start: feature-flags
 				// The origins the browser's flag client reaches beyond this one: none for Flipt, whose route is here.
-				...featureFlagsOpenOriginsGet({ env: ENV }),
+				...featureFlagsOpenSettingsGet({ env: ENV }).origins,
 				// piece-end: feature-flags
 			],
 			// piece-start: feature-flags
 			// Flipt's browser client compiles WebAssembly.
-			scriptSrc: featureFlagsOpenScriptSrcGet({ env: ENV }),
+			scriptSrc: featureFlagsOpenSettingsGet({ env: ENV }).scriptSrc,
 			// piece-end: feature-flags
 		}),
 	);
@@ -153,7 +148,7 @@ const appCreate = ({
 	);
 	app.route("/auth", authnServerRoutesCreate(authn));
 	// piece-start: feature-flags
-	const flagsProxy = featureFlagsOpenProxyGet({ env: ENV });
+	const flagsProxy = featureFlagsOpenSettingsGet({ env: ENV }).proxy;
 	if (flagsProxy)
 		app.route(flagsProxy.path, featureFlagsProxyRoutesCreate(flagsProxy));
 	// piece-end: feature-flags
@@ -342,7 +337,7 @@ const serverStart = async () => {
 			// piece-start: feature-flags
 			loadContext.set(
 				featureFlagsClientSettingsContext,
-				featureFlagsOpenClientSettingsGet({ env: ENV }),
+				featureFlagsOpenSettingsGet({ env: ENV }).client,
 			);
 			// piece-end: feature-flags
 			return loadContext;

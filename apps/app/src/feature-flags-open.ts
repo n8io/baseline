@@ -103,67 +103,63 @@ export const featureFlagsOpen = ({
 	};
 };
 
-// What the browser opens its client with, public by design: Flipt's same-origin route and the
-// environment and namespace to read, or LaunchDarkly's client-side ID. Null when there is none, and
-// the browser then reads every flag as its fallback. feature-flags-browser-open.ts reads the keys.
-export const featureFlagsOpenClientSettingsGet = ({
-	env,
-}: {
-	env: FeatureFlagsEnv;
-}): Record<string, string> | null => {
-	if (env.FLIPT_URL) {
-		return {
-			environment: env.FLIPT_ENVIRONMENT || "default",
-			namespace: env.FLIPT_NAMESPACE || "default",
-			url: featureFlagsProxyPath,
-		};
-	}
-	return env.LAUNCHDARKLY_CLIENT_SIDE_ID
-		? { clientSideId: env.LAUNCHDARKLY_CLIENT_SIDE_ID }
-		: null;
-};
-
-// The origins the browser's client reaches besides the Server's own, for the CSP's `connect-src`.
-// Flipt has none: the browser only talks to the proxy route, on the page's own origin.
-export const featureFlagsOpenOriginsGet = ({
-	env,
-}: {
-	env: FeatureFlagsEnv;
-}): readonly string[] => {
-	if (env.FLIPT_URL) {
-		return featureFlagsBrowserFliptOrigins({ url: featureFlagsProxyPath });
-	}
-	return env.LAUNCHDARKLY_CLIENT_SIDE_ID
-		? featureFlagsBrowserLaunchDarklyOrigins()
-		: [];
-};
-
-// The sources the CSP's `script-src` adds for the browser's client: Flipt's compiles WebAssembly, which
-// the policy refuses without `'wasm-unsafe-eval'`, and it fails without a word. LaunchDarkly's needs none.
-export const featureFlagsOpenScriptSrcGet = ({
-	env,
-}: {
-	env: FeatureFlagsEnv;
-}): readonly string[] => (env.FLIPT_URL ? ["'wasm-unsafe-eval'"] : []);
-
-// What the Server forwards from the browser to the flag service, null when the service needs no
-// route: Flipt's client API (the snapshot and the stream) on its private address, with the read-only token added.
-export const featureFlagsOpenProxyGet = ({
+// What the page, the CSP and the Server's `/flags` route need so the browser can read flags, all from
+// the same variables as the server's pick above:
+// - client: what the browser opens its client with, public by design: Flipt's same-origin route and the
+//   environment and namespace to read, or LaunchDarkly's client-side ID. Null when there is none, and the
+//   browser then reads every flag as its fallback. feature-flags-browser-open.ts reads the keys.
+// - origins: the origins that client reaches besides the Server's own, for the CSP's `connect-src`. Flipt
+//   has none: the browser only talks to the proxy route, on the page's own origin.
+// - scriptSrc: the sources the CSP's `script-src` adds. Flipt's client compiles WebAssembly, which the
+//   policy refuses without `'wasm-unsafe-eval'`, and it fails without a word. LaunchDarkly's needs none.
+// - proxy: what the Server forwards from the browser to the flag service, null when it needs no route:
+//   Flipt's client API on its private address, pinned to FLIPT_ENVIRONMENT and FLIPT_NAMESPACE, with the
+//   read-only token added.
+export const featureFlagsOpenSettingsGet = ({
 	env,
 }: {
 	env: FeatureFlagsEnv;
 }): {
-	allowed: readonly string[];
-	path: string;
-	token: string | null;
-	upstream: string;
-} | null =>
-	env.FLIPT_URL
-		? {
+	client: Record<string, string> | null;
+	origins: readonly string[];
+	proxy: {
+		allowed: readonly string[];
+		environment: string;
+		path: string;
+		token: string | null;
+		upstream: string;
+	} | null;
+	scriptSrc: readonly string[];
+} => {
+	if (env.FLIPT_URL) {
+		const environment = env.FLIPT_ENVIRONMENT || "default";
+		const namespace = env.FLIPT_NAMESPACE || "default";
+		return {
+			client: { environment, namespace, url: featureFlagsProxyPath },
+			origins: featureFlagsBrowserFliptOrigins({ url: featureFlagsProxyPath }),
+			proxy: {
 				// The stream is under client/v2; the browser client's first snapshot is under internal/v1.
-				allowed: ["/client/v2/", "/internal/v1/evaluation/snapshot/"],
+				// Nothing outside this environment and namespace is reachable.
+				allowed: [
+					`/client/v2/environments/${encodeURIComponent(environment)}/namespaces/${encodeURIComponent(namespace)}`,
+					`/internal/v1/evaluation/snapshot/namespace/${encodeURIComponent(namespace)}`,
+				],
+				environment,
 				path: featureFlagsProxyPath,
 				token: env.FLIPT_BROWSER_TOKEN || null,
 				upstream: env.FLIPT_URL,
-			}
-		: null;
+			},
+			scriptSrc: ["'wasm-unsafe-eval'"],
+		};
+	}
+	return {
+		client: env.LAUNCHDARKLY_CLIENT_SIDE_ID
+			? { clientSideId: env.LAUNCHDARKLY_CLIENT_SIDE_ID }
+			: null,
+		origins: env.LAUNCHDARKLY_CLIENT_SIDE_ID
+			? featureFlagsBrowserLaunchDarklyOrigins()
+			: [],
+		proxy: null,
+		scriptSrc: [],
+	};
+};

@@ -60,8 +60,11 @@ jobs:
             exit 1
           fi
         working-directory: apps/app
-      # Flipt reads a config file a service container cannot mount: compose.yaml starts it, on port 8080.
-      - run: docker compose up -d --wait flipt
+      # Flipt reads a config file a service container cannot mount: compose.yaml starts it, on FLIPT_HOST_PORT, through varlock
+      # like every compose command (docs/agents/deploy.md).
+      - run: pnpm exec varlock run -- docker compose up -d --wait flipt
+        env:
+          APP_ENV: development
         working-directory: apps/app
       # CI enforces the budget on the command, the job limit is only a backstop.
       - run: |

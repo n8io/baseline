@@ -3,6 +3,7 @@ import { Window } from "happy-dom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { featureFlagsClientConfigRead } from "../../src/ui/feature-flags-client-config.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
+import { integrationFliptUrl } from "./integration-flipt-url.ts";
 import { integrationSignIn } from "./integration-sign-in.ts";
 import {
 	type ProductionServer,
@@ -81,7 +82,7 @@ describe("the Content Security Policy on the production build", () => {
 describe("the production build with Flipt", () => {
 	let fliptServer: ProductionServer;
 	let fliptCookie: string;
-	const fliptUrl = `http://localhost:${process.env["FLIPT_HOST_PORT"] ?? "8080"}`;
+	const fliptUrl = integrationFliptUrl;
 	const snapshot =
 		"/flags/client/v2/environments/default/namespaces/default/snapshot";
 

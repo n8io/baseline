@@ -320,10 +320,13 @@ jobs:
       - *pnpm
       - *node
       - *install
-      # Flipt reads a config file a service container cannot mount: compose.yaml starts it, on port 8080.
+      # Flipt reads a config file a service container cannot mount: compose.yaml starts it, on FLIPT_HOST_PORT, through varlock
+      # like every compose command (docs/agents/deploy.md).
       # A Project without the feature-flags piece has neither.
       - if: ${{ hashFiles('deploy/flipt/default.yml') != '' }}
-        run: docker compose up -d --wait flipt
+        env:
+          APP_ENV: development
+        run: pnpm exec varlock run -- docker compose up -d --wait flipt
       # CI enforces the budget on the command, the job limit is only a backstop.
       - env:
           INTEGRATION_CACHE_URL: redis://localhost:6379
