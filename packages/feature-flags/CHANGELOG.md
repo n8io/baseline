@@ -1,5 +1,16 @@
 # @n8io/baseline-feature-flags
 
+## 4.0.0
+
+### Major Changes
+
+- f85e8c2: The Flipt helpers (`featureFlagsFliptContext`, `featureFlagsFliptContextEntityIdAnonymous`, `featureFlagsFliptRead` and their types) move from the neutral `@n8io/baseline-feature-flags/adapter` to `@n8io/baseline-feature-flags/adapter-flipt`, so the neutral entry names no vendor. Import them from the new subpath.
+
+### Patch Changes
+
+- Updated dependencies [c0828bb]
+  - @n8io/baseline-shared@1.1.1
+
 ## 3.1.0
 
 ### Minor Changes

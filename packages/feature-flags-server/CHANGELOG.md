@@ -1,5 +1,18 @@
 # @n8io/baseline-feature-flags-server
 
+## 2.0.0
+
+### Major Changes
+
+- f85e8c2: Both vendors now have their own entry: `featureFlagsServerLaunchDarklyCreate` and `FeatureFlagsServerLaunchDarklyOptions` move from the root to `@n8io/baseline-feature-flags-server/launch-darkly`, beside `/flipt`. The package has no root entry any more.
+
+### Patch Changes
+
+- Updated dependencies [c0828bb]
+- Updated dependencies [f85e8c2]
+  - @n8io/baseline-shared@1.1.1
+  - @n8io/baseline-feature-flags@4.0.0
+
 ## 1.1.0
 
 ### Minor Changes

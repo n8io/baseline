@@ -1,5 +1,18 @@
 # @n8io/baseline-feature-flags-browser
 
+## 2.0.0
+
+### Major Changes
+
+- f85e8c2: Both vendors now have their own entry: `featureFlagsBrowserLaunchDarklyCreate`, `FeatureFlagsBrowserLaunchDarklyOptions` and `featureFlagsBrowserLaunchDarklyOrigins` move from the root to `@n8io/baseline-feature-flags-browser/launch-darkly`, beside `/flipt`. `/origins` stays. The package has no root entry any more.
+
+### Patch Changes
+
+- Updated dependencies [c0828bb]
+- Updated dependencies [f85e8c2]
+  - @n8io/baseline-shared@1.1.1
+  - @n8io/baseline-feature-flags@4.0.0
+
 ## 1.1.0
 
 ### Minor Changes

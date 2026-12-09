@@ -1,5 +1,32 @@
 # app
 
+## 27.0.0
+
+### Major Changes
+
+- f85e8c2: A vendor swap no longer changes a caller. A vendor's name, env keys and settings now appear only in the `src/*-open.ts` files, and architecture rule A36 fails a non-test file under `src/` that names OpenPanel, Sentry, LaunchDarkly or Flipt in any case (`src/env.d.ts` excepted); A12 now allows the vendor factories only in the `src/*-open.ts` files, not `src/connections.ts`. A Project with these pieces adapts: `analyticsOpen({ env, steps })` and `errorTrackingOpen({ env, steps })` take `ENV` (types `AnalyticsEnv`, `ErrorTrackingEnv`) instead of `apiUrl`, `clientId`, `clientSecret` and `dsn`; `analyticsOpenSettingsGet({ env })` returns `{ client, origins }`, which `src/server.ts` uses for the CSP and the load context instead of `analyticsOpenpanelOrigin` and `ENV.OPENPANEL_*`; the analytics page config and `analyticsClientSettingsContext` carry `{ actorId, settings }` like the feature flags' do, and `analyticsBrowserOpen({ settings })` is the one browser file that reads OpenPanel's keys. `featureFlagsProxyRoutesCreate` takes `headers` in place of `environment`, which `featureFlagsOpenSettingsGet`'s `proxy` fills. The Template imports OpenPanel from `@n8io/baseline-analytics/openpanel`, Sentry from `@n8io/baseline-error-tracking/sentry`, and LaunchDarkly from `@n8io/baseline-feature-flags-server/launch-darkly` and `@n8io/baseline-feature-flags-browser/launch-darkly`.
+
+### Patch Changes
+
+- c0828bb: Build every URL with the native URL API, never a template literal or `+`: new Biome plugin `lint-plugins/url-native.grit`, wired in `biome.json`, flags a URL joined from strings. The Template's scripts, the feature-flag proxy route, the foo list page's next-page link (React Router's `{ search }` form) and its tests now use `new URL(path, base)` and `URLSearchParams`. Behaviour is unchanged.
+- Updated dependencies [c0828bb]
+- Updated dependencies [c0828bb]
+- Updated dependencies [c0828bb]
+- Updated dependencies [c0828bb]
+- Updated dependencies [f85e8c2]
+- Updated dependencies [f85e8c2]
+- Updated dependencies [f85e8c2]
+  - @n8io/baseline-analytics@5.0.0
+  - @n8io/baseline-authn@9.0.1
+  - @n8io/baseline-authn-client@1.0.2
+  - @n8io/baseline-authn-server@2.0.1
+  - @n8io/baseline-shared@1.1.1
+  - @n8io/baseline-error-tracking@3.0.0
+  - @n8io/baseline-feature-flags-browser@2.0.0
+  - @n8io/baseline-feature-flags-server@2.0.0
+  - @n8io/baseline-feature-flags@4.0.0
+  - @n8io/baseline-feature-flags-react@1.0.1
+
 ## 26.0.0
 
 ### Major Changes

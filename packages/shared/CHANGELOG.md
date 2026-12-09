@@ -1,5 +1,11 @@
 # @n8io/baseline-shared
 
+## 1.1.1
+
+### Patch Changes
+
+- c0828bb: Adds `sharedUrlPathCreate({ path, query })`, which returns a path with a query as one relative URL, built with the URL API and never by joining strings; it throws a `TypeError` for a `path` that names another host.
+
 ## 1.1.0
 
 ### Minor Changes

@@ -1,5 +1,17 @@
 # @n8io/baseline-analytics
 
+## 5.0.0
+
+### Major Changes
+
+- c0828bb: OpenPanel has its own entry: `analyticsOpenpanelCreate`, `AnalyticsOpenpanelOptions` and `analyticsOpenpanelOrigin` move from the root to `@n8io/baseline-analytics/openpanel`. The root keeps only the vendor-neutral `Analytics`, `AnalyticsEvent`, `analyticsLoggerCreate` and `AnalyticsLoggerOptions`.
+
+### Patch Changes
+
+- c0828bb: Build every URL with the native URL API instead of joining strings, so the sign-in redirects, the OpenPanel track URL, the memory token call and the CLI login messages come out as before. Two visible changes: a query built for a sign-in redirect encodes a space as `+` (it was `%20`; both decode the same), and `sdkFetch`'s refusal reads `refusing to send a token to http://host, which is not https` (was `...host: it is not https`). `@n8io/baseline-authn-server` and `@n8io/baseline-authn-client` now depend on `@n8io/baseline-shared`.
+- Updated dependencies [c0828bb]
+  - @n8io/baseline-shared@1.1.1
+
 ## 4.1.0
 
 ### Minor Changes

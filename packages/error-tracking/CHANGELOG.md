@@ -1,5 +1,16 @@
 # @n8io/baseline-error-tracking
 
+## 3.0.0
+
+### Major Changes
+
+- c0828bb: Sentry has its own entry: `errorTrackingSentryCreate` and `ErrorTrackingSentryOptions` move from the root to `@n8io/baseline-error-tracking/sentry`. The root keeps only the vendor-neutral `ErrorTracking`.
+
+### Patch Changes
+
+- Updated dependencies [c0828bb]
+  - @n8io/baseline-shared@1.1.1
+
 ## 2.0.3
 
 ### Patch Changes

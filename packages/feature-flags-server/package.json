@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-feature-flags-server",
-	"version": "1.1.0",
+	"version": "2.0.0",
 	"description": "Server feature flags read from LaunchDarkly or Flipt, falling back to each flag's declared value when the flag service is slow or down, with each evaluation recorded as OpenTelemetry.",
 	"license": "MIT",
 	"type": "module",
