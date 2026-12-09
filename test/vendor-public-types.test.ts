@@ -110,7 +110,7 @@ const entriesOf = (pkg: string): string[] => {
 	return Object.values(packageJson.exports).filter(
 		(file) =>
 			file.endsWith("index.ts") ||
-			/\/(?:flipt|launch-darkly|openpanel|sentry)\.ts$/.test(file),
+			/\/(?:adapter|flipt|launch-darkly|openpanel|sentry)\.ts$/.test(file),
 	);
 };
 
