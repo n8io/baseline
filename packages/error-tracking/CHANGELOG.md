@@ -1,5 +1,11 @@
 # @n8io/baseline-error-tracking
 
+## 3.0.2
+
+### Patch Changes
+
+- aebe4a0: Updates dependencies to their latest minor and patch releases.
+
 ## 3.0.1
 
 ### Patch Changes

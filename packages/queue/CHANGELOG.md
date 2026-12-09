@@ -1,5 +1,11 @@
 # @n8io/baseline-queue
 
+## 11.0.4
+
+### Patch Changes
+
+- aebe4a0: Updates dependencies to their latest minor and patch releases.
+
 ## 11.0.3
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @n8io/baseline-feature-flags-browser
 
+## 3.0.1
+
+### Patch Changes
+
+- aebe4a0: Updates dependencies to their latest minor and patch releases.
+
 ## 3.0.0
 
 ### Major Changes
