@@ -18,16 +18,19 @@ beforeAll(async () => {
 	const options = {
 		databaseUrl: database.databaseUrl,
 	};
-	// The live update is an Event handler: a Worker sends it once the change commits.
-	const started = await Promise.allSettled([
+	// The live update is an Event handler: a Worker sends it once the change commits. All three start
+	// together: one after another, their boots add up to most of the hook's time limit.
+	const [first, second, working] = await Promise.allSettled([
 		productionServerStart(options),
 		productionServerStart(options),
+		productionServerWorkerStart(options),
 	]);
-	worker = await productionServerWorkerStart(options);
-	for (const result of started) {
+	// Kept before any throw, so afterAll stops whatever did start.
+	if (working.status === "fulfilled") worker = working.value;
+	for (const result of [first, second]) {
 		if (result.status === "fulfilled") servers.push(result.value);
 	}
-	for (const result of started) {
+	for (const result of [first, second, working]) {
 		if (result.status === "rejected") throw result.reason;
 	}
 });
