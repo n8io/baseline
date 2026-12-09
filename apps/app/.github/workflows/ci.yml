@@ -18,11 +18,11 @@ permissions:
 
 jobs:
   ci:
-    uses: n8io/baseline/.github/workflows/app-ci.yml@v26
+    uses: n8io/baseline/.github/workflows/app-ci.yml@v27
 
   automerge:
     needs: ci
-    uses: n8io/baseline/.github/workflows/dependabot-automerge.yml@v26
+    uses: n8io/baseline/.github/workflows/dependabot-automerge.yml@v27
     permissions:
       contents: write
       pull-requests: write

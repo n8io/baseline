@@ -1,5 +1,12 @@
 # @n8io/baseline-feature-flags-react
 
+## 1.0.1
+
+### Patch Changes
+
+- Updated dependencies [f85e8c2]
+  - @n8io/baseline-feature-flags@4.0.0
+
 ## 1.0.0
 
 ### Major Changes
