@@ -1,5 +1,14 @@
 # @n8io/baseline-http
 
+## 6.1.1
+
+### Patch Changes
+
+- c0757b8: The README shows a request through the app's stages and how every refusal and failure answers as one problem body, with a diagram.
+- Updated dependencies [c0757b8]
+- Updated dependencies [890a574]
+  - @n8io/baseline-logger@5.0.0
+
 ## 6.1.0
 
 ### Minor Changes

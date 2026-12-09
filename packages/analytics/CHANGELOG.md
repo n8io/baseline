@@ -1,5 +1,18 @@
 # @n8io/baseline-analytics
 
+## 6.0.0
+
+### Major Changes
+
+- 890a574: `analyticsOpenpanelOrigin(apiUrl?)` becomes `analyticsOpenpanelOrigins({ vendor? })` and returns `readonly string[]`, the same shape as the feature-flags origins helpers: pass the `vendor` you give `analyticsOpenpanelCreate`.
+
+### Patch Changes
+
+- d0cea59: The README gains an animated diagram of an event's path from a committed change to OpenPanel, and its Example splits into a Server and a Browser example.
+- Updated dependencies [c0757b8]
+- Updated dependencies [890a574]
+  - @n8io/baseline-logger@5.0.0
+
 ## 5.0.0
 
 ### Major Changes

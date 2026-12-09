@@ -1,5 +1,15 @@
 # @n8io/baseline-logger
 
+## 5.0.0
+
+### Major Changes
+
+- 890a574: Remove `loggerCreateFromConfig` and `LoggerConfig`: `loggerCreate({ level })` already takes the level and is the one way to make a logger.
+
+### Patch Changes
+
+- c0757b8: README: add an animated diagram of a log call and a redaction line to the example.
+
 ## 4.2.1
 
 ### Patch Changes

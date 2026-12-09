@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-feature-flags-browser",
-	"version": "2.0.0",
+	"version": "3.0.0",
 	"description": "Browser feature flags read from LaunchDarkly or Flipt with live updates, falling back to each flag's declared value when the flag service is slow or down.",
 	"license": "MIT",
 	"type": "module",

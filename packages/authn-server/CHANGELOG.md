@@ -1,5 +1,17 @@
 # @n8io/baseline-authn-server
 
+## 2.0.2
+
+### Patch Changes
+
+- d0cea59: The READMEs show how a request becomes an Actor and how the browser keeps it fresh, with a diagram each, and the examples are split into a Server half and a Client half that point at each other.
+- 890a574: The root now holds only what a Project calls: `Actor`, `Authn`, `AuthnClaims`, `AuthnOptions`, `AuthnMemoryUser`, `AuthnMemoryClient`, `authnCreate`, `authnMemoryTokenFetch` and `authnMemoryAuthorizationCreate` with their types. What authn-server and authn-client build on moves to `@n8io/baseline-authn/adapter`: `authnState`, `AuthnState`, the issuer, sign-in, token and verify types, the cookie helpers (`authnCookieKey`, `authnCookieSeal`, `authnCookieOpen`, `authnCookieNames`, `authnCookieSettings`), `AuthnRequiredError`, `AuthnInvalidError`, `authnRequestUrl*`, `authnReturnToSafe` and `authnTokenExpiresAt`. No aliases.
+- Updated dependencies [c0757b8]
+- Updated dependencies [890a574]
+- Updated dependencies [890a574]
+  - @n8io/baseline-logger@5.0.0
+  - @n8io/baseline-authn@10.0.0
+
 ## 2.0.1
 
 ### Patch Changes

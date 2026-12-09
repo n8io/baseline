@@ -1,5 +1,17 @@
 # @n8io/baseline-feature-flags-browser
 
+## 3.0.0
+
+### Major Changes
+
+- 890a574: `featureFlagsBrowserFliptOrigins` and `featureFlagsBrowserLaunchDarklyOrigins` are exported from `/origins` only, no longer also from `/flipt` and `/launch-darkly`.
+
+### Patch Changes
+
+- d0cea59: The README now shows how a read works in a diagram, with a LaunchDarkly, a Flipt and a test stand-in example.
+- Updated dependencies [c0757b8]
+  - @n8io/baseline-feature-flags@4.0.1
+
 ## 2.0.0
 
 ### Major Changes

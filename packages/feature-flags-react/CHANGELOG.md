@@ -1,5 +1,13 @@
 # @n8io/baseline-feature-flags-react
 
+## 1.0.2
+
+### Patch Changes
+
+- d0cea59: The README now points to the server package that renders the same flags.
+- Updated dependencies [c0757b8]
+  - @n8io/baseline-feature-flags@4.0.1
+
 ## 1.0.1
 
 ### Patch Changes
