@@ -20,7 +20,7 @@ const snapWidth = 260;
 const snapY = 100;
 const listenX = 650;
 const listenWidth = 190;
-const rowY = [snapY + 62, snapY + 118];
+const rowY = [snapY + 62, snapY + 118] as const;
 const valueX = snapX + 190;
 
 // An element that shows only between two moments of the loop. `rest` is its unanimated look: 1

@@ -180,7 +180,7 @@ export default svgDocument({
 			y: height - 40,
 		}),
 		svgText({
-			className: "mono dim",
+			className: "mono dim secret",
 			fontSize: 12,
 			text: "Never put the secret in a browser: the browser lane uses the client ID alone.",
 			x: 40,
@@ -188,6 +188,8 @@ export default svgDocument({
 		}),
 	].join("\n"),
 	height,
+	motionCss:
+		"@keyframes secret{0%,100%{opacity:1}50%{opacity:.5}}.secret{animation:secret 4s ease-in-out infinite}",
 	theme,
 	title:
 		"An event after a committed change: track returns at once, the event waits in a buffer of at most 4 in flight and 1000 waiting, then goes to OpenPanel from a server lane with a client ID and secret or a browser lane with a client ID only, fetch keepalive and Allowed domains",

@@ -9,7 +9,7 @@
 .fail{fill:#FF7A6B}
 
 @media (prefers-reduced-motion: no-preference){
-
+@keyframes secret{0%,100%{opacity:1}50%{opacity:.5}}.secret{animation:secret 4s ease-in-out infinite}
 }
 @media (prefers-reduced-motion: reduce){.typed{clip-path:none}.moving{display:none}}
 </style>
@@ -31,5 +31,5 @@
 <circle class="moving" r="6" fill="#F5B544"><animateMotion dur="8s" repeatCount="indefinite" path="M450 140 H730 V182 H750" keyPoints="0;0;1;1" keyTimes="0;0.2;0.45;1" calcMode="linear"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.19;0.2;0.45;0.48;1"/></circle>
 <circle class="moving" r="6" fill="#F5B544"><animateMotion dur="8s" repeatCount="indefinite" path="M450 260 H730 V198 H750" keyPoints="0;0;1;1" keyTimes="0;0.6;0.85;1" calcMode="linear"/><animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.59;0.6;0.85;0.88;1"/></circle>
 <text x="40" y="340" class="mono dim" font-size="12">A failed send is logged at warn and dropped. close() sends what is buffered, then waits.</text>
-<text x="40" y="360" class="mono dim" font-size="12">Never put the secret in a browser: the browser lane uses the client ID alone.</text>
+<text x="40" y="360" class="mono dim secret" font-size="12">Never put the secret in a browser: the browser lane uses the client ID alone.</text>
 </svg>
