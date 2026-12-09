@@ -1,5 +1,16 @@
 # app
 
+## 25.1.0
+
+### Minor Changes
+
+- 831a66d: Add browser analytics to the Template. The root loader sends the public OpenPanel client ID, API URL and the Actor's id; `AnalyticsBrowser` opens `analyticsOpenpanelCreate` in browser mode (no secret), tracks `app.opened` and closes the client on `pagehide`, so buffered events leave with `fetch` keepalive. The CSP `connect-src` allows OpenPanel's origin while `OPENPANEL_CLIENT_ID` is set. The OpenPanel project must list the app's origin under Allowed domains. `@n8io/baseline-analytics` exports `analyticsOpenpanelOrigin(apiUrl?)` for that CSP entry.
+
+### Patch Changes
+
+- Updated dependencies [831a66d]
+  - @n8io/baseline-analytics@4.1.0
+
 ## 25.0.0
 
 ### Major Changes
