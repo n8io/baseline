@@ -5,6 +5,7 @@ import {
 	featureFlagsOpenClientSettingsGet,
 	featureFlagsOpenOriginsGet,
 	featureFlagsOpenProxyGet,
+	featureFlagsOpenScriptSrcGet,
 } from "./feature-flags-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
@@ -109,7 +110,7 @@ describe("the browser's side of the choice", () => {
 
 	it("proxies only for Flipt, with the browser's token", () => {
 		expect(featureFlagsOpenProxyGet({ env: flipt })).toEqual({
-			allowed: "/client/v2/",
+			allowed: ["/client/v2/", "/internal/v1/evaluation/snapshot/"],
 			path: "/flags",
 			token: "b",
 			upstream: "http://flipt:8080",
@@ -119,5 +120,18 @@ describe("the browser's side of the choice", () => {
 				?.token,
 		).toBeNull();
 		expect(featureFlagsOpenProxyGet({ env: {} })).toBeNull();
+	});
+});
+
+describe("the CSP's script sources", () => {
+	it("allows WebAssembly for Flipt's browser client only", () => {
+		expect(
+			featureFlagsOpenScriptSrcGet({ env: { FLIPT_URL: "http://flipt:8080" } }),
+		).toEqual(["'wasm-unsafe-eval'"]);
+		expect(
+			featureFlagsOpenScriptSrcGet({
+				env: { LAUNCHDARKLY_CLIENT_SIDE_ID: "csid" },
+			}),
+		).toEqual([]);
 	});
 });

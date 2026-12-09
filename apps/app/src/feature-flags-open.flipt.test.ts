@@ -108,6 +108,12 @@ describe("the same-origin route against Flipt", () => {
 			]),
 		});
 		expect((await fetch(`${url}${snapshot}`)).status).toBe(401);
+		// The browser client's own first request, with its environment header.
+		const first = await app.request(
+			"/flags/internal/v1/evaluation/snapshot/namespace/default",
+			{ headers: { "x-flipt-environment": "default" } },
+		);
+		expect(first.status).toBe(200);
 	});
 
 	it("passes Flipt's event stream through, and ends it when the browser leaves", async () => {

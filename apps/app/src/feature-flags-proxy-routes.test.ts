@@ -10,7 +10,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { featureFlagsProxyRoutesCreate } from "./feature-flags-proxy-routes.ts";
 
 // A real HTTP server stands in for Flipt: the route's fetch, headers and streaming are what is tested.
-type Seen = { authorization?: string | undefined; url?: string | undefined };
+type Seen = {
+	authorization?: string | undefined;
+	environment?: string | undefined;
+	url?: string | undefined;
+};
 let upstream: Server;
 let origin: string;
 let seen: Seen = {};
@@ -19,7 +23,11 @@ let closedResolve: () => void;
 
 beforeAll(async () => {
 	upstream = createServer((req: IncomingMessage, res: ServerResponse) => {
-		seen = { authorization: req.headers.authorization, url: req.url };
+		seen = {
+			authorization: req.headers.authorization,
+			environment: req.headers["x-flipt-environment"] as string | undefined,
+			url: req.url,
+		};
 		if (req.url?.endsWith("/stream")) {
 			res.writeHead(200, { "content-type": "text/event-stream" });
 			res.write("data: first\n\n");
@@ -54,7 +62,7 @@ const appCreate = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
 	app.route(
 		"/flags",
 		featureFlagsProxyRoutesCreate({
-			allowed: "/client/v2/",
+			allowed: ["/client/v2/", "/internal/v1/"],
 			path: "/flags",
 			token: "read-only",
 			upstream: origin,
@@ -75,7 +83,21 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		expect(res.headers.get("x-secret")).toBeNull();
 		expect(seen).toEqual({
 			authorization: "Bearer read-only",
+			environment: undefined,
 			url: "/client/v2/environments/default/namespaces/default?reference=x",
+		});
+	});
+
+	it("forwards the client's environment header on a snapshot under another allowed prefix", async () => {
+		const res = await appCreate().request(
+			"/flags/internal/v1/evaluation/snapshot/namespace/default",
+			{ headers: { "x-flipt-environment": "prod" } },
+		);
+		expect(res.status).toBe(200);
+		expect(seen).toEqual({
+			authorization: "Bearer read-only",
+			environment: "prod",
+			url: "/internal/v1/evaluation/snapshot/namespace/default",
 		});
 	});
 
@@ -135,7 +157,7 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		app.route(
 			"/flags",
 			featureFlagsProxyRoutesCreate({
-				allowed: "/client/v2/",
+				allowed: ["/client/v2/"],
 				path: "/flags",
 				upstream: "http://127.0.0.1:1",
 			}),

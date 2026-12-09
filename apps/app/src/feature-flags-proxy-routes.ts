@@ -17,8 +17,8 @@ export const featureFlagsProxyRoutesCreate = ({
 	token,
 	upstream,
 }: {
-	// The only upstream path prefix the browser may read, such as `/client/v2/`.
-	allowed: string;
+	// The only upstream path prefixes the browser may read, such as `/client/v2/`.
+	allowed: readonly string[];
 	fetcher?: typeof fetch;
 	path: string;
 	token?: string | null;
@@ -33,12 +33,19 @@ export const featureFlagsProxyRoutesCreate = ({
 		const rest = c.req.path.slice(path.length);
 		const target = new URL(`${base}${rest}${new URL(c.req.url).search}`);
 		// Checked after the URL has resolved any `..`, so a path cannot climb out of `allowed`.
-		if (!target.pathname.startsWith(`${basePath}${allowed}`)) {
+		if (
+			!allowed.some((prefix) =>
+				target.pathname.startsWith(`${basePath}${prefix}`),
+			)
+		) {
 			return c.body(null, 404);
 		}
 		const headers = new Headers({ accept: c.req.header("accept") ?? "*/*" });
-		const etag = c.req.header("if-none-match");
-		if (etag) headers.set("if-none-match", etag);
+		// The client names its environment in a header on the snapshot, which Flipt reads.
+		for (const name of ["if-none-match", "x-flipt-environment"]) {
+			const value = c.req.header(name);
+			if (value) headers.set(name, value);
+		}
 		if (token) headers.set("authorization", `Bearer ${token}`);
 		try {
 			const answer = await fetcher(target, {

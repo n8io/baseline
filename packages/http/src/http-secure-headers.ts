@@ -8,17 +8,24 @@ export type HttpSecureHeadersOptions = {
 	 * fetch, stream from or send events to. `'self'` is always allowed; nothing else is without this.
 	 */
 	readonly connectSrc?: readonly string[] | null;
+	/**
+	 * Sources added to `script-src` beside `'self'` and the nonce, written as the CSP writes them
+	 * (`'wasm-unsafe-eval'` lets a script compile WebAssembly, which a Flipt client in the page needs).
+	 * Nothing else is added without this.
+	 */
+	readonly scriptSrc?: readonly string[] | null;
 };
 
 /**
  * `app.use(httpSecureHeadersCreate({ connectSrc }))`: Hono's secure headers (HSTS, nosniff,
  * Referrer-Policy and the rest) plus an enforced CSP whose `script-src` takes a fresh nonce per
  * request, read with `c.get("secureHeadersNonce")`, and whose `connect-src` is `'self'` plus the
- * origins given. The CSP also upgrades insecure requests, and a deny-all Permissions-Policy turns
+ * origins given. `scriptSrc` adds sources to `script-src` after the nonce. The CSP also upgrades insecure requests, and a deny-all Permissions-Policy turns
  * off the camera, microphone, geolocation, payment and USB.
  */
 export const httpSecureHeadersCreate = ({
 	connectSrc,
+	scriptSrc,
 }: HttpSecureHeadersOptions = {}): MiddlewareHandler =>
 	secureHeaders({
 		contentSecurityPolicy: {
@@ -27,7 +34,7 @@ export const httpSecureHeadersCreate = ({
 			defaultSrc: ["'self'"],
 			frameAncestors: ["'none'"],
 			objectSrc: ["'none'"],
-			scriptSrc: ["'self'", NONCE],
+			scriptSrc: ["'self'", NONCE, ...(scriptSrc ?? [])],
 			// No form-action: a sign-out form posts here and is redirected to the IdP's end-session URL,
 			// which form-action 'self' would block.
 			upgradeInsecureRequests: [],

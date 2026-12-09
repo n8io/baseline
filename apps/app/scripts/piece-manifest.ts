@@ -37,10 +37,10 @@ const openpanelLines = ["CLIENT_ID", "CLIENT_SECRET", "API_URL"].map(
 );
 // The SENTRY_DSN line, its comment and its decorators.
 const sentryDsnLines = /^(# Sentry.*\n)?(# @.*\n)*SENTRY_DSN=.*\n/m;
-// The feature flag service's block in .env.schema: the comment that names the choice through the last
+// The feature flag service's block in .env.schema: the LAUNCHDARKLY_SDK_KEY comment through the last
 // FLIPT_* line, whichever vendor's lines it holds.
 const featureFlagsSchemaLines =
-	/^# Which feature flag service[\s\S]*?^FLIPT_BROWSER_TOKEN=.*\n/m;
+	/^# LaunchDarkly server SDK key[\s\S]*?^FLIPT_BROWSER_TOKEN=.*\n/m;
 // The Flipt dev tokens and their comment in .env.development.
 const featureFlagsDevelopmentLines =
 	/^# Flipt from compose\.yaml[\s\S]*?^FLIPT_BROWSER_TOKEN=.*\n/m;

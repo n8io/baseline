@@ -40,6 +40,25 @@ describe("httpSecureHeadersCreate", () => {
 		);
 	});
 
+	it("adds the script sources it is given after the nonce, and nothing else", async () => {
+		const app = new Hono();
+		app.use(
+			httpSecureHeadersCreate({
+				scriptSrc: ["'wasm-unsafe-eval'", "https://cdn.example.com"],
+			}),
+		);
+		app.get("/", (c) => c.text(c.get("secureHeadersNonce") ?? "no nonce"));
+		const res = await app.request("/");
+		const nonce = await res.text();
+
+		expect(res.headers.get("Content-Security-Policy")).toBe(
+			csp(nonce).replace(
+				`'nonce-${nonce}'`,
+				`'nonce-${nonce}' 'wasm-unsafe-eval' https://cdn.example.com`,
+			),
+		);
+	});
+
 	it("keeps Hono's other secure headers", async () => {
 		const res = await appCreate().request("/");
 

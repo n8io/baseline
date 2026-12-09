@@ -50,6 +50,7 @@ import {
 	featureFlagsOpenClientSettingsGet,
 	featureFlagsOpenOriginsGet,
 	featureFlagsOpenProxyGet,
+	featureFlagsOpenScriptSrcGet,
 } from "./feature-flags-open.ts";
 import { featureFlagsProxyRoutesCreate } from "./feature-flags-proxy-routes.ts";
 import { type RateLimits, rateLimitOpen } from "./rate-limit-open.ts";
@@ -89,6 +90,10 @@ const appCreate = ({
 				...featureFlagsOpenOriginsGet({ env: ENV }),
 				// piece-end: feature-flags
 			],
+			// piece-start: feature-flags
+			// Flipt's browser client compiles WebAssembly.
+			scriptSrc: featureFlagsOpenScriptSrcGet({ env: ENV }),
+			// piece-end: feature-flags
 		}),
 	);
 	// Sign-in, callback and refresh answer 429 past the limit per client IP, before they do any work.

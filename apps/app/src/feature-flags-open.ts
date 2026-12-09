@@ -138,21 +138,30 @@ export const featureFlagsOpenOriginsGet = ({
 		: [];
 };
 
+// The sources the CSP's `script-src` adds for the browser's client: Flipt's compiles WebAssembly, which
+// the policy refuses without `'wasm-unsafe-eval'`, and it fails without a word. LaunchDarkly's needs none.
+export const featureFlagsOpenScriptSrcGet = ({
+	env,
+}: {
+	env: FeatureFlagsEnv;
+}): readonly string[] => (env.FLIPT_URL ? ["'wasm-unsafe-eval'"] : []);
+
 // What the Server forwards from the browser to the flag service, null when the service needs no
-// route: Flipt's client API on its private address, with the read-only token added.
+// route: Flipt's client API (the snapshot and the stream) on its private address, with the read-only token added.
 export const featureFlagsOpenProxyGet = ({
 	env,
 }: {
 	env: FeatureFlagsEnv;
 }): {
-	allowed: string;
+	allowed: readonly string[];
 	path: string;
 	token: string | null;
 	upstream: string;
 } | null =>
 	env.FLIPT_URL
 		? {
-				allowed: "/client/v2/",
+				// The stream is under client/v2; the browser client's first snapshot is under internal/v1.
+				allowed: ["/client/v2/", "/internal/v1/evaluation/snapshot/"],
 				path: featureFlagsProxyPath,
 				token: env.FLIPT_BROWSER_TOKEN || null,
 				upstream: env.FLIPT_URL,

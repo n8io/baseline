@@ -119,6 +119,8 @@ describe("the production build with Flipt", () => {
 				.find((directive) => directive.startsWith("connect-src ")),
 		).toBe("connect-src 'self'");
 		expect(policy).not.toContain(fliptUrl);
+		// The browser client compiles WebAssembly, which script-src refuses without this.
+		expect(policy).toContain("'wasm-unsafe-eval'");
 		expect(JSON.stringify(config)).not.toContain("dev-flipt-token");
 	});
 
