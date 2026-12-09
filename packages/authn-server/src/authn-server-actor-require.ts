@@ -1,4 +1,5 @@
-import { type Actor, AuthnRequiredError } from "@n8io/baseline-authn";
+import type { Actor } from "@n8io/baseline-authn";
+import { AuthnRequiredError } from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 
 /** The signed-in Actor of an API request; throws `AuthnRequiredError` (401) when there is none. */

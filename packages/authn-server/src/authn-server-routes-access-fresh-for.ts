@@ -1,5 +1,5 @@
-import type { AuthnState } from "@n8io/baseline-authn";
-import { authnTokenExpiresAt } from "@n8io/baseline-authn";
+import type { AuthnState } from "@n8io/baseline-authn/adapter";
+import { authnTokenExpiresAt } from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 import { authnServerCookieGet } from "./authn-server-cookie.ts";
 

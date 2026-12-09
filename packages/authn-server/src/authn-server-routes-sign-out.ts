@@ -1,4 +1,7 @@
-import { type AuthnState, authnRequestUrlPublic } from "@n8io/baseline-authn";
+import {
+	type AuthnState,
+	authnRequestUrlPublic,
+} from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 import {
 	authnServerCookieClear,

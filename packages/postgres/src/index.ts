@@ -35,7 +35,3 @@ export {
 	type PostgresTransactionRunOptions,
 	postgresTransactionRun,
 } from "./postgres-transaction-run.ts";
-export {
-	type PostgresUniqueViolation,
-	postgresUniqueViolationRead,
-} from "./postgres-unique-violation.ts";

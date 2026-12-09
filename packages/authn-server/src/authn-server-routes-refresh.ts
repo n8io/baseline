@@ -1,4 +1,7 @@
-import { type AuthnState, authnReturnToSafe } from "@n8io/baseline-authn";
+import {
+	type AuthnState,
+	authnReturnToSafe,
+} from "@n8io/baseline-authn/adapter";
 import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import type { Context } from "hono";
 import { authnServerCookieGet } from "./authn-server-cookie.ts";

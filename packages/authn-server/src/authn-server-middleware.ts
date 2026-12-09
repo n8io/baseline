@@ -1,13 +1,12 @@
+import type { Actor, Authn } from "@n8io/baseline-authn";
 import {
-	type Actor,
-	type Authn,
 	AuthnInvalidError,
 	type AuthnState,
 	type AuthnVerified,
 	authnRequestUrlIsData,
 	authnRequestUrlPagePath,
 	authnState,
-} from "@n8io/baseline-authn";
+} from "@n8io/baseline-authn/adapter";
 import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { trace } from "@opentelemetry/api";
 import type { Context, MiddlewareHandler } from "hono";

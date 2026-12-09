@@ -1,9 +1,5 @@
-import {
-	type Actor,
-	type AuthnMemoryUser,
-	authnCookieKey,
-	authnCookieOpen,
-} from "@n8io/baseline-authn";
+import type { Actor, AuthnMemoryUser } from "@n8io/baseline-authn";
+import { authnCookieKey, authnCookieOpen } from "@n8io/baseline-authn/adapter";
 import {
 	authnTestSignIn,
 	authnTestTokenCreate,

@@ -2,7 +2,7 @@ import {
 	type AuthnOidcIssuer,
 	type AuthnState,
 	authnRequestUrlPublic,
-} from "@n8io/baseline-authn";
+} from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 import { z } from "zod";
 import {

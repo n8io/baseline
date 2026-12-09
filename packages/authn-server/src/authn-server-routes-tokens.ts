@@ -1,4 +1,4 @@
-import type { AuthnState, AuthnTokens } from "@n8io/baseline-authn";
+import type { AuthnState, AuthnTokens } from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 import {
 	authnServerCookieClear,

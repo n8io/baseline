@@ -2,7 +2,7 @@ import {
 	type AuthnMemoryIssuer,
 	type AuthnState,
 	authnReturnToSafe,
-} from "@n8io/baseline-authn";
+} from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 import { z } from "zod";
 import { authnServerRoutesTokensStore } from "./authn-server-routes-tokens.ts";

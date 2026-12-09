@@ -1,8 +1,5 @@
-import {
-	type Authn,
-	authnReturnToSafe,
-	authnState,
-} from "@n8io/baseline-authn";
+import type { Authn } from "@n8io/baseline-authn";
+import { authnReturnToSafe, authnState } from "@n8io/baseline-authn/adapter";
 import { type Context, Hono } from "hono";
 import {
 	authnServerRoutesMemorySignIn,
