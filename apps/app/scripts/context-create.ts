@@ -256,6 +256,7 @@ const main = () => {
 	const wired = filesWriteAll({ appDirectory, files });
 	filesFormat({
 		appDirectory,
+		lintOff: true,
 		paths: files.map((f) => f.path).filter((p) => !p.endsWith(".md")),
 	});
 	console.log(
