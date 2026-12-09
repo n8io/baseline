@@ -1,8 +1,8 @@
 # Getting started
 
-From nothing to a running Project with its first bounded context and a call to its API, in about ten minutes. Every command below was run, in order, on a fresh render.
+From nothing to a running Project with its first bounded context and a call to its API, with Docker running. Every command below was run, in order, on a fresh render.
 
-You need the Node version in `.node-version` ([fnm](https://github.com/Schniz/fnm) reads it), pnpm 12, Docker, and for the GitHub half a signed-in [GitHub CLI](https://cli.github.com).
+You need Node 26 (`.node-version`; [fnm](https://github.com/Schniz/fnm) reads it), pnpm 12, Docker, and for the GitHub half a signed-in [GitHub CLI](https://cli.github.com).
 
 ## 1. Make the Project
 
@@ -12,7 +12,7 @@ fnm use && pnpm install
 pnpm app-create --name invoices --description "Billing for our customers"
 ```
 
-You get `./invoices`: the newest Template release, committed, with a private GitHub repo whose main takes squash-merged pull requests only and needs the `ci / gate` check. Add `--no-github` to skip the repo (`--github-only` does that half later); `--without ui,cache` leaves pieces out from the first commit. More: [project-create.md](agents/project-create.md).
+You get `./invoices`: the newest Template release, committed, with a private GitHub repo and its ruleset. Add `--no-github` to skip the repo (`--github-only` does that half later); `--without ui,cache` leaves pieces out from the first commit. More: [project-create.md](agents/project-create.md).
 
 ## 2. Run it
 
@@ -57,10 +57,11 @@ A read with input is `QUERY` with a JSON body ([api.md](../apps/app/docs/agents/
 
 ## 5. Use the Packages
 
-The Project already depends on every Package and wires each once, so you use them from your contexts. Open `src/contexts/invoice/application/invoice-create.ts`: it uses four.
+A Project depends on the Packages for the pieces it kept and wires each once, so you use them from your contexts. Open `src/contexts/invoice/application/invoice-create.ts`: it uses five.
 
 | Package    | In that file                                                             | What it gave you                                                      |
 | ---------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `authn`    | `actor: Actor`                                                           | Who is calling, as one Actor for a user or a machine client           |
 | `id`       | `idCreate("invoice")`                                                    | `invoice_01m9…`: another Model's id fails to parse as this one        |
 | `result`   | returns `Result<Invoice, InvoiceNameTakenError>`                         | The duplicate name above is a value that becomes a 409, never a throw |
 | `postgres` | `ports.invoiceTransaction(…)`                                            | The insert and the Event commit together or not at all                |
@@ -76,7 +77,6 @@ The rest you turn on per Model, or read from the one wiring file:
 | a log line                            | `const logger = loggerCreate(); logger.info({ invoiceId }, "Invoice archived")` ([logging.md](../apps/app/docs/agents/logging.md)) | [`logger`](../packages/logger)                           |
 | a feature flag                        | Declare it in `src/flags.ts`, read it with `flags.get("name")` ([feature-flags.md](../apps/app/docs/agents/feature-flags.md))      | [`feature-flags`](../packages/feature-flags)             |
 | a Schedule                            | `--schedule` on `model-create` ([schedules.md](../apps/app/docs/agents/schedules.md))                                              | [`queue`](../packages/queue)                             |
-| to know who is calling                | The `Actor` every Use case takes first ([authn.md](../apps/app/docs/agents/authn.md))                                              | [`authn`](../packages/authn)                             |
 
 Telemetry, health probes, shutdown, the error tracker and the SDK are wired for you and need nothing from a context. Each Package's README lists its exports and a tested example; the full list is in the [root README](../README.md#packages).
 
@@ -90,4 +90,4 @@ Telemetry, health probes, shutdown, the error tracker and the SDK are wired for 
 | Take out a piece you don't use   | `pnpm piece-remove <piece>` ([pieces.md](../apps/app/docs/agents/pieces.md))         |
 | Pull the newest Template release | `pnpm template-upgrade` ([walkthrough](../apps/app/docs/agents/template-upgrade.md)) |
 
-Commit your first context on a branch and open a pull request: main merges it by squash once `ci / gate` passes. Your agent starts at the Project's [`AGENTS.md`](../apps/app/AGENTS.md).
+Commit your first context on a branch and open a pull request ([project-create.md](agents/project-create.md), step 7). Your agent starts at the Project's [`AGENTS.md`](../apps/app/AGENTS.md).
