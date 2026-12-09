@@ -8,9 +8,9 @@ import { svgGrid } from "../parts/svg-grid.ts";
 import { svgMovingDot } from "../parts/svg-moving-dot.ts";
 import { svgText } from "../parts/svg-text.ts";
 
-export type Stop = { label: string; sublabel: string };
+type Stop = { label: string; sublabel: string };
 
-export type Lane = {
+type Lane = {
 	/** The three boxes, left to right. */
 	stops: [Stop, Stop, Stop];
 	name: string;
