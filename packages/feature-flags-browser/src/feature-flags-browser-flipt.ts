@@ -1,7 +1,4 @@
-import {
-	type ClientOptions,
-	FliptClient,
-} from "@flipt-io/flipt-client-js/browser";
+import { FliptClient } from "@flipt-io/flipt-client-js/browser";
 import type {
 	FeatureFlagDefinitions,
 	FeatureFlagKinds,
@@ -15,13 +12,11 @@ import {
 } from "@n8io/baseline-feature-flags/adapter";
 import { sharedIntegerAssert, sharedTimerMaxMs } from "@n8io/baseline-shared";
 import { featureFlagsBrowserFliptSourceCreate } from "./feature-flags-browser-flipt-source.ts";
+import { featureFlagsBrowserFliptSourceOptions } from "./feature-flags-browser-flipt-source-options.ts";
 import type { FeatureFlagsBrowserFliptOptions } from "./feature-flags-browser-flipt-types.ts";
 import { featureFlagsBrowserFliptVendorAssert } from "./feature-flags-browser-flipt-vendor.ts";
 
 const factory = "featureFlagsBrowserFliptCreate";
-const retryMsDefault = 5000;
-// boundary: the client's types leave its FetchMode enum out, so the member is named by its value
-const fetchModeStreaming = "streaming" as ClientOptions["fetchMode"];
 
 /**
  * Opens the browser's flags on Flipt with live updates (its streaming mode). It never throws once
@@ -58,22 +53,23 @@ export const featureFlagsBrowserFliptCreate = <
 			value: retryMs,
 		});
 	}
+	const resolved = featureFlagsBrowserFliptSourceOptions({
+		entityKind,
+		environment,
+		namespace,
+		retryMs,
+		url,
+		vendor,
+	});
 	return featureFlagsClientCreate<D, K>({
 		flags,
 		onFallback: onFallback ?? null,
 		source: featureFlagsBrowserFliptSourceCreate({
 			context: featureFlagsContextFreeze(context),
-			entityKind: entityKind ?? "actor",
-			open: () =>
-				FliptClient.init({
-					...vendor,
-					environment: environment ?? "default",
-					fetchMode: fetchModeStreaming,
-					namespace: namespace ?? "default",
-					url,
-				}),
+			entityKind: resolved.entityKind,
+			open: () => FliptClient.init(resolved.clientOptions),
 			readyTimeoutMs: timeoutMs,
-			retryMs: retryMs ?? retryMsDefault,
+			retryMs: resolved.retryMs,
 		}),
 	});
 };

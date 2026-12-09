@@ -1,7 +1,4 @@
-import {
-	type ClientOptions,
-	FliptClient,
-} from "@flipt-io/flipt-client-js/node";
+import { FliptClient } from "@flipt-io/flipt-client-js/node";
 import type {
 	FeatureFlagDefinitions,
 	FeatureFlagKinds,
@@ -15,6 +12,7 @@ import {
 import { sharedIntegerAssert, sharedTimerMaxMs } from "@n8io/baseline-shared";
 import { featureFlagsServerFliptEvaluationReport } from "./feature-flags-server-flipt-evaluation-report.ts";
 import { featureFlagsServerFliptSourceCreate } from "./feature-flags-server-flipt-source.ts";
+import { featureFlagsServerFliptSourceOptions } from "./feature-flags-server-flipt-source-options.ts";
 import type { FeatureFlagsServerFliptOptions } from "./feature-flags-server-flipt-types.ts";
 import { featureFlagsServerFliptVendorAssert } from "./feature-flags-server-flipt-vendor.ts";
 import {
@@ -23,9 +21,6 @@ import {
 } from "./feature-flags-server-log.ts";
 
 const factory = "featureFlagsServerFliptCreate";
-const retryMsDefault = 5000;
-// boundary: the client's types leave its FetchMode enum out, so the member is named by its value
-const fetchModeStreaming = "streaming" as ClientOptions["fetchMode"];
 
 /**
  * The server's flags backed by Flipt, on its own client in streaming mode, so a change in Flipt
@@ -70,24 +65,25 @@ export const featureFlagsServerFliptCreate = <
 			value: retryMs,
 		});
 	}
+	const resolved = featureFlagsServerFliptSourceOptions({
+		clientToken,
+		entityKind,
+		environment,
+		namespace,
+		retryMs,
+		url,
+		vendor,
+	});
 	return featureFlagsServerCreate<D, K>({
 		flags,
 		onEvaluation: featureFlagsServerFliptEvaluationReport,
 		onFallback: onFallback ?? featureFlagsServerLogFallback,
 		onRecovered: featureFlagsServerLogRecovered,
 		source: featureFlagsServerFliptSourceCreate({
-			entityKind: entityKind ?? "actor",
-			open: () =>
-				FliptClient.init({
-					...vendor,
-					...(clientToken != null && { authentication: { clientToken } }),
-					environment: environment ?? "default",
-					fetchMode: fetchModeStreaming,
-					namespace: namespace ?? "default",
-					url,
-				}),
+			entityKind: resolved.entityKind,
+			open: () => FliptClient.init(resolved.clientOptions),
 			readyTimeoutMs: timeoutMs,
-			retryMs: retryMs ?? retryMsDefault,
+			retryMs: resolved.retryMs,
 		}),
 	});
 };

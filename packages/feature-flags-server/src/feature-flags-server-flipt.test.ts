@@ -251,3 +251,144 @@ describe("featureFlagsServerFlipt source", () => {
 		await expect.poll(() => client.closes()).toBe(1);
 	});
 });
+
+describe("featureFlagsServerFlipt source before and after the client", () => {
+	const never = (): Promise<never> => new Promise(() => undefined);
+	const read = {
+		context: actor,
+		fallback: 10,
+		key: "item-limit",
+	};
+
+	it("fails a read as vendorError until the client is open", async () => {
+		const source = featureFlagsServerFliptSourceCreate({
+			entityKind: "actor",
+			open: never,
+			readyTimeoutMs: 1,
+			retryMs: 1,
+		});
+		expect(await source.read(read)).toEqual({
+			found: false,
+			reason: "vendorError",
+		});
+		await source.close();
+	});
+
+	it("closes before the client opened without throwing, and closes the client once it does", async () => {
+		const client = featureFlagsServerTestFliptCreate({ values: {} });
+		const source = featureFlagsServerFliptSourceCreate({
+			entityKind: "actor",
+			open: async () => client,
+			readyTimeoutMs: 2000,
+			retryMs: 1,
+		});
+		await source.ready;
+		await source.close();
+		expect(client.closes()).toBe(1);
+		expect(await source.read(read)).toEqual({
+			found: false,
+			reason: "vendorError",
+		});
+		const unopened = featureFlagsServerFliptSourceCreate({
+			entityKind: "actor",
+			open: never,
+			readyTimeoutMs: 1,
+			retryMs: 1,
+		});
+		await expect(unopened.close()).resolves.toBeUndefined();
+	});
+
+	it("opens the client once when the first try connects", async () => {
+		let opens = 0;
+		const source = featureFlagsServerFliptSourceCreate({
+			entityKind: "actor",
+			open: async () => {
+				opens += 1;
+				return featureFlagsServerTestFliptCreate({ values: {} });
+			},
+			readyTimeoutMs: 2000,
+			retryMs: 5,
+		});
+		expect(await source.ready).toBe("connected");
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(opens).toBe(1);
+		await source.close();
+	});
+
+	it("stops retrying once a retry connects", async () => {
+		let opens = 0;
+		const source = featureFlagsServerFliptSourceCreate({
+			entityKind: "actor",
+			open: async () => {
+				opens += 1;
+				if (opens < 3) {
+					throw new Error("ECONNREFUSED");
+				}
+				return featureFlagsServerTestFliptCreate({ values: {} });
+			},
+			readyTimeoutMs: 2000,
+			retryMs: 5,
+		});
+		await expect.poll(() => opens, { timeout: 2000 }).toBe(3);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(opens).toBe(3);
+		await source.close();
+	});
+
+	it("waits retryMs between tries, and stops when closed", async () => {
+		let opens = 0;
+		const source = featureFlagsServerFliptSourceCreate({
+			entityKind: "actor",
+			open: async () => {
+				opens += 1;
+				throw new Error("ECONNREFUSED");
+			},
+			readyTimeoutMs: 2000,
+			retryMs: 40,
+		});
+		expect(await source.ready).toBe("failed");
+		await new Promise((resolve) => setTimeout(resolve, 110));
+		await source.close();
+		const atClose = opens;
+		expect(atClose).toBeGreaterThanOrEqual(2);
+		expect(atClose).toBeLessThanOrEqual(4);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(opens).toBeLessThanOrEqual(atClose + 1);
+	});
+
+	it("reports failed, not connected, when closed while the client was still opening", async () => {
+		const client = featureFlagsServerTestFliptCreate({ values: {} });
+		const release: { resolve: () => void } = { resolve: () => undefined };
+		const source = featureFlagsServerFliptSourceCreate({
+			entityKind: "actor",
+			open: () =>
+				new Promise((resolve) => {
+					release.resolve = () => resolve(client);
+				}),
+			readyTimeoutMs: 2000,
+			retryMs: 1,
+		});
+		await source.close();
+		release.resolve();
+		expect(await source.ready).toBe("failed");
+		expect(client.closes()).toBe(1);
+	});
+});
+
+describe("featureFlagsServerFliptCreate against no Flipt", () => {
+	it("reports ready failed, and reads the fallbacks, when Flipt does not answer", async () => {
+		const fallbacks: unknown[] = [];
+		const featureFlags = featureFlagsServerFliptCreate({
+			flags: featureFlagsTestDefs,
+			onFallback: (fallback) => fallbacks.push(fallback),
+			retryMs: 60_000,
+			url: "http://127.0.0.1:1",
+		});
+		expect(await featureFlags.ready).toBe("failed");
+		expect(await featureFlags.context(actor).get("itemLimit")).toBe(10);
+		expect(fallbacks).toEqual([
+			{ flag: "itemLimit", key: "item-limit", reason: "vendorError" },
+		]);
+		await featureFlags.close();
+	});
+});

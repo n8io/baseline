@@ -23,6 +23,7 @@ describe("featureFlagsServerFliptEvaluationReport", () => {
 		["DEFAULT_EVALUATION_REASON", "default"],
 		["FLAG_DISABLED_EVALUATION_REASON", "disabled"],
 		["ERROR_EVALUATION_REASON", "error"],
+		["UNKNOWN_EVALUATION_REASON", "unknown"],
 		["SOMETHING_NEW", "unknown"],
 		[null, "unknown"],
 	])(
