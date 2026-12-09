@@ -7,7 +7,7 @@ import { repoRoot } from "./repo-root.ts";
 // change vendor without changing callers. This test reads what `src/index.ts` of the Packages in
 // `packagesChecked` exports, on every subpath of the Package, and fails when an exported signature
 // names a type imported from the vendor's module (`pg`, `pg-boss`, `redis`, `@sentry/*`, `@launchdarkly/*`,
-// `@openfeature/*`, `@openpanel/*`, `pino`, `drizzle-orm`, `jose`, `openid-client`), or from a schema library
+// `@openfeature/*`, `@flipt-io/*`, `@openpanel/*`, `pino`, `drizzle-orm`, `jose`, `openid-client`), or from a schema library
 // (`zod`, `valibot`, `arktype`, `@hono/zod-openapi`): a Package takes and returns a Standard Schema
 // (`StandardSchemaV1` from `@standard-schema/spec`), never one library's schema type. It also fails when an index exports a `*VendorOptions` type: the `vendor`
 // option's type stays inside the Package, and a Project writes the object inline in its `*-open.ts`
@@ -32,7 +32,7 @@ const packagesChecked = [
 	"redis",
 ] as const;
 const vendorModule =
-	/^(?:pg|pg-boss|redis|pino|jose|openid-client|drizzle-orm(?:\/.+)?|@redis\/.+|@sentry\/.+|@launchdarkly\/.+|@openfeature\/.+|@openpanel\/.+|zod|valibot|@valibot\/.+|arktype|@hono\/zod-openapi)$/;
+	/^(?:pg|pg-boss|redis|pino|jose|openid-client|drizzle-orm(?:\/.+)?|@redis\/.+|@sentry\/.+|@launchdarkly\/.+|@openfeature\/.+|@flipt-io\/.+|@openpanel\/.+|zod|valibot|@valibot\/.+|arktype|@hono\/zod-openapi)$/;
 
 // Exports that still name a vendor, each with the reason and the change that removes it. The test
 // fails on a new one, and on an entry that no longer names a vendor, so the list only shrinks.

@@ -7,6 +7,11 @@ export {
 	featureFlagsClientContractRun,
 } from "./core/feature-flags-client.contract.ts";
 export {
+	type FeatureFlagsFliptTestFlag,
+	featureFlagsFliptTestEvaluatorCreate,
+	featureFlagsFliptTestEvaluatorFlagOf,
+} from "./core/feature-flags-flipt-test-evaluator.ts";
+export {
 	type FeatureFlagsServerContractHarness,
 	featureFlagsServerContractRun,
 } from "./core/feature-flags-server.contract.ts";

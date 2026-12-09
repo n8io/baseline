@@ -1,7 +1,6 @@
 import { LaunchDarklyProvider } from "@launchdarkly/openfeature-node-server";
 import type {
 	FeatureFlagDefinitions,
-	FeatureFlagFallback,
 	FeatureFlagKinds,
 	FeatureFlags,
 	FeatureFlagsReadyStatus,
@@ -24,18 +23,13 @@ import { featureFlagsServerLaunchDarklyContext } from "./feature-flags-server-la
 import { featureFlagsServerLaunchDarklyEvaluationReport } from "./feature-flags-server-launch-darkly-evaluation-report.ts";
 import { featureFlagsServerLaunchDarklyRead } from "./feature-flags-server-launch-darkly-read.ts";
 import type { FeatureFlagsServerLaunchDarklyOptions } from "./feature-flags-server-launch-darkly-types.ts";
-import { featureFlagsServerLoggerDefault as logger } from "./feature-flags-server-logger-default.ts";
+import {
+	featureFlagsServerLogFallback,
+	featureFlagsServerLogRecovered,
+} from "./feature-flags-server-log.ts";
 
 // Bounds close(), so shutdown never waits long on LaunchDarkly delivering its last events.
 const closeTimeoutMs = 2000;
-
-const fallbackLog = ({ flag, key, reason }: FeatureFlagFallback): void => {
-	logger().warn({ flag, key, reason }, "Feature flag fell back to its default");
-};
-
-const recoveredLog = (): void => {
-	logger().info("Feature flag service answers again");
-};
 
 const statusAfter = async ({
 	pending,
@@ -132,8 +126,8 @@ export const featureFlagsServerLaunchDarklyCreate = <
 	return featureFlagsServerCreate<D, K>({
 		flags,
 		onEvaluation: featureFlagsServerLaunchDarklyEvaluationReport,
-		onFallback: onFallback ?? fallbackLog,
-		onRecovered: recoveredLog,
+		onFallback: onFallback ?? featureFlagsServerLogFallback,
+		onRecovered: featureFlagsServerLogRecovered,
 		source,
 	});
 };

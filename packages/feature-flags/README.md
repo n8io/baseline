@@ -83,6 +83,7 @@ Up to 2.x the surfaces were subpaths of this Package (`/launchdarkly`, `/launchd
 - `featureFlagsClientCreate({ flags, source, onFallback? })` takes a `FeatureFlagsClientSource` (a synchronous `read`, `subscribe`, `contextSet`, `ready`, `close()`) and returns a `FeatureFlagsClient`.
 - A source answers each read with a `FeatureFlagRead`; `onEvaluation` receives a `FeatureFlagEvaluation` per read. `featureFlagsContextFreeze(context)` gives the `FeatureFlagContextResolved` a source sees.
 - `featureFlagsOptionsStringRequire`, `featureFlagsOptionsTimeoutMsResolve` and `featureFlagsOptionsDomainCreate` check a factory's key and `readyTimeoutMs`, and name its own OpenFeature domain, the same way in every adapter.
+- `featureFlagsFliptContext({ context, entityKind })` and `featureFlagsFliptRead({ attributes, entityId, evaluator, fallback, key })` are the Flipt adapters' shared mapping (`FeatureFlagsFliptContextResolved`, `FeatureFlagsFliptEvaluator`, `FeatureFlagsFliptRequest`): the context becomes an entity id (`featureFlagsFliptContextEntityIdAnonymous` when the kind is absent) and flat strings, and the fallback's type picks the evaluation. `featureFlagsFliptTestEvaluatorCreate({ flagOf })`, `featureFlagsFliptTestEvaluatorFlagOf(value)` and `FeatureFlagsFliptTestFlag` (from `/test-contracts`, workspace-only) stand in for Flipt's client in an adapter's tests, shaped from its real answers.
 
 </details>
 

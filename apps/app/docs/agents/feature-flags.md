@@ -4,7 +4,7 @@ Read when you add, read, test or remove a feature flag, or add a flag kind (`cus
 
 ## Rules
 
-1. Import the `@n8io/baseline-feature-flags*` Packages only. Never import LaunchDarkly or OpenFeature (lint A31).
+1. Import the `@n8io/baseline-feature-flags*` Packages only. Never import LaunchDarkly, OpenFeature or Flipt (lint A31).
 2. Declare every flag in `src/flags.ts` with `featureFlagsDefine`, nowhere else (A32).
 3. `key` is the flag service's key, written in `src/flags.ts` only (A33). Code reads a flag by its name: `get("exampleFlag")`.
 4. `fallback` is the safe value when the service is down: off, closed, the old behaviour.

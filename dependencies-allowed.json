@@ -1,4 +1,5 @@
 {
+	"@flipt-io/flipt-client-js": "Flipt's evaluation client for Node and browsers, optional peer of the server and browser adapters (feature-flags-server, feature-flags-browser)",
 	"@hono/zod-openapi": "Hono routes with OpenAPI from Zod schemas (http)",
 	"@launchdarkly/js-client-sdk": "LaunchDarkly's browser SDK, peer of the browser adapter (feature-flags-browser)",
 	"@launchdarkly/node-server-sdk": "LaunchDarkly's Node SDK, peer of the server adapter (feature-flags-server)",

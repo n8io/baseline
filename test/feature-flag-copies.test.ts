@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 const copies = {
 	telemetry: "packages/telemetry/src/telemetry-feature-flag.ts",
 	featureFlags:
-		"packages/feature-flags-server/src/feature-flags-server-launch-darkly-evaluation.ts",
+		"packages/feature-flags-server/src/feature-flags-server-evaluation.ts",
 };
 
 const sharedRead = (
@@ -29,7 +29,7 @@ const sharedRead = (
 		.replace(/\bexport /g, "")
 		.replace(/\bTelemetryFeatureFlagEvaluation\b|\bEvaluation\b/g, "EVALUATION")
 		.replace(
-			/\btelemetryFeatureFlagEvaluationRecord\b|\bfeatureFlagsServerLaunchDarklyEvaluationRecord\b/g,
+			/\btelemetryFeatureFlagEvaluationRecord\b|\bfeatureFlagsServerEvaluationRecord\b/g,
 			"RECORD",
 		)
 		.replace(/\btelemetryScope\b|\bscope\b/g, "SCOPE")

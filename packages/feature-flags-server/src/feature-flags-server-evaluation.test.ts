@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { featureFlagsServerLaunchDarklyEvaluationRecord } from "./feature-flags-server-launch-darkly-evaluation.ts";
+import { featureFlagsServerEvaluationRecord } from "./feature-flags-server-evaluation.ts";
 import { featureFlagsServerTestLogsCapture } from "./feature-flags-server-test-logs.ts";
 
 const { clear, records, scopes } = featureFlagsServerTestLogsCapture();
@@ -8,9 +8,9 @@ beforeEach(() => {
 	clear();
 });
 
-describe("featureFlagsServerLaunchDarklyEvaluationRecord", () => {
+describe("featureFlagsServerEvaluationRecord", () => {
 	it("emits a feature_flag.evaluation log record with the convention's attributes", () => {
-		featureFlagsServerLaunchDarklyEvaluationRecord({
+		featureFlagsServerEvaluationRecord({
 			key: "checkout-redesign",
 			providerName: "launchdarkly",
 			reason: "targeting_match",
@@ -27,7 +27,7 @@ describe("featureFlagsServerLaunchDarklyEvaluationRecord", () => {
 	});
 
 	it("records the variant and not the value when the service gave a variant", () => {
-		featureFlagsServerLaunchDarklyEvaluationRecord({
+		featureFlagsServerEvaluationRecord({
 			key: "hero-copy",
 			value: true,
 			variant: "b",
@@ -39,7 +39,7 @@ describe("featureFlagsServerLaunchDarklyEvaluationRecord", () => {
 	});
 
 	it("records a number as the value, when the service gave no variant", () => {
-		featureFlagsServerLaunchDarklyEvaluationRecord({
+		featureFlagsServerEvaluationRecord({
 			key: "item-limit",
 			value: 3,
 		});
@@ -50,11 +50,11 @@ describe("featureFlagsServerLaunchDarklyEvaluationRecord", () => {
 	});
 
 	it("never records an object or a string as the value", () => {
-		featureFlagsServerLaunchDarklyEvaluationRecord({
+		featureFlagsServerEvaluationRecord({
 			key: "a",
 			value: { big: true },
 		});
-		featureFlagsServerLaunchDarklyEvaluationRecord({
+		featureFlagsServerEvaluationRecord({
 			key: "b",
 			value: "jane@example.com",
 		});
@@ -65,7 +65,7 @@ describe("featureFlagsServerLaunchDarklyEvaluationRecord", () => {
 	});
 
 	it("sets error.type on a failure", () => {
-		featureFlagsServerLaunchDarklyEvaluationRecord({
+		featureFlagsServerEvaluationRecord({
 			errorType: "flag_not_found",
 			key: "gone",
 			reason: "error",
