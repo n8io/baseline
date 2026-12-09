@@ -100,7 +100,7 @@ const indexExportsOf = (source: string): { file: string; name: string }[] =>
 			.map((name) => ({ file: m[2] ?? "", name })),
 	);
 
-// Each subpath entry of a Package: `src/index.ts`, `src/<subpath>/index.ts`, a vendor's own entry (`src/flipt.ts`, `src/launch-darkly.ts`), and so on, read from
+// Each subpath entry of a Package: `src/index.ts`, `src/<subpath>/index.ts`, a vendor's own entry (`src/flipt.ts`, `src/launch-darkly.ts`, `src/openpanel.ts`, `src/sentry.ts`), and so on, read from
 // the `exports` map. An entry that only re-exports another entry's names is read too, and resolves
 // each name against the entry's own directory.
 const entriesOf = (pkg: string): string[] => {
@@ -109,7 +109,8 @@ const entriesOf = (pkg: string): string[] => {
 	) as { exports: Record<string, string> };
 	return Object.values(packageJson.exports).filter(
 		(file) =>
-			file.endsWith("index.ts") || /\/(?:flipt|launch-darkly)\.ts$/.test(file),
+			file.endsWith("index.ts") ||
+			/\/(?:flipt|launch-darkly|openpanel|sentry)\.ts$/.test(file),
 	);
 };
 
@@ -231,5 +232,27 @@ describe("vendor-neutral public types", () => {
 			),
 		);
 		expect(exported).toEqual([]);
+	});
+
+	it("names no vendor in the symbols a Package root exports", () => {
+		const vendorName = /openpanel|sentry|launchdarkly|flipt/i;
+		const named = packagesChecked.flatMap((pkg) => {
+			const packageJson = JSON.parse(
+				readFileSync(
+					path.join(repoRoot, "packages", pkg, "package.json"),
+					"utf8",
+				),
+			) as { exports: Record<string, string> };
+			const root = packageJson.exports["."];
+			if (root === undefined) {
+				return [];
+			}
+			return indexExportsOf(
+				readFileSync(path.join(repoRoot, "packages", pkg, root), "utf8"),
+			)
+				.filter(({ name }) => vendorName.test(name))
+				.map(({ name }) => `${pkg}:${name}`);
+		});
+		expect(named).toEqual([]);
 	});
 });
