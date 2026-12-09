@@ -1,5 +1,11 @@
 # @n8io/baseline-http
 
+## 6.1.0
+
+### Minor Changes
+
+- 7a53faf: `httpSecureHeadersCreate` takes `scriptSrc`, sources added to the CSP's `script-src` after `'self'` and the nonce, such as `'wasm-unsafe-eval'` for a page that compiles WebAssembly. Without it the policy is unchanged.
+
 ## 6.0.0
 
 ### Major Changes

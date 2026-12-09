@@ -1,5 +1,21 @@
 # app
 
+## 26.0.0
+
+### Major Changes
+
+- 7a53faf: Wire Flipt v2 into the Template as a second feature flag service, chosen in one place. `src/feature-flags-open.ts` (the Server) and `src/feature-flags-browser-open.ts` (the browser) now hold every vendor name: Flipt with `FLIPT_URL`, else LaunchDarkly with `LAUNCHDARKLY_SDK_KEY`. A Project with the feature-flags piece adapts: `featureFlagsOpen` takes `{ env: ENV, steps }`, the page config is `{ actorId, settings }` (was `clientSideId`), `src/ui/feature-flags-client-side-id-context.ts` is now `feature-flags-client-settings-context.ts`, `server.ts` takes the CSP origins, the load context and a new `/flags` route from `featureFlagsOpenSettingsGet`, and `featureFlagsBrowserClientCreate` moved to `featureFlagsBrowserOpen`. `/flags` is a same-origin route for Flipt's client API, pinned to `FLIPT_ENVIRONMENT` and `FLIPT_NAMESPACE`, that adds a read-only token and passes the event stream through, so the browser holds no token and the CSP stays same-origin. New: `FLIPT_*` variables in `.env.schema` (`FLIPT_TOKEN` and `FLIPT_BROWSER_TOKEN` are Infisical secrets), `FLIPT_HOST_PORT` (derived per Project), a `flipt` service and its `flipt` volume in `compose.yaml` (image pinned by digest, flags in a Git repository on the volume) and `deploy/flipt/` (config and a Kubernetes manifest with a PVC), a Flipt section in `docs/agents/deploy.md`, `src/feature-flags-open.flipt.test.ts` `test/integration/integration-ports.ts` and `integration-flipt-url.ts`, `pnpm test:integration` starting Flipt, and a `pnpm exec varlock run -- docker compose up -d --wait flipt` step in the `integration` job. Add `@flipt-io/flipt-client-js` to the dependencies.
+
+### Patch Changes
+
+- Updated dependencies [565f3ed]
+- Updated dependencies [7a77135]
+- Updated dependencies [7a53faf]
+  - @n8io/baseline-feature-flags@3.1.0
+  - @n8io/baseline-feature-flags-server@1.1.0
+  - @n8io/baseline-feature-flags-browser@1.1.0
+  - @n8io/baseline-http@6.1.0
+
 ## 25.1.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # @n8io/baseline-feature-flags
 
+## 3.1.0
+
+### Minor Changes
+
+- 565f3ed: Add Flipt as a second flag vendor. `featureFlagsServerFliptCreate` (`@n8io/baseline-feature-flags-server/flipt`) and `featureFlagsBrowserFliptCreate` (`@n8io/baseline-feature-flags-browser/flipt`) run on `@flipt-io/flipt-client-js` in streaming mode, with `featureFlagsBrowserFliptOrigins` for the CSP. The `actor` kind's id is Flipt's entity id, other kinds flatten to `<kind>.<attribute>` strings, a context without that kind has the entity id `anonymous`, a number flag reads the attachment object's `value` or a numeric variant key, an object flag reads the attachment object, a flag's default variant is its value, and a start Flipt did not answer is retried. The shared read and context code lives in `@n8io/baseline-feature-flags/adapter`. Every vendor peer is now optional, so a Project installs only its vendor's. The server's `feature_flag.evaluation` record names its provider (`launchdarkly` or `flipt`), and the package descriptions no longer say LaunchDarkly only.
+
+### Patch Changes
+
+- 7a77135: Document choosing between LaunchDarkly and Flipt, what Flipt does not do, the WebAssembly CSP source and a fresh Flipt's first start.
+
 ## 3.0.2
 
 ### Patch Changes
