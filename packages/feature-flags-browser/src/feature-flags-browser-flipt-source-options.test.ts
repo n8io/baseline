@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { featureFlagsBrowserFliptSourceOptions } from "./feature-flags-browser-flipt-source-options.ts";
+import { featureFlagsBrowserFliptSourceOptionsCreate } from "./feature-flags-browser-flipt-source-options.ts";
 
-describe("featureFlagsBrowserFliptSourceOptions", () => {
+describe("featureFlagsBrowserFliptSourceOptionsCreate", () => {
 	it("streams in the default namespace and environment for the actor kind, retrying every 5 seconds", () => {
-		expect(featureFlagsBrowserFliptSourceOptions({ url: "/flags" })).toEqual({
+		expect(
+			featureFlagsBrowserFliptSourceOptionsCreate({ url: "/flags" }),
+		).toEqual({
 			clientOptions: {
 				environment: "default",
 				fetchMode: "streaming",
@@ -17,7 +19,7 @@ describe("featureFlagsBrowserFliptSourceOptions", () => {
 
 	it("takes what it is given, and passes the vendor's options on", () => {
 		expect(
-			featureFlagsBrowserFliptSourceOptions({
+			featureFlagsBrowserFliptSourceOptionsCreate({
 				entityKind: "customer",
 				environment: "prod",
 				namespace: "web",

@@ -12,7 +12,7 @@ import {
 } from "@n8io/baseline-feature-flags/adapter";
 import { sharedIntegerAssert, sharedTimerMaxMs } from "@n8io/baseline-shared";
 import { featureFlagsBrowserFliptSourceCreate } from "./feature-flags-browser-flipt-source.ts";
-import { featureFlagsBrowserFliptSourceOptions } from "./feature-flags-browser-flipt-source-options.ts";
+import { featureFlagsBrowserFliptSourceOptionsCreate } from "./feature-flags-browser-flipt-source-options.ts";
 import type { FeatureFlagsBrowserFliptOptions } from "./feature-flags-browser-flipt-types.ts";
 import { featureFlagsBrowserFliptVendorAssert } from "./feature-flags-browser-flipt-vendor.ts";
 
@@ -53,7 +53,7 @@ export const featureFlagsBrowserFliptCreate = <
 			value: retryMs,
 		});
 	}
-	const resolved = featureFlagsBrowserFliptSourceOptions({
+	const resolved = featureFlagsBrowserFliptSourceOptionsCreate({
 		entityKind,
 		environment,
 		namespace,

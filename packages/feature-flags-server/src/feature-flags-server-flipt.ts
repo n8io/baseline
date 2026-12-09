@@ -12,7 +12,7 @@ import {
 import { sharedIntegerAssert, sharedTimerMaxMs } from "@n8io/baseline-shared";
 import { featureFlagsServerFliptEvaluationReport } from "./feature-flags-server-flipt-evaluation-report.ts";
 import { featureFlagsServerFliptSourceCreate } from "./feature-flags-server-flipt-source.ts";
-import { featureFlagsServerFliptSourceOptions } from "./feature-flags-server-flipt-source-options.ts";
+import { featureFlagsServerFliptSourceOptionsCreate } from "./feature-flags-server-flipt-source-options.ts";
 import type { FeatureFlagsServerFliptOptions } from "./feature-flags-server-flipt-types.ts";
 import { featureFlagsServerFliptVendorAssert } from "./feature-flags-server-flipt-vendor.ts";
 import {
@@ -65,7 +65,7 @@ export const featureFlagsServerFliptCreate = <
 			value: retryMs,
 		});
 	}
-	const resolved = featureFlagsServerFliptSourceOptions({
+	const resolved = featureFlagsServerFliptSourceOptionsCreate({
 		clientToken,
 		entityKind,
 		environment,

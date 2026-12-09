@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { featureFlagsServerFliptSourceOptions } from "./feature-flags-server-flipt-source-options.ts";
+import { featureFlagsServerFliptSourceOptionsCreate } from "./feature-flags-server-flipt-source-options.ts";
 
-describe("featureFlagsServerFliptSourceOptions", () => {
+describe("featureFlagsServerFliptSourceOptionsCreate", () => {
 	it("streams in the default namespace and environment for the actor kind, with no token, retrying every 5 seconds", () => {
 		expect(
-			featureFlagsServerFliptSourceOptions({ url: "http://flipt:8080" }),
+			featureFlagsServerFliptSourceOptionsCreate({ url: "http://flipt:8080" }),
 		).toEqual({
 			clientOptions: {
 				environment: "default",
@@ -19,7 +19,7 @@ describe("featureFlagsServerFliptSourceOptions", () => {
 
 	it("takes what it is given, and passes the token and the vendor's options on", () => {
 		expect(
-			featureFlagsServerFliptSourceOptions({
+			featureFlagsServerFliptSourceOptionsCreate({
 				clientToken: "secret",
 				entityKind: "customer",
 				environment: "prod",

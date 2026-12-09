@@ -10,7 +10,7 @@ const fetchModeStreaming = "streaming" as ClientOptions["fetchMode"];
  * the client streams, in the `default` namespace and environment, for the `actor` kind, and
  * retries every 5000 ms.
  */
-export const featureFlagsServerFliptSourceOptions = ({
+export const featureFlagsServerFliptSourceOptionsCreate = ({
 	clientToken,
 	entityKind,
 	environment,
