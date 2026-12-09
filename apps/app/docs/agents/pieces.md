@@ -98,9 +98,9 @@ Add the queue and the Worker back: `git revert` the "Remove queue" commit. For e
 
 `pnpm piece-remove analytics`
 
-Analytics events sent to OpenPanel (`@n8io/baseline-analytics`, `src/analytics-open.ts`), each Model's analytics port and the calls its Use cases make after commit, and the `OPENPANEL_` settings in `.env.schema` (and in `.env.production`, once you add it). Nothing else uses it, so it can go in any order.
+Analytics events sent to OpenPanel (`@n8io/baseline-analytics`, `src/analytics-open.ts`), the browser side (`AnalyticsBrowser` and its `src/ui/analytics-*` files, with the `analytics` blocks in `root.tsx` and `server.ts`), each Model's analytics port and the calls its Use cases make after commit, and the `OPENPANEL_` settings in `.env.schema` (and in `.env.production`, once you add it). Nothing else uses it, so it can go in any order.
 
-The `OPENPANEL_` settings are optional, so a new Project deploys before it has an OpenPanel project; until `OPENPANEL_CLIENT_ID` and `OPENPANEL_CLIENT_SECRET` are set, events go to the debug log and are not sent. To send them, add `OPENPANEL_CLIENT_ID=infisical()` and `OPENPANEL_CLIENT_SECRET=infisical()` (and `OPENPANEL_API_URL` for a self-hosted OpenPanel) to `.env.production` and the secrets to the Infisical project.
+The `OPENPANEL_` settings are optional, so a new Project deploys before it has an OpenPanel project; until `OPENPANEL_CLIENT_ID` and `OPENPANEL_CLIENT_SECRET` are set, events go to the debug log and are not sent. To send them, add `OPENPANEL_CLIENT_ID=infisical()` and `OPENPANEL_CLIENT_SECRET=infisical()` (and `OPENPANEL_API_URL` for a self-hosted OpenPanel) to `.env.production` and the secrets to the Infisical project. The browser sends with the client ID alone once that is set, and only from an origin listed under _Allowed domains_ in the OpenPanel project's settings; add your app's origin there or OpenPanel answers 401.
 
 Add analytics back: `git revert` the "Remove analytics" commit. For each Model created after it, copy every `piece-start: analytics` block and `application/*-use-cases-analytics.test.ts` from the example context in `apps/app/src/contexts/` of the Template release named in `.template.json`, renamed to the Model.
 

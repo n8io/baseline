@@ -1,0 +1,35 @@
+// Opens the browser's analytics, tracks the page opening and closes the client when the page hides.
+// `pnpm piece-remove analytics` deletes this file.
+import type { Analytics } from "@n8io/baseline-analytics";
+import { analyticsBrowserOpen } from "../analytics-browser-open.ts";
+import type { AnalyticsClientConfig } from "./analytics-client-config.ts";
+
+type ConfigPresent = NonNullable<AnalyticsClientConfig>;
+
+// Tracks `app.opened` and returns what stops it. close() sends what is buffered with `fetch` keepalive,
+// so it runs on `pagehide`, when the page may be gone before a later send could finish. A client that
+// cannot be made sends nothing: analytics never breaks a page.
+export const analyticsBrowserStart = ({
+	config,
+	create = analyticsBrowserOpen,
+	target,
+}: {
+	config: ConfigPresent;
+	create?: (config: ConfigPresent) => Promise<Analytics>;
+	target: Pick<EventTarget, "addEventListener" | "removeEventListener">;
+}): (() => void) => {
+	const opened = create(config)
+		.then((analytics) => {
+			analytics.track({ actorId: config.actorId, name: "app.opened" });
+			return analytics;
+		})
+		.catch(() => null);
+	const close = () => {
+		void opened.then((analytics) => analytics?.close()).catch(() => undefined);
+	};
+	target.addEventListener("pagehide", close);
+	return () => {
+		target.removeEventListener("pagehide", close);
+		close();
+	};
+};
