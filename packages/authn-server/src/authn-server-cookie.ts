@@ -4,7 +4,7 @@ import {
 	authnCookieOpen,
 	authnCookieSeal,
 	authnCookieSettings,
-} from "@n8io/baseline-authn";
+} from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 

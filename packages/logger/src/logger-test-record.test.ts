@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { loggerCreateFromConfig } from "./logger.ts";
+import { loggerCreate } from "./logger.ts";
 import { loggerTestRecord } from "./logger-test-record.ts";
 
 describe("loggerTestRecord", () => {
 	it("records the calls of one method and keeps them off the real method", () => {
-		const logger = loggerCreateFromConfig({ level: "silent" });
+		const logger = loggerCreate({ level: "silent" });
 		const original = logger.warn;
 
 		using warn = loggerTestRecord({ logger, method: "warn" });
@@ -16,7 +16,7 @@ describe("loggerTestRecord", () => {
 	});
 
 	it("leaves the other methods alone", () => {
-		const logger = loggerCreateFromConfig({ level: "silent" });
+		const logger = loggerCreate({ level: "silent" });
 		const { error } = logger;
 
 		using _warn = loggerTestRecord({ logger, method: "warn" });
@@ -25,7 +25,7 @@ describe("loggerTestRecord", () => {
 	});
 
 	it("puts the real method back when the block ends", () => {
-		const logger = loggerCreateFromConfig({ level: "silent" });
+		const logger = loggerCreate({ level: "silent" });
 		const original = logger.error;
 
 		{
@@ -36,7 +36,7 @@ describe("loggerTestRecord", () => {
 	});
 
 	it("puts the real method back when the block throws", () => {
-		const logger = loggerCreateFromConfig({ level: "silent" });
+		const logger = loggerCreate({ level: "silent" });
 		const original = logger.info;
 
 		expect(() => {
@@ -51,7 +51,7 @@ describe("loggerTestRecord", () => {
 		["null", { callThrough: null }],
 		["false", { callThrough: false }],
 	])("does not call through when callThrough is %s", (_, extra) => {
-		const logger = loggerCreateFromConfig({ level: "silent" });
+		const logger = loggerCreate({ level: "silent" });
 		const heard: unknown[] = [];
 		logger.error = ((...args: unknown[]) => {
 			heard.push(args);
@@ -65,7 +65,7 @@ describe("loggerTestRecord", () => {
 	});
 
 	it("calls the real method with the same arguments when callThrough is true", () => {
-		const logger = loggerCreateFromConfig({ level: "silent" });
+		const logger = loggerCreate({ level: "silent" });
 		const heard: unknown[] = [];
 		logger.error = ((...args: unknown[]) => {
 			heard.push(args);

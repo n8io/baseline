@@ -9,7 +9,7 @@ import {
 } from "@n8io/baseline-analytics";
 import {
 	analyticsOpenpanelCreate,
-	analyticsOpenpanelOrigin,
+	analyticsOpenpanelOrigins,
 } from "@n8io/baseline-analytics/openpanel";
 import { resourceOpen } from "./resource-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
@@ -68,6 +68,8 @@ export const analyticsOpenSettingsGet = ({
 			clientId: env.OPENPANEL_CLIENT_ID,
 			...(env.OPENPANEL_API_URL ? { apiUrl: env.OPENPANEL_API_URL } : {}),
 		},
-		origins: [analyticsOpenpanelOrigin(env.OPENPANEL_API_URL)],
+		origins: analyticsOpenpanelOrigins({
+			vendor: env.OPENPANEL_API_URL ? { apiUrl: env.OPENPANEL_API_URL } : null,
+		}),
 	};
 };

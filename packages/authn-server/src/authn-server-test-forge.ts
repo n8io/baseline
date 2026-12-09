@@ -1,10 +1,9 @@
+import { type Actor, authnCreate } from "@n8io/baseline-authn";
 import {
-	type Actor,
 	authnCookieNames,
 	authnCookieSeal,
-	authnCreate,
 	authnState,
-} from "@n8io/baseline-authn";
+} from "@n8io/baseline-authn/adapter";
 import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { authnServerTestMemoryOptions } from "./authn-server-test-helpers.ts";
 

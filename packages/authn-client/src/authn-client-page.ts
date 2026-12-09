@@ -1,4 +1,5 @@
-import { type Actor, authnRequestUrlPagePath } from "@n8io/baseline-authn";
+import type { Actor } from "@n8io/baseline-authn";
+import { authnRequestUrlPagePath } from "@n8io/baseline-authn/adapter";
 import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { type RouterContextProvider, redirectDocument } from "react-router";
 import { actorContext } from "./actor-context.ts";

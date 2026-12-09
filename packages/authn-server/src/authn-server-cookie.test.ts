@@ -1,4 +1,4 @@
-import { authnCookieKey, authnCookieNames } from "@n8io/baseline-authn";
+import { authnCookieKey, authnCookieNames } from "@n8io/baseline-authn/adapter";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import {
