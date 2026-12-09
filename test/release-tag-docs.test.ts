@@ -35,7 +35,7 @@ describe("when v<major> moves", () => {
 	it("waits for no changesets left, as release.yml does", () => {
 		expect(step).toContain("no changesets left");
 		expect(workflow).toContain(
-			"steps.changesets.outputs.has-changesets == 'false'",
+			"needs.version.outputs.has-changesets == 'false'",
 		);
 	});
 });

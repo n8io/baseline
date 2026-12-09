@@ -18,7 +18,7 @@
 		"node-version-sync": "node scripts/node-version-sync.ts",
 		"pre-pr": "node --import ./apps/app/scripts/node-version-require.ts scripts/pre-pr.ts",
 		"readme-svg": "node --import ./apps/app/scripts/node-version-require.ts scripts/readme-svg-write.ts",
-		"release:publish": "changeset publish && node --import ./apps/app/scripts/node-version-require.ts scripts/release-npm-wait.ts",
+		"release:publish": "changeset publish && node --import ./apps/app/scripts/node-version-require.ts scripts/release-npm-wait.ts && node --import ./apps/app/scripts/node-version-require.ts scripts/release-major-tag.ts",
 		"release:verify": "node --import ./apps/app/scripts/node-version-require.ts scripts/release-verify.ts",
 		"test": "vitest run",
 		"test:unit": "turbo run test:unit",
