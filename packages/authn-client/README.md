@@ -6,6 +6,8 @@
 pnpm add @n8io/baseline-authn-client
 ```
 
+![A loader reads the Actor from the load context or redirects to /auth/sign-in with a returnTo, and the browser refresh middleware renews a token with under a minute left once per tab, using Web Locks, before a navigation](https://raw.githubusercontent.com/n8io/baseline/main/docs/readme/authn-client.svg)
+
 ## Guarantees
 
 | You get                                 | How                                                                                                                              |
@@ -17,6 +19,10 @@ pnpm add @n8io/baseline-authn-client
 | **A small browser bundle**              | `/browser` imports nothing but React Router's types: no schema library, no `@n8io/baseline-authn`.                               |
 
 ## Example
+
+### Server (`@n8io/baseline-authn-server`)
+
+The Server's cookie middleware sets `c.var.actor` and `c.var.authnExpiresAt`; see [`@n8io/baseline-authn-server`](../authn-server/README.md) for mounting it and the `/auth` routes. Your load context hands them to React Router:
 
 ```ts
 // src/ui/context.ts: fill the contexts from the Hono request.
@@ -32,6 +38,8 @@ new RouterContextProvider(
 	]),
 );
 ```
+
+### Client (`@n8io/baseline-authn-client`)
 
 ```tsx
 // src/ui/root.tsx: refresh in the browser; the root loader returns authnExpiresAt for it.

@@ -6,6 +6,8 @@
 pnpm add @n8io/baseline-authn-server @n8io/baseline-authn
 ```
 
+![A request meets the middleware: a valid cookie or bearer token becomes the Actor on c.var.actor, no token stays anonymous, an invalid token is a 401 on the API or cleared cookies and sign-in on a page, and a page GET expiring within 10 seconds goes through /auth/refresh](https://raw.githubusercontent.com/n8io/baseline/main/docs/readme/authn-server.svg)
+
 ## Guarantees
 
 | You get                                 | How                                                                                                                                 |
@@ -18,6 +20,8 @@ pnpm add @n8io/baseline-authn-server @n8io/baseline-authn
 | **No provider code here**               | The routes speak HTTP only; the code flow, tokens and cookie encryption are `@n8io/baseline-authn`'s, so no export names a vendor.  |
 
 ## Example
+
+### Server (`@n8io/baseline-authn-server`)
 
 ```ts
 import { authnCreate } from "@n8io/baseline-authn";
@@ -34,6 +38,18 @@ app.use("*", except(["/api/*"], pages));
 app.use("/api/v1/*", authnServerMiddlewareCreate(authn, { source: "bearer" }));
 app.route("/auth", authnServerRoutesCreate(authn));
 app.get("/api/v1/me", (c) => c.json(authnServerActorRequire(c)));
+```
+
+### Client (`@n8io/baseline-authn-client`)
+
+A React Router UI reads the Actor this middleware sets: fill its load context from `c.var.actor` and `c.var.authnExpiresAt`, then call `authnClientPageActorRequire` in a loader. See [`@n8io/baseline-authn-client`](../authn-client/README.md) for the full setup.
+
+```ts
+import { authnClientPageActorRequire } from "@n8io/baseline-authn-client";
+import type { Route } from "./+types/foo";
+
+export const loader = (args: Route.LoaderArgs) =>
+	authnClientPageActorRequire(args); // the Actor, or a redirect to /auth/sign-in
 ```
 
 A route test builds its own app with `authnTestBearerCreate` from `@n8io/baseline-authn/testing`, as that Package's README shows.

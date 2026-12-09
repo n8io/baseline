@@ -1,6 +1,6 @@
 # @n8io/baseline-feature-flags-react
 
-**Read a feature flag in a React component with the type its declaration gives it, and the declared fallback before the flags are in**, so a server render and hydration never disagree. The declarations are in [`@n8io/baseline-feature-flags`](https://github.com/n8io/baseline/tree/main/packages/feature-flags), and the browser client the Provider takes is in [`@n8io/baseline-feature-flags-browser`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-browser).
+**Read a feature flag in a React component with the type its declaration gives it, and the declared fallback before the flags are in**, so a server render and hydration never disagree. The declarations are in [`@n8io/baseline-feature-flags`](https://github.com/n8io/baseline/tree/main/packages/feature-flags), and the browser client the Provider takes is in [`@n8io/baseline-feature-flags-browser`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-browser); its server side is [`@n8io/baseline-feature-flags-server`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-server).
 
 ```sh
 pnpm add @n8io/baseline-feature-flags-react @n8io/baseline-feature-flags react

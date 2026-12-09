@@ -8,6 +8,10 @@ pnpm add @n8io/baseline-feature-flags-browser @n8io/baseline-feature-flags @laun
 
 On Flipt instead, add `@flipt-io/flipt-client-js` and skip the LaunchDarkly and OpenFeature peers: every vendor peer is optional, and each adapter imports only its own.
 
+![A browser flag read: flags.get reads synchronously from the snapshot the browser holds and is the declared fallback until ready settles connected; a later streamed change to one flag calls only that flag's subscribe listener, and contextSet replaces the whole context](https://raw.githubusercontent.com/n8io/baseline/main/docs/readme/feature-flags-browser.svg)
+
+Server side: see [`@n8io/baseline-feature-flags-server`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-server), which reads the same declarations. A server render returns the declared fallbacks; see [`@n8io/baseline-feature-flags-react`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-react) for hydration.
+
 ## Guarantees
 
 | You get                 | How                                                                                                                                 |
@@ -49,6 +53,19 @@ const { flags, ready } = featureFlagsBrowserFliptCreate({
 ```
 
 In tests, use `featureFlagsMemoryClientCreate({ flags, context, values })` from `@n8io/baseline-feature-flags/testing`, with `valuesSet(values)` to push a change.
+
+```ts
+import { featureFlagsMemoryClientCreate } from "@n8io/baseline-feature-flags/testing";
+
+const { flags, valuesSet } = featureFlagsMemoryClientCreate({
+	context: { actor: { id: "user-1" } },
+	flags: flagDefs,
+	kinds: { actor: "required", customer: "optional" },
+	values: { checkoutRedesign: false },
+});
+flags.subscribe("checkoutRedesign", render);
+valuesSet({ checkoutRedesign: true }); // render runs
+```
 
 ## Reference
 
