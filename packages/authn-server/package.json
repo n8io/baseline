@@ -49,7 +49,7 @@
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"hono": "^4.13.23",
-		"jose": "^6.2.18"
+		"jose": "^6.2.19"
 	},
 	"peerDependencies": {
 		"@opentelemetry/api": "^1.10.0",

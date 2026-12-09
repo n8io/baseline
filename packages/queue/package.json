@@ -48,7 +48,7 @@
 		"@n8io/baseline-shared": "workspace:^",
 		"@opentelemetry/core": "3.1.1",
 		"@standard-schema/spec": "^1.1.0",
-		"pg-boss": "^12.40.0"
+		"pg-boss": "^12.40.1"
 	},
 	"devDependencies": {
 		"@n8io/baseline-postgres": "workspace:^",

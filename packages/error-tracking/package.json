@@ -45,7 +45,7 @@
 	"dependencies": {
 		"@n8io/baseline-logger": "workspace:^",
 		"@n8io/baseline-shared": "workspace:^",
-		"@sentry/core": "^11.20.0"
+		"@sentry/core": "^11.23.0"
 	},
 	"devDependencies": {
 		"@stryker-mutator/core": "^10.1.1",
