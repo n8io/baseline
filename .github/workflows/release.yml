@@ -87,7 +87,8 @@ jobs:
         with:
           # The release tags go through the GitHub API with this token.
           github-token: ${{ steps.app-token.outputs.token }}
-          publish-script: pnpm changeset publish
+          # Publishes, then waits for npm to serve every Package so the release tags follow installable versions.
+          publish-script: pnpm release:publish
         env:
           # Provenance needs n8io/baseline to be public.
           NPM_CONFIG_PROVENANCE: "true"
