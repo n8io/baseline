@@ -22,8 +22,9 @@ export const linkRewrite = ({
 	const assets: string[] = [];
 	let fenced = false;
 	const lines = markdown.split("\n").map((line) => {
-		if (line.startsWith("```")) fenced = !fenced;
-		if (fenced || line.startsWith("```")) return line;
+		const fence = /^\s*(?:```|~~~)/.test(line);
+		if (fence) fenced = !fenced;
+		if (fenced || fence) return line;
 
 		return line.replace(
 			linkPattern,

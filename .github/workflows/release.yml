@@ -121,15 +121,15 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - id: version
         run: echo "release=v$(node -p 'require("./apps/app/package.json").version.split(".")[0]')" >> "$GITHUB_OUTPUT"
-      # Repository links in both builds point at this release's app@<version> tag.
+      # Repository links in both builds point at the release commit.
       - env:
           RELEASE: ${{ steps.version.outputs.release }}
           SITE_OUT: ${{ runner.temp }}/site-release
-          SITE_RELEASE: "true"
+          SITE_REF: ${{ github.sha }}
         run: SITE_BASE="/baseline/$RELEASE/" pnpm --filter site build
       - env:
           SITE_OUT: ${{ runner.temp }}/site-latest
-          SITE_RELEASE: "true"
+          SITE_REF: ${{ github.sha }}
         run: SITE_BASE=/baseline/latest/ pnpm --filter site build
       - id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0

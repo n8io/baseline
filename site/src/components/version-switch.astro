@@ -57,11 +57,12 @@ const current = base.split("/").filter(Boolean).at(-1) ?? "dev";
 				})
 				.catch(() => {});
 			select.addEventListener('change', async () => {
-				const rest = location.pathname.slice(base.length) + location.search + location.hash;
-				const origin = new URL(root, location.origin);
-				const same = new URL(`${select.value}/${rest}`, origin);
+				const home = new URL(`${select.value}/`, new URL(root, location.origin));
+				const same = new URL(location.pathname.slice(base.length), home);
+				same.search = location.search;
+				same.hash = location.hash;
 				const found = await fetch(same, { method: 'HEAD' }).then((r) => r.ok, () => false);
-				location.assign(found ? same : new URL(`${select.value}/`, origin));
+				location.assign(found ? same : home);
 			});
 		}
 	}

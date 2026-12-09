@@ -78,9 +78,14 @@
 	max-width: 100%;
 }
 
-/* The landing page has its own hero; the splash page's title would repeat it. */
-body:has(.landing) h1#_top {
-	display: none;
+/* The landing page's hero diagram shows the name, so the splash title's panel is hidden from sight
+   but its h1 stays for screen readers and search. */
+body:has(.landing) .content-panel:has(h1#_top) {
+	block-size: 1px;
+	clip-path: inset(50%);
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
 }
 
 /* The current page is marked quietly: the accent as text, not a filled bar. */

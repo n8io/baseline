@@ -22,8 +22,8 @@ pnpm --filter site build   # generate, build, validate links, index for search (
 pnpm --filter site test    # generator, link rewriting, versions, landing snippets
 ```
 
-`SITE_BASE` is the path served (default `/`), `SITE_OUT` the output folder (default `dist`), `SITE_RELEASE=true` pins repository links to the release tag.
+`SITE_BASE` is the path served (default `/`), `SITE_OUT` the output folder (default `dist`), `SITE_REF` pins repository links to a commit (the release workflow passes the release commit; default `main`).
 
 ## Versions
 
-`release.yml`'s `site` job runs after a release that published. It builds `/baseline/v<major>/` and `/baseline/latest/`, then `site/scripts/site-publish.ts` adds both to the `gh-pages` branch beside the older majors, rewrites `versions.json` and the root redirect to `latest/`, and pushes with the release App's token. An older major republished never replaces `latest/`. The header's version switch reads `versions.json` at runtime, so a frozen version lists newer ones. CI's `site` job builds and tests the site on a pull request that changes what it is made from.
+`release.yml`'s `site` job runs after a release that published. It builds `/baseline/v<major>/` and `/baseline/latest/`, then `site/scripts/site-publish.ts` adds both to the `gh-pages` branch beside the older majors, rewrites `versions.json` and the root redirect to `latest/`, and pushes with the release App's token. An older major republished never replaces `latest/`. The header's version switch reads `versions.json` at runtime, so a frozen version lists newer ones. Pages serves the `gh-pages` branch (Settings, Pages, Deploy from a branch: `gh-pages`, `/`), set once by hand. CI's `site` job builds and tests the site on a pull request that changes what it is made from.

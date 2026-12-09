@@ -1,7 +1,7 @@
 // Writes the site's content from the repository, so the site cannot drift from the code: the landing
 // data from the root README, and a page each for the Packages' READMEs, docs/getting-started.md and
 // docs/adr. Everything it writes is gitignored; change the README, not the site.
-// Usage: node scripts/site-content-write.ts   (SITE_BASE sets the base path, SITE_RELEASE=true pins repository links to the release tag)
+// Usage: node scripts/site-content-write.ts   (SITE_BASE sets the base path, SITE_REF pins repository links to a commit, default main)
 import {
 	cpSync,
 	existsSync,
@@ -14,7 +14,6 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { type SiteContentRepo, siteContentCreate } from "./site-content.ts";
-import { siteRefCreate } from "./site-ref.ts";
 
 const siteRoot = path.resolve(import.meta.dirname, "..");
 const repoRoot = path.resolve(siteRoot, "..");
@@ -38,10 +37,8 @@ const { version } = JSON.parse(repo.read("apps/app/package.json")) as {
 };
 const content = siteContentCreate({
 	base: process.env["SITE_BASE"] ?? "/",
-	ref: siteRefCreate({
-		release: process.env["SITE_RELEASE"] === "true",
-		version,
-	}),
+	// The release workflow passes the release commit, which exists even when only Packages were released.
+	ref: process.env["SITE_REF"] ?? "main",
 	repo,
 });
 

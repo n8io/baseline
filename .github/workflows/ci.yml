@@ -48,7 +48,7 @@ jobs:
             # Its own line, so a failed diff fails the job (and the jobs run) instead of reading as empty.
             files=$(git diff --name-only --no-renames "$BASE...HEAD")
             # The site is generated from these, so only a change to one of them can change it.
-            if ! grep -qE '^(README\.md$|docs/|packages/[^/]+/README\.md$|site/|apps/app/package\.json$|pnpm-lock\.yaml$)' <<< "$files"; then site=false; fi
+            if ! grep -qE '^(README\.md$|docs/|packages/[^/]+/README\.md$|site/|apps/app/package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|\.github/workflows/ci\.yml$)' <<< "$files"; then site=false; fi
             # The Template's Markdown ships to Projects, whose tests read it, so it counts as code here.
             if ! grep -qv '\.md$' <<< "$files" && ! grep -q '^apps/app/' <<< "$files"; then code=false; fi
             # The Version packages PR only moves versions and changelogs of Packages, which the render and

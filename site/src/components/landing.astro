@@ -14,13 +14,12 @@ const path = (page: string) => siteBasePathCreate(base, page);
 
 <div class="landing not-content">
 	<section class="hero">
-		<h1>baseline</h1>
+		<img src={path("readme/root-hero.svg")} alt={landing.heroAlt} width="880" />
 		<p class="intro">{landing.intro}</p>
 		<div class="actions">
 			<a class="button primary" href={path("getting-started/")}>Get started</a>
 			<a class="button" href="#packages">Packages</a>
 		</div>
-		<img src={path("readme/root-hero.svg")} alt={landing.heroAlt} width="880" />
 	</section>
 
 	<section id="start" data-reveal>
@@ -77,14 +76,6 @@ const path = (page: string) => siteBasePathCreate(base, page);
 	section {
 		margin-top: 4rem;
 	}
-	h1 {
-		color: var(--sl-color-white);
-		font-size: clamp(2.25rem, 6vw, 3.5rem);
-		font-weight: 650;
-		letter-spacing: -0.03em;
-		line-height: 1.05;
-		margin: 0;
-	}
 	h2 {
 		color: var(--sl-color-white);
 		font-size: var(--sl-text-2xl);
@@ -96,7 +87,7 @@ const path = (page: string) => siteBasePathCreate(base, page);
 		color: var(--sl-color-gray-2);
 		font-size: var(--sl-text-lg);
 		line-height: 1.6;
-		margin: 1rem 0 1.5rem;
+		margin: 2rem 0 1.5rem;
 		max-width: 40rem;
 	}
 	.line {

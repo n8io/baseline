@@ -1,7 +1,7 @@
 // Where a repository path lives on the site, as a path under the site's base ("packages/result/"),
 // or undefined when the site has no page for it and the link goes to GitHub instead.
 export const sitePagePathFind = (repoPath: string): string | undefined => {
-	const packageName = /^packages\/([\w-]+)(?:\/README\.md)?$/.exec(
+	const packageName = /^packages\/([\w-]+)(?:\/(?:README\.md)?)?$/.exec(
 		repoPath,
 	)?.[1];
 	if (packageName !== undefined) return `packages/${packageName}/`;

@@ -69,7 +69,8 @@ export const linkTargetRewrite = ({
 	}
 	const view = kind === "directory" ? "tree" : "blob";
 
-	return {
-		target: `${new URL([view, ref, repoPath].join("/"), repositoryUrl).href}${hash}`,
-	};
+	const onGitHub = new URL([view, ref, repoPath].join("/"), repositoryUrl);
+	onGitHub.hash = hash;
+
+	return { target: onGitHub.href };
 };
