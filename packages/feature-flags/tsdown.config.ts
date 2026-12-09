@@ -5,6 +5,7 @@ export default defineConfig({
 	dts: true,
 	entry: {
 		adapter: "src/adapter.ts",
+		"adapter-flipt": "src/adapter-flipt.ts",
 		index: "src/index.ts",
 		testing: "src/testing.ts",
 	},

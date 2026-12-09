@@ -1,7 +1,6 @@
 // Entry point for the HTTP server: the API, sign-in, pages and live streams. A block marked
 // with a Piece's name belongs to that Piece; `pnpm piece-remove` takes it out.
 import type { Server } from "node:http";
-import { analyticsOpenpanelOrigin } from "@n8io/baseline-analytics";
 import { authnCreate } from "@n8io/baseline-authn";
 import {
 	authnServerActorRequire,
@@ -42,6 +41,7 @@ import { featureFlagsClientSettingsContext } from "#ui/feature-flags-client-sett
 import { serverDevCloseCreate } from "#ui/server-dev-close.ts";
 import packageJson from "../package.json" with { type: "json" };
 import { actorFromClaims } from "./actor-from-claims.ts";
+import { analyticsOpenSettingsGet } from "./analytics-open.ts";
 import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
 import { apiReferenceRoutesCreate } from "./api-reference.ts";
 import { connectionsBootOpen } from "./connections.ts";
@@ -74,19 +74,16 @@ const appCreate = ({
 		httpSecureHeadersCreate({
 			connectSrc: [
 				// piece-start: analytics
-				// The browser's analytics client sends to OpenPanel directly, so the CSP must allow its origin.
-				// Without a client ID there is no client, so nothing is allowed.
-				...(ENV.OPENPANEL_CLIENT_ID
-					? [analyticsOpenpanelOrigin(ENV.OPENPANEL_API_URL)]
-					: []),
+				// The origins the browser's analytics client sends to directly, none without a client.
+				...analyticsOpenSettingsGet({ env: ENV }).origins,
 				// piece-end: analytics
 				// piece-start: feature-flags
-				// The origins the browser's flag client reaches beyond this one: none for Flipt, whose route is here.
+				// The origins the browser's flag client reaches beyond this one.
 				...featureFlagsOpenSettingsGet({ env: ENV }).origins,
 				// piece-end: feature-flags
 			],
 			// piece-start: feature-flags
-			// Flipt's browser client compiles WebAssembly.
+			// What the browser's flag client needs to run, such as WebAssembly.
 			scriptSrc: featureFlagsOpenSettingsGet({ env: ENV }).scriptSrc,
 			// piece-end: feature-flags
 		}),
@@ -326,12 +323,7 @@ const serverStart = async () => {
 			// piece-start: analytics
 			loadContext.set(
 				analyticsClientSettingsContext,
-				ENV.OPENPANEL_CLIENT_ID
-					? {
-							apiUrl: ENV.OPENPANEL_API_URL || null,
-							clientId: ENV.OPENPANEL_CLIENT_ID,
-						}
-					: null,
+				analyticsOpenSettingsGet({ env: ENV }).client,
 			);
 			// piece-end: analytics
 			// piece-start: feature-flags

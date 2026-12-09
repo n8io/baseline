@@ -111,7 +111,7 @@ describe("the browser's side of the choice", () => {
 				"/client/v2/environments/prod/namespaces/web",
 				"/internal/v1/evaluation/snapshot/namespace/web",
 			],
-			environment: "prod",
+			headers: { "x-flipt-environment": "prod" },
 			path: "/flags",
 			token: "b",
 			upstream: "http://flipt:8080",

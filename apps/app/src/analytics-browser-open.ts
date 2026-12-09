@@ -1,15 +1,20 @@
-// The browser's analytics client: the one place the browser picks OpenPanel. `pnpm piece-remove analytics` deletes this file.
+// The browser's analytics client: the one place the browser picks OpenPanel, from the settings
+// analytics-open.ts sent with the page. `pnpm piece-remove analytics` deletes this file.
 import type { Analytics } from "@n8io/baseline-analytics";
 
 // The package is imported only here, when there is a client to open, so no page without a client ID
-// loads it.
-export const analyticsBrowserOpen = async (config: {
-	apiUrl: string | null;
-	clientId: string;
-}): Promise<Analytics> => {
+// loads it. Null when the settings name no client.
+export const analyticsBrowserOpen = async ({
+	settings,
+}: {
+	settings: Readonly<Record<string, string>>;
+}): Promise<Analytics | null> => {
+	const clientId = settings["clientId"];
+	if (clientId === undefined) return null;
 	const { analyticsOpenpanelCreate } = await import("@n8io/baseline-analytics");
+	const apiUrl = settings["apiUrl"];
 	return analyticsOpenpanelCreate({
-		clientId: config.clientId,
-		vendor: config.apiUrl ? { apiUrl: config.apiUrl } : null,
+		clientId,
+		vendor: apiUrl ? { apiUrl } : null,
 	});
 };

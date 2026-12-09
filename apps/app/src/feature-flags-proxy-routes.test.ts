@@ -66,7 +66,7 @@ const appCreate = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
 				"/client/v2/environments/default/namespaces/default",
 				"/internal/v1/evaluation/snapshot/namespace/default",
 			],
-			environment: "default",
+			headers: { "x-flipt-environment": "default" },
 			path: "/flags",
 			token: "read-only",
 			upstream: origin,
@@ -103,6 +103,33 @@ describe("featureFlagsProxyRoutesCreate", () => {
 			environment: "default",
 			url: "/internal/v1/evaluation/snapshot/namespace/default",
 		});
+	});
+
+	it("sends each pinned header, whatever the name, over the browser's own", async () => {
+		const sent: Headers[] = [];
+		const app = httpRouterCreate();
+		app.use("*", async (c, next) => {
+			c.set("actor", { id: "a1", kind: "user", scopes: [] });
+			await next();
+		});
+		app.route(
+			"/flags",
+			featureFlagsProxyRoutesCreate({
+				allowed: ["/client/v2"],
+				fetcher: async (_input, init) => {
+					sent.push(new Headers(init?.headers));
+					return new Response("{}", { status: 200 });
+				},
+				headers: { "x-pinned": "server", "x-other": "two" },
+				path: "/flags",
+				upstream: origin,
+			}),
+		);
+		await app.request("/flags/client/v2/x", {
+			headers: { "x-pinned": "browser" },
+		});
+		expect(sent[0]?.get("x-pinned")).toBe("server");
+		expect(sent[0]?.get("x-other")).toBe("two");
 	});
 
 	it("passes an event stream through as it arrives and ends the upstream when the browser leaves", async () => {
@@ -194,7 +221,7 @@ describe("featureFlagsProxyRoutesCreate", () => {
 			"/flags",
 			featureFlagsProxyRoutesCreate({
 				allowed: ["/client/v2"],
-				environment: "default",
+				headers: { "x-flipt-environment": "default" },
 				fetcher: async (_input, init) => {
 					seenInit.push(init ?? {});
 					return new Response(null, {
@@ -230,7 +257,7 @@ describe("featureFlagsProxyRoutesCreate", () => {
 			"/flags",
 			featureFlagsProxyRoutesCreate({
 				allowed: ["/client/v2"],
-				environment: "default",
+				headers: { "x-flipt-environment": "default" },
 				path: "/flags",
 				upstream: "http://127.0.0.1:1",
 			}),

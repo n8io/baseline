@@ -16,8 +16,8 @@ const encodedSeparator = /%(?:2f|5c)/i;
 // The router mounted at `path`. `fetcher` is a test's seam; the Server uses the global `fetch`.
 export const featureFlagsProxyRoutesCreate = ({
 	allowed,
-	environment,
 	fetcher = null,
+	headers: pinned = {},
 	path,
 	token,
 	upstream,
@@ -25,12 +25,13 @@ export const featureFlagsProxyRoutesCreate = ({
 	// The only upstream paths the browser may read: each, or anything below it, such as
 	// `/client/v2/environments/default/namespaces/default`.
 	allowed: readonly string[];
-	// The environment the service reads the flags of, sent in `x-flipt-environment` whatever the browser asks.
-	environment: string;
 	fetcher?: typeof fetch | null;
+	// Headers sent upstream whatever the browser asks, such as the one that pins the environment the
+	// service reads the flags of. The open file that builds the proxy settings fills them.
+	headers?: Readonly<Record<string, string>>;
 	path: string;
 	token?: string | null;
-	// The flag service's private address, such as `http://flipt:8080`.
+	// The flag service's private address, such as `http://flags:8080`.
 	upstream: string;
 }) => {
 	const base = upstream.replace(/\/+$/, "");
@@ -58,8 +59,10 @@ export const featureFlagsProxyRoutesCreate = ({
 		const headers = new Headers({ accept: c.req.header("accept") ?? "*/*" });
 		const etag = c.req.header("if-none-match");
 		if (etag) headers.set("if-none-match", etag);
-		// The snapshot names its environment in a header, which Flipt reads: always the pinned one.
-		headers.set("x-flipt-environment", environment);
+		// Set after the browser's own, so a pinned header always wins.
+		for (const [name, value] of Object.entries(pinned)) {
+			headers.set(name, value);
+		}
 		if (token) headers.set("authorization", `Bearer ${token}`);
 		try {
 			const answer = await (fetcher ?? fetch)(target, {

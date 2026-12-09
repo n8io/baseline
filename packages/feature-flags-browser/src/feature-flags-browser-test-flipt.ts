@@ -1,7 +1,5 @@
-import {
-	type FeatureFlagContextResolved,
-	featureFlagsFliptContextEntityIdAnonymous,
-} from "@n8io/baseline-feature-flags/adapter";
+import type { FeatureFlagContextResolved } from "@n8io/baseline-feature-flags/adapter";
+import { featureFlagsFliptContextEntityIdAnonymous } from "@n8io/baseline-feature-flags/adapter-flipt";
 import {
 	featureFlagsFliptTestEvaluatorCreate,
 	featureFlagsFliptTestEvaluatorFlagOf,

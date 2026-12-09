@@ -132,6 +132,29 @@ describe("architecture", () => {
 		expect(architectureRules["A35"]?.([entry])).toEqual([]);
 	});
 
+	it("A36 allows a vendor's name in a wiring file, a test and env.d.ts, in any case", async () => {
+		const source = "// Sentry, flipt and OPENPANEL_CLIENT_ID\n";
+		const allowed = await Promise.all(
+			[
+				"src/error-tracking-open.ts",
+				"src/analytics-browser-open.ts",
+				"src/server.test.ts",
+				"src/env.d.ts",
+			].map((path) => architectureFileCreate(path, source)),
+		);
+		expect(architectureRules["A36"]?.(allowed)).toEqual([]);
+	});
+
+	it.each([
+		["a comment", "src/ui/feature-flags.ts", "// until LaunchDarkly answers\n"],
+		["a string", "src/server.ts", 'export const a = "flipt";\n'],
+		["an identifier", "src/connections.ts", "export const sentryDsn = 1;\n"],
+		["an env key", "src/server.ts", "ENV.LAUNCHDARKLY_SDK_KEY;\n"],
+	])("A36 fails a vendor's name in %s", async (_name, path, source) => {
+		const file = await architectureFileCreate(path, source);
+		expect(architectureRules["A36"]?.([file])).toHaveLength(1);
+	});
+
 	// The passing side of each rule that A14 and A25 loosened or added.
 	it("A6 lets only tests and test helpers in a context build contexts or open connections", async () => {
 		const source =

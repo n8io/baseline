@@ -15,12 +15,14 @@ export const analyticsBrowserStart = ({
 	target,
 }: {
 	config: ConfigPresent;
-	create?: (config: ConfigPresent) => Promise<Analytics>;
+	create?: (options: {
+		settings: ConfigPresent["settings"];
+	}) => Promise<Analytics | null>;
 	target: Pick<EventTarget, "addEventListener" | "removeEventListener">;
 }): (() => void) => {
-	const opened = create(config)
+	const opened = create({ settings: config.settings })
 		.then((analytics) => {
-			analytics.track({ actorId: config.actorId, name: "app.opened" });
+			analytics?.track({ actorId: config.actorId, name: "app.opened" });
 			return analytics;
 		})
 		.catch(() => null);

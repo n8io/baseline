@@ -12,13 +12,13 @@ import {
 	featureFlagsBrowserLaunchDarklyOrigins,
 } from "@n8io/baseline-feature-flags-browser/origins";
 import {
-	type FeatureFlagsServerLaunchDarklyOptions,
-	featureFlagsServerLaunchDarklyCreate,
-} from "@n8io/baseline-feature-flags-server";
-import {
 	type FeatureFlagsServerFliptOptions,
 	featureFlagsServerFliptCreate,
 } from "@n8io/baseline-feature-flags-server/flipt";
+import {
+	type FeatureFlagsServerLaunchDarklyOptions,
+	featureFlagsServerLaunchDarklyCreate,
+} from "@n8io/baseline-feature-flags-server/launch-darkly";
 import { flagDefs, flagKinds } from "./flags.ts";
 import { type ShutdownSteps, shutdownStepAdd } from "./shutdown-step-add.ts";
 
@@ -124,7 +124,7 @@ export const featureFlagsOpenSettingsGet = ({
 	origins: readonly string[];
 	proxy: {
 		allowed: readonly string[];
-		environment: string;
+		headers: Readonly<Record<string, string>>;
 		path: string;
 		token: string | null;
 		upstream: string;
@@ -144,7 +144,8 @@ export const featureFlagsOpenSettingsGet = ({
 					`/client/v2/environments/${encodeURIComponent(environment)}/namespaces/${encodeURIComponent(namespace)}`,
 					`/internal/v1/evaluation/snapshot/namespace/${encodeURIComponent(namespace)}`,
 				],
-				environment,
+				// Pins the environment the snapshot is read from, whatever the browser asks.
+				headers: { "x-flipt-environment": environment },
 				path: featureFlagsProxyPath,
 				token: env.FLIPT_BROWSER_TOKEN || null,
 				upstream: env.FLIPT_URL,

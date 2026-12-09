@@ -6,19 +6,26 @@ import { loggerErrorListen } from "@n8io/baseline-logger";
 import { resourceOpen } from "./resource-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
+// The variables this file reads, which .env.schema describes. ENV fits.
+export type ErrorTrackingEnv = Readonly<{
+	APP_ENV: string;
+	SENTRY_DSN?: string | null;
+}>;
+
 // With Sentry, the steps it returns add one that stops reporting and waits for the reports in
 // flight at shutdown.
 export const errorTrackingOpen = ({
-	dsn,
-	environment,
+	env,
 	steps,
 }: {
-	dsn?: string | null;
-	environment: string;
+	env: ErrorTrackingEnv;
 	steps: ShutdownSteps;
 }): ShutdownSteps => {
-	if (!dsn) return steps;
-	const errorTracking = errorTrackingSentryCreate({ dsn, environment });
+	if (!env.SENTRY_DSN) return steps;
+	const errorTracking = errorTrackingSentryCreate({
+		dsn: env.SENTRY_DSN,
+		environment: env.APP_ENV,
+	});
 	const stop = loggerErrorListen((error) => errorTracking.report(error));
 	return resourceOpen({
 		at: "last",

@@ -70,6 +70,7 @@ export const pieceManifest = {
 			"src/analytics-open.ts",
 			"src/analytics-open.test.ts",
 			"src/analytics-browser-open.ts",
+			"src/analytics-browser-open.test.ts",
 			"src/ui/analytics-browser-start.test.ts",
 			"src/ui/analytics-browser-start.ts",
 			"src/ui/analytics-browser.tsx",
