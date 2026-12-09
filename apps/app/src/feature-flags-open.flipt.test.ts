@@ -3,6 +3,7 @@
 // run, so a run leaves nothing a later one reads.
 import { httpErrorHandle, httpRouterCreate } from "@n8io/baseline-http";
 import { beforeAll, describe, expect, it } from "vitest";
+import { integrationFliptFlagSet } from "../test/integration/integration-flipt-flag-set.ts";
 import { integrationFliptUrl } from "../test/integration/integration-flipt-url.ts";
 import { featureFlagsForActor } from "./feature-flags-for-actor.ts";
 import {
@@ -22,41 +23,9 @@ const env = {
 };
 const steps: ShutdownSteps = { intakes: [], resources: [] };
 const actor = { id: "a1", kind: "user", scopes: [] } as const;
-const resources = `${url}/api/v2/environments/default/namespaces/default/resources`;
 const flagKey = flagDefs.exampleFlag.key;
-
-const apiSend = (init: { body?: unknown; method: string; path?: string }) =>
-	fetch(`${resources}${init.path ?? ""}`, {
-		body: init.body === undefined ? null : JSON.stringify(init.body),
-		headers: {
-			authorization: `Bearer ${env.FLIPT_TOKEN}`,
-			"content-type": "application/json",
-		},
-		method: init.method,
-	});
-
-// Creates the flag, or overwrites it when an earlier run left it.
-const flagSet = async ({ enabled }: { enabled: boolean }) => {
-	const payload = {
-		"@type": "flipt.core.Flag",
-		enabled,
-		key: flagKey,
-		name: flagKey,
-		type: "BOOLEAN_FLAG_TYPE",
-	};
-	const found = await apiSend({
-		method: "GET",
-		path: `/flipt.core.Flag/${flagKey}`,
-	});
-	const revision = found.ok
-		? ((await found.json()) as { revision: string }).revision
-		: undefined;
-	const res = await apiSend({
-		body: { key: flagKey, payload, ...(revision ? { revision } : {}) },
-		method: revision ? "PUT" : "POST",
-	});
-	expect(res.status).toBe(200);
-};
+const flagSet = (init: { enabled: boolean }) =>
+	integrationFliptFlagSet({ ...init, key: flagKey });
 
 beforeAll(async () => {
 	await flagSet({ enabled: true });

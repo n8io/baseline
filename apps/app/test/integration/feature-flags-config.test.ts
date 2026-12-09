@@ -3,6 +3,7 @@ import { Window } from "happy-dom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { featureFlagsClientConfigRead } from "../../src/ui/feature-flags-client-config.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
+import { integrationFliptFlagSet } from "./integration-flipt-flag-set.ts";
 import { integrationFliptUrl } from "./integration-flipt-url.ts";
 import { integrationSignIn } from "./integration-sign-in.ts";
 import {
@@ -87,6 +88,11 @@ describe("the production build with Flipt", () => {
 		"/flags/client/v2/environments/default/namespaces/default/snapshot";
 
 	beforeAll(async () => {
+		// A fresh Flipt has no snapshot until a flag is committed.
+		await integrationFliptFlagSet({
+			enabled: true,
+			key: "integration-config-snapshot",
+		});
 		fliptServer = await productionServerStart({
 			databaseUrl: (await integrationDatabaseCreate()).databaseUrl,
 			env: {

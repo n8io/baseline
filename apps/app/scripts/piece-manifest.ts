@@ -136,6 +136,7 @@ export const pieceManifest = {
 			"src/feature-flags-for-actor.ts",
 			"src/feature-flags-open.ts",
 			"src/feature-flags-open.flipt.test.ts",
+			"test/integration/integration-flipt-flag-set.ts",
 			"test/integration/integration-flipt-url.ts",
 			"src/feature-flags-open.test.ts",
 			"src/feature-flags-proxy-routes.ts",
