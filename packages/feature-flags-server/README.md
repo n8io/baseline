@@ -90,7 +90,7 @@ Flipt v2 takes only an object, a list or null as an attachment, so a number is n
 
 **Context.** Flipt evaluates one entity per call: the `id` of the `entityKind` entry (default `actor`) is its entity id, and a percentage rollout buckets by it. A context without that kind has the entity id `"anonymous"` (shared by every such context, so a percentage rollout puts them in one bucket), which lets a flag without targeting still evaluate. Every kind, that one too, flattens to the strings Flipt's constraints name: `<kind>.id` and `<kind>.<attribute>` (`actor.plan`, `customer.seats`); a number or boolean becomes its text.
 
-**Start.** The client does not retry its own start, so a start Flipt did not answer (`ready` settles `failed` or `timeout`) is tried again every `retryMs` (default 5000) until it connects; reads are fallbacks until then. `clientToken` is a static token sent as a bearer token. The OpenTelemetry provider name is `flipt`.
+**Start.** The client does not retry its own start, so a start Flipt did not answer (`ready` settles `failed` or `timeout`) is tried again every `retryMs` (default 5000) until it connects; reads are fallbacks until then. `clientToken` is a static token sent as a bearer token. A fresh Flipt on the `local` storage backend has no snapshot until its first flag is written, and answers every read 404, so `ready` settles `failed` or `timeout` and reads are fallbacks until a flag exists; create one and the next retry connects. Flags live in Git: keep the repository on a volume, and run one replica (more would each hold their own copy). The OpenTelemetry provider name is `flipt`.
 
 </details>
 
