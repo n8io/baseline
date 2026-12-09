@@ -99,6 +99,18 @@ A `"required"` kind left out of a context does not compile; an `"optional"` one 
 
 </details>
 
+<details><summary><b>Choosing a vendor: LaunchDarkly or Flipt</b></summary>
+
+The flags, kinds and reads are the same on both; a Project installs only its vendor's peers. In the Template, `FLIPT_URL` set selects Flipt (it wins when both are set), else `LAUNCHDARKLY_SDK_KEY` selects LaunchDarkly, else every flag answers its fallback. The choice lives in two files, `src/feature-flags-open.ts` (the Server, the CSP origins and the `/flags` route) and `src/feature-flags-browser-open.ts` (the browser); no other file names a vendor. Flipt's setup, tokens and deploy are in the Template's `docs/agents/deploy.md`; the mapping from a context and a declared fallback to a Flipt read is in the [server](https://github.com/n8io/baseline/tree/main/packages/feature-flags-server) and [browser](https://github.com/n8io/baseline/tree/main/packages/feature-flags-browser) READMEs.
+
+What Flipt does not do that LaunchDarkly does:
+
+- **One entity per read.** A multi-kind context is not targeted as one: the `actor` entry is Flipt's entity id and every other kind is only a string attribute (`<kind>.<attribute>`), so a rule cannot target a `customer` by its own id.
+- **No experiments, metrics, guarded rollouts or approvals.** Flipt (self-hosted, free tier) has boolean and variant flags with rules, segments and rollouts. Merge proposals, GPG signing and secret managers are paid.
+- **No bare number or object flag type.** A number or object is a variant with an attachment object (`{"value": 3}` for a number).
+
+</details>
+
 <details><summary><b>Errors, fallbacks and telemetry</b></summary>
 
 `featureFlagsDefine` throws a `TypeError` when the module loads for a bad definition. After that nothing throws: `create` never throws, `get` never throws, and `ready` never rejects. Every fallback is reported as `{ flag, key, reason }`, with `reason` one of `closed`, `notFound`, `notInValues`, `notReady`, `schemaFailed`, `vendorError`, `wrongType`; the server adapter (`-server`) logs it at warn, and the browser adapter (`-browser`) reports it only through the optional `onFallback` (the Template passes none, so browser fallbacks are silent). On the server a missing flag is reported once per flag, an outage once when it starts (with an info line when the service answers again), and `closed` and `notReady` are silent.

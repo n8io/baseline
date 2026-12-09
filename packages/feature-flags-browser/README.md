@@ -79,7 +79,9 @@ Flipt has boolean and variant flags only, so each flag's declared fallback picks
 
 **Start.** A start Flipt did not answer (`ready` settles `failed` or `timeout`) is tried again every `retryMs` (default 5000); reads are fallbacks until it connects.
 
-**CSP.** `featureFlagsBrowserFliptOrigins({ url })` (from `/origins`, which the server imports without Flipt's client) returns the origin for `connect-src`. A relative `url` is the page's own origin and returns none.
+**CSP.** `featureFlagsBrowserFliptOrigins({ url })` (from `/origins`, which the server imports without Flipt's client) returns the origin for `connect-src`. A relative `url` is the page's own origin and returns none. Flipt's client compiles WebAssembly, which a CSP refuses without `'wasm-unsafe-eval'` in `script-src`, and the client then fails without a word and every flag reads its fallback; add it (`httpSecureHeadersCreate({ scriptSrc: ["'wasm-unsafe-eval'"] })`). LaunchDarkly's client needs none.
+
+**First start.** A fresh Flipt on the `local` storage backend has no snapshot until its first flag is written, so the browser's first read through the route is a 404 and every flag is its fallback until one exists. Updates then arrive on the stream, with no reload.
 
 </details>
 
