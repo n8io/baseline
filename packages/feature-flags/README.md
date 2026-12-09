@@ -6,6 +6,8 @@
 pnpm add @n8io/baseline-feature-flags
 ```
 
+![One flagDefs declaration of flag names, types and fallbacks feeds the typed server client, the browser client, the React hook and the memory test stand-ins, so every surface reads the same types](https://raw.githubusercontent.com/n8io/baseline/main/docs/readme/feature-flags-core.svg)
+
 ## Guarantees
 
 | You get                        | How                                                                                                                                                                   |
@@ -20,20 +22,42 @@ pnpm add @n8io/baseline-feature-flags
 
 ## Example
 
+Declare once, in one file:
+
 ```ts
 import { featureFlagsDefine } from "@n8io/baseline-feature-flags";
-import { featureFlagsMemoryCreate } from "@n8io/baseline-feature-flags/testing";
 
-const flags = featureFlagsDefine({
+export const flagDefs = featureFlagsDefine({
+	checkoutRedesign: { key: "checkout-redesign", fallback: false },
 	heroCopy: { key: "hero-copy", fallback: "plain", values: ["plain", "bold"] },
 });
-const values = { heroCopy: "bold" } as const;
-await using featureFlags = featureFlagsMemoryCreate({ flags, values });
+```
+
+Server: the server Package reads the same `flagDefs` (see [`@n8io/baseline-feature-flags-server`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-server)):
+
+```ts
+const handle = featureFlags.context({ actor: { id: user.id } });
+const redesign = await handle.get("checkoutRedesign"); // boolean
+```
+
+Browser: the browser Package takes the same `flagDefs` (see [`@n8io/baseline-feature-flags-browser`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-browser)):
+
+```ts
+const hero = flags.get("heroCopy"); // "plain" | "bold", synchronous
+```
+
+In tests, the memory flags are the stand-in: same types and fallback rules, values by flag name, no network. `featureFlagsMemoryClientCreate` is the browser one, with `subscribe`, `contextSet` and `valuesSet`.
+
+```ts
+import { featureFlagsMemoryCreate } from "@n8io/baseline-feature-flags/testing";
+
+await using featureFlags = featureFlagsMemoryCreate({
+	flags: flagDefs,
+	values: { heroCopy: "bold" },
+});
 await featureFlags.ready;
 await featureFlags.context({}).get("heroCopy"); // "bold"
 ```
-
-The memory flags are the test stand-in: same types and fallback rules, values by flag name, no network. `featureFlagsMemoryClientCreate` is the browser one, with `subscribe`, `contextSet` and `valuesSet`.
 
 ## Reference
 

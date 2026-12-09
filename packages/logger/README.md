@@ -6,6 +6,8 @@
 pnpm add @n8io/baseline-logger
 ```
 
+![A logger.info call is written as one JSON line with its authorization field shown as [Redacted] and a trace id, a logger.debug call is dropped at the default info level, and a logger.error call is written as its error class, code and frames.](https://raw.githubusercontent.com/n8io/baseline/main/docs/readme/logger-flow.svg)
+
 ## Guarantees
 
 | You get                             | How                                                                                                                                                                   |
@@ -25,6 +27,8 @@ import { loggerCreate } from "@n8io/baseline-logger";
 const logger = loggerCreate();
 
 logger.info({ port }, "Server listening");
+// authorization logs as "[Redacted]".
+logger.info({ authorization: header }, "Request received");
 logger.error({ err: error }, "Postgres idle client error");
 // An err with no message logs its class name as msg, never error.message.
 logger.error({ err: error });
@@ -56,4 +60,4 @@ Nothing to configure in tests. Assert on what the code returns, not on log lines
 
 </details>
 
-**Needs** `LOG_LEVEL` (`fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`; default `info`; read when `loggerCreate` is called, and by `logger` on import, where a bad value falls back to `info`). Runs on [pino](https://getpino.io); nothing in the API names it.
+**Needs** `LOG_LEVEL` (`fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`; default `info`; read when `loggerCreate` is called, and at the first call of the default logger; a bad value throws a `TypeError`). Runs on [pino](https://getpino.io); nothing in the API names it.

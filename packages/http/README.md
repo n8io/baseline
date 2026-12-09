@@ -6,6 +6,8 @@
 pnpm add @n8io/baseline-http
 ```
 
+![A request passes secure headers, the CSRF check on cookie routes, route validation and the handler to a response; a refused origin, a failed validation, a thrown error and an unknown path all answer one problem+json body, and an opted-in QUERY route is also answered as a GET.](https://raw.githubusercontent.com/n8io/baseline/main/docs/readme/http-request.svg)
+
 ```json
 {
 	"status": 404,
