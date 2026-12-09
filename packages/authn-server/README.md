@@ -46,6 +46,7 @@ A React Router UI reads the Actor this middleware sets: fill its load context fr
 
 ```ts
 import { authnClientPageActorRequire } from "@n8io/baseline-authn-client";
+import type { Route } from "./+types/foo";
 
 export const loader = (args: Route.LoaderArgs) =>
 	authnClientPageActorRequire(args); // the Actor, or a redirect to /auth/sign-in

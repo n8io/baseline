@@ -59,6 +59,7 @@ await using featureFlags = featureFlagsMemoryCreate({
 	kinds: { actor: "required", customer: "optional" },
 	values: { checkoutRedesign: true },
 });
+await featureFlags.ready;
 const flags = featureFlags.context({ actor: { id: "user-1" } });
 await flags.get("checkoutRedesign"); // true
 ```

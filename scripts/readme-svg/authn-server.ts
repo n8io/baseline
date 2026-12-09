@@ -26,7 +26,7 @@ export default lanesDocument({
 		{
 			name: "Invalid token",
 			stops: [
-				{ label: "Cookie or bearer", sublabel: "forged or expired" },
+				{ label: "Cookie or bearer", sublabel: "forged or malformed" },
 				{ label: "Middleware", sublabel: "never anonymous" },
 				{
 					label: "401 or sign-in",
