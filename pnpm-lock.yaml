@@ -207,6 +207,9 @@ importers:
 
   apps/app:
     dependencies:
+      '@flipt-io/flipt-client-js':
+        specifier: ^0.7.0
+        version: 0.7.0
       '@hono/zod-openapi':
         specifier: ^1.6.3
         version: 1.6.3(hono@4.13.23)(zod@4.6.7)

@@ -1,8 +1,10 @@
 // Opens the browser's feature flags and wraps the app in their Provider. entry.client hydrates what
 // this returns. `pnpm piece-remove feature-flags` deletes this file.
-import type { FeatureFlagsClient } from "@n8io/baseline-feature-flags";
 import type { ReactNode } from "react";
-import { flagDefs, flagKinds } from "../flags.ts";
+import {
+	type AppFeatureFlagsClient,
+	featureFlagsBrowserOpen,
+} from "../feature-flags-browser-open.ts";
 import { FeatureFlagExample } from "./feature-flag-example.tsx";
 import { FeatureFlagsProvider } from "./feature-flags.ts";
 import {
@@ -11,30 +13,14 @@ import {
 	featureFlagsClientConfigRead,
 } from "./feature-flags-client-config.ts";
 
-export type AppFeatureFlagsClient = FeatureFlagsClient<
-	typeof flagDefs,
-	typeof flagKinds
->;
+export type { AppFeatureFlagsClient };
 
-// No config, no client: nothing is requested and every flag reads as its fallback. The LaunchDarkly
-// SDK is imported only here, when there is a client to open. Static, its module evaluates on every
-// page load, inside entry.client's critical path, even where no client is ever made.
+// No config, no client: nothing is requested and every flag reads as its fallback. The flag
+// service's SDK is imported only in feature-flags-browser-open.ts, when there is a client to open.
 export const featureFlagsBrowserClientCreate = async (
 	config: FeatureFlagsClientConfig,
-): Promise<AppFeatureFlagsClient | null> => {
-	if (config === null) {
-		return null;
-	}
-	const { featureFlagsBrowserLaunchDarklyCreate } = await import(
-		"@n8io/baseline-feature-flags-browser"
-	);
-	return featureFlagsBrowserLaunchDarklyCreate({
-		clientSideId: config.clientSideId,
-		context: { actor: { id: config.actorId } },
-		flags: flagDefs,
-		kinds: flagKinds,
-	});
-};
+): Promise<AppFeatureFlagsClient | null> =>
+	config === null ? null : featureFlagsBrowserOpen(config);
 
 // Wraps the app in the Provider without waiting for the flags: the first render reads each flag as its
 // declared fallback, which is the markup the server rendered, and each read updates when its flag

@@ -21,7 +21,7 @@ import { assetReloadListen } from "./asset-reload-listen.ts";
 import { PageTitle } from "./components/page.tsx";
 import { CspNonce } from "./csp-nonce.ts";
 import { featureFlagsClientConfigGet } from "./feature-flags-client-config.ts";
-import { featureFlagsClientSideIdContext } from "./feature-flags-client-side-id-context.ts";
+import { featureFlagsClientSettingsContext } from "./feature-flags-client-settings-context.ts";
 import { FeatureFlagsConfigScript } from "./feature-flags-config-script.tsx";
 
 export const links: Route.LinksFunction = () => [
@@ -40,7 +40,7 @@ export const loader = ({ context }: Route.LoaderArgs) => ({
 	// piece-start: feature-flags
 	featureFlags: featureFlagsClientConfigGet({
 		actor: context.get(actorContext),
-		clientSideId: context.get(featureFlagsClientSideIdContext),
+		settings: context.get(featureFlagsClientSettingsContext),
 	}),
 	// piece-end: feature-flags
 });

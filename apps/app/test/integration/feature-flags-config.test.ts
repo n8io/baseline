@@ -48,7 +48,7 @@ describe("the browser's feature flag config on the production build", () => {
 		}).toMatchObject({ status: 200 });
 		expect(featureFlagsClientConfigRead(page.document)).toEqual({
 			actorId: "dev-admin",
-			clientSideId: "client-side-id-for-test",
+			settings: { clientSideId: "client-side-id-for-test" },
 		});
 	});
 
@@ -73,5 +73,61 @@ describe("the Content Security Policy on the production build", () => {
 			"'self'",
 			...featureFlagsBrowserLaunchDarklyOrigins(),
 		]);
+	});
+});
+
+// Flipt asks the browser for no origin of its own: its client reads /flags on the Server's origin, where
+// the Server adds the token. It needs the Flipt of compose.yaml (see feature-flags-open.flipt.test.ts).
+describe("the production build with Flipt", () => {
+	let fliptServer: ProductionServer;
+	let fliptCookie: string;
+	const fliptUrl = `http://localhost:${process.env["FLIPT_HOST_PORT"] ?? "8080"}`;
+	const snapshot =
+		"/flags/client/v2/environments/default/namespaces/default/snapshot";
+
+	beforeAll(async () => {
+		fliptServer = await productionServerStart({
+			databaseUrl: (await integrationDatabaseCreate()).databaseUrl,
+			env: {
+				FLIPT_BROWSER_TOKEN: "dev-flipt-token-browser",
+				FLIPT_TOKEN: "dev-flipt-token-server",
+				FLIPT_URL: fliptUrl,
+			},
+		});
+		fliptCookie = (await integrationSignIn(fliptServer.url)).cookie;
+	});
+
+	afterAll(async () => {
+		await fliptServer?.stop();
+	});
+
+	it("sends the route, not Flipt's address or a token, and keeps connect-src to the Server's origin", async () => {
+		const res = await fetch(`${fliptServer.url}/`, {
+			headers: { cookie: fliptCookie },
+		});
+		const window = new Window();
+		window.document.documentElement.innerHTML = await res.text();
+		const config = featureFlagsClientConfigRead(window.document);
+		expect(config).toEqual({
+			actorId: "dev-admin",
+			settings: { environment: "default", namespace: "default", url: "/flags" },
+		});
+		const policy = res.headers.get("content-security-policy") ?? "";
+		expect(
+			policy
+				.split("; ")
+				.find((directive) => directive.startsWith("connect-src ")),
+		).toBe("connect-src 'self'");
+		expect(policy).not.toContain(fliptUrl);
+		expect(JSON.stringify(config)).not.toContain("dev-flipt-token");
+	});
+
+	it("answers a signed-in Actor's read of Flipt's snapshot and refuses an anonymous one", async () => {
+		const ok = await fetch(`${fliptServer.url}${snapshot}`, {
+			headers: { cookie: fliptCookie },
+		});
+		expect(ok.status).toBe(200);
+		expect(await ok.json()).toHaveProperty("flags");
+		expect((await fetch(`${fliptServer.url}${snapshot}`)).status).toBe(401);
 	});
 });

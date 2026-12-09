@@ -29,6 +29,7 @@ postgresPoolCreate({
 | `analyticsOpenpanelCreate`             | OpenPanel's settings (`apiUrl`)                        | `src/analytics-open.ts`      |
 | `errorTrackingSentryCreate`            | Sentry's init options (`release`, `sampleRate`)        | `src/error-tracking-open.ts` |
 | `featureFlagsServerLaunchDarklyCreate` | LaunchDarkly's SDK options (`baseUri`, `proxyOptions`) | `src/feature-flags-open.ts`  |
+| `featureFlagsServerFliptCreate`        | Flipt's client options (`reference`, `logger`)         | `src/feature-flags-open.ts`  |
 | `redisClientCreate`                    | node-redis's client settings (`socket.ca`)             | `src/redis-open.ts`          |
 
 Rules:

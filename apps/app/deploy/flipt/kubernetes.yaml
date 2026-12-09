@@ -1,0 +1,83 @@
+# Flipt v2 beside the Server, for a Project that chooses Flipt (FLIPT_URL=http://flipt:8080). One
+# replica: flags are Git files and a replica syncs them from the remote, so a second one only
+# adds a window where the two disagree (docs/agents/deploy.md). Create the Secret
+# `flipt-config` from deploy/flipt/default.yml, with the dev tokens replaced by random ones, a
+# `storage.default.remote` and its `credentials` (a Git remote every flag change is pushed to), and
+# put the same tokens in app-env as FLIPT_TOKEN and FLIPT_BROWSER_TOKEN (Infisical secrets):
+#   kubectl create secret generic flipt-config --from-file=default.yml=deploy/flipt/default.yml
+# The Server's NetworkPolicy (deploy/kubernetes.yaml) also needs an egress rule to port 8080.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flipt
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: flipt }
+  template:
+    metadata:
+      labels: { app: flipt }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {
+          runAsNonRoot: true,
+          runAsUser: 100,
+          seccompProfile: { type: RuntimeDefault },
+        }
+      containers:
+        - name: flipt
+          image: docker.flipt.io/flipt/flipt:v2
+          ports:
+            - { containerPort: 8080, name: http }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            {
+              allowPrivilegeEscalation: false,
+              capabilities: { drop: [ALL] },
+              readOnlyRootFilesystem: true,
+            }
+          volumeMounts:
+            - { name: config, mountPath: /etc/flipt/config, readOnly: true }
+            # The Git checkout of the remote; it is rebuilt from the remote when the pod restarts.
+            - { name: data, mountPath: /var/opt/flipt }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: config
+          secret: { secretName: flipt-config }
+        - { name: data, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flipt
+spec:
+  selector: { app: flipt }
+  ports:
+    - { port: 8080, targetPort: http }
+---
+# Only the Server reaches Flipt; the browser goes through the Server's /flags route.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: flipt
+spec:
+  podSelector:
+    matchLabels: { app: flipt }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: app-server }
+      ports:
+        - { port: 8080, protocol: TCP }

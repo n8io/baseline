@@ -96,7 +96,12 @@ describe("featureFlagsBrowserStart", () => {
 			Reflect.set(window, "__reactRouterContext", {
 				state: {
 					loaderData: {
-						root: { featureFlags: { actorId: "a1", clientSideId: "csid" } },
+						root: {
+							featureFlags: {
+								actorId: "a1",
+								settings: { clientSideId: "csid" },
+							},
+						},
 					},
 				},
 			});
@@ -122,11 +127,16 @@ describe("featureFlagsBrowserStart", () => {
 		const tree = await featureFlagsBrowserStart({
 			create,
 			page: pageCreate({
-				config: JSON.stringify({ actorId: "a1", clientSideId: "csid" }),
+				config: JSON.stringify({
+					actorId: "a1",
+					settings: { clientSideId: "csid" },
+				}),
 			}),
 			tree: <ExampleReader />,
 		});
-		expect(configs).toEqual([{ actorId: "a1", clientSideId: "csid" }]);
+		expect(configs).toEqual([
+			{ actorId: "a1", settings: { clientSideId: "csid" } },
+		]);
 		expect(renderToString(tree)).toBe("<p>false</p>");
 	});
 

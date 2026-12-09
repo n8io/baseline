@@ -8,7 +8,6 @@ import {
 	authnServerMiddlewareCreate,
 	authnServerRoutesCreate,
 } from "@n8io/baseline-authn-server";
-import { featureFlagsBrowserLaunchDarklyOrigins } from "@n8io/baseline-feature-flags-browser/origins";
 import { healthServerCreate } from "@n8io/baseline-health";
 import {
 	httpCsrfCreate,
@@ -39,7 +38,7 @@ import { fooScopes } from "#contexts/foo/index.ts";
 import { ENV, envLocal } from "#env";
 import { analyticsClientSettingsContext } from "#ui/analytics-client-settings-context.ts";
 import { uiLoadContextCreate } from "#ui/context.ts";
-import { featureFlagsClientSideIdContext } from "#ui/feature-flags-client-side-id-context.ts";
+import { featureFlagsClientSettingsContext } from "#ui/feature-flags-client-settings-context.ts";
 import { serverDevCloseCreate } from "#ui/server-dev-close.ts";
 import packageJson from "../package.json" with { type: "json" };
 import { actorFromClaims } from "./actor-from-claims.ts";
@@ -47,6 +46,12 @@ import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
 import { apiReferenceRoutesCreate } from "./api-reference.ts";
 import { connectionsBootOpen } from "./connections.ts";
 import { type ContextMounts, contextsCreate } from "./contexts.ts";
+import {
+	featureFlagsOpenClientSettingsGet,
+	featureFlagsOpenOriginsGet,
+	featureFlagsOpenProxyGet,
+} from "./feature-flags-open.ts";
+import { featureFlagsProxyRoutesCreate } from "./feature-flags-proxy-routes.ts";
 import { type RateLimits, rateLimitOpen } from "./rate-limit-open.ts";
 // piece-start: redis
 import { rateLimitStoreRedisCreate } from "./rate-limit-store-redis.ts";
@@ -80,11 +85,8 @@ const appCreate = ({
 					: []),
 				// piece-end: analytics
 				// piece-start: feature-flags
-				// The browser's flag client talks to LaunchDarkly directly, so the CSP must allow its origins.
-				// Without a client-side ID there is no client, so nothing is allowed.
-				...(ENV.LAUNCHDARKLY_CLIENT_SIDE_ID
-					? featureFlagsBrowserLaunchDarklyOrigins()
-					: []),
+				// The origins the browser's flag client reaches beyond this one: none for Flipt, whose route is here.
+				...featureFlagsOpenOriginsGet({ env: ENV }),
 				// piece-end: feature-flags
 			],
 		}),
@@ -145,6 +147,11 @@ const appCreate = ({
 		),
 	);
 	app.route("/auth", authnServerRoutesCreate(authn));
+	// piece-start: feature-flags
+	const flagsProxy = featureFlagsOpenProxyGet({ env: ENV });
+	if (flagsProxy)
+		app.route(flagsProxy.path, featureFlagsProxyRoutesCreate(flagsProxy));
+	// piece-end: feature-flags
 	for (const { path, router } of mounts.flatMap((m) => m.routes)) {
 		app.route(path, router);
 	}
@@ -329,8 +336,8 @@ const serverStart = async () => {
 			// piece-end: analytics
 			// piece-start: feature-flags
 			loadContext.set(
-				featureFlagsClientSideIdContext,
-				ENV.LAUNCHDARKLY_CLIENT_SIDE_ID || null,
+				featureFlagsClientSettingsContext,
+				featureFlagsOpenClientSettingsGet({ env: ENV }),
 			);
 			// piece-end: feature-flags
 			return loadContext;
