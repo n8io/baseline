@@ -8,6 +8,10 @@ pnpm add @n8io/baseline-feature-flags-server @n8io/baseline-feature-flags @launc
 
 On Flipt instead, add `@flipt-io/flipt-client-js` and skip the LaunchDarkly and OpenFeature peers: every vendor peer is optional, and each adapter imports only its own.
 
+![A server flag read: when the flag service answers, flags.get returns its value; when it is slow, down or answers the wrong type, flags.get returns the declared fallback and logs a warning, and ready settles connected, failed or timeout without ever rejecting](https://raw.githubusercontent.com/n8io/baseline/main/docs/readme/feature-flags-server.svg)
+
+Browser side: see [`@n8io/baseline-feature-flags-browser`](https://github.com/n8io/baseline/tree/main/packages/feature-flags-browser).
+
 ## Guarantees
 
 | You get                  | How                                                                                                                                                                                    |
@@ -45,7 +49,21 @@ const featureFlags = featureFlagsServerFliptCreate({
 });
 ```
 
-In tests, use `featureFlagsMemoryCreate({ flags, values })` from `@n8io/baseline-feature-flags/testing`: the same types and fallback rules, no network. Without an SDK key, `featureFlagsFallbackCreate({ flags, kinds })` from `@n8io/baseline-feature-flags` answers every read with the declared fallback.
+In tests, use `featureFlagsMemoryCreate({ flags, values })` from `@n8io/baseline-feature-flags/testing`: the same types and fallback rules, no network.
+
+```ts
+import { featureFlagsMemoryCreate } from "@n8io/baseline-feature-flags/testing";
+
+await using featureFlags = featureFlagsMemoryCreate({
+	flags: flagDefs,
+	kinds: { actor: "required", customer: "optional" },
+	values: { checkoutRedesign: true },
+});
+const flags = featureFlags.context({ actor: { id: "user-1" } });
+await flags.get("checkoutRedesign"); // true
+```
+
+Without an SDK key, `featureFlagsFallbackCreate({ flags, kinds })` from `@n8io/baseline-feature-flags` answers every read with the declared fallback.
 
 ## Reference
 

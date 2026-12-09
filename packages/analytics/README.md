@@ -6,6 +6,8 @@
 pnpm add @n8io/baseline-analytics
 ```
 
+![An event after a committed change: track returns at once, the event waits in a buffer of at most 4 in flight and 1000 waiting, then goes to OpenPanel from a server lane with a client ID and secret or a browser lane with a client ID only, fetch keepalive and Allowed domains](https://raw.githubusercontent.com/n8io/baseline/main/docs/readme/analytics-events.svg)
+
 ## Guarantees
 
 | You get                         | How                                                                                                                                                                                                                                    |
@@ -22,26 +24,50 @@ pnpm add @n8io/baseline-analytics
 
 ## Example
 
+### Server
+
 ```ts
 import { analyticsOpenpanelCreate } from "@n8io/baseline-analytics";
 
 const analytics = analyticsOpenpanelCreate({
-	clientId: ENV.OPENPANEL_CLIENT_ID,
-	clientSecret: ENV.OPENPANEL_CLIENT_SECRET,
+  clientId: ENV.OPENPANEL_CLIENT_ID,
+  clientSecret: ENV.OPENPANEL_CLIENT_SECRET,
 });
 
 analytics.track({
-	actorId: actor.id,
-	name: "foo.created",
-	properties: { fooId: foo.id },
+  actorId: actor.id,
+  name: "foo.created",
+  properties: { fooId: foo.id },
 });
+
+await analytics.close(); // at shutdown
 ```
 
-Call `track` after the change commits, and `await analytics.close()` at shutdown.
+Call `track` after the change commits.
+
+### Browser
+
+```ts
+import { analyticsOpenpanelCreate } from "@n8io/baseline-analytics";
+
+const analytics = analyticsOpenpanelCreate({
+  clientId: PUBLIC_OPENPANEL_CLIENT_ID, // no secret in a browser
+});
+
+button.addEventListener("click", () => {
+  analytics.track({ actorId, name: "foo.opened", properties: { fooId } });
+});
+
+addEventListener("pagehide", () => void analytics.close());
+```
 
 Tests pass `analyticsLoggerCreate()`, the Package's stand-in with no account (a logger fallback, not a memory adapter), or an `Analytics` (`track`, `close` and `Symbol.asyncDispose`) that records what it was handed.
 
-### OpenPanel
+## Reference
+
+<details><summary><b>OpenPanel</b></summary>
+
+**OpenPanel**
 
 `analyticsOpenpanelCreate({ clientId, clientSecret?, vendor? })` sends each event to OpenPanel's `/track` with `fetch`, so it runs in Node and in browsers. The API takes one event per request: at most 4 requests are open, up to 1000 events wait, and the rest are dropped and counted (one warn per 10 s, as above). A breaker skips sends while OpenPanel keeps failing, and `close()` waits for every send, each bounded by the 5 s timeout (a full queue of 1000 waiting events drains 4 at a time, so a dead OpenPanel is cut short by the breaker).
 
@@ -57,22 +83,22 @@ Tests pass `analyticsLoggerCreate()`, the Package's stand-in with no account (a 
 
 ```ts
 const analytics = analyticsOpenpanelCreate({
-	clientId: ENV.OPENPANEL_CLIENT_ID,
-	clientSecret: ENV.OPENPANEL_CLIENT_SECRET, // leave out in a browser
+  clientId: ENV.OPENPANEL_CLIENT_ID,
+  clientSecret: ENV.OPENPANEL_CLIENT_SECRET, // leave out in a browser
 });
 ```
 
-## Reference
+</details>
 
 <details><summary><b>Exports</b></summary>
 
-| Export                                                                                        | Does                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Analytics`                                                                                   | `track({ name, actorId, properties? })` and `close()`. `track` never throws: a failed send is logged at warn and dropped. `await using` calls `close()` when its block ends.                                                                                                                                                                           |
-| `AnalyticsEvent`                                                                              | `name` (`foo.created`), `actorId` and `properties` (`boolean`, `number` or `string` values), which carry ids and counts only, never a Model, an input or personal data.                                                                                                                                                                                |
-| `analyticsOpenpanelCreate({ clientId, clientSecret?, vendor? })`, `AnalyticsOpenpanelOptions` | Posts each event to OpenPanel's `/track` with `fetch` (see "OpenPanel" above). `now` is the clock for the drop warn's throttle. An empty `clientId` or `clientSecret` throws a `TypeError`, as does a `vendor` key other than `apiUrl` or a `vendor.apiUrl` that is not a plain `https` URL. `vendor`'s type is not exported: write the object inline. |
-| `analyticsOpenpanelOrigin(apiUrl?)`                                                           | The origin a browser sends to, for a CSP `connect-src`: OpenPanel cloud's, or `apiUrl`'s. Throws a `TypeError` for an `apiUrl` that is not a plain `https` URL.                                                                                                                                                                                        |
-| `analyticsLoggerCreate({ logger? })`, `AnalyticsLoggerOptions`                                | Logs each event at debug instead, for development and tests. `logger` is anything with a `debug` method (default the Package logger; `null` means the default), so a test passes a plain writer and reads back what it was given.                                                                                                                      |
+| Export                                                                                        | Does                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Analytics`                                                                                   | `track({ name, actorId, properties? })` and `close()`. `track` never throws: a failed send is logged at warn and dropped. `await using` calls `close()` when its block ends.                                                                                                                                                                            |
+| `AnalyticsEvent`                                                                              | `name` (`foo.created`), `actorId` and `properties` (`boolean`, `number` or `string` values), which carry ids and counts only, never a Model, an input or personal data.                                                                                                                                                                                 |
+| `analyticsOpenpanelCreate({ clientId, clientSecret?, vendor? })`, `AnalyticsOpenpanelOptions` | Posts each event to OpenPanel's `/track` with `fetch` (see the OpenPanel fold). `now` is the clock for the drop warn's throttle. An empty `clientId` or `clientSecret` throws a `TypeError`, as does a `vendor` key other than `apiUrl` or a `vendor.apiUrl` that is not a plain `https` URL. `vendor`'s type is not exported: write the object inline. |
+| `analyticsOpenpanelOrigin(apiUrl?)`                                                           | The origin a browser sends to, for a CSP `connect-src`: OpenPanel cloud's, or `apiUrl`'s. Throws a `TypeError` for an `apiUrl` that is not a plain `https` URL.                                                                                                                                                                                         |
+| `analyticsLoggerCreate({ logger? })`, `AnalyticsLoggerOptions`                                | Logs each event at debug instead, for development and tests. `logger` is anything with a `debug` method (default the Package logger; `null` means the default), so a test passes a plain writer and reads back what it was given.                                                                                                                       |
 
 </details>
 
