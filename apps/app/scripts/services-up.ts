@@ -21,6 +21,8 @@ if (!process.env["CI"]) {
 			"up",
 			"-d",
 			"--wait",
+			"--wait-timeout",
+			"120",
 		],
 		command: "pnpm",
 		options: {
