@@ -1,0 +1,70 @@
+{
+	"hooks": {
+		"PostToolUse": [
+			{
+				"hooks": [
+					{
+						"command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-hook-format.ts\"",
+						"timeout": 30,
+						"type": "command"
+					}
+				],
+				"matcher": "Edit|Write|MultiEdit"
+			}
+		],
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-hook-stop.ts\"",
+						"timeout": 300,
+						"type": "command"
+					}
+				]
+			}
+		]
+	},
+	"permissions": {
+		"deny": [
+			"Read(**/.env)",
+			"Read(**/.env.local)",
+			"Read(**/.env.*.local)",
+			"Read(**/*.pem)",
+			"Read(**/*.key)",
+			"Edit(.claude/**)",
+			"Edit(**/dist/**)",
+			"Edit(**/build/**)",
+			"Edit(clients/sdk/openapi.json)",
+			"Edit(clients/sdk/sdk.ts)",
+			"Edit(pnpm-lock.yaml)",
+			"Edit(**/migrations/**/snapshot.json)",
+			"Bash(git push --force*)",
+			"Bash(git push -f*)",
+			"Bash(git push origin main*)",
+			"Bash(gh pr merge --admin*)"
+		]
+	},
+	"sandbox": {
+		"allowUnsandboxedCommands": false,
+		"enabled": true,
+		"excludedCommands": ["docker *"],
+		"failIfUnavailable": true,
+		"filesystem": {
+			"allowWrite": ["~/.cache", "~/.local/share/pnpm"]
+		},
+		"network": {
+			"allowedDomains": [
+				"api.github.com",
+				"auth.docker.io",
+				"cdn.playwright.dev",
+				"ghcr.io",
+				"github.com",
+				"mirror.gcr.io",
+				"objects.githubusercontent.com",
+				"production.cloudflare.docker.com",
+				"registry-1.docker.io",
+				"registry.npmjs.org"
+			]
+		}
+	}
+}

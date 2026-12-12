@@ -413,12 +413,68 @@ jobs:
             exit 1
           fi
 
+  # An agent must not get green by deleting tests or thinning their assertions: a deleted test file, or fewer
+  # `expect(` calls in one that stays, fails unless the pull request body lists them under `## Removed tests`.
+  # Always runs, so the gate sees a result; only a pull request has a base to compare with (not baseline's render, which passes an artifact).
+  tests-weakened:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        env:
+          BASE: ${{ format('origin/{0}', github.base_ref) }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/tests-weakened-run.ts --base "$BASE" --body "$PR_BODY"
+
+  # A pull request a reviewer cannot read gets no real review: more than 1,500 changed lines fails (lockfiles,
+  # changelogs and generated files do not count). Always runs, so the gate sees a result; only a pull request has a base to compare with (not baseline's render, which passes an artifact).
+  pr-size:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        env:
+          BASE: ${{ format('origin/{0}', github.base_ref) }}
+        run: node scripts/pr-size-run.ts --base "$BASE"
+
   # The one required check (`ci / gate`): a Project's ruleset names only this job, so no job of this
   # file can be red and still merge, and a new job joins `needs` here instead of the ruleset.
   # With `skip` every job skipped on purpose, so the gate passes (baseline's render-and-test).
   gate:
     needs:
-      [changes, check, sast, browser, unit, integration, piece, pieces, image]
+      [
+        changes,
+        check,
+        sast,
+        browser,
+        unit,
+        integration,
+        piece,
+        pieces,
+        image,
+        pr-size,
+        tests-weakened,
+      ]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

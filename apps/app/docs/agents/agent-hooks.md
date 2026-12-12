@@ -1,0 +1,18 @@
+# Agent hooks and deny rules
+
+`.claude/settings.json` gives every Claude Code session in this repository the same fast feedback and the same hard limits. CI is still the gate; these catch the problem in the turn that caused it.
+
+## Hooks
+
+- `PostToolUse` on `Edit|Write|MultiEdit` runs `scripts/agent-hook-format.ts`: Biome `check --write` on the edited file only. It prints nothing when the file is clean and exits 2 with what Biome could not fix, so you see it in the same turn. Fix it and edit again.
+- `Stop` runs `scripts/agent-hook-stop.ts`: when the working tree has changes, `pnpm check` and `pnpm test --changed` (the unit tests the change reaches). It is quiet on a pass; on a failure it exits 2 with the failing lines, which blocks the stop. Fix the failure, do not skip it. A stop that already continued once because of the hook is let through, so an unfixable failure cannot loop: report it instead.
+
+## Deny rules
+
+The settings refuse: reading `.env`, `.env.local`, `.env.*.local`, `*.pem` and `*.key` (the committed `.env.schema`, `.env.development`, `.env.production` and `.env.test` stay readable, because a deny rule always beats an allow rule); editing `.claude/**`, `dist/`, `build/`, the generated SDK (`openapi.json`, `sdk.ts`), `pnpm-lock.yaml` and migration `snapshot.json` files; `git push --force`, `git push origin main` and `gh pr merge --admin`.
+
+Regenerate a generated file with its script. Change the lockfile with `pnpm`. Change `.claude/settings.json` by hand as a person, never as an agent. `agent-settings.test.ts` fails when a rule is dropped or a hook script goes missing.
+
+## Pull request guards
+
+The `tests-weakened` and `pr-size` jobs in the shared CI (`app-ci.yml`) fail a pull request that deletes or thins tests without a `## Removed tests` section in its body, or changes more than 1,500 non-generated lines. Both are part of the one required `ci / gate` check, so a red one cannot merge.

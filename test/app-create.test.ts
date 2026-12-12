@@ -383,9 +383,11 @@ describe("app-create", () => {
 		const jobs = [...workflow.matchAll(/^ {2}([a-z-]+):$/gm)]
 			.map((m) => m[1])
 			.filter((job) => job !== "gate");
-		const needs = /^ {2}gate:\n {4}needs:\n +\[(.*)\]$/m
+		const needs = /^ {2}gate:\n {4}needs:\n +\[([^\]]*)\]$/m
 			.exec(workflow)?.[1]
-			?.split(", ");
+			?.split(",")
+			.map((name) => name.trim())
+			.filter(Boolean);
 
 		expect([...requiredJobs]).toEqual(["gate"]);
 		expect(needs?.sort()).toEqual(jobs.sort());

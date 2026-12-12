@@ -1,0 +1,99 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// The files this test reads from disk, so `pnpm test --changed` runs it when one changes.
+import.meta.glob(
+	[
+		"./.claude/settings.json",
+		"./docs/agents/security.md",
+		"./scripts/agent-hook-*.ts",
+	],
+	{ query: "?raw" },
+);
+
+const root = import.meta.dirname;
+type Settings = {
+	hooks: {
+		PostToolUse: { hooks: { command: string }[]; matcher: string }[];
+		Stop: { hooks: { command: string }[] }[];
+	};
+	permissions: { deny: string[] };
+	sandbox: {
+		allowUnsandboxedCommands: boolean;
+		enabled: boolean;
+		failIfUnavailable: boolean;
+		network: { allowedDomains: string[] };
+	};
+};
+
+const settings: Settings = JSON.parse(
+	readFileSync(join(root, ".claude/settings.json"), "utf8"),
+);
+
+const required = [
+	"Read(**/.env)",
+	"Read(**/.env.local)",
+	"Read(**/.env.*.local)",
+	"Read(**/*.pem)",
+	"Read(**/*.key)",
+	"Edit(.claude/**)",
+	"Edit(**/dist/**)",
+	"Edit(**/build/**)",
+	"Bash(git push -f*)",
+	"Edit(clients/sdk/openapi.json)",
+	"Edit(clients/sdk/sdk.ts)",
+	"Edit(pnpm-lock.yaml)",
+	"Edit(**/migrations/**/snapshot.json)",
+	"Bash(git push --force*)",
+	"Bash(git push origin main*)",
+	"Bash(gh pr merge --admin*)",
+];
+
+describe("agent settings", () => {
+	it("keeps the deny list", () => {
+		for (const rule of required) {
+			expect(settings.permissions.deny).toContain(rule);
+		}
+	});
+
+	it("never denies reading the committed env files", () => {
+		for (const allowed of [".env.schema", ".env.example", ".env.test"]) {
+			expect(settings.permissions.deny.join("\n")).not.toContain(
+				`Read(**/${allowed}`,
+			);
+		}
+	});
+
+	it("runs the format hook after edits and the stop hook, from scripts that exist", () => {
+		expect(settings.hooks.PostToolUse[0]?.matcher).toBe("Edit|Write|MultiEdit");
+		const commands = [
+			...settings.hooks.PostToolUse,
+			...settings.hooks.Stop,
+		].flatMap((entry) => entry.hooks.map((hook) => hook.command));
+		expect(commands).toHaveLength(2);
+		for (const command of commands) {
+			const script = /scripts\/(agent-hook-[a-z-]+\.ts)/.exec(command)?.[1];
+			expect(script).toBeDefined();
+			expect(existsSync(join(root, "scripts", script ?? ""))).toBe(true);
+		}
+		expect(commands.join("\n")).toContain("agent-hook-format.ts");
+		expect(commands.join("\n")).toContain("agent-hook-stop.ts");
+	});
+
+	it("keeps the sandbox on, with no escape hatch and a wildcard-free host list", () => {
+		const { sandbox } = settings;
+		expect(sandbox.enabled).toBe(true);
+		expect(sandbox.failIfUnavailable).toBe(true);
+		expect(sandbox.allowUnsandboxedCommands).toBe(false);
+		expect(sandbox.network.allowedDomains).toContain("registry.npmjs.org");
+		expect(sandbox.network.allowedDomains.join("\n")).not.toContain("*");
+	});
+
+	it("documents every sandbox host in docs/agents/security.md", () => {
+		const doc = readFileSync(join(root, "docs/agents/security.md"), "utf8");
+		for (const host of settings.sandbox.network.allowedDomains) {
+			expect(doc).toContain(`\`${host}\``);
+		}
+	});
+});
