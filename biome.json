@@ -272,7 +272,9 @@
 				"useDefaultSwitchClauseLast": "error",
 				"useGoogleFontDisplay": "error",
 				"useIsArray": "error",
-				"noConsole": "error"
+				"noConsole": "error",
+				"noFocusedTests": "error",
+				"noSkippedTests": "error"
 			}
 		}
 	},

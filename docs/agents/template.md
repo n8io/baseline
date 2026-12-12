@@ -85,3 +85,11 @@ A Template change that should ship needs an `app` changeset, beside one for each
 - `pnpm kickoff <issue> --title <title> [--context <path>] [--owns <files>]` prints the kickoff for a ticket thread with the standing model rule and gates, so none of it is retyped.
 - `pnpm release:verify` checks that `app@<version>` and `v<major>` are on origin and that each Package's version is on npmjs with a provenance attestation, retrying a missing version because the registry lags.
 - `pnpm quality:write` rewrites `quality-ratchet.json`, the floor for type casts (`as`, not `as const`), Biome warnings, functions over the cognitive-complexity limit and duplicated lines (jscpd), per Package, the Template, `scripts`, `test` and `site`. `test/quality-ratchet.test.ts` fails when a count rises (lower it in the code, never raise the file) and when one falls (run this so the floor follows). `pnpm quality:measure` prints today's counts; the nightly `quality-nightly` workflow keeps one open `tech-debt` issue with the worst hotspots.
+
+## Tests stay honest
+
+Never get green by skipping, focusing or thinning a test.
+
+- Biome fails `it.skip`, `it.only`, `describe.skip` and the like (`noSkippedTests`, `noFocusedTests`), in the root config and in the Template's. Fix the test; never allow the call again.
+- The `tests-weakened` job in `ci.yml` fails a pull request that deletes a test file or lowers the count of `expect(` calls in one that stays. When a removal is right (a test that only repeats another), list each removed test under a `## Removed tests` heading in the pull request body with the reason. Run it locally with `node scripts/tests-weakened-run.ts --body "$(gh pr view --json body -q .body)"`.
+- A flaky test gets an issue labelled `flake` and a fix at the root cause. Never a skip, a retry or a longer timeout.
