@@ -190,9 +190,6 @@ jobs:
       - if: env.RUN_SITE == 'true'
         run: pnpm --filter site test
 
-  # Lints the workflows themselves: injection through expressions, over-broad permissions, unsafe triggers.
-  # --offline skips the audits that need a token; .github/zizmor.yml holds every finding that stays, with its reason.
-  # Pinned by version, so a new zizmor rule cannot fail a pull request on its own.
   # An agent must not get green by deleting tests or thinning their assertions: a deleted test file, or fewer
   # `expect(` calls in one that stays, fails unless the pull request body lists them under `## Removed tests`.
   # Always runs (a skipped job fails the gate); only a pull request has a base to compare with.
@@ -216,6 +213,9 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/tests-weakened-run.ts --base "$BASE"
 
+  # Lints the workflows themselves: injection through expressions, over-broad permissions, unsafe triggers.
+  # --offline skips the audits that need a token; .github/zizmor.yml holds every finding that stays, with its reason.
+  # Pinned by version, so a new zizmor rule cannot fail a pull request on its own.
   zizmor:
     runs-on: ubuntu-latest
     timeout-minutes: 5

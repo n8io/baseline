@@ -39,3 +39,14 @@ describe("tests-weakened", () => {
 		).toBe(false);
 	});
 });
+
+describe("tests-weakened section", () => {
+	it("ignores a heading hidden in a comment or a code fence", () => {
+		expect(
+			testsWeakenedHasRemovedSection("<!--\n## Removed tests\nwhy\n-->"),
+		).toBe(false);
+		expect(
+			testsWeakenedHasRemovedSection("```\n## Removed tests\nwhy\n```"),
+		).toBe(false);
+	});
+});
