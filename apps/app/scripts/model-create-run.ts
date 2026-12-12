@@ -180,7 +180,13 @@ export const modelChecksRun = ({
 	try {
 		// New routes make the committed SDK stale, and CI's check job fails on a stale SDK.
 		const sdk = existsSync(join(appDirectory, "clients/sdk/package.json"));
-		for (const script of [...(sdk ? ["sdk-generate"] : []), "check", "test"]) {
+		// A new table makes docs/schema.md stale, and its test fails on one.
+		for (const script of [
+			...(sdk ? ["sdk-generate"] : []),
+			"schema-doc",
+			"check",
+			"test",
+		]) {
 			processRun({
 				command: "pnpm",
 				args: ["run", script],
