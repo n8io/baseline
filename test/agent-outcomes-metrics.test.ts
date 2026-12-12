@@ -90,7 +90,10 @@ describe("agentOutcomesMetrics", () => {
 			metric(
 				"revertRate",
 				[target],
-				[target, revert({ title: "⏪ undo", body: "Reverts #12." })],
+				[
+					target,
+					revert({ body: "Reverts #12.", title: "⏪ Revert the widget" }),
+				],
 			),
 		).toBe(1);
 		expect(
@@ -107,7 +110,7 @@ describe("agentOutcomesMetrics", () => {
 				[target, revert({ title: "Revert #123" })],
 			),
 		).toBe(0);
-		// Merged before the target, or not a revert at all.
+		// Merged before the target, not a revert at all, or "revert" not leading the title.
 		expect(
 			metric(
 				"revertRate",
@@ -116,6 +119,7 @@ describe("agentOutcomesMetrics", () => {
 					target,
 					revert({ mergedAt: "2026-01-04T00:00:00Z", title: "Revert #12" }),
 					revert({ title: "Mention #12" }),
+					revert({ body: "Follows #12.", title: "Prevent revert loops" }),
 				],
 			),
 		).toBe(0);
@@ -150,6 +154,10 @@ describe("agentOutcomesMetrics", () => {
 			files: [{ changes: 1, path: "src/a.ts" }],
 			title: "🐛 a",
 		});
+		const fixture = fix({
+			files: [{ changes: 1, path: "src/a.ts" }],
+			title: "Add a fixture for a",
+		});
 		const sweep = fix({
 			files: [
 				{ changes: 1, path: "src/a.ts" },
@@ -163,21 +171,26 @@ describe("agentOutcomesMetrics", () => {
 		expect(metric("followUpFixRate", [target], [target, late])).toBe(0);
 		expect(metric("followUpFixRate", [target], [target, lockOnly])).toBe(0);
 		expect(metric("followUpFixRate", [target], [target, notFix])).toBe(0);
+		expect(metric("followUpFixRate", [target], [target, fixture])).toBe(0);
 		expect(metric("followUpFixRate", [])).toBeNull();
 	});
 
-	it("leadTimeP50Hours is the median hours from open to merge", () => {
-		const hours = (h: number, number: number) =>
+	it("leadTimeP50Minutes is the nearest-rank p50 of minutes from open to merge", () => {
+		const minutes = (m: number, number: number) =>
 			pr({
 				mergedAt: new Date(
-					Date.parse("2026-01-05T00:00:00Z") + h * 3_600_000,
+					Date.parse("2026-01-05T00:00:00Z") + m * 60_000,
 				).toISOString(),
 				number,
 			});
 		expect(
-			metric("leadTimeP50Hours", [hours(1, 1), hours(5, 2), hours(100, 3)]),
+			metric("leadTimeP50Minutes", [
+				minutes(1, 1),
+				minutes(5, 2),
+				minutes(100, 3),
+			]),
 		).toBe(5);
-		expect(metric("leadTimeP50Hours", [])).toBeNull();
+		expect(metric("leadTimeP50Minutes", [])).toBeNull();
 	});
 
 	it("sizeP50 and sizeP90 sum changed lines without noise files", () => {

@@ -62,13 +62,17 @@ describe("agentOutcomesReportWeeks", () => {
 });
 
 describe("agentOutcomesReportHarness", () => {
+	// Sizes 10, 20, 1000, 40, 50 lines: the Size p50 cell shows which pull requests each window took.
 	const prs = [
 		pr("2026-01-01T00:00:00Z", 1),
 		pr("2026-01-09T00:00:00Z", 2),
 		pr("2026-01-10T00:00:00Z", 3),
 		pr("2026-01-10T12:00:00Z", 4),
 		pr("2026-01-24T00:00:00Z", 5),
-	];
+	].map((p) => ({
+		...p,
+		files: [{ changes: p.number === 3 ? 1000 : p.number * 10, path: "a.ts" }],
+	}));
 	const change = {
 		date: "2026-01-10T00:00:00Z",
 		sha: "abc",
@@ -86,7 +90,7 @@ describe("agentOutcomesReportHarness", () => {
 		const row = render("2026-02-20T00:00:00Z").split("\n").at(-1) as string;
 		expect(row).toContain("| 2026-01-10 | Tune \\| agents |");
 		// Before: PR 1 and 2, after: PR 4 and, on the 24th, PR 5 (3 merged at the instant of the change).
-		expect(row).toMatch(/→/);
+		expect(row).toContain("| 10 → 40 |");
 		expect(row).not.toContain("after window open");
 	});
 

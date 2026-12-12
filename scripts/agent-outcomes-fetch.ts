@@ -236,7 +236,11 @@ export const agentOutcomesFetch = async ({
 	const [pulls, commits, runs, changes] = await Promise.all([
 		pullsRead(range),
 		commitsRead(range),
-		runsRead(range),
+		// A pull request merged early in the window may have opened before it; its first runs count too.
+		runsRead({
+			...range,
+			since: new Date(Date.parse(since) - 14 * dayMs).toISOString(),
+		}),
 		changesRead(range),
 	]);
 	const messages = new Map(commits.map((c) => [c.sha, c.commit.message]));

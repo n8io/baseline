@@ -16,7 +16,7 @@ export type AgentOutcomesPr = {
 export type AgentOutcomesMetric = {
 	key: string;
 	label: string;
-	unit: "count" | "hours" | "lines" | "share" | "rounds";
+	unit: "count" | "lines" | "minutes" | "share" | "rounds";
 	// `prs` are the pull requests in the bucket, `all` every fetched one (look-ahead for reverts and fixes).
 	value: (input: {
 		all: AgentOutcomesPr[];
@@ -24,8 +24,8 @@ export type AgentOutcomesMetric = {
 	}) => number | null;
 };
 
-const hourMs = 3_600_000;
-const dayMs = 24 * hourMs;
+const minuteMs = 60_000;
+const dayMs = 24 * 60 * minuteMs;
 const failedConclusions = new Set([
 	"action_required",
 	"failure",
@@ -77,7 +77,7 @@ const revertedIs = (pr: AgentOutcomesPr, all: AgentOutcomesPr[]): boolean =>
 	all.some(
 		(r) =>
 			time(r.mergedAt) > time(pr.mergedAt) &&
-			(/revert/i.test(r.title) || r.title.startsWith("⏪")) &&
+			/^(⏪\s*)?revert\b/i.test(r.title) &&
 			(new RegExp(`#${pr.number}(?!\\d)`).test(`${r.title}\n${r.body}`) ||
 				r.title.includes(pr.title)),
 	);
@@ -94,7 +94,7 @@ const followedUpIs = (pr: AgentOutcomesPr, all: AgentOutcomesPr[]): boolean => {
 			q.number === pr.number ||
 			time(q.mergedAt) <= time(pr.mergedAt) ||
 			time(q.mergedAt) > time(pr.mergedAt) + 7 * dayMs ||
-			!(/\bfix/i.test(q.title) || q.title.includes("🐛"))
+			!(/\bfix(es|ed)?\b/i.test(q.title) || q.title.includes("🐛"))
 		) {
 			return false;
 		}
@@ -163,12 +163,12 @@ export const agentOutcomesMetrics: readonly AgentOutcomesMetric[] = [
 		value: ({ all, prs }) => share(prs, (pr) => followedUpIs(pr, all)),
 	},
 	{
-		key: "leadTimeP50Hours",
-		label: "Lead time p50 (h)",
-		unit: "hours",
+		key: "leadTimeP50Minutes",
+		label: "Lead time p50 (min)",
+		unit: "minutes",
 		value: ({ prs }) =>
 			agentOutcomesMetricsPercentile(
-				prs.map((pr) => (time(pr.mergedAt) - time(pr.createdAt)) / hourMs),
+				prs.map((pr) => (time(pr.mergedAt) - time(pr.createdAt)) / minuteMs),
 				0.5,
 			),
 	},

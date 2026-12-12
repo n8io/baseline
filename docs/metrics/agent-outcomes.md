@@ -11,10 +11,10 @@ Every definition lives in [`scripts/agent-outcomes-metrics.ts`](../../scripts/ag
 - PRs merged: pull requests merged to `main` that week.
 - Agent-authored: share with a Claude trailer or "Generated with Claude Code" in the body.
 - CI first-run failure: share whose first non-cancelled `ci.yml` run failed or was rerun.
-- CI rounds per PR: mean of run attempts summed per pull request.
-- Reverted: share a later revert PR undid.
+- CI rounds per PR: mean of `ci.yml` run attempts per pull request, cancelled runs included (each is a push).
+- Reverted: share a later PR titled "Revert …" names by number or title.
 - Fixed within 7d: share followed within 7 days by a fix PR that lands mostly in the same files.
-- Lead time p50 (h): median hours from open to merge.
+- Lead time p50 (min): minutes from open to merge, nearest-rank p50 (as are the size percentiles).
 - Size p50 / p90 (lines): changed lines, without lockfiles, changelogs and changesets.
 
 ## Run it
@@ -29,5 +29,5 @@ It prints the weekly table and, for each harness change, the 2 weeks before → 
 
 The `agent-outcomes` workflow runs on Mondays, writes the report to the job summary and opens a pull request from the release App (so the PR gets CI checks and no new secret is needed) that appends the latest settled week below: the one that ended at least 7 days ago, so its reverts and follow-up fixes have landed.
 
-| Week | PRs merged | Agent-authored | CI first-run failure | CI rounds per PR | Reverted | Fixed within 7d | Lead time p50 (h) | Size p50 (lines) | Size p90 (lines) |
-| ---- | ---------: | -------------: | -------------------: | ---------------: | -------: | --------------: | ----------------: | ---------------: | ---------------: |
+| Week | PRs merged | Agent-authored | CI first-run failure | CI rounds per PR | Reverted | Fixed within 7d | Lead time p50 (min) | Size p50 (lines) | Size p90 (lines) |
+| ---- | ---------: | -------------: | -------------------: | ---------------: | -------: | --------------: | ------------------: | ---------------: | ---------------: |

@@ -20,7 +20,7 @@ const harnessKeys = [
 	"ciRounds",
 	"revertRate",
 	"followUpFixRate",
-	"leadTimeP50Hours",
+	"leadTimeP50Minutes",
 	"sizeP50",
 ];
 
@@ -34,7 +34,7 @@ const dateLabel = (ms: number): string =>
 const cell = (metric: AgentOutcomesMetric, value: number | null): string => {
 	if (value === null) return "–";
 	if (metric.unit === "share") return `${Math.round(value * 100)}%`;
-	if (metric.unit === "hours" || metric.unit === "rounds") {
+	if (metric.unit === "rounds") {
 		return value.toFixed(1);
 	}
 	return String(Math.round(value));
