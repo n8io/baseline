@@ -6,13 +6,13 @@ How an agent works in baseline. [AGENTS.md](../../AGENTS.md) holds the short tie
 
 ## Always
 
-| Rule                                                                                                                                                                                                             | Checked by                                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Plan first for any task touching more than one file or deciding more than one thing. Put the plan in the issue or [docs/architecture/progress.md](../architecture/progress.md); a fresh session resumes from it. | by hand                                                        |
-| A bug fix starts with a committed failing test that reproduces the bug. After that commit you do not edit that test; if it is wrong, say why in the PR.                                                          | by hand (`git log -p` on the test file)                        |
-| Run the changed code before saying done: the dev server and `pnpm --filter app api-smoke` for an endpoint, `pnpm --filter app ui-shot` for a page, or the script itself.                                         | by hand                                                        |
-| Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                          | `pnpm pre-pr` checks size and changeset; the review is by hand |
-| Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose.                                                                                                   | by hand                                                        |
+| Rule                                                                                                                                                                                                                    | Checked by                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Plan first for any task touching more than one file or deciding more than one thing (#976). Put the plan in the issue or [docs/architecture/progress.md](../architecture/progress.md); a fresh session resumes from it. | by hand                                                        |
+| A bug fix starts with a committed failing test that reproduces the bug. After that commit you do not edit that test; if it is wrong, say why in the PR (#976).                                                          | by hand (`git log -p` on the test file)                        |
+| Run the changed code before saying done: the dev server and `pnpm --filter app api-smoke` for an endpoint, `pnpm --filter app ui-shot` for a page, or the script itself.                                                | by hand                                                        |
+| Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                                 | `pnpm pre-pr` checks size and changeset; the review is by hand |
+| Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose (Nate, 2026-11-22: deterministic over judgment).                                                          | by hand                                                        |
 
 ## Caps
 
@@ -27,7 +27,7 @@ How an agent works in baseline. [AGENTS.md](../../AGENTS.md) holds the short tie
 
 - One worktree and one branch per agent (`git worktree add`); never share a checkout.
 - Use a subagent for independent work (a search, a review, one package) and take back a condensed result, not its transcript.
-- Cheapest model that does the step well: Haiku for search and mechanical edits, Sonnet for normal work and review, Opus 5.5 only for hard design or debugging. Never Fable.
+- Cheapest model that does the step well: Haiku for search and mechanical edits, Sonnet for normal work and review, Opus 5.5 only for hard design or debugging. Never Fable (Nate, 2026-11-20: token usage must come down).
 - An unclear requirement: interview the requester, write the spec into the issue, then start a fresh session from it.
 
 ## Ask first
@@ -44,10 +44,10 @@ Ask once, in one or two plain sentences, as a decision card where your harness h
 
 ## Never
 
-- Skip, disable or weaken a test, lint rule or CI job to get green; retry a flake instead of fixing its cause.
-- Merge with a red or cancelled check, or bypass a ruleset (`ci` is the required gate).
+- Skip, disable or weaken a test, lint rule or CI job to get green; retry a flake instead of fixing its cause (Nate, 2026-11-28: no flaky tests tolerated).
+- Merge with a red or cancelled check, or bypass a ruleset (`ci` is the required gate; Nate, 2026-11-29, and the `ci` job in #788).
 - Edit the failing test you committed for a bug fix.
-- Commit a secret, a screenshot, a GIF or a video.
+- Commit a secret, a screenshot, a GIF or a video (Nate, 2026-11-26: evidence goes in PR descriptions).
 - Force-push or rewrite history on a branch someone else owns.
 
 ## Reserved for humans

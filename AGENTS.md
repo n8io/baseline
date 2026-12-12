@@ -2,7 +2,7 @@
 
 Baseline holds the Template (`apps/app`), which every Project is made from, and the `@n8io/baseline-*` Packages Projects depend on.
 
-The glossary is [CONTEXT.md](CONTEXT.md); use its terms for every name. Keep this import alone on its line:
+Glossary terms name everything; keep this import alone on its line:
 
 @CONTEXT.md
 
@@ -20,9 +20,9 @@ Detail: [docs/agents/workflow.md](docs/agents/workflow.md).
 
 ## Verify
 
-Use the `.node-version` Node (`fnm use`) and pnpm from `packageManager`; bump with `pnpm node-version-sync`.
+Use the `.node-version` Node (`fnm use`) and the `packageManager` pnpm.
 
-- cloud setup (Node, Docker): `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
+- cloud setup: `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
 - setup, format: `pnpm install`, `pnpm format`
 - lint + typecheck: `pnpm check`
 - test (root files): `pnpm test` (needs Docker)
@@ -55,11 +55,12 @@ At most two positional inputs, then one typed object with `?: T | null` optional
 
 ## Read when
 
-- Working in `packages/` (factory, option, schema, dependency, handle, test, span): [docs/agents/packages.md](docs/agents/packages.md)
+- Working in `packages/` (factory, option, schema, handle, test, span): [docs/agents/packages.md](docs/agents/packages.md)
 - Writing a README or a README diagram: [docs/agents/readmes.md](docs/agents/readmes.md)
 - Changing `apps/app` or `.github/workflows/`: [docs/agents/template.md](docs/agents/template.md)
 - The project site (`site/`), or a README or ADR on it: [docs/agents/site.md](docs/agents/site.md)
-- Proposing a library, pattern or name, or recording a decision: [docs/adr/](docs/adr/README.md)
+- Agent docs or a model change: [harness](docs/agents/harness.md); using a library: [libraries](docs/agents/libraries.md)
+- A new library, pattern or name, or a decision: [docs/adr/](docs/adr/README.md)
 
 ## Walkthroughs
 
