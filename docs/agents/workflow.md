@@ -1,16 +1,18 @@
 # Agent workflow
 
+Caps, Sessions, Ask first and Never are by hand today; CI's `ci` gate and the lint rules already block a skipped or failing check.
+
 How an agent works in baseline. [AGENTS.md](../../AGENTS.md) holds the short tiers; this page holds the detail. Each rule names what checks it; a rule marked "by hand" has no check yet.
 
 ## Always
 
-| Rule                                                                                                                                                                                                             | Checked by                                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Plan first for any task touching more than one file or deciding more than one thing. Put the plan in the issue or [docs/architecture/progress.md](../architecture/progress.md); a fresh session resumes from it. | by hand                                                 |
-| A bug fix starts with a committed failing test that reproduces the bug. After that commit you do not edit that test; if it is wrong, say why in the PR.                                                          | `git log -p` on the test file shows one commit; by hand |
-| Run the changed code before saying done: the dev server and `pnpm --filter app api-smoke` for an endpoint, `pnpm --filter app ui-shot` for a page, or the script itself.                                         | by hand; CI runs the Template's e2e                     |
-| Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                          | `pnpm pre-pr`; CI `ci` gate                             |
-| Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose.                                                                                                   | by hand                                                 |
+| Rule                                                                                                                                                                                                             | Checked by                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Plan first for any task touching more than one file or deciding more than one thing. Put the plan in the issue or [docs/architecture/progress.md](../architecture/progress.md); a fresh session resumes from it. | by hand                                                        |
+| A bug fix starts with a committed failing test that reproduces the bug. After that commit you do not edit that test; if it is wrong, say why in the PR.                                                          | by hand (`git log -p` on the test file)                        |
+| Run the changed code before saying done: the dev server and `pnpm --filter app api-smoke` for an endpoint, `pnpm --filter app ui-shot` for a page, or the script itself.                                         | by hand                                                        |
+| Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                          | `pnpm pre-pr` checks size and changeset; the review is by hand |
+| Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose.                                                                                                   | by hand                                                        |
 
 ## Caps
 
