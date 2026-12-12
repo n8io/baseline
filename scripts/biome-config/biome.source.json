@@ -689,6 +689,7 @@
 			"**",
 			"!build",
 			"!migrations/*/snapshot.json",
+			"!docs/schema.md",
 			"!src/env.d.ts",
 			"!.react-router"
 		]
