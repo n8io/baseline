@@ -1,0 +1,13 @@
+language js
+
+or {
+	`$value as $type`,
+	`<$type>$value`
+} as $cast where {
+	$cast <: or {
+		TsAsExpression(),
+		TsTypeAssertionExpression()
+	},
+	$type <: not r"const",
+	register_diagnostic(span=$cast, message="type cast", severity="warn")
+}

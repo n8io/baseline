@@ -5,7 +5,9 @@
 	"workspaces": {
 		".": {
 			"entry": ["scripts/*.ts", "scripts/readme-svg/*.ts", "test/**/*.test.ts"],
-			"ignore": ["test/render/**"]
+			"ignore": ["test/render/**"],
+			// jscpd: scripts/quality-duplication-run.ts runs it by name, to count duplicated lines.
+			"ignoreDependencies": ["jscpd"]
 		},
 		"apps/app": {
 			"entry": [
