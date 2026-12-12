@@ -2,4 +2,4 @@
 "app": patch
 ---
 
-The seed test kills its `node src/seed.ts` child at the child's budget, so a slow seed fails the test instead of leaving the child running after the run.
+Unit tests leave nothing running after the run: `unitEnv` sets `DO_NOT_TRACK=1`, so varlock hands no telemetry to a detached sender, and the seed test kills its child's whole process group at its budget.

@@ -16,18 +16,22 @@ const seedRunBudgetMs = 20_000;
 // time than the child, so the kill and its exit event land inside the test.
 const seedTestBudgetMs = seedRunBudgetMs + 5_000;
 
-// Runs `node src/seed.ts` the way `pnpm seed` does: varlock through the preload alone.
+// Runs `node src/seed.ts` the way `pnpm seed` does: varlock through the preload alone. The child
+// leads a process group of its own, and the whole group is killed at the budget: the preload's
+// `varlock load` runs as a grandchild, and killing only the child would leave it running.
 const seedRun = async (env: Record<string, string | undefined>) => {
 	const child = spawn(
 		"node",
 		["--import", "varlock/auto-load", "src/seed.ts"],
 		{
+			detached: true,
 			env: childEnvCreate(env),
-			killSignal: "SIGKILL",
 			stdio: ["ignore", "pipe", "pipe"],
-			timeout: seedRunBudgetMs,
 		},
 	);
+	const kill = setTimeout(() => {
+		if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
+	}, seedRunBudgetMs);
 	let output = "";
 	child.stdout.on("data", (chunk) => {
 		output += String(chunk);
@@ -36,20 +40,15 @@ const seedRun = async (env: Record<string, string | undefined>) => {
 		output += String(chunk);
 	});
 	const [code, signal] = await once(child, "exit");
-	return {
-		code,
-		output:
-			signal === null
-				? output
-				: `${output}\n(killed by ${signal} at ${seedRunBudgetMs} ms)`,
-	};
+	clearTimeout(kill);
+	return { code, output, signal };
 };
 
 describe("src/seed.ts", () => {
 	it.concurrent(
 		"refuses to run in production",
 		async () => {
-			const { code, output } = await seedRun({
+			const { code, output, signal } = await seedRun({
 				APP_ENV: "production",
 				AUTHN_AUDIENCE: "app",
 				AUTHN_CLIENT_ID: "app",
@@ -61,6 +60,7 @@ describe("src/seed.ts", () => {
 				// Every infisical() item is set here, so varlock never asks Infisical and needs no identity for it.
 				INFISICAL_CLIENT_SECRET: undefined,
 			});
+			expect(signal, "killed at the budget").toBeNull();
 			expect(code).toBe(1);
 			expect(output).toContain(
 				"Seeds run only in development and test: APP_ENV is production",
@@ -72,12 +72,13 @@ describe("src/seed.ts", () => {
 	it.concurrent(
 		"leaves a memory database to the server and exits 0",
 		async () => {
-			const { code, output } = await seedRun({
+			const { code, output, signal } = await seedRun({
 				APP_ENV: "development",
 				CACHE_URL: "memory://",
 				DATABASE_URL: "memory://",
 				LOG_LEVEL: "info",
 			});
+			expect(signal, "killed at the budget").toBeNull();
 			expect(code).toBe(0);
 			expect(output).toContain("memory database: the Server seeds itself");
 		},
