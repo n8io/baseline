@@ -6,7 +6,7 @@ The harness is everything an agent reads or runs besides the code: [AGENTS.md](.
 
 Run this when the default model in a harness changes (a new model id, or a new tier of the same family).
 
-1. **Baseline.** Run `pnpm quality:measure` on main and keep the numbers. When the outcome report ([#967](https://github.com/n8io/baseline/issues/967)) exists, run it too: PRs merged, CI-fix rounds, reverts, tokens per PR.
+1. **Baseline.** Run `pnpm quality:measure` on main and keep the numbers. Once the outcome report ([#967](https://github.com/n8io/baseline/issues/967)) exists, run it too (PRs merged, CI-fix rounds, reverts, tokens per PR); until then `quality:measure` and step 3's outcomes are the comparison. Write the baseline into the PR description.
 2. **Prune.** For every line in `AGENTS.md` and `docs/agents/`, ask whether the new model gets it right without the line. Delete the lines it does. A line a check already enforces (lint rule, test, CI job) is deleted from prose.
 3. **Re-test.** Give the new model three recent closed issues of different sizes, with the pruned harness, and no hints. Compare the outcome report against the baseline.
 4. **Record.** Add one dated line to the log below: the model, what was pruned, the before and after numbers. A line you pruned that the new model then got wrong comes back, with its source.
