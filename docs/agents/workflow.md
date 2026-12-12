@@ -1,0 +1,60 @@
+# Agent workflow
+
+Caps, Sessions, Ask first and Never are by hand today; CI's `ci` gate and the lint rules already block a skipped or failing check.
+
+How an agent works in baseline. [AGENTS.md](../../AGENTS.md) holds the short tiers; this page holds the detail. Each rule names what checks it; a rule marked "by hand" has no check yet.
+
+## Always
+
+| Rule                                                                                                                                                                                                             | Checked by                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Plan first for any task touching more than one file or deciding more than one thing. Put the plan in the issue or [docs/architecture/progress.md](../architecture/progress.md); a fresh session resumes from it. | by hand                                                        |
+| A bug fix starts with a committed failing test that reproduces the bug. After that commit you do not edit that test; if it is wrong, say why in the PR.                                                          | by hand (`git log -p` on the test file)                        |
+| Run the changed code before saying done: the dev server and `pnpm --filter app api-smoke` for an endpoint, `pnpm --filter app ui-shot` for a page, or the script itself.                                         | by hand                                                        |
+| Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                          | `pnpm pre-pr` checks size and changeset; the review is by hand |
+| Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose.                                                                                                   | by hand                                                        |
+
+## Caps
+
+| Cap                                               | What to do at it                                                                                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 3 CI-fix rounds on one failure                    | Stop. Hand to Nate with the failing job link, what each round changed and your best guess. Never skip, retry or weaken the check. |
+| 2 failed corrections on the same point            | Stop; start a fresh session from the plan in the issue.                                                                           |
+| An unattended run                                 | States its turn cap and its stop condition in its first message, and stops there.                                                 |
+| A PR over about 1,500 changed non-generated lines | Stop and propose a split.                                                                                                         |
+
+## Sessions
+
+- One worktree and one branch per agent (`git worktree add`); never share a checkout.
+- Use a subagent for independent work (a search, a review, one package) and take back a condensed result, not its transcript.
+- Cheapest model that does the step well: Haiku for search and mechanical edits, Sonnet for normal work and review, Opus 5.5 only for hard design or debugging. Never Fable.
+- An unclear requirement: interview the requester, write the spec into the issue, then start a fresh session from it.
+
+## Ask first
+
+Stop and ask when any of these is true. The Template's own list is in [apps/app/AGENTS.md](../../apps/app/AGENTS.md#stop-and-ask).
+
+- A new dependency, or a new pattern for something that already has one.
+- A hard rule, its check, a budget or a ruleset would change.
+- A glossary term is new or changes meaning.
+- The change is breaking for a Package's public contract (it ships; there are no consumers yet, so it needs no deprecation, but say so in the PR).
+- A requirement is unclear after you have read the issue and the code.
+
+Ask once, in one or two plain sentences, as a decision card where your harness has one.
+
+## Never
+
+- Skip, disable or weaken a test, lint rule or CI job to get green; retry a flake instead of fixing its cause.
+- Merge with a red or cancelled check, or bypass a ruleset (`ci` is the required gate).
+- Edit the failing test you committed for a bug fix.
+- Commit a secret, a screenshot, a GIF or a video.
+- Force-push or rewrite history on a branch someone else owns.
+
+## Reserved for humans
+
+Hand these to Nate with a direct link to the exact page; do not attempt them.
+
+- Secrets and their stores (Infisical), 2FA and device codes.
+- GitHub App permission grants and ruleset or repository-setting writes.
+- Anything in production: deploys, data changes, DNS, billing.
+- First publish of a new Package to npmjs (trusted publisher setup).

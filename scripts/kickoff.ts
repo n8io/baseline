@@ -25,6 +25,7 @@ export const kickoffWrite = (input: KickoffInput): string =>
 		"Model: Haiku for search and mechanical edits, Sonnet for the work and one review of the diff, Opus only for a genuinely hard call. Never Fable. Apply this to every subagent.",
 		input.owns ? `Owns: ${input.owns}.` : null,
 		`Size budget: about ${input.size} changed non-generated lines; over that, stop and propose a split.`,
+		"Rules: a bug fix starts with a committed failing test that you never edit afterwards. Caps: at most 3 CI-fix rounds on one failure, then stop and hand to Nate with the evidence; after 2 failed corrections restart in a fresh session. Run the changed code before saying done. Details: docs/agents/workflow.md.",
 		`Gates: ${input.gates}. Run \`pnpm pre-pr\` before opening the pull request. Never skip or bypass a check. Squash merge once CI is green, or turn on auto-merge.`,
 		"Finish: reply in your thread with the pull request link, what changed and CI rounds.",
 	]
