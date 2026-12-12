@@ -43,5 +43,28 @@
 			"Bash(git push origin main*)",
 			"Bash(gh pr merge --admin*)"
 		]
+	},
+	"sandbox": {
+		"allowUnsandboxedCommands": false,
+		"enabled": true,
+		"excludedCommands": ["docker *"],
+		"failIfUnavailable": true,
+		"filesystem": {
+			"allowWrite": ["~/.cache", "~/.local/share/pnpm"]
+		},
+		"network": {
+			"allowedDomains": [
+				"api.github.com",
+				"auth.docker.io",
+				"cdn.playwright.dev",
+				"ghcr.io",
+				"github.com",
+				"mirror.gcr.io",
+				"objects.githubusercontent.com",
+				"production.cloudflare.docker.com",
+				"registry-1.docker.io",
+				"registry.npmjs.org"
+			]
+		}
 	}
 }
