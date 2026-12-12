@@ -242,6 +242,13 @@ export const templateFileRender = (
 	if (templateSkippedPaths.some((p) => p.test(path))) return undefined;
 	if (templateFooPaths.some((p) => p.test(path))) return undefined;
 	if (templateUntouchedPaths.some((p) => p.test(path))) return file;
+	// No context yet means no table: schemaDocCreate([]), which schema-doc.test.ts checks. model-create
+	// writes the file again when it adds a table.
+	if (path === "docs/schema.md")
+		return {
+			path,
+			text: `${text.slice(0, text.indexOf("\n## ")).trimEnd()}\n`,
+		};
 	if (path === "CONTEXT.md")
 		return { path, text: contextRender(text, answers) };
 	if (path === "clients/environments.json")

@@ -1,13 +1,6 @@
 # Walkthrough: Template upgrade
 
-Read when running `pnpm template-upgrade`, resolving its conflicts, or when someone asks to be walked through one. To start one, ask your agent: "Walk me through a template upgrade with docs/agents/template-upgrade.md."
-
-## How to guide
-
-- Take one step at a time. Say what the step does and why, show the command, and run it only after the person says go.
-- After each step, show what changed and how to tell it worked. Stop at the first failure and explain it before you try anything else.
-- Never pick a side of a conflict silently: show both sides, say which you would keep and why, and let the person decide.
-- End by summarising what the upgrade changed and what still needs the person.
+Read when running `pnpm template-upgrade`, resolving its conflicts, or when someone asks to be walked through one. To start one, run the `/template-upgrade` skill, which holds how to guide.
 
 ## Steps
 

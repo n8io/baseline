@@ -6,13 +6,14 @@ How an agent works in baseline. [AGENTS.md](../../AGENTS.md) holds the short tie
 
 ## Always
 
-| Rule                                                                                                                                                                                                             | Checked by                                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Plan first for any task touching more than one file or deciding more than one thing. Put the plan in the issue or [docs/architecture/progress.md](../architecture/progress.md); a fresh session resumes from it. | by hand                                                        |
-| A bug fix starts with a committed failing test that reproduces the bug. After that commit you do not edit that test; if it is wrong, say why in the PR.                                                          | by hand (`git log -p` on the test file)                        |
-| Run the changed code before saying done: the dev server and `pnpm --filter app api-smoke` for an endpoint, `pnpm --filter app ui-shot` for a page, or the script itself.                                         | by hand                                                        |
-| Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                          | `pnpm pre-pr` checks size and changeset; the review is by hand |
-| Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose.                                                                                                   | by hand                                                        |
+| Rule                                                                                                                                                                                                                    | Checked by                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Plan first for any task touching more than one file or deciding more than one thing (#976). Put the plan in the issue or [docs/architecture/progress.md](../architecture/progress.md); a fresh session resumes from it. | by hand                                                        |
+| A bug fix starts with a committed failing test that reproduces the bug. After that commit you do not edit that test; if it is wrong, say why in the PR (#976).                                                          | by hand (`git log -p` on the test file)                        |
+| Before starting an issue, check that no open pull request names it and that nobody else has claimed it (`in-progress` label); if one does, stop and say so (`pnpm kickoff` prints this step).                           | by hand                                                        |
+| Run the changed code before saying done: the dev server and `pnpm --filter app api-smoke` for an endpoint, `pnpm --filter app ui-shot` for a page, or the script itself.                                                | by hand                                                        |
+| Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                                 | `pnpm pre-pr` checks size and changeset; the review is by hand |
+| Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose (Nate, 2026-11-22: deterministic over judgment).                                                          | by hand                                                        |
 
 ## Caps
 
@@ -27,14 +28,14 @@ How an agent works in baseline. [AGENTS.md](../../AGENTS.md) holds the short tie
 
 - One worktree and one branch per agent (`git worktree add`); never share a checkout.
 - Use a subagent for independent work (a search, a review, one package) and take back a condensed result, not its transcript.
-- Cheapest model that does the step well: Haiku for search and mechanical edits, Sonnet for normal work and review, Opus 5.5 only for hard design or debugging. Never Fable.
+- Cheapest model that does the step well: Haiku for search and mechanical edits, Sonnet for normal work and review, Opus 5.5 only for hard design or debugging. Never Fable (Nate, 2026-11-20: token usage must come down).
 - An unclear requirement: interview the requester, write the spec into the issue, then start a fresh session from it.
 
 ## Ask first
 
 Stop and ask when any of these is true. The Template's own list is in [apps/app/AGENTS.md](../../apps/app/AGENTS.md#stop-and-ask).
 
-- A new dependency, or a new pattern for something that already has one.
+- A new dependency, or a new pattern for something that already has one. A small utility written in the repo and fully tested beats a new dependency; a dependency is for what is hard to get right (crypto, parsing, protocols).
 - A hard rule, its check, a budget or a ruleset would change.
 - A glossary term is new or changes meaning.
 - The change is breaking for a Package's public contract (it ships; there are no consumers yet, so it needs no deprecation, but say so in the PR).
@@ -44,11 +45,17 @@ Ask once, in one or two plain sentences, as a decision card where your harness h
 
 ## Never
 
-- Skip, disable or weaken a test, lint rule or CI job to get green; retry a flake instead of fixing its cause.
-- Merge with a red or cancelled check, or bypass a ruleset (`ci` is the required gate).
+- Skip, disable or weaken a test, lint rule or CI job to get green; retry a flake instead of fixing its cause (Nate, 2026-11-28: no flaky tests tolerated).
+- Merge with a red or cancelled check, or bypass a ruleset (`ci` is the required gate; Nate, 2026-11-29, and the `ci` job in #788).
 - Edit the failing test you committed for a bug fix.
-- Commit a secret, a screenshot, a GIF or a video.
+- Commit a secret, a screenshot, a GIF or a video (Nate, 2026-11-26: evidence goes in PR descriptions).
 - Force-push or rewrite history on a branch someone else owns.
+
+## Code and output
+
+- No legacy patterns are kept: every pattern in the repo is the current one, so copy any. When one must linger during a migration, mark it `// legacy: do not copy, see <issue>` and give its replacement.
+- A file re-exports only as a Package entry point (`src/index.ts` and its subpaths) or a bounded context's `index.ts`. A re-export elsewhere hides where a name lives from grep. A lint rule would need an allow-list of the script facades that split big files, so it stays a review item until the facades are gone.
+- Output is short on success and complete on failure: Vitest picks its `minimal` reporter for an agent, and Biome and tsc print nothing when clean. For a long command, redirect everything to a log file (`pnpm test > /tmp/test.log 2>&1`) and read the tail only on failure.
 
 ## Reserved for humans
 

@@ -20,6 +20,13 @@ A memory token lives 15 minutes. A script that can run longer (a feed, an import
 5. Sets `process.exitCode` (0 when every call succeeded, 1 when any failed) and returns. It never calls `process.exit`, because that skips the next step.
 6. Flushes telemetry last, in a `finally`, with `await telemetryShutdown()`. The script runs through `src/preload.ts` like every entry, so its calls are spans in the same trace as the Server's; unflushed spans are lost when the process ends.
 
+## Scripts that start services
+
+A script or command that starts services (`pnpm dev`, `pnpm test:integration`, `scripts/services-up.ts`, `pnpm ui-up`) fails fast and can run twice:
+
+- It has a deadline. `docker compose up` carries `--wait --wait-timeout 120`, a poll loop has `--wait <seconds>`, and a step that exceeds its deadline exits 1 and says what it waited for. Never a loop without a deadline.
+- It is idempotent. A second run finds the running service and reuses it (compose `up -d` does), or picks a free port like `ui-up`; it never fails because the first run already did the work.
+
 ## The package.json line
 
 ```json

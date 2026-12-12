@@ -28,6 +28,12 @@ describe("kickoff", () => {
 		expect(text).toContain("after 2 failed corrections");
 	});
 
+	it("tells the worker to look for in-flight work first", () => {
+		expect(kickoffWrite(input)).toContain(
+			"no open pull request names this issue",
+		);
+	});
+
 	it("leaves out Owns when none is given", () => {
 		expect(kickoffWrite({ ...input, owns: null })).not.toContain("Owns:");
 	});

@@ -15,6 +15,9 @@ services:
       POSTGRES_USER: baseline
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      # Creates the read-only role agents use (docs/agents/data.md) when the volume is first made.
+      - ./deploy/postgres/agent-readonly.sql:/docker-entrypoint-initdb.d/agent-readonly.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U baseline"]
       interval: 2s

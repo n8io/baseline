@@ -151,6 +151,9 @@ jobs:
             fi
           done
           exit $status
+      - name: New migrations do not lock or rewrite live tables
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm migration-lint
       # The archive is cached by version and checksum, so a GitHub release outage cannot fail the check.
       # The cache holds only bytes that pass the checksum below, and main saves it once.
       - name: Restore the oasdiff archive

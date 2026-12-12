@@ -279,6 +279,7 @@ const main = async () => {
 	});
 	pnpmInheritRun(directory, ["exec", "biome", "check", "--write", "."]);
 	pnpmInheritRun(directory, ["codegen"]);
+	pnpmInheritRun(directory, ["schema-doc"]);
 	// The contexts added routes, so the SDK is regenerated, as a Project does after model-create.
 	pnpmInheritRun(directory, ["sdk-generate"]);
 	pnpmInheritRun(directory, ["check"]);
