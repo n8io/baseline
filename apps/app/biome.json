@@ -1099,6 +1099,7 @@
 			"!build",
 			"!migrations/*/snapshot.json",
 			"!docs/schema.md",
+			"!**/.claude/skills",
 			"!src/env.d.ts",
 			"!.react-router"
 		]

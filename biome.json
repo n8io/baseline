@@ -4,7 +4,13 @@
 		"experimentalFullSupportEnabled": true
 	},
 	"files": {
-		"includes": ["**", "!.agents", "!**/build", "!**/dist"]
+		"includes": [
+			"**",
+			"!.agents",
+			"!**/.claude/skills",
+			"!**/build",
+			"!**/dist"
+		]
 	},
 	"vcs": {
 		"clientKind": "git",

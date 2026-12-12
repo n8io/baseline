@@ -150,7 +150,7 @@ Read the match.
 - A log line: [logging.md](docs/agents/logging.md); a span, attribute or metric: [tracing.md](docs/agents/tracing.md); a failure or slowness: [debugging.md](docs/agents/debugging.md)
 - Deploying a Project or changing how it runs: [docs/agents/deploy.md](docs/agents/deploy.md)
 - Running on Kubernetes or several instances (probes, PgBouncer, rollouts): [docs/agents/deploy-kubernetes.md](docs/agents/deploy-kubernetes.md)
-- Running a Template upgrade or walking someone through one: [docs/agents/template-upgrade.md](docs/agents/template-upgrade.md)
+- A Template upgrade (`/template-upgrade` walks through one): [docs/agents/template-upgrade.md](docs/agents/template-upgrade.md)
 - A route, its method, a field or an error under `/api/v1`: [docs/agents/api.md](docs/agents/api.md)
 - A dependency, a Dependabot PR or an update walkthrough: [docs/agents/dependency-updates.md](docs/agents/dependency-updates.md)
 - Closing what a test, script or helper opens (`await using`): [using.md](docs/agents/using.md)

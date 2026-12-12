@@ -67,6 +67,6 @@ At most two positional inputs, then one typed object with `?: T | null` optional
 ## Walkthroughs
 
 - Creating a Project: [docs/agents/project-create.md](docs/agents/project-create.md)
-- Shipping a Package, Template or `app-ci.yml` change: [docs/agents/release.md](docs/agents/release.md)
-- Running a Template upgrade in a Project: [apps/app/docs/agents/template-upgrade.md](apps/app/docs/agents/template-upgrade.md)
+- Shipping a Package, Template or `app-ci.yml` change: `/release` ([steps](docs/agents/release.md))
+- Running a Template upgrade in a Project: `/template-upgrade` ([steps](apps/app/docs/agents/template-upgrade.md))
 - Handling dependency updates: [apps/app/docs/agents/dependency-updates.md](apps/app/docs/agents/dependency-updates.md)

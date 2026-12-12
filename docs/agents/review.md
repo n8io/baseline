@@ -21,6 +21,10 @@ The author names the tier in the pull request template. A change touching more t
 - A diff over 1,500 changed non-generated lines is split first; `pr-size` fails above it.
 - Every review thread is answered, and a deferred item is written down in the body.
 
+## Pull requests from forks
+
+A pull request from a fork must not run workflows with secrets until a maintainer has read it: GitHub's setting "Require approval for all external contributors" holds each run for approval ([Actions settings](https://github.com/n8io/baseline/settings/actions)). Agents cannot read that setting, so Nate confirms it once. Never approve a fork's workflow run that changes `.github/` before reading the change.
+
 ## Review your own diff first
 
 The agent that wrote the change reads `git diff origin/main...HEAD` as a reviewer before asking anyone else, and runs `pnpm pre-pr`. Then a separate subagent (Sonnet, a fresh context) reviews the diff against the checklist below. Fix real findings; answer the rest in the body.
