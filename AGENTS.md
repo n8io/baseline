@@ -23,12 +23,12 @@ Detail: [docs/agents/workflow.md](docs/agents/workflow.md).
 Use the `.node-version` Node (`fnm use`) and the `packageManager` pnpm.
 
 - cloud setup: `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
-- setup, format: `pnpm install`, `pnpm format`
+- format: `pnpm install`, `pnpm format`
 - lint + typecheck: `pnpm check`
 - test (root files): `pnpm test` (needs Docker)
 - unit tests: `pnpm test:unit`; `pnpm test` adds `*.redis.test.ts` and `*.postgres.test.ts`
 - dead code: `pnpm knip`
-- glossary check, fails on a hit (`CONTEXT.md`): `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
+- glossary check (`CONTEXT.md`): `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
 - CI's `packages` job: `pnpm exec turbo run check test build`; Template changes: [docs/agents/template.md](docs/agents/template.md)
 - to ship: `pnpm exec changeset` per Package touched, plus `app` for the Template
 
@@ -50,16 +50,17 @@ At most two positional inputs, then one typed object with `?: T | null` optional
 ## Tests
 
 - A test sits beside its source as `<name>.test.ts`; one needing a real service names it first (`.postgres.test.ts`, `.redis.test.ts`).
-- Root `test/` checks the Template, its render, the docs and the Packages' metadata, and holds shared service setup. A Package has no `test/` folder.
-- Assert with `expect()` only (Biome bans `assert`).
+- Root `test/` checks the Template, its render, the docs and the Packages' metadata, and holds shared service setup; a Package has no `test/`.
+- Assert with `expect()` only.
 
 ## Read when
 
 - Working in `packages/` (factory, option, schema, handle, test, span): [docs/agents/packages.md](docs/agents/packages.md)
-- Writing a README or a README diagram: [docs/agents/readmes.md](docs/agents/readmes.md)
+- Writing a README or diagram: [docs/agents/readmes.md](docs/agents/readmes.md)
 - Changing `apps/app` or `.github/workflows/`: [docs/agents/template.md](docs/agents/template.md)
-- The project site (`site/`), or a README or ADR on it: [docs/agents/site.md](docs/agents/site.md)
+- The project site (`site/`): [docs/agents/site.md](docs/agents/site.md)
 - Agent docs or a model change: [harness](docs/agents/harness.md); using a library: [libraries](docs/agents/libraries.md)
+- A hook or deny rule blocked you: [docs/agents/agent-hooks.md](docs/agents/agent-hooks.md)
 - A new library, pattern or name, or a decision: [docs/adr/](docs/adr/README.md)
 
 ## Walkthroughs
