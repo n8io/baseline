@@ -155,7 +155,10 @@ describe("liveHubRedisCreate", () => {
 			redisClient: await liveTestRedisClientOpen(),
 		});
 		const sse = liveTestSseRead({
-			response: await liveTestAppCreate(liveHub).request("/live/foo/foo_1"),
+			// The resync is jittered 1–5 s in production; a fixed short one keeps this test deterministic.
+			response: await liveTestAppCreate(liveHub, {
+				timing: { retryMs: () => 10 },
+			}).request("/live/foo/foo_1"),
 		});
 		await sse.until("event: ready");
 
