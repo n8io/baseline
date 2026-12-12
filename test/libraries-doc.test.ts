@@ -19,20 +19,30 @@ const rowsRead = (text: string): Row[] =>
 			({ name }) => name !== "" && name !== "Library" && !/^-+$/.test(name),
 		);
 
-const manifest = JSON.parse(read("apps/app/package.json")) as {
-	dependencies: Record<string, string>;
-	devDependencies: Record<string, string>;
-};
-const rootManifest = JSON.parse(read("package.json")) as {
-	packageManager: string;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value !== null;
+
+const jsonRead = (path: string): Record<string, unknown> => {
+	const parsed: unknown = JSON.parse(read(path));
+	return isRecord(parsed) ? parsed : {};
 };
 
-const expectedRead = (name: string): string | undefined =>
+const specifierRead = (manifest: Record<string, unknown>, name: string) =>
+	["dependencies", "devDependencies"]
+		.map((field) => manifest[field])
+		.filter(isRecord)
+		.map((deps) => deps[name])
+		.find((specifier) => typeof specifier === "string");
+
+const manifest = jsonRead("apps/app/package.json");
+const rootManifest = jsonRead("package.json");
+
+const expectedRead = (name: string): unknown =>
 	name === "node"
 		? read(".node-version").trim()
 		: name === "pnpm"
-			? rootManifest.packageManager.replace(/^pnpm@/, "")
-			: (manifest.dependencies[name] ?? manifest.devDependencies[name]);
+			? String(rootManifest["packageManager"]).replace(/^pnpm@/, "")
+			: specifierRead(manifest, name);
 
 const rows = rowsRead(read("docs/agents/libraries.md"));
 
