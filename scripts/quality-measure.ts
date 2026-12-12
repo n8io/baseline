@@ -9,6 +9,8 @@ import {
 	type QualityDiagnostic,
 	qualityBiomeRun,
 } from "./quality-biome-run.ts";
+import { qualityComplexityCategory } from "./quality-complexity-category.ts";
+import { qualityDuplicationNone } from "./quality-duplication-none.ts";
 import {
 	type QualityClone,
 	qualityDuplicationRun,
@@ -22,24 +24,24 @@ export type QualityMeasure = {
 	duplicationPercent: Record<string, number>;
 };
 
-const complexityCategory = "lint/complexity/noExcessiveCognitiveComplexity";
-
 const scopesRead = (root: string): string[] => [
 	...readdirSync(join(root, "packages")).map((dir) => `packages/${dir}`),
 	"apps/app",
 	"scripts",
 	"site",
 	"test",
+	"other",
 ];
 
 const countsOf = (
 	diagnostics: QualityDiagnostic[],
 ): Omit<QualityMetrics, "duplicatedLines"> => ({
 	casts: diagnostics.filter((d) => d.category === "plugin").length,
-	complexity: diagnostics.filter((d) => d.category === complexityCategory)
-		.length,
+	complexity: diagnostics.filter(
+		(d) => d.category === qualityComplexityCategory,
+	).length,
 	warnings: diagnostics.filter(
-		(d) => d.category !== "plugin" && d.category !== complexityCategory,
+		(d) => d.category !== "plugin" && d.category !== qualityComplexityCategory,
 	).length,
 });
 
@@ -47,7 +49,13 @@ export const qualityMeasure = async (root: string): Promise<QualityMeasure> => {
 	const scopes = scopesRead(root);
 	const [diagnostics, duplications] = await Promise.all([
 		qualityBiomeRun(root),
-		Promise.all(scopes.map((scope) => qualityDuplicationRun({ root, scope }))),
+		Promise.all(
+			scopes.map((scope) =>
+				scope === "other"
+					? qualityDuplicationNone
+					: qualityDuplicationRun({ root, scope }),
+			),
+		),
 	]);
 	return {
 		clones: duplications.flatMap((d) => d.clones),

@@ -150,7 +150,7 @@
 		"warnings": 0
 	},
 	"scripts": {
-		"casts": 26,
+		"casts": 27,
 		"complexity": 2,
 		"duplicatedLines": 267,
 		"warnings": 1
@@ -166,5 +166,11 @@
 		"complexity": 3,
 		"duplicatedLines": 71,
 		"warnings": 1
+	},
+	"other": {
+		"casts": 0,
+		"complexity": 0,
+		"duplicatedLines": 0,
+		"warnings": 0
 	}
 }

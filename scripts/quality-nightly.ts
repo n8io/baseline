@@ -34,7 +34,11 @@ try {
 		"-f",
 		"description=Cleanup work an agent can pick up: type casts, complexity, duplication",
 	]);
-} catch {}
+} catch (error) {
+	// 422: the label exists already.
+	if (!String((error as { stderr?: unknown }).stderr).includes("422"))
+		throw error;
+}
 
 const open = JSON.parse(
 	gh([
@@ -47,10 +51,10 @@ const open = JSON.parse(
 		"-f",
 		"state=open",
 		"-f",
-		"per_page=1",
+		"per_page=100",
 	]),
-) as { number: number }[];
-const issue = open[0];
+) as { number: number; pull_request?: unknown }[];
+const issue = open.find((item) => item.pull_request === undefined);
 if (issue === undefined) {
 	gh([
 		"api",

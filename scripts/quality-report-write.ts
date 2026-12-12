@@ -1,15 +1,14 @@
+import { qualityComplexityCategory } from "./quality-complexity-category.ts";
 import type { QualityMeasure } from "./quality-measure.ts";
 import { qualityMetrics } from "./quality-metrics.ts";
 
 const top = 10;
-const complexityCategory = "lint/complexity/noExcessiveCognitiveComplexity";
-
 // Markdown for the nightly job summary and the `tech-debt` issue: the counts per scope, then the ten
 // most complex functions and the ten longest copied blocks, so an agent can pick cleanup work from them.
 export const qualityReportWrite = (measure: QualityMeasure): string => {
 	const scopes = Object.keys(measure.counts).sort();
 	const complexity = measure.diagnostics
-		.filter((d) => d.category === complexityCategory)
+		.filter((d) => d.category === qualityComplexityCategory)
 		.map((d) => ({
 			path: d.path,
 			score: Number(/complexity of (\d+)/.exec(d.message)?.[1] ?? 0),

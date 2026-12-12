@@ -3,6 +3,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { qualityDuplicationNone } from "./quality-duplication-none.ts";
 
 export type QualityClone = { lines: number; one: string; other: string };
 
@@ -56,8 +57,9 @@ export const qualityDuplicationRun = async ({
 			{ cwd: root, maxBuffer: 256 * 1024 * 1024 },
 		);
 		const [file] = await readdir(out);
+		if (file === undefined) return qualityDuplicationNone;
 		const report = JSON.parse(
-			await readFile(join(out, file ?? "jscpd-report.json"), "utf8"),
+			await readFile(join(out, file), "utf8"),
 		) as JscpdReport;
 		return {
 			clones: report.duplicates.map((d) => ({
