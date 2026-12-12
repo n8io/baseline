@@ -3,15 +3,17 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = join(import.meta.dirname, "..");
-const settings = JSON.parse(
-	readFileSync(join(root, ".claude/settings.json"), "utf8"),
-) as {
+type Settings = {
 	hooks: {
 		PostToolUse: { hooks: { command: string }[]; matcher: string }[];
 		Stop: { hooks: { command: string }[] }[];
 	};
 	permissions: { deny: string[] };
 };
+
+const settings: Settings = JSON.parse(
+	readFileSync(join(root, ".claude/settings.json"), "utf8"),
+);
 
 const required = [
 	"Read(**/.env)",
