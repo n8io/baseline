@@ -18,6 +18,15 @@ Read when deploying a Project or changing how it runs.
 - `.github/workflows/image-publish.yml` pushes the image to ghcr.io on a `v*` tag or by hand, and `deploy/kubernetes.yaml` is the smallest manifest that runs it (migrate Job, Server, Worker). Delete either to deploy another way.
 - More than one instance, or Kubernetes (probes, pool sizing, PgBouncer, rollouts, outages): [deploy-kubernetes.md](deploy-kubernetes.md).
 
+## Backup and restore
+
+Read when a Project goes to production: a backup nobody has restored is not a backup.
+
+- Back up Postgres with the platform's point-in-time recovery (managed Postgres) or a nightly `pg_dump --format=custom` kept off the database host, and keep the queue schema in it (it lives in the same database). Redis holds cache only; do not back it up.
+- Test the restore before launch and every quarter: restore the newest backup into a scratch database (`pg_restore --dbname=<scratch> --no-owner <file>`), run `pnpm migrate` against it (it must change nothing), and read a few rows. Record the date and the time the restore took in the runbook. A restore that was never run is a risk to name, not a plan.
+- Before a destructive migration (one with a `destructive.md`), take a backup and note its id in that file.
+- An agent never restores into, or reads from, production: it restores into a scratch database it was given.
+
 ## Running locally next to another Project
 
 - `compose.yaml` publishes Postgres, Redis, the Server and the health port on `POSTGRES_HOST_PORT`, `REDIS_HOST_PORT`, `SERVER_HOST_PORT` and `HEALTH_HOST_PORT`. `.env.schema` holds this Project's own values (derived from its name, 20000 to 29999); change them there on a clash. `pnpm dev` serves on the next two, `PORT` and `HEALTH_PORT` in `.env.development` (change those too on a clash), and runs the Worker on `HEALTH_PORT + 1`. Integration tests claim the ports they boot Servers on from 30000 to 31383 (`test/integration/integration-port-claimer.ts`), so two Projects' runs never share one. Every compose command runs as `pnpm exec varlock run -- docker compose`, which sets `COMPOSE_PROJECT_NAME`, so use `pnpm dev`, `pnpm dev:reset` (stops the stack and deletes its volumes) or that form, never bare `docker compose`.

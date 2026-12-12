@@ -50,6 +50,7 @@
 		"api-check",
 		"drizzle-kit",
 		"glossary-check",
+		"migration-lint",
 		"oasdiff",
 		"piece-check",
 		"sdk-generate",

@@ -115,6 +115,8 @@ const contextAdd = ({
 		...paths,
 		...glossaries,
 	]);
+	// The context's table makes docs/schema.md stale, as model-create's own run would regenerate it.
+	pnpmInheritRun(directory, ["schema-doc"]);
 };
 
 type OpenApiDocument = {
