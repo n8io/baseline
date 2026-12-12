@@ -1,6 +1,6 @@
 # Baseline
 
-Baseline holds the Template (`apps/app`), which every Project is made from, and the `@n8io/baseline-*` Packages Projects depend on.
+Baseline holds the Template (`apps/app`), which every Project is made from, and the `@n8io/baseline-*` Packages.
 
 The glossary is [CONTEXT.md](CONTEXT.md); use its terms for every name. Keep this import alone on its line:
 
@@ -16,7 +16,7 @@ Detail: [docs/agents/workflow.md](docs/agents/workflow.md).
 - Ask first: a new dependency or second pattern; a changed rule, check, budget or ruleset; a new term; unclear requirements.
 - Never: skip or weaken a check, merge red CI, retry a flake, commit a secret.
 - Caps: 3 CI-fix rounds, then hand to Nate; fresh session after 2 failed corrections.
-- Humans only: secrets, 2FA, App grants, rulesets, production.
+- Humans only: secrets, 2FA, App grants, rulesets, prod.
 
 ## Verify
 
@@ -59,12 +59,11 @@ At most two positional inputs, then one typed object with `?: T | null` optional
 - Writing a README or diagram: [docs/agents/readmes.md](docs/agents/readmes.md)
 - Changing `apps/app` or `.github/workflows/`: [docs/agents/template.md](docs/agents/template.md)
 - The project site (`site/`): [docs/agents/site.md](docs/agents/site.md)
+- Opening, reviewing or merging a PR: [docs/agents/review.md](docs/agents/review.md)
 - A hook or deny rule blocked you: [docs/agents/agent-hooks.md](docs/agents/agent-hooks.md)
-- Proposing a library, pattern or name, or recording a decision: [docs/adr/](docs/adr/README.md)
+- Proposing a library, pattern, name or decision: [docs/adr/](docs/adr/README.md)
 
 ## Walkthroughs
-
-Read the match first, or when asked.
 
 - Creating a Project: [docs/agents/project-create.md](docs/agents/project-create.md)
 - Shipping a Package, Template or `app-ci.yml` change: [docs/agents/release.md](docs/agents/release.md)

@@ -1,0 +1,24 @@
+name: Bug
+description: Something behaves differently from what is documented or expected
+labels: [bug]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Exact steps or commands, from a clean checkout, with versions.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Output, error message or screenshot.
+    validations:
+      required: true
