@@ -1,5 +1,4 @@
 ---
-
 name: template-upgrade
 description: Walk a person through a Template upgrade in a Project with pnpm template-upgrade, including its conflicts. Manual only.
 disable-model-invocation: true
