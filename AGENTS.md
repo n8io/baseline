@@ -2,7 +2,7 @@
 
 Baseline holds the Template (`apps/app`), which every Project is made from, and the `@n8io/baseline-*` Packages.
 
-The glossary is [CONTEXT.md](CONTEXT.md); use its terms for every name. Keep this import alone on its line:
+Glossary terms name everything; keep this import alone on its line:
 
 @CONTEXT.md
 
@@ -20,7 +20,7 @@ Detail: [docs/agents/workflow.md](docs/agents/workflow.md).
 
 ## Verify
 
-Use the `.node-version` Node (`fnm use`) and pnpm from `packageManager`; bump with `pnpm node-version-sync`.
+Use the `.node-version` Node (`fnm use`) and the `packageManager` pnpm.
 
 - cloud setup: `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
 - format: `pnpm install`, `pnpm format`
@@ -55,13 +55,14 @@ At most two positional inputs, then one typed object with `?: T | null` optional
 
 ## Read when
 
-- Working in `packages/` (factory, option, schema, dependency, handle, test, span): [docs/agents/packages.md](docs/agents/packages.md)
+- Working in `packages/` (factory, option, schema, test): [docs/agents/packages.md](docs/agents/packages.md)
 - Writing a README or diagram: [docs/agents/readmes.md](docs/agents/readmes.md)
 - Changing `apps/app` or `.github/workflows/`: [docs/agents/template.md](docs/agents/template.md)
 - The project site (`site/`): [docs/agents/site.md](docs/agents/site.md)
 - Opening, reviewing or merging a PR: [docs/agents/review.md](docs/agents/review.md)
+- Agent docs or a model change: [harness](docs/agents/harness.md); library docs: [libraries](docs/agents/libraries.md)
 - A hook or deny rule blocked you: [docs/agents/agent-hooks.md](docs/agents/agent-hooks.md)
-- Proposing a library, pattern, name or decision: [docs/adr/](docs/adr/README.md)
+- A new library, pattern, name or decision: [docs/adr/](docs/adr/README.md)
 
 ## Walkthroughs
 
