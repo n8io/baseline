@@ -48,7 +48,7 @@ At most two positional inputs, then one typed object with `?: T | null` optional
 
 ## Tests
 
-- A test sits beside its source as `<name>.test.ts`; one needing a real service names it first (`.postgres.test.ts`, `.redis.test.ts`).
+- A test sits beside its source as `<name>.test.ts`; one needing a real service names it first.
 - Root `test/` checks the Template, its render, the docs and the Packages' metadata, and holds shared service setup; a Package has no `test/`.
 - Assert with `expect()` only.
 
