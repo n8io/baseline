@@ -211,7 +211,7 @@ jobs:
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: node scripts/tests-weakened-run.ts --base "$BASE"
+        run: node scripts/tests-weakened-run.ts --base "$BASE" --body "$PR_BODY"
 
   # Lints the workflows themselves: injection through expressions, over-broad permissions, unsafe triggers.
   # --offline skips the audits that need a token; .github/zizmor.yml holds every finding that stays, with its reason.

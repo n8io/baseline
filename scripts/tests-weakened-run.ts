@@ -1,10 +1,10 @@
 // Maintainer script: part of baseline's own agent workflow, never rendered into a Project.
 // Compares test files at the base and the head of a pull request and fails when one was deleted or lost
-// `expect(` calls, unless the pull request body (env PR_BODY) names the removal under `## Removed tests`.
+// `expect(` calls, unless the pull request body (--body) names the removal under `## Removed tests`.
 // Usage: node scripts/tests-weakened-run.ts [--base origin/main]. Needs git history only, no network.
 // Exit code 0: nothing weakened, 1: a test was removed or weakened without the section.
 import { execFileSync } from "node:child_process";
-import { prPreArgsRead } from "./pr-pre-args-read.ts";
+import { argsParse } from "../apps/app/scripts/args.ts";
 import { testsWeakenedCheck } from "./tests-weakened-check.ts";
 import { testsWeakenedExpectsCount } from "./tests-weakened-expects-count.ts";
 import { testsWeakenedFilePattern } from "./tests-weakened-file-pattern.ts";
@@ -13,9 +13,17 @@ const git = (args: string[]): string =>
 	execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
 
 if (import.meta.main) {
-	const args = prPreArgsRead(process.argv.slice(2));
+	const args = argsParse({
+		args: process.argv.slice(2),
+		options: {
+			base: { default: "origin/main", type: "string" },
+			body: { default: "", type: "string" },
+		},
+		usage:
+			"Usage: node scripts/tests-weakened-run.ts [--base <ref>] [--body <pull request body>]",
+	});
 	if (args !== undefined) {
-		const { base } = args;
+		const { base, body } = args.values;
 		const files = git(["diff", "--name-status", "-M", `${base}...HEAD`])
 			.split("\n")
 			.filter(Boolean)
@@ -39,7 +47,7 @@ if (import.meta.main) {
 				path,
 			}));
 		const problems = testsWeakenedCheck({
-			body: process.env["PR_BODY"] ?? "",
+			body,
 			files,
 		});
 		for (const problem of problems) console.log(`fail: ${problem}`);
