@@ -87,7 +87,7 @@ describe("agentOutcomesReportHarness", () => {
 		});
 
 	it("compares the 2 weeks before with the 2 weeks after", () => {
-		const row = render("2026-02-20T00:00:00Z").split("\n").at(-1) as string;
+		const row = render("2026-02-20T00:00:00Z").split("\n").at(-1) ?? "";
 		expect(row).toContain("| 2026-01-10 | Tune \\| agents |");
 		// Before: PR 1 and 2, after: PR 4 and, on the 24th, PR 5 (3 merged at the instant of the change).
 		expect(row).toContain("| 10 → 40 |");
@@ -129,7 +129,7 @@ describe("agent log", () => {
 	it("writes a row with the header's columns", () => {
 		const cells = (line: string) => line.split("|").length;
 		expect(cells(row)).toBe(
-			cells(agentOutcomesReportHeader().split("\n")[0] as string),
+			cells(agentOutcomesReportHeader().split("\n")[0] ?? ""),
 		);
 	});
 });

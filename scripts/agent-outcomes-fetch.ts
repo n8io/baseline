@@ -4,7 +4,8 @@
 import type { AgentOutcomesPr } from "./agent-outcomes-metrics.ts";
 import type { AgentOutcomesReportChange } from "./agent-outcomes-report.ts";
 
-type Api = (path: string, query: Record<string, string>) => Promise<unknown>;
+// The caller names the JSON shape GitHub documents for the path.
+type Api = <B>(path: string, query: Record<string, string>) => Promise<B>;
 
 type Pull = {
 	body: string | null;
@@ -16,6 +17,7 @@ type Pull = {
 	title: string;
 	updated_at: string;
 };
+type MergedPull = Pull & { merged_at: string };
 type Commit = {
 	commit: { committer: { date: string }; message: string };
 	sha: string;
@@ -40,7 +42,7 @@ const filesConcurrency = 8;
 
 const apiCreate =
 	(token: string): Api =>
-	async (path, query) => {
+	async <B>(path: string, query: Record<string, string>): Promise<B> => {
 		const url = new URL(path, "https://api.github.com");
 		url.search = new URLSearchParams(query).toString();
 		const response = await fetch(url, {
@@ -51,11 +53,12 @@ const apiCreate =
 			},
 		});
 		if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
-		return response.json();
+		// JSON.parse is typed `any`, so the caller's B needs no cast.
+		return JSON.parse(await response.text());
 	};
 
 // Pages until a short page, or until `stop` says the rest is out of range. `pick` unwraps the list.
-const pagesRead = async <T>({
+const pagesRead = async <T, B = T[]>({
 	api,
 	path,
 	pick,
@@ -64,13 +67,13 @@ const pagesRead = async <T>({
 }: {
 	api: Api;
 	path: string;
-	pick: (body: unknown) => T[];
+	pick: (body: B) => T[];
 	query: Record<string, string>;
 	stop?: ((page: T[]) => boolean) | null;
 }): Promise<T[]> => {
 	const loop = async (page: number, seen: T[]): Promise<T[]> => {
 		const items = pick(
-			await api(path, {
+			await api<B>(path, {
 				...query,
 				page: String(page),
 				per_page: String(pageSize),
@@ -84,20 +87,20 @@ const pagesRead = async <T>({
 	return loop(1, []);
 };
 
-const listPick = <T>(body: unknown) => body as T[];
+const listPick = <T>(body: T[]): T[] => body;
 
 // Runs `work` over `items`, `filesConcurrency` at a time, keeping the order.
 const mapLimited = async <T, R>(
 	items: T[],
 	work: (item: T) => Promise<R>,
 ): Promise<R[]> => {
+	// mutates: results is filled by index; the workers share one iterator, so each item runs once.
 	const results: R[] = [];
-	const next = { index: 0 };
+	const entries = items.entries();
 	await Promise.all(
 		Array.from({ length: filesConcurrency }, async () => {
-			while (next.index < items.length) {
-				const index = next.index++;
-				results[index] = await work(items[index] as T);
+			for (const [index, item] of entries) {
+				results[index] = await work(item);
 			}
 		}),
 	);
@@ -114,7 +117,7 @@ const pullsRead = ({
 	repo: string;
 	since: string;
 	until: string;
-}): Promise<Pull[]> =>
+}): Promise<MergedPull[]> =>
 	pagesRead<Pull>({
 		api,
 		path: `/repos/${repo}/pulls`,
@@ -128,7 +131,7 @@ const pullsRead = ({
 		stop: (page) => (page.at(-1)?.updated_at ?? "") < since,
 	}).then((pulls) =>
 		pulls.filter(
-			(p) =>
+			(p): p is MergedPull =>
 				p.merged_at !== null && p.merged_at >= since && p.merged_at <= until,
 		),
 	);
@@ -173,10 +176,10 @@ const runsRead = async ({
 	const runs = (
 		await Promise.all(
 			slices.map((from) =>
-				pagesRead<Run>({
+				pagesRead<Run, { workflow_runs: Run[] }>({
 					api,
 					path: `/repos/${repo}/actions/workflows/ci.yml/runs`,
-					pick: (body) => (body as { workflow_runs: Run[] }).workflow_runs,
+					pick: (body: { workflow_runs: Run[] }) => body.workflow_runs,
 					query: {
 						created: `${new Date(from).toISOString()}..${new Date(Math.min(from + 7 * dayMs, end)).toISOString()}`,
 						event: "pull_request",
@@ -251,7 +254,7 @@ export const agentOutcomesFetch = async ({
 			pick: listPick,
 			query: {},
 		});
-		const mergedAt = pull.merged_at as string;
+		const mergedAt = pull.merged_at;
 		return {
 			body: pull.body ?? "",
 			// Reruns keep their run's created_at, so a run belongs to the pull request open at its start.
