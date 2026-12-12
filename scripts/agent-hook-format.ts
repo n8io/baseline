@@ -6,10 +6,23 @@ import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { agentHookInputRead } from "./agent-hook-input-read.ts";
 
-export const agentHookFormat = (root: string, filePath: string): string => {
-	const result = spawnSync(
-		join(root, "node_modules/.bin/biome"),
-		[
+export type AgentHookBiomeRun = (command: {
+	args: string[];
+	binary: string;
+	cwd: string;
+}) => { status: number | null; stderr: string; stdout: string };
+
+const biomeRun: AgentHookBiomeRun = ({ args, binary, cwd }) =>
+	spawnSync(binary, args, { cwd, encoding: "utf8" });
+
+export const agentHookFormat = (input: {
+	filePath: string;
+	root: string;
+	run?: AgentHookBiomeRun;
+}): string => {
+	const { filePath, root, run = biomeRun } = input;
+	const result = run({
+		args: [
 			"check",
 			"--write",
 			"--files-ignore-unknown=true",
@@ -17,8 +30,9 @@ export const agentHookFormat = (root: string, filePath: string): string => {
 			"--colors=off",
 			filePath,
 		],
-		{ cwd: root, encoding: "utf8" },
-	);
+		binary: join(root, "node_modules/.bin/biome"),
+		cwd: root,
+	});
 	return result.status === 0
 		? ""
 		: `Biome found problems in ${filePath} that it could not fix. Fix them, then edit again:\n${result.stdout}${result.stderr}`;
@@ -27,10 +41,10 @@ export const agentHookFormat = (root: string, filePath: string): string => {
 if (import.meta.main) {
 	const { filePath } = agentHookInputRead();
 	if (filePath !== null) {
-		const message = agentHookFormat(
-			resolve(import.meta.dirname, ".."),
+		const message = agentHookFormat({
 			filePath,
-		);
+			root: resolve(import.meta.dirname, ".."),
+		});
 		if (message !== "") {
 			console.error(message);
 			process.exit(2);

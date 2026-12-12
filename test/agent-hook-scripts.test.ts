@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -35,14 +35,16 @@ describe("agent hook scripts", () => {
 		expect(summary).not.toContain("noise");
 	});
 
-	it("is silent for a formatted file and reports an unfixable lint error", () => {
-		const dir = mkdtempSync(join(tmpdir(), "agent-hook-"));
-		const good = join(dir, "good.ts");
-		writeFileSync(good, "export const a = 1;\n");
-		expect(agentHookFormat(root, good)).toBe("");
-		const bad = join(dir, "bad.ts");
-		writeFileSync(bad, "debugger;\nexport const b = 1;\n");
-		expect(agentHookFormat(root, bad)).toContain("could not fix");
+	it("is silent when Biome passes and reports what it could not fix", () => {
+		const run = (status: number) => () => ({
+			status,
+			stderr: "",
+			stdout: "noDebugger",
+		});
+		expect(agentHookFormat({ filePath: "a.ts", root, run: run(0) })).toBe("");
+		const message = agentHookFormat({ filePath: "a.ts", root, run: run(1) });
+		expect(message).toContain("could not fix");
+		expect(message).toContain("noDebugger");
 	});
 
 	it("lets a stop through when nothing changed", () => {
