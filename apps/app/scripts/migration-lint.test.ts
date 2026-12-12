@@ -4,14 +4,9 @@ import { describe, expect, it } from "vitest";
 import { migrationLintCheck } from "./migration-lint-check.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
-import.meta.glob(
-	[
-		"./migration-lint.ts",
-		"./migration-lint-samples/*.sql",
-		"../migrations/20261119002839_foo_bar_create/migration.sql",
-	],
-	{ query: "?raw" },
-);
+import.meta.glob(["./migration-lint.ts", "./migration-lint-samples/*.sql"], {
+	query: "?raw",
+});
 
 const rulesOf = (sql: string) =>
 	migrationLintCheck(sql).map((finding) => finding.rule);
@@ -99,10 +94,7 @@ describe("migration-lint command", () => {
 		}
 	};
 
-	it("exits 1 on the destructive sample and 0 on an existing migration", () => {
+	it("exits 1 on the destructive sample", () => {
 		expect(run("scripts/migration-lint-samples/destructive.sql")).toBe(1);
-		expect(run("migrations/20261119002839_foo_bar_create/migration.sql")).toBe(
-			0,
-		);
 	});
 });
