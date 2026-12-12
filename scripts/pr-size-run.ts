@@ -19,6 +19,7 @@ if (import.meta.main) {
 	});
 	if (args !== undefined) {
 		const limit = Number(args.values.limit);
+		if (!Number.isFinite(limit)) throw new Error("--limit must be a number");
 		const changed = prSizeCount(prSizeFilesRead(args.values.base));
 		const over = changed > limit;
 		console.log(

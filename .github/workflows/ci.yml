@@ -474,6 +474,7 @@ jobs:
         integration,
         mutation,
         packages,
+        pr-size,
         render,
         render-and-test,
         sast,

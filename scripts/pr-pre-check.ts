@@ -5,7 +5,6 @@ export type PrPreFile = { added: number; deleted: number; path: string };
 
 export type PrPreLine = { level: "fail" | "ok" | "warn"; text: string };
 
-const sizeLimit = prSizeLimit;
 const isDoc = (path: string) => path.endsWith(".md");
 const isChangeset = (path: string) =>
 	/^\.changeset\/(?!README).+\.md$/.test(path);
@@ -17,10 +16,10 @@ export const prPreCheck = (files: PrPreFile[]): PrPreLine[] => {
 	const lines: PrPreLine[] = [];
 	const changed = prSizeCount(files);
 	lines.push(
-		changed > sizeLimit
+		changed > prSizeLimit
 			? {
 					level: "fail",
-					text: `${changed} changed lines, over ${sizeLimit}: split the work`,
+					text: `${changed} changed lines, over ${prSizeLimit}: split the work`,
 				}
 			: { level: "ok", text: `${changed} changed lines` },
 	);
