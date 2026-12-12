@@ -15,4 +15,4 @@ Regenerate a generated file with its script. Change the lockfile with `pnpm`. Ch
 
 ## Pull request guards
 
-The `tests-weakened` and `pr-size` jobs in `.github/workflows/ci.yml` fail a pull request that deletes or thins tests without a `## Removed tests` section in its body, or changes more than 1,500 non-generated lines. They gate Dependabot automerge; to gate every merge, add them to your branch ruleset's required checks.
+The `tests-weakened` and `pr-size` jobs in the shared CI (`app-ci.yml`) fail a pull request that deletes or thins tests without a `## Removed tests` section in its body, or changes more than 1,500 non-generated lines. Both are part of the one required `ci / gate` check, so a red one cannot merge.
