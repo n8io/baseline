@@ -2,70 +2,71 @@
 
 Baseline holds the Template (`apps/app`), which every Project is made from, and the `@n8io/baseline-*` Packages Projects depend on.
 
-The glossary is [CONTEXT.md](CONTEXT.md); use its terms for every name. This line loads it; keep it alone:
+The glossary is [CONTEXT.md](CONTEXT.md); use its terms for every name. Keep this import alone on its line:
 
 @CONTEXT.md
 
 [CONTEXT-MAP.md](CONTEXT-MAP.md) lists every glossary; read [apps/app/CONTEXT-MAP.md](apps/app/CONTEXT-MAP.md) and the glossaries it links before naming anything in `apps/app`.
 
+## Rules for agents
+
+Detail: [docs/agents/workflow.md](docs/agents/workflow.md).
+
+- Always: plan first for more than one file; a bug fix starts with a committed failing test, never edited after; run the changed code before saying done; `pnpm pre-pr` before a PR.
+- Ask first: a new dependency or second pattern; a changed rule, check, budget or ruleset; a new term; unclear requirements.
+- Never: skip or weaken a check, merge red CI, retry a flake, commit a secret.
+- Caps: 3 CI-fix rounds, then hand to Nate; fresh session after 2 failed corrections.
+- Humans only: secrets, 2FA, App grants, rulesets, production.
+
 ## Verify
 
-Use the `.node-version` Node (`fnm use`), pnpm from `packageManager`. Bump: edit it, `pnpm node-version-sync`, then the Dockerfile digest the test names.
+Use the `.node-version` Node (`fnm use`) and pnpm from `packageManager`; bump with `pnpm node-version-sync`.
 
 - cloud setup: `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
 - format: `pnpm install`, `pnpm format`
 - lint + typecheck: `pnpm check`
 - test (root files): `pnpm test` (needs Docker)
-- test in a Package: `pnpm test`; only `*.redis.test.ts` and `*.postgres.test.ts` need Docker
-- unit tests, no Docker: `pnpm test:unit`
+- unit tests: `pnpm test:unit`; `pnpm test` adds `*.redis.test.ts` and `*.postgres.test.ts`
 - dead code: `pnpm knip`
 - glossary check (`CONTEXT.md`): `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
-- CI's `packages` job: `pnpm exec turbo run check test build`; a Template change also passes the rest ([docs/agents/template.md](docs/agents/template.md))
+- CI's `packages` job: `pnpm exec turbo run check test build`; Template changes: [docs/agents/template.md](docs/agents/template.md)
 - to ship: `pnpm exec changeset` per Package touched, plus `app` for the Template
 
 ## Where does X go
 
-- a concern Projects share: a Package in `packages/`; a helper two Packages share, `packages/shared`
+- a concern Projects share: a Package in `packages/`; shared by two Packages, `packages/shared`
 - a Template wiring file or script: `apps/app/src/*-open.ts`, `apps/app/scripts/`
-- a lint rule: `apps/app/lint-plugins/*.grit`, wired in `biome.json`
+- a lint rule: `apps/app/lint-plugins/*.grit`, in `biome.json`
 - a maintainer script: `scripts/`; a decision: `docs/adr/`
 
 ## Naming
 
-Names follow [apps/app/AGENTS.md](apps/app/AGENTS.md#where-new-work-goes): generic to specific (`postgresPoolCreate`); each value export starts with its file's name (A23, `test/naming.test.ts`).
+Follow [apps/app/AGENTS.md](apps/app/AGENTS.md#where-new-work-goes): generic to specific (`postgresPoolCreate`); a value export starts with its file's name (A23).
 
-## Function inputs
+## Code shape
 
-As in [apps/app/AGENTS.md](apps/app/AGENTS.md): at most two positional inputs, then one typed object with `?: T | null` optionals. `useMaxParams` misses `export default function` and type signatures; test helpers are exempt.
-
-## URLs
-
-Build a URL with `new URL(path, base)` and `URLSearchParams`, never a template literal or `+` (`url-native`); `sharedUrlPathCreate` for a path and query.
+At most two positional inputs, then one typed object with `?: T | null` optionals (`useMaxParams`). Build a URL with `new URL` and `URLSearchParams` (`url-native`), `sharedUrlPathCreate` for a path and query.
 
 ## Tests
 
-- A test for one source file sits beside it as `<name>.test.ts`.
-- A test that needs a real service names it before `.test` (`.postgres.test.ts`, `.redis.test.ts`).
-- Root `test/` checks the Template, its render, the docs and the Packages' metadata and names, and holds service setup the Packages share (`test/postgres/`, `test/redis/`). A Package has no `test/` folder.
-
-Tests assert with `expect()` only (Biome bans `assert`).
+- A test sits beside its source as `<name>.test.ts`; one needing a real service names it first (`.postgres.test.ts`, `.redis.test.ts`).
+- Root `test/` checks the Template, its render, the docs and the Packages' metadata, and holds shared service setup; a Package has no `test/`.
+- Assert with `expect()` only.
 
 ## Read when
 
-Read the match before you start.
-
-- Working in `packages/` (a Package, factory, option, schema, dependency, handle, test or span): [docs/agents/packages.md](docs/agents/packages.md)
-- Writing a README or a README diagram: [docs/agents/readmes.md](docs/agents/readmes.md)
-- Changing anything under `apps/app` or `.github/workflows/` in baseline: [docs/agents/template.md](docs/agents/template.md)
-- The project site (`site/`), or a README or ADR it shows: [docs/agents/site.md](docs/agents/site.md)
-- A hook or settings rule blocked you: [docs/agents/agent-hooks.md](docs/agents/agent-hooks.md)
-- Proposing a new library, pattern or name, or recording a decision: read [docs/adr/](docs/adr/README.md) first
+- Working in `packages/` (factory, option, schema, dependency, handle, test, span): [docs/agents/packages.md](docs/agents/packages.md)
+- Writing a README or diagram: [docs/agents/readmes.md](docs/agents/readmes.md)
+- Changing `apps/app` or `.github/workflows/`: [docs/agents/template.md](docs/agents/template.md)
+- The project site (`site/`): [docs/agents/site.md](docs/agents/site.md)
+- A hook or deny rule blocked you: [docs/agents/agent-hooks.md](docs/agents/agent-hooks.md)
+- Proposing a library, pattern or name, or recording a decision: [docs/adr/](docs/adr/README.md)
 
 ## Walkthroughs
 
-Step-by-step guides: read the match first, or when asked.
+Read the match first, or when asked.
 
 - Creating a Project: [docs/agents/project-create.md](docs/agents/project-create.md)
-- Shipping a change to a Package, the Template or `app-ci.yml`: [docs/agents/release.md](docs/agents/release.md)
+- Shipping a Package, Template or `app-ci.yml` change: [docs/agents/release.md](docs/agents/release.md)
 - Running a Template upgrade in a Project: [apps/app/docs/agents/template-upgrade.md](apps/app/docs/agents/template-upgrade.md)
 - Handling dependency updates: [apps/app/docs/agents/dependency-updates.md](apps/app/docs/agents/dependency-updates.md)

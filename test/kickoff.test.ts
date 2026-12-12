@@ -21,6 +21,13 @@ describe("kickoff", () => {
 		expect(text).not.toMatch(/model fable|Fable 5\.2/);
 	});
 
+	it("states the failing-test-first rule and the caps", () => {
+		const text = kickoffWrite(input);
+		expect(text).toContain("failing test");
+		expect(text).toContain("at most 3 CI-fix rounds");
+		expect(text).toContain("after 2 failed corrections");
+	});
+
 	it("leaves out Owns when none is given", () => {
 		expect(kickoffWrite({ ...input, owns: null })).not.toContain("Owns:");
 	});
