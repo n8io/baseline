@@ -1,0 +1,63 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = join(import.meta.dirname, "..");
+const settings = JSON.parse(
+	readFileSync(join(root, ".claude/settings.json"), "utf8"),
+) as {
+	hooks: {
+		PostToolUse: { hooks: { command: string }[]; matcher: string }[];
+		Stop: { hooks: { command: string }[] }[];
+	};
+	permissions: { deny: string[] };
+};
+
+const required = [
+	"Read(**/.env)",
+	"Read(**/.env.local)",
+	"Read(**/.env.*.local)",
+	"Read(**/*.pem)",
+	"Read(**/*.key)",
+	"Edit(.claude/**)",
+	"Edit(**/dist/**)",
+	"Edit(apps/app/clients/sdk/openapi.json)",
+	"Edit(apps/app/clients/sdk/sdk.ts)",
+	"Edit(pnpm-lock.yaml)",
+	"Edit(**/migrations/**/snapshot.json)",
+	"Bash(git push --force*)",
+	"Bash(git push origin main*)",
+	"Bash(gh pr merge --admin*)",
+];
+
+describe("agent settings", () => {
+	it("keeps the deny list", () => {
+		for (const rule of required) {
+			expect(settings.permissions.deny).toContain(rule);
+		}
+	});
+
+	it("never denies reading the committed env files", () => {
+		for (const allowed of [".env.schema", ".env.example", ".env.test"]) {
+			expect(settings.permissions.deny.join("\n")).not.toContain(
+				`Read(**/${allowed}`,
+			);
+		}
+	});
+
+	it("runs the format hook after edits and the stop hook, from scripts that exist", () => {
+		expect(settings.hooks.PostToolUse[0]?.matcher).toBe("Edit|Write|MultiEdit");
+		const commands = [
+			...settings.hooks.PostToolUse,
+			...settings.hooks.Stop,
+		].flatMap((entry) => entry.hooks.map((hook) => hook.command));
+		expect(commands).toHaveLength(2);
+		for (const command of commands) {
+			const script = /scripts\/(agent-hook-[a-z-]+\.ts)/.exec(command)?.[1];
+			expect(script).toBeDefined();
+			expect(existsSync(join(root, "scripts", script ?? ""))).toBe(true);
+		}
+		expect(commands.join("\n")).toContain("agent-hook-format.ts");
+		expect(commands.join("\n")).toContain("agent-hook-stop.ts");
+	});
+});

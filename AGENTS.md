@@ -10,18 +10,18 @@ The glossary is [CONTEXT.md](CONTEXT.md); use its terms for every name. This lin
 
 ## Verify
 
-Run with the `.node-version` Node (`fnm use`), pnpm from `packageManager`. Bump: edit it, `pnpm node-version-sync`, then the Dockerfile digest the test names.
+Use the `.node-version` Node (`fnm use`), pnpm from `packageManager`. Bump: edit it, `pnpm node-version-sync`, then the Dockerfile digest the test names.
 
-- cloud setup (Node, Docker): `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
-- setup, format: `pnpm install`, `pnpm format`
+- cloud setup: `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
+- format: `pnpm install`, `pnpm format`
 - lint + typecheck: `pnpm check`
 - test (root files): `pnpm test` (needs Docker)
-- test in a Package: `pnpm test` runs every test; only `*.redis.test.ts` and `*.postgres.test.ts` need Docker
-- unit tests, no Docker: `pnpm test:unit` (root: every Package)
+- test in a Package: `pnpm test`; only `*.redis.test.ts` and `*.postgres.test.ts` need Docker
+- unit tests, no Docker: `pnpm test:unit`
 - dead code: `pnpm knip`
-- glossary check, fails on a hit (`CONTEXT.md`): `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
-- CI's `packages` job: `pnpm exec turbo run check test build`; a Template change also passes the others ([docs/agents/template.md](docs/agents/template.md))
-- a change that should ship: `pnpm exec changeset` per Package it touches, plus `app` for the Template
+- glossary check (`CONTEXT.md`): `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
+- CI's `packages` job: `pnpm exec turbo run check test build`; a Template change also passes the rest ([docs/agents/template.md](docs/agents/template.md))
+- to ship: `pnpm exec changeset` per Package touched, plus `app` for the Template
 
 ## Where does X go
 
@@ -58,6 +58,7 @@ Read the match before you start.
 - Writing a README or a README diagram: [docs/agents/readmes.md](docs/agents/readmes.md)
 - Changing anything under `apps/app` or `.github/workflows/` in baseline: [docs/agents/template.md](docs/agents/template.md)
 - The project site (`site/`), or a README or ADR it shows: [docs/agents/site.md](docs/agents/site.md)
+- A hook or settings rule blocked you: [docs/agents/agent-hooks.md](docs/agents/agent-hooks.md)
 - Proposing a new library, pattern or name, or recording a decision: read [docs/adr/](docs/adr/README.md) first
 
 ## Walkthroughs
