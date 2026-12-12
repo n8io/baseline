@@ -462,7 +462,19 @@ jobs:
   # With `skip` every job skipped on purpose, so the gate passes (baseline's render-and-test).
   gate:
     needs:
-      [changes, check, sast, browser, unit, integration, piece, pieces, image, pr-size, tests-weakened]
+      [
+        changes,
+        check,
+        sast,
+        browser,
+        unit,
+        integration,
+        piece,
+        pieces,
+        image,
+        pr-size,
+        tests-weakened,
+      ]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
