@@ -19,7 +19,7 @@ The Template sends no email, magic link or webhook, so there is nothing to log: 
 
 ## Budgets
 
-`test/integration/api-smoke.test.ts` fails when the production build takes longer than `productionServerBootMs` to boot, or any `api-smoke` call takes 1 s or more on memory adapters. A failure is a regression: find what got slower. Do not raise a number to make it pass.
+`test/integration/api-smoke.test.ts` fails when the production build takes longer than `productionServerBootMs` to boot (the `beforeAll` timeout), or any `api-smoke` call takes 1 s or more on memory adapters. A failure is a regression: find what got slower. Do not raise a number to make it pass.
 
 ## Tracing your own agent run
 
