@@ -10,6 +10,11 @@ import.meta.glob(["./**/*.ts", "../.env.*"], { query: "?raw" });
 // 2-CPU CI runner with turbo's other tasks running beside it takes past the 5 s default. A seed is one
 // child process, so a budget this size is the whole of its cost, not a wait for something stuck.
 const seedRunBudgetMs = 20_000;
+// The child is killed at its budget, so a slow seed fails the test instead of outliving it: an
+// orphaned child wrote Node's compile cache into node_modules as it exited, after the run, and
+// piece-check's worktree removal failed on the folder it was writing to. The test gets a little more
+// time than the child, so the kill and its exit event land inside the test.
+const seedTestBudgetMs = seedRunBudgetMs + 5_000;
 
 // Runs `node src/seed.ts` the way `pnpm seed` does: varlock through the preload alone.
 const seedRun = async (env: Record<string, string | undefined>) => {
@@ -18,7 +23,9 @@ const seedRun = async (env: Record<string, string | undefined>) => {
 		["--import", "varlock/auto-load", "src/seed.ts"],
 		{
 			env: childEnvCreate(env),
+			killSignal: "SIGKILL",
 			stdio: ["ignore", "pipe", "pipe"],
+			timeout: seedRunBudgetMs,
 		},
 	);
 	let output = "";
@@ -28,8 +35,14 @@ const seedRun = async (env: Record<string, string | undefined>) => {
 	child.stderr.on("data", (chunk) => {
 		output += String(chunk);
 	});
-	const [code] = await once(child, "exit");
-	return { code, output };
+	const [code, signal] = await once(child, "exit");
+	return {
+		code,
+		output:
+			signal === null
+				? output
+				: `${output}\n(killed by ${signal} at ${seedRunBudgetMs} ms)`,
+	};
 };
 
 describe("src/seed.ts", () => {
@@ -53,7 +66,7 @@ describe("src/seed.ts", () => {
 				"Seeds run only in development and test: APP_ENV is production",
 			);
 		},
-		seedRunBudgetMs,
+		seedTestBudgetMs,
 	);
 
 	it.concurrent(
@@ -68,6 +81,6 @@ describe("src/seed.ts", () => {
 			expect(code).toBe(0);
 			expect(output).toContain("memory database: the Server seeds itself");
 		},
-		seedRunBudgetMs,
+		seedTestBudgetMs,
 	);
 });
