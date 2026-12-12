@@ -1,0 +1,33 @@
+name: Task
+description: A change with a goal and an observable done state
+labels: []
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What is true after this ships, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why now, the files or docs to read first, and what was already tried.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: What must not change, files the work owns, the model to use, the size budget.
+    validations:
+      required: false
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Observable behaviour, each with the command that shows it and its expected output.
+      placeholder: "- `pnpm check` passes\n- `node scripts/x.ts --help` prints the usage"
+    validations:
+      required: true

@@ -1,10 +1,10 @@
+import { prSizeCount } from "./pr-size-count.ts";
+import { prSizeLimit } from "./pr-size-limit.ts";
+
 export type PrPreFile = { added: number; deleted: number; path: string };
 
 export type PrPreLine = { level: "fail" | "ok" | "warn"; text: string };
 
-// Generated or lockfile content never counts toward the size limit.
-const generated = /(^|\/)(pnpm-lock\.yaml|CHANGELOG\.md)$|\.svg$/;
-const sizeLimit = 1500;
 const isDoc = (path: string) => path.endsWith(".md");
 const isChangeset = (path: string) =>
 	/^\.changeset\/(?!README).+\.md$/.test(path);
@@ -14,14 +14,12 @@ const publishes = (path: string) =>
 
 export const prPreCheck = (files: PrPreFile[]): PrPreLine[] => {
 	const lines: PrPreLine[] = [];
-	const changed = files
-		.filter((f) => !generated.test(f.path))
-		.reduce((sum, f) => sum + f.added + f.deleted, 0);
+	const changed = prSizeCount(files);
 	lines.push(
-		changed > sizeLimit
+		changed > prSizeLimit
 			? {
 					level: "fail",
-					text: `${changed} changed lines, over ${sizeLimit}: split the work`,
+					text: `${changed} changed lines, over ${prSizeLimit}: split the work`,
 				}
 			: { level: "ok", text: `${changed} changed lines` },
 	);
