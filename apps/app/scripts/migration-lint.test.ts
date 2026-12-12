@@ -66,6 +66,19 @@ describe("migrationLintCheck", () => {
 		).toEqual(["index-lock"]);
 	});
 
+	it("flags a constraint that scans the table and accepts NOT VALID", () => {
+		expect(
+			rulesOf(
+				`ALTER TABLE "foo"."bar" ADD CONSTRAINT "c" CHECK ("text" <> '');`,
+			),
+		).toEqual(["constraint-validate"]);
+		expect(
+			rulesOf(
+				`ALTER TABLE "foo"."bar" ADD CONSTRAINT "c" CHECK ("text" <> '') NOT VALID;`,
+			),
+		).toEqual([]);
+	});
+
 	it("gives a fix with each finding", () => {
 		expect(migrationLintCheck(`DELETE FROM "foo"."bar";`)[0]?.fix).toContain(
 			"WHERE",

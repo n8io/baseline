@@ -48,6 +48,10 @@ const findingsOf = (
 		`^alter table (?:only )?(?:if exists )?(${identifier}) add column (?:if not exists )?.*\\bnot null\\b`,
 		"i",
 	).exec(statement);
+	const constraint = new RegExp(
+		`^alter table (?:only )?(?:if exists )?(${identifier}) add constraint .*\\b(?:foreign key|check)\\b`,
+		"i",
+	).exec(statement);
 	const whole = /^(?:update|delete from)\s/i.test(statement)
 		? !/\bwhere\b/i.test(statement)
 		: false;
@@ -66,8 +70,19 @@ const findingsOf = (
 		!created.has(tableNormalize(column[1]))
 			? [
 					{
-						fix: "ADD COLUMN ... NOT NULL without a DEFAULT fails on a table with rows. Expand then contract: add the column nullable, backfill it, and set NOT NULL in a later migration (with its destructive.md), or give it a constant DEFAULT.",
+						fix: "ADD COLUMN ... NOT NULL without a DEFAULT fails on a table with rows. Expand then contract: add the column nullable, backfill it, and set NOT NULL in a later migration (with its destructive.md), or give it a constant DEFAULT (a volatile one such as gen_random_uuid() rewrites the table).",
 						rule: "not-null-no-default",
+						sql: statement,
+					},
+				]
+			: []),
+		...(constraint?.[1] &&
+		!/\bnot valid\b/i.test(statement) &&
+		!created.has(tableNormalize(constraint[1]))
+			? [
+					{
+						fix: "ADD CONSTRAINT ... FOREIGN KEY or CHECK scans the whole table while it blocks writes. Add it NOT VALID, then run ALTER TABLE ... VALIDATE CONSTRAINT in a later migration.",
+						rule: "constraint-validate",
 						sql: statement,
 					},
 				]
