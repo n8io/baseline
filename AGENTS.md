@@ -2,7 +2,7 @@
 
 Baseline holds the Template (`apps/app`), which Projects are made from, and the `@n8io/baseline-*` Packages they use.
 
-The glossary is [CONTEXT.md](CONTEXT.md); use its terms for every name. Keep this import alone on its line:
+The glossary is [CONTEXT.md](CONTEXT.md); use its terms for every name. Keep this import on its own line:
 
 @CONTEXT.md
 
@@ -15,12 +15,12 @@ Detail: [docs/agents/workflow.md](docs/agents/workflow.md).
 - Always: plan first for more than one file; a bug fix starts with a committed failing test, never edited after; run the changed code before saying done; `pnpm pre-pr` before a PR.
 - Ask first: a new dependency or second pattern; a changed rule, check, budget or ruleset; a new term; unclear requirements.
 - Never: skip or weaken a check, merge red CI, retry a flake, commit a secret.
-- Caps: 3 CI-fix rounds, then hand to Nate; new session after 2 failed fixes.
+- Caps: 3 CI-fix rounds, then hand to Nate; fresh session after 2 failed corrections.
 - Humans only: secrets, 2FA, App grants, rulesets, production.
 
 ## Verify
 
-Use the `.node-version` Node (`fnm use`) and the `packageManager` pnpm; bump with `pnpm node-version-sync`.
+Use the `.node-version` Node (`fnm use`) and `packageManager` pnpm; bump with `pnpm node-version-sync`.
 
 - cloud setup: `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
 - install, format, lint + typecheck: `pnpm install`, `pnpm format`, `pnpm check`
@@ -28,7 +28,7 @@ Use the `.node-version` Node (`fnm use`) and the `packageManager` pnpm; bump wit
 - unit tests: `pnpm test:unit`; `pnpm test` adds `*.redis.test.ts` and `*.postgres.test.ts`
 - dead code: `pnpm knip`
 - glossary check: `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
-- CI's `packages` job: `pnpm exec turbo run check test build`; Template changes: [docs/agents/template.md](docs/agents/template.md)
+- CI `packages` job: `pnpm exec turbo run check test build`; Template changes: [docs/agents/template.md](docs/agents/template.md)
 - to ship: `pnpm exec changeset` per Package touched, plus `app` for the Template
 
 ## Where does X go
@@ -59,12 +59,12 @@ At most two positional inputs, then one typed object with `?: T | null` optional
 - Changing `apps/app` or `.github/workflows/`: [docs/agents/template.md](docs/agents/template.md)
 - The project site (`site/`): [docs/agents/site.md](docs/agents/site.md)
 - A hook or deny rule blocked you: [docs/agents/agent-hooks.md](docs/agents/agent-hooks.md)
-- Sandbox, credentials, MCP, skills: [docs/agents/security.md](docs/agents/security.md)
+- Sandbox, secrets, MCP, skills: [docs/agents/security.md](docs/agents/security.md)
 - Proposing a library, pattern, name or decision: [docs/adr/](docs/adr/README.md)
 
 ## Walkthroughs
 
-Read the match first.
+Read the match first, or when asked.
 
 - Creating a Project: [docs/agents/project-create.md](docs/agents/project-create.md)
 - Shipping a Package, Template or `app-ci.yml` change: [docs/agents/release.md](docs/agents/release.md)

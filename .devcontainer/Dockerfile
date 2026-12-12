@@ -7,5 +7,10 @@ RUN apt-get update \
 	&& npm install --global @anthropic-ai/claude-code@2.1.346
 
 COPY .devcontainer/init-firewall.sh /usr/local/bin/init-firewall.sh
-RUN chmod 0555 /usr/local/bin/init-firewall.sh \
+COPY .claude/settings.json /etc/baseline-sandbox.json
+COPY package.json /tmp/package.json
+RUN npm install --global "pnpm@$(node -p "require('/tmp/package.json').packageManager.split('@')[1].split('+')[0]")" \
+	&& rm /tmp/package.json \
+	&& chmod 0555 /usr/local/bin/init-firewall.sh \
+	&& chmod 0444 /etc/baseline-sandbox.json \
 	&& echo "node ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh" >/etc/sudoers.d/node-firewall

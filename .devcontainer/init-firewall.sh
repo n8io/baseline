@@ -1,29 +1,44 @@
 #!/usr/bin/env bash
 # Default-deny outbound firewall for the unattended-agent devcontainer. The only hosts it opens are
 # sandbox.network.allowedDomains from .claude/settings.json, so the sandbox and the container share
-# one list. Adapted from Anthropic's reference devcontainer. Run as root: init-firewall.sh <settings.json>
+# one list. Adapted from Anthropic's reference devcontainer. Run as root, with no arguments: the list
+# is the root-owned copy of .claude/settings.json baked into the image, so the agent cannot swap it.
 set -euo pipefail
 
-settings="${1:?usage: init-firewall.sh <path to .claude/settings.json>}"
+settings=/etc/baseline-sandbox.json
 
 iptables -F
 iptables -X
+ip6tables -F
+ip6tables -X
+ip6tables -P INPUT DROP
+ip6tables -P FORWARD DROP
+ip6tables -P OUTPUT DROP
+ip6tables -A INPUT -i lo -j ACCEPT
+ip6tables -A OUTPUT -o lo -j ACCEPT
 ipset destroy allowed 2>/dev/null || true
 ipset create allowed hash:net
 
-# DNS, loopback and the Docker host network stay open.
-iptables -A OUTPUT -p udp --dport 53 -j ACCEPT
-iptables -A INPUT -p udp --sport 53 -j ACCEPT
+# DNS (to the configured resolvers only), loopback and the gateway stay open.
+for resolver in $(awk '/^nameserver/ && $2 ~ /^[0-9.]+$/ {print $2}' /etc/resolv.conf); do
+	iptables -A OUTPUT -p udp -d "$resolver" --dport 53 -j ACCEPT
+	iptables -A INPUT -p udp -s "$resolver" --sport 53 -j ACCEPT
+done
 iptables -A INPUT -i lo -j ACCEPT
 iptables -A OUTPUT -o lo -j ACCEPT
-host_network="$(ip route | awk '/default/ {print $3}' | sed 's/\.[0-9]*$/.0\/24/')"
-iptables -A INPUT -s "$host_network" -j ACCEPT
-iptables -A OUTPUT -d "$host_network" -j ACCEPT
+gateway="$(ip route | awk '/default/ {print $3; exit}')"
+if [ -n "$gateway" ]; then
+	iptables -A INPUT -s "$gateway" -j ACCEPT
+	iptables -A OUTPUT -d "$gateway" -j ACCEPT
+fi
 
 while read -r domain; do
 	host="${domain%%:*}"
 	case "$host" in
-	\**) continue ;; # a wildcard cannot be resolved; list the exact hosts instead
+	\**)
+		echo "init-firewall: skipping wildcard $domain; list exact hosts" >&2
+		continue
+		;;
 	esac
 	for ip in $(dig +short A "$host" | grep -E '^[0-9.]+$'); do
 		ipset add allowed "$ip" -exist

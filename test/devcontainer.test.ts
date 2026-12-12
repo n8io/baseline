@@ -17,8 +17,8 @@ describe("devcontainer", () => {
 		expect(read(".devcontainer/init-firewall.sh")).toContain(
 			".sandbox.network.allowedDomains",
 		);
-		expect(read(".devcontainer/devcontainer.json")).toContain(
-			".claude/settings.json",
+		expect(read(".devcontainer/Dockerfile")).toContain(
+			"COPY .claude/settings.json /etc/baseline-sandbox.json",
 		);
 	});
 });

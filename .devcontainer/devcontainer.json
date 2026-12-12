@@ -4,8 +4,7 @@
 		"dockerfile": "Dockerfile"
 	},
 	"name": "baseline unattended agent",
-	"postCreateCommand": "corepack enable && pnpm install --frozen-lockfile",
-	"postStartCommand": "sudo /usr/local/bin/init-firewall.sh /workspaces/baseline/.claude/settings.json",
+	"postStartCommand": "sudo /usr/local/bin/init-firewall.sh && pnpm install --frozen-lockfile",
 	"remoteUser": "node",
 	"runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
 	"waitFor": "postStartCommand"

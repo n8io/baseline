@@ -8,7 +8,7 @@ Never give one session all three: private data (secrets, customer data, `.env` f
 
 ## Sandbox
 
-`.claude/settings.json` turns on Claude Code's sandbox for Bash: `failIfUnavailable` refuses to start without it, `allowUnsandboxedCommands: false` removes the unsandboxed retry, and writes reach only the checkout, the temp directory and the pnpm store and cache. Only `docker` runs outside it, because compose needs the Docker socket.
+`.claude/settings.json` turns on Claude Code's sandbox for Bash: `failIfUnavailable` refuses to start without it, `allowUnsandboxedCommands: false` removes the unsandboxed retry, and writes reach only the checkout, the temp directory and the pnpm store and cache. `docker` runs outside it because compose needs the Docker socket: that is a known gap, since a container can mount the host. Run compose-backed tests in the devcontainer or CI, not on a machine with real credentials.
 
 Reachable hosts (`sandbox.network.allowedDomains`); any other host is refused or prompts:
 
@@ -21,7 +21,7 @@ Add a host only with the command that needs it, in the same change. `test/agent-
 
 ## Permission-skipping modes
 
-`--dangerously-skip-permissions` and `bypassPermissions` run only in the sandbox above or in `.devcontainer/` (the same list as a default-deny firewall, with `NET_ADMIN`; open it in a devcontainer-capable editor or `devcontainer up`). Never on a laptop with real credentials.
+`--dangerously-skip-permissions` and `bypassPermissions` run only in the sandbox above or in `.devcontainer/` (the same list as a default-deny firewall, read from a root-owned copy of the settings baked in at build; `devcontainer up`). Never on a laptop with real credentials.
 
 ## Untrusted content is data
 
