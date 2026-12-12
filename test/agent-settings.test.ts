@@ -9,6 +9,12 @@ type Settings = {
 		Stop: { hooks: { command: string }[] }[];
 	};
 	permissions: { deny: string[] };
+	sandbox: {
+		allowUnsandboxedCommands: boolean;
+		enabled: boolean;
+		failIfUnavailable: boolean;
+		network: { allowedDomains: string[] };
+	};
 };
 
 const settings: Settings = JSON.parse(
@@ -64,5 +70,21 @@ describe("agent settings", () => {
 		}
 		expect(commands.join("\n")).toContain("agent-hook-format.ts");
 		expect(commands.join("\n")).toContain("agent-hook-stop.ts");
+	});
+
+	it("keeps the sandbox on, with no escape hatch and a wildcard-free host list", () => {
+		const { sandbox } = settings;
+		expect(sandbox.enabled).toBe(true);
+		expect(sandbox.failIfUnavailable).toBe(true);
+		expect(sandbox.allowUnsandboxedCommands).toBe(false);
+		expect(sandbox.network.allowedDomains).toContain("registry.npmjs.org");
+		expect(sandbox.network.allowedDomains.join("\n")).not.toContain("*");
+	});
+
+	it("documents every sandbox host in docs/agents/security.md", () => {
+		const doc = readFileSync(join(root, "docs/agents/security.md"), "utf8");
+		for (const host of settings.sandbox.network.allowedDomains) {
+			expect(doc).toContain(`\`${host}\``);
+		}
 	});
 });

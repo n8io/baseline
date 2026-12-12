@@ -1,12 +1,12 @@
 # Baseline
 
-Baseline holds the Template (`apps/app`), which every Project is made from, and the `@n8io/baseline-*` Packages.
+Baseline holds the Template (`apps/app`), which Projects are made from, and the `@n8io/baseline-*` Packages.
 
 Glossary terms name everything; keep this import alone on its line:
 
 @CONTEXT.md
 
-[CONTEXT-MAP.md](CONTEXT-MAP.md) lists every glossary; read [apps/app/CONTEXT-MAP.md](apps/app/CONTEXT-MAP.md) and the glossaries it links before naming anything in `apps/app`.
+[CONTEXT-MAP.md](CONTEXT-MAP.md) lists every glossary; before naming anything in `apps/app`, read [apps/app/CONTEXT-MAP.md](apps/app/CONTEXT-MAP.md) and its glossaries.
 
 ## Rules for agents
 
@@ -23,19 +23,18 @@ Detail: [docs/agents/workflow.md](docs/agents/workflow.md).
 Use the `.node-version` Node (`fnm use`) and the `packageManager` pnpm.
 
 - cloud setup: `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
-- format: `pnpm install`, `pnpm format`
-- lint + typecheck: `pnpm check`
+- install, format, lint + typecheck: `pnpm install`, `pnpm format`, `pnpm check`
 - test (root files): `pnpm test` (needs Docker)
 - unit tests: `pnpm test:unit`; `pnpm test` adds `*.redis.test.ts` and `*.postgres.test.ts`
 - dead code: `pnpm knip`
-- glossary check (`CONTEXT.md`): `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
-- CI's `packages` job: `pnpm exec turbo run check test build`; Template changes: [docs/agents/template.md](docs/agents/template.md)
+- glossary check: `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
+- CI `packages` job: `pnpm exec turbo run check test build`; Template changes: [docs/agents/template.md](docs/agents/template.md)
 - to ship: `pnpm exec changeset` per Package touched, plus `app` for the Template
 
 ## Where does X go
 
-- a concern Projects share: a Package in `packages/`; shared by two Packages, `packages/shared`
-- a Template wiring file or script: `apps/app/src/*-open.ts`, `apps/app/scripts/`
+- a concern Projects share: a Package in `packages/`; shared by two, `packages/shared`
+- Template wiring or script: `apps/app/src/*-open.ts`, `apps/app/scripts/`
 - a lint rule: `apps/app/lint-plugins/*.grit`, in `biome.json`
 - a maintainer script: `scripts/`; a decision: `docs/adr/`
 
@@ -49,7 +48,7 @@ At most two positional inputs, then one typed object with `?: T | null` optional
 
 ## Tests
 
-- A test sits beside its source as `<name>.test.ts`; one needing a real service names it first (`.postgres.test.ts`, `.redis.test.ts`).
+- A test sits beside its source as `<name>.test.ts`; one needing a real service names it first.
 - Root `test/` checks the Template, its render, the docs and the Packages' metadata, and holds shared service setup; a Package has no `test/`.
 - Assert with `expect()` only.
 
@@ -62,6 +61,7 @@ At most two positional inputs, then one typed object with `?: T | null` optional
 - Opening, reviewing or merging a PR: [docs/agents/review.md](docs/agents/review.md)
 - Agent docs or a model change: [harness](docs/agents/harness.md); library docs: [libraries](docs/agents/libraries.md)
 - A hook or deny rule blocked you: [docs/agents/agent-hooks.md](docs/agents/agent-hooks.md)
+- Sandbox, secrets, MCP, skills: [docs/agents/security.md](docs/agents/security.md)
 - A new library, pattern, name or decision: [docs/adr/](docs/adr/README.md)
 
 ## Walkthroughs
