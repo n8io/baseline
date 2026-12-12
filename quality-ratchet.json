@@ -1,0 +1,170 @@
+{
+	"packages/analytics": {
+		"casts": 4,
+		"complexity": 0,
+		"duplicatedLines": 23,
+		"warnings": 0
+	},
+	"packages/authn": {
+		"casts": 34,
+		"complexity": 2,
+		"duplicatedLines": 40,
+		"warnings": 0
+	},
+	"packages/authn-client": {
+		"casts": 6,
+		"complexity": 0,
+		"duplicatedLines": 0,
+		"warnings": 0
+	},
+	"packages/authn-server": {
+		"casts": 15,
+		"complexity": 1,
+		"duplicatedLines": 63,
+		"warnings": 0
+	},
+	"packages/cache": {
+		"casts": 4,
+		"complexity": 0,
+		"duplicatedLines": 15,
+		"warnings": 0
+	},
+	"packages/cli": {
+		"casts": 14,
+		"complexity": 2,
+		"duplicatedLines": 91,
+		"warnings": 0
+	},
+	"packages/error-tracking": {
+		"casts": 14,
+		"complexity": 0,
+		"duplicatedLines": 22,
+		"warnings": 0
+	},
+	"packages/feature-flags": {
+		"casts": 15,
+		"complexity": 0,
+		"duplicatedLines": 71,
+		"warnings": 0
+	},
+	"packages/feature-flags-browser": {
+		"casts": 10,
+		"complexity": 0,
+		"duplicatedLines": 14,
+		"warnings": 0
+	},
+	"packages/feature-flags-react": {
+		"casts": 4,
+		"complexity": 0,
+		"duplicatedLines": 0,
+		"warnings": 0
+	},
+	"packages/feature-flags-server": {
+		"casts": 2,
+		"complexity": 0,
+		"duplicatedLines": 42,
+		"warnings": 0
+	},
+	"packages/health": {
+		"casts": 0,
+		"complexity": 0,
+		"duplicatedLines": 18,
+		"warnings": 0
+	},
+	"packages/http": {
+		"casts": 19,
+		"complexity": 0,
+		"duplicatedLines": 39,
+		"warnings": 0
+	},
+	"packages/id": {
+		"casts": 1,
+		"complexity": 0,
+		"duplicatedLines": 0,
+		"warnings": 0
+	},
+	"packages/live": {
+		"casts": 12,
+		"complexity": 0,
+		"duplicatedLines": 57,
+		"warnings": 0
+	},
+	"packages/logger": {
+		"casts": 12,
+		"complexity": 0,
+		"duplicatedLines": 8,
+		"warnings": 0
+	},
+	"packages/postgres": {
+		"casts": 21,
+		"complexity": 2,
+		"duplicatedLines": 21,
+		"warnings": 0
+	},
+	"packages/queue": {
+		"casts": 34,
+		"complexity": 4,
+		"duplicatedLines": 109,
+		"warnings": 0
+	},
+	"packages/redis": {
+		"casts": 5,
+		"complexity": 1,
+		"duplicatedLines": 0,
+		"warnings": 0
+	},
+	"packages/result": {
+		"casts": 0,
+		"complexity": 0,
+		"duplicatedLines": 0,
+		"warnings": 0
+	},
+	"packages/sdk": {
+		"casts": 7,
+		"complexity": 1,
+		"duplicatedLines": 34,
+		"warnings": 0
+	},
+	"packages/shared": {
+		"casts": 6,
+		"complexity": 1,
+		"duplicatedLines": 0,
+		"warnings": 0
+	},
+	"packages/shutdown": {
+		"casts": 11,
+		"complexity": 1,
+		"duplicatedLines": 9,
+		"warnings": 0
+	},
+	"packages/telemetry": {
+		"casts": 25,
+		"complexity": 2,
+		"duplicatedLines": 111,
+		"warnings": 0
+	},
+	"apps/app": {
+		"casts": 0,
+		"complexity": 0,
+		"duplicatedLines": 757,
+		"warnings": 0
+	},
+	"scripts": {
+		"casts": 26,
+		"complexity": 2,
+		"duplicatedLines": 267,
+		"warnings": 1
+	},
+	"site": {
+		"casts": 8,
+		"complexity": 1,
+		"duplicatedLines": 0,
+		"warnings": 0
+	},
+	"test": {
+		"casts": 16,
+		"complexity": 3,
+		"duplicatedLines": 71,
+		"warnings": 1
+	}
+}

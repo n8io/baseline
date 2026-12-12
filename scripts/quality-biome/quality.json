@@ -1,0 +1,7 @@
+{
+	"extends": ["../../biome.json"],
+	"plugins": ["./cast.grit"],
+	"linter": {
+		"rules": { "complexity": { "noExcessiveCognitiveComplexity": "warn" } }
+	}
+}
