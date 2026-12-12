@@ -1,0 +1,47 @@
+{
+	"hooks": {
+		"PostToolUse": [
+			{
+				"hooks": [
+					{
+						"command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-hook-format.ts\"",
+						"timeout": 30,
+						"type": "command"
+					}
+				],
+				"matcher": "Edit|Write|MultiEdit"
+			}
+		],
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-hook-stop.ts\"",
+						"timeout": 300,
+						"type": "command"
+					}
+				]
+			}
+		]
+	},
+	"permissions": {
+		"deny": [
+			"Read(**/.env)",
+			"Read(**/.env.local)",
+			"Read(**/.env.*.local)",
+			"Read(**/*.pem)",
+			"Read(**/*.key)",
+			"Edit(.claude/**)",
+			"Edit(**/dist/**)",
+			"Edit(**/build/**)",
+			"Edit(apps/app/clients/sdk/openapi.json)",
+			"Edit(apps/app/clients/sdk/sdk.ts)",
+			"Edit(pnpm-lock.yaml)",
+			"Edit(**/migrations/**/snapshot.json)",
+			"Bash(git push --force*)",
+			"Bash(git push -f*)",
+			"Bash(git push origin main*)",
+			"Bash(gh pr merge --admin*)"
+		]
+	}
+}
