@@ -13,19 +13,11 @@ import {
 	type QualityClone,
 	qualityDuplicationRun,
 } from "./quality-duplication-run.ts";
-
-export const qualityMetrics = [
-	"casts",
-	"complexity",
-	"duplicatedLines",
-	"warnings",
-] as const;
-
-export type QualityCounts = Record<(typeof qualityMetrics)[number], number>;
+import type { QualityMetrics } from "./quality-metrics.ts";
 
 export type QualityMeasure = {
 	clones: QualityClone[];
-	counts: Record<string, QualityCounts>;
+	counts: Record<string, QualityMetrics>;
 	diagnostics: QualityDiagnostic[];
 	duplicationPercent: Record<string, number>;
 };
@@ -42,7 +34,7 @@ const scopesRead = (root: string): string[] => [
 
 const countsOf = (
 	diagnostics: QualityDiagnostic[],
-): Omit<QualityCounts, "duplicatedLines"> => ({
+): Omit<QualityMetrics, "duplicatedLines"> => ({
 	casts: diagnostics.filter((d) => d.category === "plugin").length,
 	complexity: diagnostics.filter((d) => d.category === complexityCategory)
 		.length,

@@ -1,5 +1,5 @@
 import type { QualityMeasure } from "./quality-measure.ts";
-import { qualityMetrics } from "./quality-measure.ts";
+import { qualityMetrics } from "./quality-metrics.ts";
 
 const top = 10;
 const complexityCategory = "lint/complexity/noExcessiveCognitiveComplexity";

@@ -1,4 +1,4 @@
-import { type QualityCounts, qualityMetrics } from "./quality-measure.ts";
+import { type QualityMetrics, qualityMetrics } from "./quality-metrics.ts";
 
 const advice: Record<(typeof qualityMetrics)[number], string> = {
 	casts:
@@ -10,7 +10,7 @@ const advice: Record<(typeof qualityMetrics)[number], string> = {
 	warnings: "Fix the Biome warning (run `pnpm exec biome lint <path>`)",
 };
 
-const zero: QualityCounts = {
+const zero: QualityMetrics = {
 	casts: 0,
 	complexity: 0,
 	duplicatedLines: 0,
@@ -23,8 +23,8 @@ export const qualityRatchetCompare = ({
 	current,
 	floor,
 }: {
-	current: Record<string, QualityCounts>;
-	floor: Record<string, QualityCounts>;
+	current: Record<string, QualityMetrics>;
+	floor: Record<string, QualityMetrics>;
 }): { lowered: string[]; raised: string[] } => {
 	const scopes = [
 		...new Set([...Object.keys(current), ...Object.keys(floor)]),
