@@ -12,3 +12,7 @@
 The settings refuse: reading `.env`, `.env.local`, `.env.*.local`, `*.pem` and `*.key` (the committed `.env.schema`, `.env.development`, `.env.production` and `.env.test` stay readable, because a deny rule always beats an allow rule); editing `.claude/**`, `dist/`, `build/`, the generated SDK (`openapi.json`, `sdk.ts`), `pnpm-lock.yaml` and migration `snapshot.json` files; `git push --force`, `git push origin main` and `gh pr merge --admin`.
 
 Regenerate a generated file with its script. Change the lockfile with `pnpm`. Change `.claude/settings.json` by hand as a person, never as an agent. `agent-settings.test.ts` fails when a rule is dropped or a hook script goes missing.
+
+## Pull request guards
+
+The `tests-weakened` and `pr-size` jobs in `.github/workflows/ci.yml` fail a pull request that deletes or thins tests without a `## Removed tests` section in its body, or changes more than 1,500 non-generated lines. They gate Dependabot automerge; to gate every merge, add them to your branch ruleset's required checks.

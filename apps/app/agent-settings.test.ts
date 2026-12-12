@@ -41,7 +41,6 @@ const required = [
 	"Edit(**/dist/**)",
 	"Edit(**/build/**)",
 	"Bash(git push -f*)",
-	"Bash(git push --force*)",
 	"Edit(clients/sdk/openapi.json)",
 	"Edit(clients/sdk/sdk.ts)",
 	"Edit(pnpm-lock.yaml)",

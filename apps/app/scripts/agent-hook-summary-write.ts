@@ -1,4 +1,4 @@
-// Template script helper: cuts a failed turbo run's output to the lines that name the failure
+// Template script helper: cuts a failed check or test run's output to the lines that name the failure
 // (failing tests, errors, the tasks that failed), capped so the agent is not flooded.
 const maxLines = 60;
 const failure = /(FAIL|✗|×|AssertionError|error TS|^Failed:| ERROR )/;

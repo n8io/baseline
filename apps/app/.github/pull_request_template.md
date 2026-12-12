@@ -8,7 +8,7 @@
 
 ## Evidence
 
-<!-- Commands you ran with their output (`pnpm check`, tests, `pnpm pre-pr`). UI change: before and after screenshots here, never in git. -->
+<!-- Commands you ran with their output (`pnpm check`, `pnpm test`). UI change: before and after screenshots here, never in git. -->
 
 ## Removed tests
 
