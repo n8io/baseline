@@ -6,20 +6,22 @@ import { authnVerifyAlgorithms, authnVerifyCreate } from "./authn-verify.ts";
 const key = new Uint8Array(32).fill(3);
 const issuer = "https://idp.test";
 
-const optionsCreate = (overrides: Partial<AuthnOptions> = {}): AuthnOptions =>
-	({
-		actorFromClaims: (claims) => ({
-			id: String(claims["sub"]),
-			kind: "user",
-			scopes: [],
-		}),
-		audience: "api",
-		clientId: "app",
-		clientSecret: "secret",
-		issuerUrl: issuer,
-		secret: "unused",
-		...overrides,
-	}) as AuthnOptions;
+const optionsCreate = (
+	overrides: Partial<AuthnOptions> = {},
+): AuthnOptions => ({
+	actorFromClaims: (claims) => ({
+		id: String(claims["sub"]),
+		kind: "user",
+		scopes: [],
+	}),
+	audience: "api",
+	clientId: "app",
+	clientSecret: "secret",
+	issuerUrl: issuer,
+	origin: "https://app.test",
+	secret: "unused",
+	...overrides,
+});
 
 const verifyCreate = (
 	options: AuthnOptions,
@@ -105,7 +107,7 @@ describe("authnVerifyCreate", () => {
 			}),
 		)(await tokenSign());
 		const malformed = await verifyCreate(
-			optionsCreate({ actorFromClaims: () => ({}) as never }),
+			optionsCreate({ actorFromClaims: () => JSON.parse("{}") }),
 		)(await tokenSign());
 
 		expect(thrown.status).toBe("invalid");

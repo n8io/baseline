@@ -1,4 +1,3 @@
-import type { Logger } from "@n8io/baseline-logger";
 import { context, TraceFlags, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { afterEach, describe, expect, it } from "vitest";
@@ -41,12 +40,42 @@ const warnRecord = () => {
 	const out = {
 		calls,
 		logger: {
-			warn: ((...args: LogCall) => {
+			warn: (...args: LogCall) => {
 				calls.push(args);
-			}) as Logger["warn"],
+			},
 		},
 	};
 	return out;
+};
+
+type SentryOptions = Parameters<typeof errorTrackingSentryCreate>[0];
+
+// Reports one error through a tracker that is closed (and so flushed) when this resolves.
+const boomReport = async (
+	extra: Partial<SentryOptions> = {},
+): Promise<void> => {
+	await using errorTracking = errorTrackingSentryCreate({
+		dsn,
+		environment: "test",
+		...extra,
+	});
+
+	errorTracking.report(new Error("boom"));
+};
+
+// Reports two errors 20 ms apart, as a rate limit set by the first answer would hold the second.
+const twiceReport = async (
+	extra: Partial<SentryOptions> = {},
+): Promise<void> => {
+	await using errorTracking = errorTrackingSentryCreate({
+		dsn,
+		environment: "test",
+		...extra,
+	});
+
+	errorTracking.report(new Error("first"));
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	errorTracking.report(new Error("second"));
 };
 
 const fetchOriginal = globalThis.fetch;
@@ -197,15 +226,7 @@ describe("errorTrackingSentryCreate", () => {
 
 	it("passes vendor.release through", async () => {
 		const requests = requestsCatch();
-		{
-			await using errorTracking = errorTrackingSentryCreate({
-				dsn,
-				environment: "test",
-				vendor: { release: "app@1.2.3" },
-			});
-
-			errorTracking.report(new Error("boom"));
-		}
+		await boomReport({ vendor: { release: "app@1.2.3" } });
 
 		expect(requests[0]?.event.release).toBe("app@1.2.3");
 	});
@@ -213,15 +234,7 @@ describe("errorTrackingSentryCreate", () => {
 	it("warns when Sentry refuses a report", async () => {
 		requestsCatch(429);
 		const warn = warnRecord();
-		{
-			await using errorTracking = errorTrackingSentryCreate({
-				dsn,
-				environment: "test",
-				logger: warn.logger,
-			});
-
-			errorTracking.report(new Error("boom"));
-		}
+		await boomReport({ logger: warn.logger });
 
 		expect(warn.calls).toEqual([
 			[{ status: 429 }, "Sentry refused an error report"],
@@ -288,7 +301,7 @@ describe("errorTrackingSentryCreate", () => {
 				errorTrackingSentryCreate({
 					dsn,
 					environment: "test",
-					vendor: { [key]: true } as never,
+					vendor: Object.fromEntries([[key, true]]),
 				}),
 			).toThrow(
 				new RegExp(
@@ -300,29 +313,14 @@ describe("errorTrackingSentryCreate", () => {
 
 	it("takes a null vendor as left out", async () => {
 		const requests = requestsCatch();
-		{
-			await using errorTracking = errorTrackingSentryCreate({
-				dsn,
-				environment: "test",
-				vendor: null,
-			});
-
-			errorTracking.report(new Error("boom"));
-		}
+		await boomReport({ vendor: null });
 
 		expect(requests).toHaveLength(1);
 	});
 
 	it("posts with the POST method", async () => {
 		const requests = requestsCatch();
-		{
-			await using errorTracking = errorTrackingSentryCreate({
-				dsn,
-				environment: "test",
-			});
-
-			errorTracking.report(new Error("boom"));
-		}
+		await boomReport();
 
 		expect(requests.map((r) => r.method)).toEqual(["POST"]);
 	});
@@ -375,29 +373,14 @@ describe("errorTrackingSentryCreate", () => {
 
 	it("tags no code or constraint when the error has none", async () => {
 		const requests = requestsCatch();
-		{
-			await using errorTracking = errorTrackingSentryCreate({
-				dsn,
-				environment: "test",
-			});
-
-			errorTracking.report(new Error("boom"));
-		}
+		await boomReport();
 
 		expect(requests[0]?.event.tags ?? {}).toEqual({});
 	});
 
 	it("takes vendor.sampleRate: a rate of 0 sends nothing", async () => {
 		const requests = requestsCatch();
-		{
-			await using errorTracking = errorTrackingSentryCreate({
-				dsn,
-				environment: "test",
-				vendor: { sampleRate: 0 },
-			});
-
-			errorTracking.report(new Error("boom"));
-		}
+		await boomReport({ vendor: { sampleRate: 0 } });
 
 		expect(requests).toEqual([]);
 	});
@@ -407,7 +390,7 @@ describe("errorTrackingSentryCreate", () => {
 			errorTrackingSentryCreate({
 				dsn,
 				environment: "test",
-				vendor: { debug: true } as never,
+				vendor: Object.fromEntries([["debug", true]]),
 			}),
 		).toThrow(
 			"errorTrackingSentryCreate: vendor.debug is not allowed: only dist, release, sampleRate reach Sentry",
@@ -421,16 +404,7 @@ describe("errorTrackingSentryCreate", () => {
 		"stops sending while Sentry's %s header says to wait",
 		async (header, value) => {
 			const requests = requestsCatch(200, { headers: { [header]: value } });
-			{
-				await using errorTracking = errorTrackingSentryCreate({
-					dsn,
-					environment: "test",
-				});
-
-				errorTracking.report(new Error("first"));
-				await new Promise((resolve) => setTimeout(resolve, 20));
-				errorTracking.report(new Error("second"));
-			}
+			await twiceReport();
 
 			expect(requests).toHaveLength(1);
 		},
@@ -478,14 +452,7 @@ describe("errorTrackingSentryCreate", () => {
 
 	it("marks a lone error handled", async () => {
 		const requests = requestsCatch();
-		{
-			await using errorTracking = errorTrackingSentryCreate({
-				dsn,
-				environment: "test",
-			});
-
-			errorTracking.report(new Error("boom"));
-		}
+		await boomReport();
 
 		expect(requests[0]?.event.exception?.values?.[0]?.mechanism).toEqual({
 			handled: true,
@@ -495,17 +462,7 @@ describe("errorTrackingSentryCreate", () => {
 
 	it("stops sending after Sentry answers 429 with no body", async () => {
 		const requests = requestsCatch(429, { body: null });
-		{
-			await using errorTracking = errorTrackingSentryCreate({
-				dsn,
-				environment: "test",
-				logger: warnRecord().logger,
-			});
-
-			errorTracking.report(new Error("first"));
-			await new Promise((resolve) => setTimeout(resolve, 20));
-			errorTracking.report(new Error("second"));
-		}
+		await twiceReport({ logger: warnRecord().logger });
 
 		expect(requests).toHaveLength(1);
 	});

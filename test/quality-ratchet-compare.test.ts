@@ -19,7 +19,7 @@ describe("qualityRatchetCompare", () => {
 		expect(raised[0]).toContain("lower the count instead");
 	});
 
-	it("asks for the floor to follow a count that fell", () => {
+	it("reports a count that fell so `pnpm quality:write` can lower the floor", () => {
 		expect(
 			qualityRatchetCompare({
 				current: { "packages/id": counts(0) },

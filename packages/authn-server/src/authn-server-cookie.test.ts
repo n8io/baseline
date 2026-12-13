@@ -6,6 +6,7 @@ import {
 	authnServerCookieGet,
 	authnServerCookieSet,
 } from "./authn-server-cookie.ts";
+import { authnServerTestFlowCookieExpect } from "./authn-server-test-flow-cookie-expect.ts";
 import { authnServerTestSecret } from "./authn-server-test-helpers.ts";
 
 const key = authnCookieKey(authnServerTestSecret);
@@ -54,11 +55,7 @@ describe("authn cookies on a Hono response", () => {
 		const line = await flowLine(appCreate());
 
 		expect(line).toMatch(/^__Secure-authn-flow=/);
-		expect(line).toContain("Max-Age=600");
-		expect(line).toContain("Path=/auth/callback");
-		expect(line).toContain("HttpOnly");
-		expect(line).toContain("Secure");
-		expect(line).toContain("SameSite=Lax");
+		authnServerTestFlowCookieExpect(line);
 	});
 
 	it("refuses a value sealed for another cookie name", async () => {

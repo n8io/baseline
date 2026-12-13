@@ -12,6 +12,13 @@ const sendsCatch = () => {
 		});
 	return { send, sends };
 };
+const enqueueMany = (
+	queue: ReturnType<typeof analyticsSendQueueCreate>,
+	send: () => Promise<void>,
+	count: number,
+): void => {
+	for (let i = 0; i < count; i += 1) queue.enqueue(send);
+};
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const statusError = (status: number) =>
 	Object.assign(new Error(`answered ${status}`), { status });
@@ -21,7 +28,7 @@ describe("analyticsSendQueueCreate", () => {
 		const { send, sends } = sendsCatch();
 		const queue = analyticsSendQueueCreate();
 
-		for (let i = 0; i < 6; i += 1) queue.enqueue(send);
+		enqueueMany(queue, send, 6);
 		expect(sends).toHaveLength(4);
 
 		sends[0]?.settle();
@@ -39,7 +46,7 @@ describe("analyticsSendQueueCreate", () => {
 		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
 		const queue = analyticsSendQueueCreate();
 
-		for (let i = 0; i < 1005; i += 1) queue.enqueue(send);
+		enqueueMany(queue, send, 1005);
 
 		expect(sends).toHaveLength(4);
 		expect(warn.calls).toStrictEqual([
@@ -56,7 +63,7 @@ describe("analyticsSendQueueCreate", () => {
 		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
 		let clock = 0;
 		const queue = analyticsSendQueueCreate({ now: () => clock });
-		for (let i = 0; i < 1004; i += 1) queue.enqueue(send);
+		enqueueMany(queue, send, 1004);
 
 		queue.enqueue(send);
 		clock += 5000;
@@ -74,7 +81,7 @@ describe("analyticsSendQueueCreate", () => {
 		const { send, sends } = sendsCatch();
 		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
 		const queue = analyticsSendQueueCreate();
-		for (let i = 0; i < 1006; i += 1) queue.enqueue(send);
+		enqueueMany(queue, send, 1006);
 		let drained = false;
 
 		const draining = queue.drain().then(() => {

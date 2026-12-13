@@ -177,7 +177,12 @@ const headersCreate = ({
 type SdkResult = { data: unknown; headers: Headers; status: number };
 
 // The one place the caller's `T` is asserted: the generated SDK names the shape of `data`.
-const resultAs = <T>(result: SdkResult): T => result as T;
+const resultIs: <T>(value: unknown) => asserts value is T = () => undefined;
+
+const resultAs = <T>(result: SdkResult): T => {
+	resultIs<T>(result);
+	return result;
+};
 
 const baseUrlResolve = <E extends string>({
 	call,

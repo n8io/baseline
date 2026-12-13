@@ -28,6 +28,40 @@ export type QueueSchedulesSyncOptions = {
 	vendor?: QueueSchedulesSyncVendorOptions | null;
 };
 
+// The Schedules to keep, each with the cron it runs on (an `env` override, or the one in code),
+// every cron validated; a Schedule turned `off` is left out.
+const queueSchedulesActive = ({
+	boss,
+	env,
+	schedules,
+}: {
+	boss: PgBoss;
+	env: object;
+	schedules: QueueSchedulesSyncOptions["schedules"];
+}): { cron: string; name: string }[] => {
+	const active: { cron: string; name: string }[] = [];
+	for (const { cron, name } of schedules) {
+		const override = queueScheduleOverride(env, name);
+		if (override === "off") {
+			continue;
+		}
+		try {
+			boss.previewSchedule(override ?? cron, { count: 1, from: new Date() });
+		} catch (error) {
+			const source =
+				override === undefined
+					? `schedules: invalid cron for ${name}`
+					: `env.${queueScheduleEnvName(name)}: invalid cron`;
+			throw new TypeError(
+				`queueSchedulesSync: ${source}; use a cron string or off`,
+				{ cause: error },
+			);
+		}
+		active.push({ cron: override ?? cron, name });
+	}
+	return active;
+};
+
 /**
  * Makes the Schedules the database holds match the ones in code: adds each, updates its cron, and
  * removes any that is no longer listed or is turned `off`. Every cron is validated before anything
@@ -61,26 +95,7 @@ export const queueSchedulesSync = async (
 	});
 	try {
 		await boss.start();
-		const active: { cron: string; name: string }[] = [];
-		for (const { cron, name } of schedules) {
-			const override = queueScheduleOverride(env, name);
-			if (override === "off") {
-				continue;
-			}
-			try {
-				boss.previewSchedule(override ?? cron, { count: 1, from: new Date() });
-			} catch (error) {
-				const source =
-					override === undefined
-						? `schedules: invalid cron for ${name}`
-						: `env.${queueScheduleEnvName(name)}: invalid cron`;
-				throw new TypeError(
-					`queueSchedulesSync: ${source}; use a cron string or off`,
-					{ cause: error },
-				);
-			}
-			active.push({ cron: override ?? cron, name });
-		}
+		const active = queueSchedulesActive({ boss, env, schedules });
 		for (const { cron, name } of active) {
 			// exclusive: one job queued or active, so a tick while a run is active is skipped.
 			await queueWithDeadLetterCreate({ boss, name, policy: "exclusive" });
