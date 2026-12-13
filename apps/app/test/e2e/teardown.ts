@@ -14,7 +14,13 @@ export const teardownStepTimed = async <T>(
 	run: () => Promise<T> | T,
 ): Promise<{ timing: Timing; value: T }> => {
 	const start = performance.now();
-	const value = await run();
+	// A step that hangs never reaches the summary below, so a timer names it while it is still running.
+	const stalled = setTimeout(() => {
+		console.warn(`teardown step "${name}" still running after ${slowMs} ms`);
+	}, slowMs);
+	const value = await Promise.resolve(run()).finally(() => {
+		clearTimeout(stalled);
+	});
 	return { timing: { name, ms: Math.round(performance.now() - start) }, value };
 };
 

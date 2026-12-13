@@ -13,6 +13,7 @@ import { z } from "zod";
 import { featureFlagsServerLaunchDarklyCreate } from "./feature-flags-server-launch-darkly.ts";
 import { featureFlagsServerLoggerDefault } from "./feature-flags-server-logger-default.ts";
 import { featureFlagsServerTestLogsCapture } from "./feature-flags-server-test-logs.ts";
+import { featureFlagsServerTestUnavailableExpect } from "./feature-flags-server-test-unavailable.ts";
 
 // LaunchDarkly's offline test data: the real SDK and provider, with no network.
 const testDataCreate = (
@@ -23,6 +24,17 @@ const testDataCreate = (
 		void testData.update(testData.flag(key).valueForAll(value));
 	}
 	return testData;
+};
+
+// A LaunchDarkly that cannot start: its update processor reports a connection error.
+const vendorFailing: Parameters<
+	typeof featureFlagsServerLaunchDarklyCreate
+>[0]["vendor"] = {
+	sendEvents: false,
+	updateProcessor: (_context, _updates, _ok, errorHandler) => ({
+		close: () => undefined,
+		start: () => errorHandler?.(new Error("no connection")),
+	}),
 };
 
 const vendorOf = (testData: TestData) =>
@@ -95,12 +107,11 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 				}),
 			},
 		});
-		expect(await featureFlags.ready).toBe("timeout");
-		expect(await featureFlags.context(actor).get("itemLimit")).toBe(10);
-		expect(fallbacks).toEqual([
-			{ flag: "itemLimit", key: "item-limit", reason: "vendorError" },
-		]);
-		await featureFlags.close();
+		await featureFlagsServerTestUnavailableExpect({
+			fallbacks,
+			featureFlags,
+			ready: "timeout",
+		});
 	});
 
 	it("settles ready as failed when LaunchDarkly cannot start, and reads fall back", async () => {
@@ -110,20 +121,13 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 			kinds: featureFlagsTestKinds,
 			onFallback: (fallback) => fallbacks.push(fallback),
 			sdkKey: "sdk-test",
-			vendor: {
-				sendEvents: false,
-				updateProcessor: (_context, _updates, _ok, errorHandler) => ({
-					close: () => undefined,
-					start: () => errorHandler?.(new Error("no connection")),
-				}),
-			},
+			vendor: vendorFailing,
 		});
-		expect(await featureFlags.ready).toBe("failed");
-		expect(await featureFlags.context(actor).get("itemLimit")).toBe(10);
-		expect(fallbacks).toEqual([
-			{ flag: "itemLimit", key: "item-limit", reason: "vendorError" },
-		]);
-		await featureFlags.close();
+		await featureFlagsServerTestUnavailableExpect({
+			fallbacks,
+			featureFlags,
+			ready: "failed",
+		});
 	});
 
 	// In this process: loggerTestRecord swaps the Package's default logger's warn, so the fallback
@@ -139,13 +143,7 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 				itemLimit: { key: "item-limit", fallback: 10 },
 			}),
 			sdkKey: "sdk-test",
-			vendor: {
-				sendEvents: false,
-				updateProcessor: (_context, _updates, _ok, errorHandler) => ({
-					close: () => undefined,
-					start: () => errorHandler?.(new Error("no connection")),
-				}),
-			},
+			vendor: vendorFailing,
 		});
 		await featureFlags.ready;
 		await featureFlags.context({}).get("itemLimit");

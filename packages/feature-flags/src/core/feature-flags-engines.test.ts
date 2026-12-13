@@ -38,6 +38,42 @@ const eventsServerCreate = (
 		},
 	});
 
+// A server whose source settles `ready` as given and answers every read with 3.
+const readyServerCreate = (ready: FeatureFlagsServerSource["ready"]) =>
+	featureFlagsServerCreate({
+		flags: featureFlagsTestDefs,
+		source: {
+			close: () => Promise.resolve(),
+			read: () => Promise.resolve({ found: true, value: 3 }),
+			ready,
+		},
+	});
+
+// An events server whose source takes each read from `reads` in turn, then answers 3.
+const readsServerCreate = (
+	events: string[],
+	reads: Array<() => Promise<FeatureFlagRead>>,
+) =>
+	eventsServerCreate(
+		events,
+		() => reads.shift()?.() ?? Promise.resolve({ found: true, value: 3 }),
+	);
+
+// A server whose source answers the reads in turn, then 3, and reports each evaluation.
+const evaluationsServerCreate = (
+	evaluations: FeatureFlagEvaluation[],
+	reads: FeatureFlagRead[],
+) =>
+	featureFlagsServerCreate({
+		flags: featureFlagsTestDefs,
+		onEvaluation: (evaluation) => evaluations.push(evaluation),
+		source: {
+			close: () => Promise.resolve(),
+			read: () => Promise.resolve(reads.shift() ?? { found: true, value: 3 }),
+			ready: Promise.resolve("connected"),
+		},
+	});
+
 describe("featureFlagsServerCreate with a misbehaving source", () => {
 	it("returns the fallback when read throws before it returns a Promise", async () => {
 		const fallbacks: unknown[] = [];
@@ -63,27 +99,13 @@ describe("featureFlagsServerCreate with a misbehaving source", () => {
 	});
 
 	it("settles ready as failed when the source's ready rejects, and still reads", async () => {
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			source: {
-				close: () => Promise.resolve(),
-				read: () => Promise.resolve({ found: true, value: 3 }),
-				ready: Promise.reject(new Error("ready")),
-			},
-		});
+		const featureFlags = readyServerCreate(Promise.reject(new Error("ready")));
 		expect(await featureFlags.ready).toBe("failed");
 		expect(await featureFlags.context({}).get("itemLimit")).toBe(3);
 	});
 
 	it("never waits on a source whose ready does not settle", async () => {
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			source: {
-				close: () => Promise.resolve(),
-				read: () => Promise.resolve({ found: true, value: 3 }),
-				ready: new Promise(() => undefined),
-			},
-		});
+		const featureFlags = readyServerCreate(new Promise(() => undefined));
 		expect(await featureFlags.context({}).get("itemLimit")).toBe(10);
 	});
 
@@ -146,15 +168,11 @@ describe("featureFlagsServerCreate outage logging and evaluations", () => {
 
 	it("tells onEvaluation about every read, with the service's reason and variant, never the context", async () => {
 		const evaluations: FeatureFlagEvaluation[] = [];
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			onEvaluation: (evaluation) => evaluations.push(evaluation),
-			source: sourceOf([
-				{ found: true, reason: "targeting_match", value: 3, variant: "small" },
-				{ found: false, reason: "notFound" },
-				{ found: true, value: "wrong" },
-			]),
-		});
+		const featureFlags = evaluationsServerCreate(evaluations, [
+			{ found: true, reason: "targeting_match", value: 3, variant: "small" },
+			{ found: false, reason: "notFound" },
+			{ found: true, value: "wrong" },
+		]);
 		await featureFlags.ready;
 		const handle = featureFlags.context({ actor: { id: "jane@example.com" } });
 		await handle.get("itemLimit");
@@ -191,13 +209,9 @@ describe("featureFlagsServerCreate outage logging and evaluations", () => {
 
 	it("drops the service's variant when the value it served was rejected", async () => {
 		const evaluations: FeatureFlagEvaluation[] = [];
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			onEvaluation: (evaluation) => evaluations.push(evaluation),
-			source: sourceOf([
-				{ found: true, reason: "targeting_match", value: "zzz", variant: "b" },
-			]),
-		});
+		const featureFlags = evaluationsServerCreate(evaluations, [
+			{ found: true, reason: "targeting_match", value: "zzz", variant: "b" },
+		]);
 		await featureFlags.ready;
 		await featureFlags.context({}).get("itemLimit");
 		expect(evaluations[0]).toMatchObject({
@@ -216,10 +230,7 @@ describe("featureFlagsServerCreate outage logging and evaluations", () => {
 			() => Promise.resolve({ found: true, value: 4 }),
 			() => Promise.resolve({ found: false, reason: "vendorError" }),
 		];
-		const featureFlags = eventsServerCreate(
-			events,
-			() => reads.shift()?.() ?? Promise.resolve({ found: true, value: 3 }),
-		);
+		const featureFlags = readsServerCreate(events, reads);
 		await featureFlags.ready;
 		const handle = featureFlags.context({});
 		const slow = handle.get("itemLimit");
@@ -363,10 +374,7 @@ describe("featureFlagsServerCreate recovery", () => {
 			() => new Promise((resolve) => (answerSlow = resolve)),
 			() => Promise.resolve(down),
 		];
-		const featureFlags = eventsServerCreate(
-			events,
-			() => reads.shift()?.() ?? Promise.resolve({ found: true, value: 3 }),
-		);
+		const featureFlags = readsServerCreate(events, reads);
 		await featureFlags.ready;
 		const handle = featureFlags.context({});
 		const slow = handle.get("itemLimit");
@@ -517,8 +525,10 @@ describe("featureFlagsClientCreate lifecycle", () => {
 			source: spyOpen(Promise.resolve("connected")).source,
 		});
 		await client.ready;
-		// boundary: a flag name that the definitions do not hold
-		expect(client.flags.get("nope" as "itemLimit")).toBeUndefined();
+		// Reflect.apply is untyped, so it passes a name that the definitions do not hold
+		expect(
+			Reflect.apply(client.flags.get, client.flags, ["nope"]),
+		).toBeUndefined();
 		expect(fallbacks).toEqual([{ flag: "nope", key: "", reason: "notFound" }]);
 	});
 });

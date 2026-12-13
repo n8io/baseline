@@ -3,15 +3,11 @@
 // loaders. Second half: Redis goes down, `send` still resolves and the pages go stale; when the
 // subscriber connection returns, each stream sends `ready` and the pages catch up. The resting
 // frame is the first half's end.
-import { keyframePercentFor } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
 
-const theme = readmeSvgThemes.blueprint;
+import { keyframePercentFor } from "./parts/keyframe-percent.ts";
+import { svgKit } from "./parts/svg-kit.ts";
+
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 330;
 const period = 13;
@@ -57,7 +53,7 @@ const dot = ({
 	until: number;
 }): { css: string; svg: string } => ({
 	css: `@keyframes ${name}{0%,${at(from - 0.05)}{opacity:0}${at(from)},${at(until)}{opacity:1}${at(until + 0.1)},100%{opacity:0}}.${name}{animation:${name} ${period}s linear infinite}`,
-	svg: svgMovingDot({
+	svg: svgKit.movingDot({
 		className: name,
 		color: theme.accent,
 		end: until / period,
@@ -120,10 +116,10 @@ const motion = [
 	}),
 ].join("\n");
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "One change, every open page",
@@ -136,7 +132,7 @@ export default svgDocument({
 			(top) =>
 				`<path d="M${redisRight} ${redisMiddleY} L${instanceLeft} ${rowMiddle(top)} M${instanceLeft + instanceWidth} ${rowMiddle(top)} H${pageLeft}" stroke="${theme.line}" stroke-dasharray="3 5" fill="none"/>`,
 		),
-		svgBox({
+		svgKit.box({
 			height: sendBox.height,
 			label: "liveHub.send()",
 			sublabel: "after the commit",
@@ -145,7 +141,7 @@ export default svgDocument({
 			x: sendBox.x,
 			y: sendBox.y,
 		}),
-		svgBox({
+		svgKit.box({
 			className: "redis",
 			height: redisBox.height,
 			label: "Redis pub/sub",
@@ -155,7 +151,7 @@ export default svgDocument({
 			x: redisBox.x,
 			y: redisBox.y,
 		}),
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono dim",
 			fontSize: 12,
@@ -163,7 +159,7 @@ export default svgDocument({
 			x: instanceLeft + instanceWidth / 2,
 			y: rowTops[0] - 12,
 		}),
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono dim",
 			fontSize: 12,
@@ -172,7 +168,7 @@ export default svgDocument({
 			y: rowTops[0] - 12,
 		}),
 		...rowTops.flatMap((top, row) => [
-			svgBox({
+			svgKit.box({
 				fontSize: 12,
 				height: rowHeight,
 				label: "SSE stream",
@@ -181,7 +177,7 @@ export default svgDocument({
 				x: instanceLeft,
 				y: top,
 			}),
-			svgBox({
+			svgKit.box({
 				className: `p${row}`,
 				fontSize: 12,
 				height: rowHeight,
@@ -193,10 +189,10 @@ export default svgDocument({
 			}),
 		]),
 		...dots.map(({ svg }) => svg),
-		`<g class="down">${svgText({ anchor: "middle", className: "mono fail", fontSize: 12, text: "down", weight: 700, x: redisBox.x + redisBox.width / 2, y: redisBox.y - 10 })}</g>`,
-		`<g class="stale">${svgText({ className: "mono dim", fontSize: 12, text: "send resolves within 1 s; counted and logged", x: sendBox.x, y: sendBox.y + sendBox.height + 26 })}${svgText({ className: "mono dim", fontSize: 12, text: "pages stay as they were", x: sendBox.x, y: sendBox.y + sendBox.height + 46 })}</g>`,
-		`<g class="caught">${svgText({ className: "mono ok", fontSize: 12, text: "back: each stream sends ready", x: sendBox.x, y: sendBox.y + sendBox.height + 26 })}${svgText({ className: "mono ok", fontSize: 12, text: "within 1 to 5 s, every page catches up", x: sendBox.x, y: sendBox.y + sendBox.height + 46 })}</g>`,
-		svgText({
+		`<g class="down">${svgKit.text({ anchor: "middle", className: "mono fail", fontSize: 12, text: "down", weight: 700, x: redisBox.x + redisBox.width / 2, y: redisBox.y - 10 })}</g>`,
+		`<g class="stale">${svgKit.text({ className: "mono dim", fontSize: 12, text: "send resolves within 1 s; counted and logged", x: sendBox.x, y: sendBox.y + sendBox.height + 26 })}${svgKit.text({ className: "mono dim", fontSize: 12, text: "pages stay as they were", x: sendBox.x, y: sendBox.y + sendBox.height + 46 })}</g>`,
+		`<g class="caught">${svgKit.text({ className: "mono ok", fontSize: 12, text: "back: each stream sends ready", x: sendBox.x, y: sendBox.y + sendBox.height + 26 })}${svgKit.text({ className: "mono ok", fontSize: 12, text: "within 1 to 5 s, every page catches up", x: sendBox.x, y: sendBox.y + sendBox.height + 46 })}</g>`,
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "An update says what changed, never the data. Losing one never fails the change.",

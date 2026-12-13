@@ -1,15 +1,9 @@
 // The feature-flags-server README's diagram: one server read, two outcomes. The flag service
 // answers and the read returns its value; it is slow, down or answers the wrong type and the read
 // returns the declared fallback and logs a warn. `ready` never blocks boot.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 440;
 const period = 10;
@@ -33,7 +27,7 @@ const appear = ({
 	name: string;
 	until: number;
 }) =>
-	`@keyframes ${name}{0%,${keyframePercent(from, period)}{opacity:0}${keyframePercent(from + 0.4, period)},${keyframePercent(until, period)}{opacity:1}${keyframePercent(until + 0.4, period)},100%{opacity:0}}.${name}{animation:${name} ${period}s linear infinite}`;
+	`@keyframes ${name}{0%,${svgKit.keyframePercent(from, period)}{opacity:0}${svgKit.keyframePercent(from + 0.4, period)},${svgKit.keyframePercent(until, period)}{opacity:1}${svgKit.keyframePercent(until + 0.4, period)},100%{opacity:0}}.${name}{animation:${name} ${period}s linear infinite}`;
 
 const card = ({
 	className,
@@ -48,7 +42,7 @@ const card = ({
 }) =>
 	`<g class="${className}"><rect x="${cardX}" y="${top}" width="${cardWidth}" height="${rowHeight}" rx="${theme.radius}" fill="${theme.panel}" stroke="${stroke}" stroke-width="1.5"/>${lines
 		.map((line, index) =>
-			svgText({
+			svgKit.text({
 				className: line.className,
 				fontSize: 12,
 				text: line.text,
@@ -70,7 +64,7 @@ const row = ({
 	top: number;
 }) =>
 	[
-		svgBox({
+		svgKit.box({
 			fontSize: 12,
 			height: rowHeight,
 			label: call,
@@ -79,7 +73,7 @@ const row = ({
 			x: callX,
 			y: top,
 		}),
-		svgBox({
+		svgKit.box({
 			fontSize: 13,
 			height: rowHeight,
 			label: "flag service",
@@ -95,10 +89,10 @@ const row = ({
 const okPath = `M${callX + callWidth} ${okY + rowHeight / 2} H${cardX}`;
 const failPath = `M${callX + callWidth} ${failY + rowHeight / 2} H${cardX}`;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "A server flag read always returns a value",
@@ -106,21 +100,21 @@ export default svgDocument({
 			x: 40,
 			y: 44,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "The flag service answers, or the declared fallback does. Nothing throws.",
 			x: 40,
 			y: 68,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono ok",
 			fontSize: 11,
 			text: "ANSWERED",
 			x: callX,
 			y: okY - 10,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono fail",
 			fontSize: 11,
 			text: "SLOW, DOWN OR WRONG TYPE",
@@ -159,7 +153,7 @@ export default svgDocument({
 			stroke: theme.accent,
 			top: failY,
 		}),
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.ok,
 			end: 0.22,
 			path: okPath,
@@ -167,7 +161,7 @@ export default svgDocument({
 			radius: 6,
 			start: 0.05,
 		}),
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.accent,
 			end: 0.72,
 			path: failPath,
@@ -176,28 +170,28 @@ export default svgDocument({
 			start: 0.55,
 		}),
 		`<rect x="${callX}" y="320" width="${cardX + cardWidth - callX}" height="52" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.line}" stroke-width="1.5"/>`,
-		svgText({
+		svgKit.text({
 			className: "mono accent",
 			fontSize: 12,
 			text: "ready  →  connected | failed | timeout (2000 ms)",
 			x: callX + 14,
 			y: 344,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11.5,
 			text: "Never rejects, so boot never waits on it. Until connected, reads are declared fallbacks.",
 			x: callX + 14,
 			y: 362,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A read is never a thrown error: a missing flag or a value of another type is a fallback too.",
 			x: 40,
 			y: height - 40,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "Each fallback is one warn log, never a failed request.",

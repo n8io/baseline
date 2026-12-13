@@ -9,8 +9,13 @@ type BrowserGlobal = {
 	EventSource: new (url: string) => ReturnType<LiveEventSourceCreate>;
 };
 
-const eventSourceCreate: LiveEventSourceCreate = (url) =>
-	new (globalThis as unknown as BrowserGlobal).EventSource(url);
+const eventSourceCreate: LiveEventSourceCreate = (url) => {
+	const EventSourceBrowser: BrowserGlobal["EventSource"] = Reflect.get(
+		globalThis,
+		"EventSource",
+	);
+	return new EventSourceBrowser(url);
+};
 
 /** What `useLiveUpdates` takes. */
 export type LiveUpdatesOptions = {

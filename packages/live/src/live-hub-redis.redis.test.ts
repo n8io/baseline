@@ -179,11 +179,15 @@ describe("liveHubRedisCreate", () => {
 		// The first duplicate (the hub's subscriber connection) is refused; later ones go through.
 		const duplicate = redisClient.duplicate.bind(redisClient);
 		let duplicates = 0;
-		redisClient.duplicate = ((...args: Parameters<typeof duplicate>) => {
-			duplicates += 1;
-			if (duplicates === 1) throw new Error("Redis refused");
-			return duplicate(...args);
-		}) as typeof redisClient.duplicate;
+		Reflect.set(
+			redisClient,
+			"duplicate",
+			(...args: Parameters<typeof duplicate>) => {
+				duplicates += 1;
+				if (duplicates === 1) throw new Error("Redis refused");
+				return duplicate(...args);
+			},
+		);
 
 		const failed = await liveTestSseRead({
 			response: await app.request("/live/foo/foo_1"),

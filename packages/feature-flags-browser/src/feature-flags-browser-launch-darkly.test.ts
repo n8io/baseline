@@ -25,6 +25,7 @@ import {
 } from "./feature-flags-browser-launch-darkly.ts";
 import { featureFlagsBrowserLaunchDarklyContextTranslate } from "./feature-flags-browser-launch-darkly-context.ts";
 import { featureFlagsBrowserLaunchDarklySourceCreate } from "./feature-flags-browser-launch-darkly-source.ts";
+import { featureFlagsBrowserTestUnavailableExpect } from "./feature-flags-browser-test-unavailable.ts";
 
 const actorA = featureFlagsContextFreeze({ actor: { id: "a1" } });
 
@@ -33,9 +34,9 @@ const resolvedOf = (context: EvaluationContext) => {
 	const entry = context["kind"] === "multi" ? context["actor"] : context;
 	const id =
 		typeof entry === "object" && entry !== null
-			? (entry as { targetingKey?: string }).targetingKey
+			? Reflect.get(entry, "targetingKey")
 			: undefined;
-	return id === undefined ? {} : { actor: { id } };
+	return typeof id === "string" ? { actor: { id } } : {};
 };
 
 const domainOf = (): string => `ld-client-test-${crypto.randomUUID()}`;
@@ -126,14 +127,15 @@ describe("featureFlagsBrowserLaunchDarklyContextTranslate", () => {
 
 describe("featureFlagsBrowserLaunchDarklyProviderCreate", () => {
 	it("forces streaming on, even when the vendor options turn it off", () => {
+		// `streaming` is left out of the vendor type, so a variable carries it past the check
+		const vendor = { sendEvents: false, streaming: false };
 		const provider = featureFlagsBrowserLaunchDarklyProviderCreate({
 			clientSideId: "id",
-			vendor: { streaming: false } as never,
+			vendor,
 		});
-		expect(
-			(provider as unknown as { ldOptions: { streaming: boolean } }).ldOptions
-				.streaming,
-		).toBe(true);
+		expect(Reflect.get(provider, "ldOptions")).toMatchObject({
+			streaming: true,
+		});
 	});
 
 	it("passes other vendor options through", () => {
@@ -141,12 +143,16 @@ describe("featureFlagsBrowserLaunchDarklyProviderCreate", () => {
 			clientSideId: "id",
 			vendor: { sendEvents: false },
 		});
-		expect(
-			(provider as unknown as { ldOptions: { sendEvents: boolean } }).ldOptions
-				.sendEvents,
-		).toBe(false);
+		expect(Reflect.get(provider, "ldOptions")).toMatchObject({
+			sendEvents: false,
+		});
 	});
 });
+
+const failedExpect = async (client: ReturnType<typeof clientOf>) => {
+	await expect(client.ready).resolves.toBe("failed");
+	expect(client.flags.get("itemLimit")).toBe(10);
+};
 
 describe("the LaunchDarkly browser source", () => {
 	it("settles failed when the provider cannot start, and reads fallbacks", async () => {
@@ -158,8 +164,7 @@ describe("the LaunchDarkly browser source", () => {
 				values: () => ({ "item-limit": 3 }),
 			}),
 		});
-		await expect(client.ready).resolves.toBe("failed");
-		expect(client.flags.get("itemLimit")).toBe(10);
+		await failedExpect(client);
 		expect(fallbacks).toContainEqual({
 			flag: "itemLimit",
 			key: "item-limit",
@@ -175,8 +180,7 @@ describe("the LaunchDarkly browser source", () => {
 				values: () => ({ "item-limit": 3 }),
 			}),
 		});
-		await expect(client.ready).resolves.toBe("failed");
-		expect(client.flags.get("itemLimit")).toBe(10);
+		await failedExpect(client);
 		await client.close();
 	});
 
@@ -415,12 +419,11 @@ describe("featureFlagsBrowserLaunchDarklyCreate", () => {
 				streamUri: "http://127.0.0.1:1",
 			},
 		});
-		expect(["failed", "timeout"]).toContain(await client.ready);
-		expect(client.flags.get("itemLimit")).toBe(10);
-		expect(fallbacks).toEqual([
-			{ flag: "itemLimit", key: "item-limit", reason: "vendorError" },
-		]);
-		await client.close();
+		await featureFlagsBrowserTestUnavailableExpect({
+			client,
+			fallbacks,
+			ready: ["failed", "timeout"],
+		});
 	});
 });
 

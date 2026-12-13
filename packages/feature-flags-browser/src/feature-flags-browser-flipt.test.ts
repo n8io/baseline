@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { featureFlagsBrowserFliptCreate } from "./feature-flags-browser-flipt.ts";
 import { featureFlagsBrowserFliptSourceCreate } from "./feature-flags-browser-flipt-source.ts";
 import { featureFlagsBrowserTestFliptCreate } from "./feature-flags-browser-test-flipt.ts";
+import { featureFlagsBrowserTestUnavailableExpect } from "./feature-flags-browser-test-unavailable.ts";
 
 const actorA = featureFlagsContextFreeze({ actor: { id: "a1" } });
 
@@ -35,7 +36,10 @@ const clientOf = ({
 		source: featureFlagsBrowserFliptSourceCreate({
 			context,
 			entityKind: "actor",
-			open: open ?? (async () => client as NonNullable<typeof client>),
+			open:
+				open ??
+				(async () =>
+					client ?? featureFlagsBrowserTestFliptCreate({ values: () => ({}) })),
 			readyTimeoutMs,
 			retryMs: 1,
 		}),
@@ -71,8 +75,10 @@ describe("featureFlagsBrowserFliptCreate options", () => {
 		["vendor.fetchMode", { vendor: { fetchMode: "polling" } }],
 	])("throws a TypeError naming %s", (name, options) => {
 		expect(() =>
-			// boundary: the vendor cases are the wrong keys on purpose
-			featureFlagsBrowserFliptCreate({ ...base, ...options } as never),
+			// the vendor cases are the wrong keys on purpose, so the call is not typed
+			Reflect.apply(featureFlagsBrowserFliptCreate, undefined, [
+				{ ...base, ...options },
+			]),
 		).toThrow(new RegExp(`featureFlagsBrowserFliptCreate: .*${name}`));
 	});
 });
@@ -295,11 +301,10 @@ describe("featureFlagsBrowserFliptCreate against no Flipt", () => {
 			retryMs: 60_000,
 			url: "http://127.0.0.1:1",
 		});
-		expect(await client.ready).toBe("failed");
-		expect(client.flags.get("itemLimit")).toBe(10);
-		expect(fallbacks).toEqual([
-			{ flag: "itemLimit", key: "item-limit", reason: "vendorError" },
-		]);
-		await client.close();
+		await featureFlagsBrowserTestUnavailableExpect({
+			client,
+			fallbacks,
+			ready: ["failed"],
+		});
 	});
 });

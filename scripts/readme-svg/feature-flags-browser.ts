@@ -1,15 +1,9 @@
 // The feature-flags-browser README's diagram: reads come synchronously from the snapshot the
 // browser holds. Before `ready` settles connected a read is the declared fallback; the stream then
 // fills the snapshot, and a later change calls only the listener of the flag that changed.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 440;
 const period = 10;
@@ -36,8 +30,10 @@ const shown = ({
 }) => {
 	const end = until ?? 9.2;
 	const lead =
-		from === 0 ? "0%," : `0%,${keyframePercent(from, period)}{opacity:0}`;
-	return `@keyframes ${name}{${lead}${keyframePercent(from + 0.3, period)},${keyframePercent(end, period)}{opacity:1}${keyframePercent(end + 0.4, period)},100%{opacity:0}}.${name}{animation:${name} ${period}s linear infinite}`;
+		from === 0
+			? "0%,"
+			: `0%,${svgKit.keyframePercent(from, period)}{opacity:0}`;
+	return `@keyframes ${name}{${lead}${svgKit.keyframePercent(from + 0.3, period)},${svgKit.keyframePercent(end, period)}{opacity:1}${svgKit.keyframePercent(end + 0.4, period)},100%{opacity:0}}.${name}{animation:${name} ${period}s linear infinite}`;
 };
 
 const timed = ({
@@ -51,7 +47,7 @@ const timed = ({
 	text: string;
 	y: number;
 }) =>
-	svgText({
+	svgKit.text({
 		className: `mono ${className} ${name}`,
 		fontSize: 13,
 		text,
@@ -61,10 +57,10 @@ const timed = ({
 
 const streamPath = `M${serviceX + serviceWidth} ${snapY + 80} H${snapX}`;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "A browser flag read is synchronous and live",
@@ -72,14 +68,14 @@ export default svgDocument({
 			x: 40,
 			y: 44,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "Reads never wait. A change reaches only the listener of the flag that changed.",
 			x: 40,
 			y: 68,
 		}),
-		svgBox({
+		svgKit.box({
 			fontSize: 13,
 			height: 64,
 			label: "flag service",
@@ -91,42 +87,42 @@ export default svgDocument({
 		}),
 		`<path d="${streamPath}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`,
 		`<rect x="${snapX}" y="${snapY}" width="${snapWidth}" height="172" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.accent}" stroke-width="1.5"/>`,
-		svgText({
+		svgKit.text({
 			className: "mono accent",
 			fontSize: 12,
 			text: "snapshot in the browser",
 			x: snapX + 14,
 			y: snapY + 24,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11,
 			text: "ready:",
 			x: snapX + 14,
 			y: snapY + 46,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim readyWait",
 			fontSize: 11,
 			text: "pending: fallbacks",
 			x: snapX + 64,
 			y: snapY + 46,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono ok readyDone",
 			fontSize: 11,
 			text: "connected",
 			x: snapX + 64,
 			y: snapY + 46,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono",
 			fontSize: 13,
 			text: "checkoutRedesign",
 			x: snapX + 14,
 			y: rowY[0] + 14,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono",
 			fontSize: 13,
 			text: "seatLimit",
@@ -153,14 +149,14 @@ export default svgDocument({
 			text: "8",
 			y: rowY[1] + 14,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11,
 			text: "get(name) reads this at once",
 			x: snapX + 14,
 			y: snapY + 160,
 		}),
-		svgBox({
+		svgKit.box({
 			fontSize: 11.5,
 			height: 44,
 			label: 'subscribe("checkoutRedesign")',
@@ -170,8 +166,8 @@ export default svgDocument({
 			x: listenX - 20,
 			y: rowY[0] - 8,
 		}),
-		`<g class="fires"><rect x="${listenX - 20}" y="${rowY[1] - 8}" width="${listenWidth + 20}" height="44" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.ok}" stroke-width="2"/>${svgText({ className: "display", fontSize: 11.5, text: 'subscribe("seatLimit")', weight: 600, anchor: "middle", x: listenX - 20 + (listenWidth + 20) / 2, y: rowY[1] + 12 })}${svgText({ className: "mono ok", fontSize: 11, text: "fires: 8", anchor: "middle", x: listenX - 20 + (listenWidth + 20) / 2, y: rowY[1] + 28 })}</g>`,
-		svgMovingDot({
+		`<g class="fires"><rect x="${listenX - 20}" y="${rowY[1] - 8}" width="${listenWidth + 20}" height="44" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.ok}" stroke-width="2"/>${svgKit.text({ className: "display", fontSize: 11.5, text: 'subscribe("seatLimit")', weight: 600, anchor: "middle", x: listenX - 20 + (listenWidth + 20) / 2, y: rowY[1] + 12 })}${svgKit.text({ className: "mono ok", fontSize: 11, text: "fires: 8", anchor: "middle", x: listenX - 20 + (listenWidth + 20) / 2, y: rowY[1] + 28 })}</g>`,
+		svgKit.movingDot({
 			color: theme.ok,
 			end: 0.26,
 			path: streamPath,
@@ -179,7 +175,7 @@ export default svgDocument({
 			radius: 6,
 			start: 0.18,
 		}),
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.accent,
 			end: 0.66,
 			path: streamPath,
@@ -187,21 +183,21 @@ export default svgDocument({
 			radius: 6,
 			start: 0.58,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "Before ready, a read is the declared fallback. A fallback is never an error.",
 			x: 40,
 			y: 320,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "contextSet(context) replaces the whole context, then calls the subscribers.",
 			x: 40,
 			y: 342,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A server render returns the declared fallbacks (see the React Package for hydration).",

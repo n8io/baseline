@@ -26,6 +26,14 @@ const open = async (
 	return { response, sse };
 };
 
+// As many streams as one owner may hold open, all for user-1.
+const ownerStreamsOpen = (app: ReturnType<typeof liveTestAppCreate>) =>
+	Promise.all(
+		Array.from({ length: liveStreamOwnerMax }, () =>
+			open(app, "/live/foo/foo_1?owner=user-1"),
+		),
+	);
+
 // A stream on `liveHub` that its request can abort, read up to its ready event.
 const abortableOpen = async (liveHub: LiveHub) => {
 	const request = new AbortController();
@@ -134,11 +142,7 @@ describe("liveStreamCreate", () => {
 	it("answers 429 RateLimited past the owner's cap, and counts only that owner", async () => {
 		await using liveHub = liveHubMemoryCreate();
 		const app = liveTestAppCreate(liveHub, { ownerFromQuery: true });
-		const streams = await Promise.all(
-			Array.from({ length: liveStreamOwnerMax }, () =>
-				open(app, "/live/foo/foo_1?owner=user-1"),
-			),
-		);
+		const streams = await ownerStreamsOpen(app);
 
 		const refused = await app.request("/live/foo/foo_1?owner=user-1");
 		const other = await open(app, "/live/foo/foo_1?owner=user-2");
@@ -161,11 +165,7 @@ describe("liveStreamCreate", () => {
 	it("frees a slot when one of the owner's streams closes", async () => {
 		await using liveHub = liveHubMemoryCreate();
 		const app = liveTestAppCreate(liveHub, { ownerFromQuery: true });
-		const streams = await Promise.all(
-			Array.from({ length: liveStreamOwnerMax }, () =>
-				open(app, "/live/foo/foo_1?owner=user-1"),
-			),
-		);
+		const streams = await ownerStreamsOpen(app);
 		await streams[0]?.sse.cancel();
 
 		await expect
@@ -290,14 +290,16 @@ describe("liveStreamCreate", () => {
 
 	it("refuses an expiresAt that is not a number", async () => {
 		await using liveHub = liveHubMemoryCreate();
-		const call = (expiresAt: number) => () =>
-			liveStreamCreate({ channel: "foo", expiresAt, id: "foo_1", liveHub });
+		const call = (expiresAt: unknown) => () =>
+			Reflect.apply(liveStreamCreate, undefined, [
+				{ channel: "foo", expiresAt, id: "foo_1", liveHub },
+			]);
 
 		expect(call(Number.NaN)).toThrow(TypeError);
 		expect(call(Number.NaN)).toThrow(
 			"liveStreamCreate: expiresAt must be a number",
 		);
-		expect(call("soon" as unknown as number)).toThrow(
+		expect(call("soon")).toThrow(
 			"liveStreamCreate: expiresAt must be a number",
 		);
 	});

@@ -8,6 +8,7 @@ import {
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { cacheTestStoreFailingExpect } from "./cache-test-store-failing.ts";
 import {
 	type CacheStore,
 	cacheCreate,
@@ -161,9 +162,7 @@ describe("cacheCreate on a failing store", () => {
 			schema: z.string(),
 		});
 
-		expect(await cache.get("foo_1")).toBeUndefined();
-		expect(await cache.fill("foo_1", "First")).toBeUndefined();
-		expect(await cache.invalidate("foo_1")).toBeUndefined();
+		await cacheTestStoreFailingExpect(cache);
 		expect(warnings).toEqual([
 			[
 				expect.objectContaining({
@@ -286,10 +285,10 @@ describe("cacheCreate on what the store holds", () => {
 	});
 
 	it("reads a value the schema refuses as a miss, whatever the refusal carries", async () => {
+		const refusal = { issues: [{ message: "No" }], value: "leaked" };
 		const refusing: StandardSchemaV1<unknown, string> = {
 			"~standard": {
-				validate: () =>
-					({ issues: [{ message: "No" }], value: "leaked" }) as never,
+				validate: () => refusal,
 				vendor: "test",
 				version: 1,
 			},
@@ -329,11 +328,10 @@ describe("cacheCreate options", () => {
 
 	it("throws a TypeError for an unknown onStoreError", () => {
 		expect(() =>
-			cacheCreate(cacheStoreMemoryCreate(), {
-				onStoreError: "ignore" as "miss",
-				prefix: "foo",
-				schema: z.string(),
-			}),
+			Reflect.apply(cacheCreate, undefined, [
+				cacheStoreMemoryCreate(),
+				{ onStoreError: "ignore", prefix: "foo", schema: z.string() },
+			]),
 		).toThrow(
 			new TypeError(
 				'cacheCreate: onStoreError must be "miss" or "throw", found "ignore"',

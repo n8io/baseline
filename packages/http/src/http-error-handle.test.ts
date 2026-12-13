@@ -2,8 +2,25 @@ import { context, TraceFlags, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { Context, Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { beforeEach, describe, expect, it } from "vitest";
 import { httpErrorHandleCreate, httpNotFoundHandle } from "./index.ts";
+
+// HTTPException types its status as Hono's contentful codes; these tests also throw 399 and 499, which it takes at run time.
+const statusIs = (status: number): status is ContentfulStatusCode =>
+	Number.isInteger(status);
+
+const statusCodeRead = (status: number): ContentfulStatusCode => {
+	if (!statusIs(status)) throw new TypeError(`Not a status: ${status}`);
+	return status;
+};
+
+// A 500 InternalError answer, with the one error it logged.
+const internalErrorLoggedExpect = async (res: Response): Promise<void> => {
+	expect(res.status).toBe(500);
+	expect(await res.json()).toMatchObject({ code: "InternalError" });
+	expect(logged).toHaveLength(1);
+};
 
 const canary = "canary@example.com";
 
@@ -92,9 +109,7 @@ describe("httpErrorHandle", () => {
 		const error = Object.assign(new Error(canary), fields);
 		const res = await appThrowing(error).request("/foos/foo_1");
 
-		expect(res.status).toBe(500);
-		expect(await res.json()).toMatchObject({ code: "InternalError" });
-		expect(logged).toHaveLength(1);
+		await internalErrorLoggedExpect(res);
 	});
 });
 
@@ -125,13 +140,32 @@ describe("httpErrorHandle httpStatus bounds", () => {
 	])("answers a thrown %s with a logged 500", async (_, thrown) => {
 		// Hono hands its error handler only `Error`s, so a thrown non-Error is a direct call.
 		const c = new Context(new Request("http://localhost/foos/foo_1"), {
-			matchResult: [[[[() => undefined, { path: "/foos/:fooId" }], {}]], []],
-		} as never);
-		const res = await httpErrorHandle(thrown as unknown as Error, c);
+			env: {},
+			matchResult: [
+				[
+					[
+						[
+							() => undefined,
+							{
+								basePath: "/",
+								handler: () => undefined,
+								method: "GET",
+								path: "/foos/:fooId",
+							},
+						],
+						{},
+					],
+				],
+				[],
+			],
+		});
+		// Reflect.apply takes the thrown value as it is, where the handler's own type asks for an Error.
+		const res: Response = await Reflect.apply(httpErrorHandle, undefined, [
+			thrown,
+			c,
+		]);
 
-		expect(res.status).toBe(500);
-		expect(await res.json()).toMatchObject({ code: "InternalError" });
-		expect(logged).toHaveLength(1);
+		await internalErrorLoggedExpect(res);
 	});
 });
 
@@ -150,7 +184,7 @@ describe("httpErrorHandle with Hono's HTTPException", () => {
 		"answers a 4xx HTTPException $status with code $code, unlogged",
 		async ({ code, status, title }) => {
 			const res = await appThrowing(
-				new HTTPException(status as 418, { message: canary }),
+				new HTTPException(statusCodeRead(status), { message: canary }),
 			).request("/foos/foo_1");
 			const text = await res.text();
 
@@ -165,9 +199,9 @@ describe("httpErrorHandle with Hono's HTTPException", () => {
 	it.each([399, 500])(
 		"answers an HTTPException %i, outside 400 to 499, with a logged 500",
 		async (status) => {
-			const res = await appThrowing(new HTTPException(status as 500)).request(
-				"/foos/foo_1",
-			);
+			const res = await appThrowing(
+				new HTTPException(statusCodeRead(status)),
+			).request("/foos/foo_1");
 
 			expect(res.status).toBe(500);
 			expect(await res.json()).toMatchObject({ code: "InternalError" });
@@ -180,9 +214,7 @@ describe("httpErrorHandle with Hono's HTTPException", () => {
 			"/foos/foo_1",
 		);
 
-		expect(res.status).toBe(500);
-		expect(await res.json()).toMatchObject({ code: "InternalError" });
-		expect(logged).toHaveLength(1);
+		await internalErrorLoggedExpect(res);
 	});
 });
 

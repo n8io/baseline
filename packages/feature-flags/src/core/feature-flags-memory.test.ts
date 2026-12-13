@@ -96,11 +96,11 @@ describe("featureFlagsMemoryCreate", () => {
 			},
 		});
 		await featureFlags.ready;
-		const handle = featureFlags.context({}) as unknown as {
-			get(flag: string): Promise<unknown>;
-		};
-		expect(await handle.get("toString")).toBeUndefined();
-		expect(await handle.get("toString")).toBeUndefined();
+		const handle = featureFlags.context({});
+		const get = (flag: string): Promise<unknown> =>
+			Reflect.apply(handle.get, handle, [flag]);
+		expect(await get("toString")).toBeUndefined();
+		expect(await get("toString")).toBeUndefined();
 		expect(fallbacks).toEqual([
 			{ flag: "toString", key: "", reason: "notFound" },
 		]);
