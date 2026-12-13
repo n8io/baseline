@@ -30,3 +30,7 @@ Each Template release moves the `app-ci.yml@v<major>` tag. Re-running failed job
 ## Semgrep rules
 
 `ci / sast` (one of the jobs `ci / gate` waits for) scans with a pinned snapshot of Semgrep's packs, fetched from github.com at scan time (never semgrep.dev), that only a baseline maintainer moves, so a new upstream rule never fails a pull request on its own and Dependabot does not move it; a Project gets a new snapshot, with any fixes it needs, in an `app-ci.yml` release.
+
+## Supply-chain checks
+
+Four jobs of `app-ci.yml` (all part of `ci / gate`) guard what gets installed. `audit` runs `pnpm audit --audit-level high` over the lockfile, dev dependencies included; fix a finding with a bump or a scoped override in `pnpm-workspace.yaml` with a why-comment. `dependency-review` checks a pull request's dependency changes against the advisory database (it needs the repository's dependency graph on). `dependency-exists` runs `scripts/dependency-exists-run.ts`: a dependency a pull request adds to any `package.json` must be on npm, a pinned version must exist, and the package must have been first published longer ago than `minimumReleaseAge`, so a name an agent invented or a typo-squat fails before it is installed (`minimumReleaseAgeExclude` names skip the age rule). It runs the base branch's copy of the script. `zizmor` lints `.github/workflows` with the policy in `.github/zizmor.yml`; baseline's own reusable workflows are pinned by their `v<major>` tag there, everything else by hash.

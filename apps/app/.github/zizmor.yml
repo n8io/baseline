@@ -1,0 +1,9 @@
+# zizmor's policy for this repository's workflows (the zizmor job of baseline's app-ci.yml reads it).
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # baseline's own reusable workflows are pinned by their v<major> tag: `pnpm run version` moves the pin
+        # (scripts/ci-pin-write.ts), and a tag is the only way a Project follows its Template's major.
+        n8io/baseline/*: ref-pin
+        "*": hash-pin
