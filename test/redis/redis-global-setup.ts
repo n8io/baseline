@@ -1,6 +1,5 @@
 import type { TestProject } from "vitest/node";
-import { containerLogReady } from "../container/container-log-ready.ts";
-import { dockerRun } from "../container/docker-run.ts";
+import { containerGlobalSetup } from "../container/container-global-setup.ts";
 import { redisContainerRun } from "./redis-container-run.ts";
 
 declare module "vitest" {
@@ -10,28 +9,21 @@ declare module "vitest" {
 }
 
 // A throwaway Redis 8 on a free port for this run, removed afterward.
-export default async function redisGlobalSetup(
+export default function redisGlobalSetup(
 	project: Pick<TestProject, "provide">,
 	lifetimeSeconds = 1200,
 ): Promise<() => void> {
 	const name = `baseline-redis-test-${process.pid}`;
-	redisContainerRun(name, lifetimeSeconds);
-	const teardown = (): void => {
-		dockerRun("rm", "--force", "--volumes", name);
-	};
-	try {
-		const hostPort = dockerRun("port", name, "6379/tcp").split("\n")[0];
-		await containerLogReady({
-			count: 1,
-			marker: "Ready to accept connections tcp",
-			name,
-		});
-		const url = new URL("redis://localhost");
-		url.host = hostPort ?? "";
-		project.provide("redisUrl", url.href);
-	} catch (error) {
-		teardown();
-		throw error;
-	}
-	return teardown;
+	return containerGlobalSetup({
+		containerPort: 6379,
+		count: 1,
+		marker: "Ready to accept connections tcp",
+		name,
+		provide: (hostPort) => {
+			const url = new URL("redis://localhost");
+			url.host = hostPort;
+			project.provide("redisUrl", url.href);
+		},
+		start: () => redisContainerRun(name, lifetimeSeconds),
+	});
 }
