@@ -276,6 +276,13 @@ export type CoercedEnvSchema = {
   INFISICAL_PROJECT_ID?: string;
   
   /**
+   * **INFISICAL_ENVIRONMENT**  
+   * The Infisical environment infisical() references read; dev unless a deploy sets prod (the image, the Deployment, the runner), so a development or agent session never reads production secrets  
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M29%2022h-5a2.003%202.003%200%200%201-2-2v-6a2%202%200%200%201%202-2h5v2h-5v6h5ZM18%2012h-4V8h-2v14h6a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-4%208v-6h4v6Zm-6-8H3v2h5v2H4a2%202%200%200%200-2%202v2a2%202%200%200%200%202%202h6v-8a2%202%200%200%200-2-2m0%208H4v-2h4Z%22%2F%3E%3C%2Fsvg%3E)   
+   */
+  INFISICAL_ENVIRONMENT: string;
+  
+  /**
    * **INFISICAL_SITE_URL**  
    * A self-hosted Infisical's address; without it Infisical Cloud  
    * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M24%2021V9h-2v14h8v-2zm-4-6v-4c0-1.103-.897-2-2-2h-6v14h2v-6h1.48l2.335%206h2.145l-2.333-6H18c1.103%200%202-.897%202-2m-6-4h4v4h-4zM8%2023H4c-1.103%200-2-.897-2-2V9h2v12h4V9h2v12c0%201.103-.897%202-2%202%22%2F%3E%3C%2Fsvg%3E)   
@@ -299,11 +306,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_fdff9afc = CoercedEnvSchema;
+type _CoercedEnvSchema_f4c277f1 = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_fdff9afc> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_fdff9afc, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_FOO_STALE_ARCHIVE'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_f4c277f1> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_f4c277f1, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_FOO_STALE_ARCHIVE'>> {}
 }
 
 
@@ -313,17 +320,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_fdff9afc = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_f4c277f1 = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_fdff9afc {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_f4c277f1 {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_fdff9afc {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_f4c277f1 {}
   }
 }
