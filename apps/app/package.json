@@ -15,7 +15,7 @@
 		"#ui/*": "./src/ui/*"
 	},
 	"scripts": {
-		"model-create": "node --import ./scripts/node-version-require.ts scripts/model-create-cli.ts",
+		"model-create": "node --import ./scripts/node-version-require.ts scripts/model-create.ts",
 		"api-check": "node --import ./scripts/node-version-require.ts scripts/api-check.ts",
 		"api-smoke": "APP_ENV=development node --import ./scripts/node-version-require.ts --import ./src/preload.ts scripts/api-smoke.ts",
 		"blocked-keys": "APP_ENV=development node --import ./scripts/node-version-require.ts --import ./src/preload.ts src/blocked-keys.ts",
@@ -28,7 +28,7 @@
 		"dev:prune": "node --import ./scripts/node-version-require.ts scripts/dev-prune.ts",
 		"dev:reset": "export APP_ENV=development && node --import ./scripts/node-version-require.ts scripts/dev-instance.ts && varlock run -- docker compose down --volumes",
 		"format": "biome check --write .",
-		"glossary-check": "node --import ./scripts/node-version-require.ts scripts/glossary-check-cli.ts",
+		"glossary-check": "node --import ./scripts/node-version-require.ts scripts/glossary-check.ts",
 		"migration-lint": "node --import ./scripts/node-version-require.ts scripts/migration-lint.ts",
 		"migrate": "APP_ENV=development node --import ./scripts/node-version-require.ts --import ./src/preload.ts src/migrate.ts",
 		"piece-add": "node --import ./scripts/node-version-require.ts scripts/piece-add.ts",
@@ -37,7 +37,7 @@
 		"schema-doc": "node --import ./scripts/node-version-require.ts scripts/schema-doc.ts",
 		"sdk-generate": "node --import ./scripts/node-version-require.ts scripts/sdk-generate.ts",
 		"seed": "APP_ENV=development node --import ./scripts/node-version-require.ts --import ./src/preload.ts src/seed.ts",
-		"template-upgrade": "node --import ./scripts/node-version-require.ts scripts/template-upgrade-cli.ts",
+		"template-upgrade": "node --import ./scripts/node-version-require.ts scripts/template-upgrade.ts",
 		"test": "vitest run --project unit --project unit-contexts",
 		"test:e2e": "pnpm build && vitest run --project e2e",
 		"test:e2e:install": "playwright install chromium",

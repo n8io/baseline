@@ -27,7 +27,7 @@ Use the `.node-version` Node (`fnm use`) and the `packageManager` pnpm.
 - test (root files): `pnpm test` (needs Docker)
 - unit tests: `pnpm test:unit`; `pnpm test` adds `*.redis.test.ts` and `*.postgres.test.ts`
 - dead code: `pnpm knip`
-- glossary check: `node apps/app/scripts/glossary-check-cli.ts CONTEXT.md .`
+- glossary check: `node apps/app/scripts/glossary-check.ts CONTEXT.md .`
 - CI `packages` job: `pnpm exec turbo run check test build`; Template changes: [docs/agents/template.md](docs/agents/template.md)
 - to ship: `pnpm exec changeset` per Package touched, plus `app` for the Template
 

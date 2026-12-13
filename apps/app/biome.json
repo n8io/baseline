@@ -900,6 +900,7 @@
 				"**",
 				"!**/index.ts",
 				"!src/ui/lib/utils.ts",
+				"!scripts/pieces.ts",
 				"!scripts/template-render.ts"
 			],
 			"plugins": ["./lint-plugins/re-export.grit"]
