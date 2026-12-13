@@ -44,7 +44,7 @@ const current = base.split("/").filter(Boolean).at(-1) ?? "dev";
 			const current = base.split('/').filter(Boolean).at(-1);
 			if (!select || !current) return;
 			fetch(new URL('versions.json', new URL(root, location.origin)))
-				.then((response) => (response.ok ? (response.json() as Promise<Versions>) : undefined))
+				.then((response): Promise<Versions> | undefined => (response.ok ? response.json() : undefined))
 				.then((found) => {
 					if (!found) return;
 					const names = ['latest', ...found.versions];

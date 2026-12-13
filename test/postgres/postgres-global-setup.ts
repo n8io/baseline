@@ -1,45 +1,8 @@
-import { execFileSync, spawn } from "node:child_process";
 import type { TestProject } from "vitest/node";
+import { containerLogReady } from "../container/container-log-ready.ts";
+import { dockerRun } from "../container/docker-run.ts";
 // Loads the ProvidedContext keys this file provides.
 import type {} from "./postgres-test-database.ts";
-
-const docker = (...args: string[]): string =>
-	execFileSync("docker", args, { encoding: "utf8", stdio: "pipe" }).trim();
-
-// The image starts a temporary init server (socket only) that logs this line, stops it, then starts the real server that logs it again. Waiting for the second one is the event the real server is up; no polling.
-const ready = ({
-	count,
-	marker,
-	name,
-}: {
-	count: number;
-	marker: string;
-	name: string;
-}): Promise<void> =>
-	new Promise((resolve, reject) => {
-		const logs = spawn("docker", ["logs", "--follow", name], {
-			stdio: ["ignore", "pipe", "pipe"],
-		});
-		let text = "";
-		let settled = false;
-		const onData = (chunk: Buffer): void => {
-			text += chunk.toString();
-			if (!settled && text.split(marker).length - 1 >= count) {
-				settled = true;
-				logs.kill();
-				resolve();
-			}
-		};
-		logs.stdout.on("data", onData);
-		logs.stderr.on("data", onData);
-		logs.on("error", reject);
-		logs.on("close", () => {
-			if (!settled) {
-				settled = true;
-				reject(new Error(`${name} stopped before it was ready:\n${text}`));
-			}
-		});
-	});
 
 // A throwaway Postgres 18 on a free port for this run, removed afterward. Any package's vitest config can list it.
 // `timeout` ends the container after `lifetimeSeconds` and `--rm` removes it, even when teardown never runs.
@@ -48,7 +11,7 @@ export default async function postgresGlobalSetup(
 	lifetimeSeconds = 1200,
 ): Promise<() => void> {
 	const name = `baseline-postgres-test-${process.pid}`;
-	docker(
+	dockerRun(
 		"run",
 		"--detach",
 		"--rm",
@@ -76,11 +39,12 @@ export default async function postgresGlobalSetup(
 		"full_page_writes=off",
 	);
 	const teardown = (): void => {
-		docker("rm", "--force", "--volumes", name);
+		dockerRun("rm", "--force", "--volumes", name);
 	};
 	try {
-		const hostPort = docker("port", name, "5432/tcp").split("\n")[0];
-		await ready({
+		const hostPort = dockerRun("port", name, "5432/tcp").split("\n")[0];
+		// The image starts a temporary init server (socket only) that logs this line, stops it, then starts the real server that logs it again: waiting for the second one is the event the real server is up.
+		await containerLogReady({
 			count: 2,
 			marker: "database system is ready to accept connections",
 			name,

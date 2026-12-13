@@ -32,7 +32,7 @@ export const linkRewrite = ({
 				const [open1, target1, close1, open2, target2, close2] = groups;
 				const rewritten = linkTargetRewrite({
 					...options,
-					target: (target1 ?? target2) as string,
+					target: target1 ?? target2 ?? "",
 				});
 				if (rewritten.asset !== undefined) assets.push(rewritten.asset);
 

@@ -104,9 +104,9 @@ const indexExportsOf = (source: string): { file: string; name: string }[] =>
 // the `exports` map. An entry that only re-exports another entry's names is read too, and resolves
 // each name against the entry's own directory.
 const entriesOf = (pkg: string): string[] => {
-	const packageJson = JSON.parse(
+	const packageJson: { exports: Record<string, string> } = JSON.parse(
 		readFileSync(path.join(repoRoot, "packages", pkg, "package.json"), "utf8"),
-	) as { exports: Record<string, string> };
+	);
 	return Object.values(packageJson.exports).filter(
 		(file) =>
 			file.endsWith("index.ts") ||
@@ -237,12 +237,12 @@ describe("vendor-neutral public types", () => {
 	it("names no vendor in the symbols a Package root exports", () => {
 		const vendorName = /openpanel|sentry|launchdarkly|flipt/i;
 		const named = packagesChecked.flatMap((pkg) => {
-			const packageJson = JSON.parse(
+			const packageJson: { exports: Record<string, string> } = JSON.parse(
 				readFileSync(
 					path.join(repoRoot, "packages", pkg, "package.json"),
 					"utf8",
 				),
-			) as { exports: Record<string, string> };
+			);
 			const root = packageJson.exports["."];
 			if (root === undefined) {
 				return [];

@@ -19,18 +19,23 @@ type Manifest = Partial<
 
 const scope = "@n8io/baseline-";
 
+const manifestParse = (text: string): Manifest => {
+	const manifest: Manifest = JSON.parse(text);
+	return manifest;
+};
+
 const packages = readdirSync(path.join(repoRoot, "packages"), {
 	withFileTypes: true,
 })
 	.filter((entry) => entry.isDirectory())
 	.map((entry) => ({
 		dir: entry.name,
-		manifest: JSON.parse(
+		manifest: manifestParse(
 			readFileSync(
 				path.join(repoRoot, "packages", entry.name, "package.json"),
 				"utf8",
 			),
-		) as Manifest,
+		),
 	}));
 
 const runtimeOf = (manifest: Manifest): string[] =>

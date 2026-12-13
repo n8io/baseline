@@ -20,10 +20,15 @@ const versionServed = async ({
 			await packument.body?.cancel();
 			return false;
 		}
-		const { versions } = (await packument.json()) as {
-			versions?: Record<string, unknown>;
-		};
-		return versions !== undefined && version in versions;
+		const body: unknown = await packument.json();
+		return (
+			typeof body === "object" &&
+			body !== null &&
+			"versions" in body &&
+			typeof body.versions === "object" &&
+			body.versions !== null &&
+			version in body.versions
+		);
 	} catch {
 		return false;
 	}
