@@ -99,6 +99,8 @@
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.9",
 		"@react-router/dev": "^8.5.3",
+		"@stryker-mutator/core": "^10.1.1",
+		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26.6.11",
 		"@types/pg": "^8.23.1",

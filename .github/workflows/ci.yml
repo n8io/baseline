@@ -289,6 +289,32 @@ jobs:
           test -f scripts/pr-evidence-run.ts || { echo "pr-evidence is not on the base commit yet"; exit 0; }
           node scripts/pr-evidence-run.ts --body="$(gh api "repos/$PULL" --jq '.body // ""')"
 
+  # A dependency a pull request adds must be on npm and first published longer ago than minimumReleaseAge, as in
+  # Project CI (app-ci.yml): a name an agent made up fails here. The check runs from the base branch's copy.
+  # Always runs, so the gate sees a result; only a pull request has a base to compare with.
+  dependency-exists:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - if: github.event_name == 'pull_request'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ format('origin/{0}', github.base_ref) }}
+        run: |
+          guard="$RUNNER_TEMP/guard-dependency"
+          git worktree add --detach "$guard" "$BASE"
+          # A pull request that adds the script has no base copy yet and uses its own, once.
+          [ -f "$guard/apps/app/scripts/dependency-exists-run.ts" ] || guard="$PWD"
+          node "$guard/apps/app/scripts/dependency-exists-run.ts" --base "$BASE"
+
   # Lints the workflows themselves: injection through expressions, over-broad permissions, unsafe triggers.
   # --offline skips the audits that need a token; .github/zizmor.yml holds every finding that stays, with its reason.
   # Pinned by version, so a new zizmor rule cannot fail a pull request on its own.
@@ -483,6 +509,33 @@ jobs:
           key: stryker-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           path: packages/${{ matrix.package }}/.stryker-incremental.json
 
+  # The Template's Domain code (each context's Models, Use cases and Rules) has its own Stryker floor in
+  # apps/app/stryker.config.mjs, set at the score the day it was added and only ever raised.
+  mutation-template:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      # The Template imports the Packages' builds, so build them first.
+      - run: pnpm turbo run build --filter="./packages/*"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: stryker-template-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: apps/app/.stryker-incremental.json
+          restore-keys: stryker-template-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm exec stryker run ${{ github.event_name == 'schedule' && '--force' || '' }}
+        working-directory: apps/app
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: stryker-template-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: apps/app/.stryker-incremental.json
+
   automerge:
     if: github.event_name == 'pull_request'
     # Every job that gates a merge; test/ci-automerge-needs.test.ts fails when a job is missing.
@@ -495,10 +548,12 @@ jobs:
         audit,
         changes,
         ci,
+        dependency-exists,
         dependency-review,
         e2e,
         integration,
         mutation,
+        mutation-template,
         packages,
         pr-evidence,
         pr-size,
@@ -524,10 +579,12 @@ jobs:
         api-only-case,
         audit,
         changes,
+        dependency-exists,
         dependency-review,
         e2e,
         integration,
         mutation,
+        mutation-template,
         packages,
         pr-evidence,
         pr-size,

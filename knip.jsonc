@@ -22,7 +22,8 @@
 				"src/**/*.test.{ts,tsx}",
 				"test/integration/**/*.ts",
 				"test/e2e/**/*.test.ts",
-				"*.test.ts"
+				"*.test.ts",
+				"vitest.mutation.config.ts"
 			],
 			"ignore": ["src/ui/components/**"],
 			// isbot: used by react-router-hono-server's plugin (why it stays: apps/app/dependencies-allowed.json). shadcn: a CLI the ui docs run. swagger-ui-dist: read by path, not imported.

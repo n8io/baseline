@@ -19,7 +19,7 @@ The author names the tier in the pull request template. A change touching more t
 - Evidence is commands run with their output, not "tested". A UI change adds before and after screenshots in the body, never in git.
 - A test removed, moved out of the test pattern or thinned, or a changed Vitest `include`/`exclude`, is named by path under `## Removed tests` with the reason; `tests-weakened` fails for any file not named. `tests-weakened`, `pr-size` and the quality-floor check (`quality-base-run.ts`: ratchet counts, Stryker `break`, suppression comments) run from `main`'s copy, and the `ci` gate fails on a rerun.
 - A diff over 1,500 changed non-generated lines is split first; `pr-size` fails above it.
-- The `## Evidence` section holds a code block with the command output; `pr-evidence` fails without it (it runs from the base commit and reads the live body, so edit the body and re-run the job).
+- The `## Evidence` section holds a code block with a `$ command` line and its output; `pr-evidence` fails without both (it runs from the base commit and reads the live body, so edit the body and re-run the job).
 - Every review thread is answered, and a deferred item is written down in the body.
 
 ## Pull requests from forks
