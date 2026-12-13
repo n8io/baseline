@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { authnTestAppServe } from "./authn-test-app-serve.ts";
 import { authnTestOrigin } from "./authn-test-helpers.ts";
-import { authnTestServerCreate } from "./authn-test-server.ts";
 import { authnMemoryAuthorizationCreate } from "./index.ts";
 
 // A clock the test moves; `now` is what the Authorization reads.
@@ -16,16 +17,7 @@ const clockCreate = (start = Date.now()) => {
 };
 
 const appServe = async () => {
-	const { app } = await authnTestServerCreate();
-	const requests: Request[] = [];
-	const fetchApp = async (
-		input: string | URL | Request,
-		init?: RequestInit,
-	) => {
-		const request = new Request(input, init);
-		requests.push(request);
-		return app.request(request);
-	};
+	const { app, fetchApp, requests } = await authnTestAppServe();
 	const whoami = async (authorization: string) =>
 		(
 			await app.request(new URL("/api/v1/whoami", authnTestOrigin).href, {
@@ -196,8 +188,9 @@ describe("authnMemoryAuthorizationCreate details", () => {
 		});
 
 		expect(
-			((await whoami(await authorization())) as { actor: { scopes: string[] } })
-				.actor.scopes,
+			z
+				.object({ actor: z.object({ scopes: z.array(z.string()) }) })
+				.parse(await whoami(await authorization())).actor.scopes,
 		).toStrictEqual(["foo:read"]);
 	});
 

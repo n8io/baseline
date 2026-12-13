@@ -47,9 +47,10 @@ export const checkoutPackagesUse = (directory: string) => {
 		options: { cwd: monorepo },
 	});
 	const overrides = readdirSync(join(monorepo, "packages")).map((name) => {
-		const { name: scoped, version } = JSON.parse(
-			readFileSync(join(monorepo, "packages", name, "package.json"), "utf8"),
-		) as { name: string; version: string };
+		const { name: scoped, version }: { name: string; version: string } =
+			JSON.parse(
+				readFileSync(join(monorepo, "packages", name, "package.json"), "utf8"),
+			);
 		const tarball = `${folder}/${scoped.slice(1).replace("/", "-")}-${version}.tgz`;
 		if (!existsSync(join(directory, tarball))) {
 			throw new Error(`pnpm pack wrote no ${tarball}`);

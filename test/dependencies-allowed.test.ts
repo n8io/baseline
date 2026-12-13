@@ -11,8 +11,12 @@ type Manifest = Partial<
 	>
 > & { name: string };
 
-const jsonRead = <T>(path: string): T =>
-	JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8")) as T;
+const jsonRead = <T>(path: string): T => {
+	const parsed: T = JSON.parse(
+		readFileSync(new URL(`../${path}`, import.meta.url), "utf8"),
+	);
+	return parsed;
+};
 
 const allowed = jsonRead<Record<string, unknown>>("dependencies-allowed.json");
 const manifests = readdirSync(new URL("../packages/", import.meta.url)).map(

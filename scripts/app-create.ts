@@ -10,7 +10,9 @@ if (import.meta.main) {
 	try {
 		await appCreateRun();
 	} catch (error) {
-		console.error(`app-create: ${(error as Error).message}`);
+		console.error(
+			`app-create: ${error instanceof Error ? error.message : String(error)}`,
+		);
 		process.exitCode = 1;
 	}
 }

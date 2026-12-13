@@ -2,7 +2,11 @@
 import type { LandingInside } from "../../scripts/landing-inside.ts";
 import LandingText from "./landing-text.astro";
 
-const { cells } = Astro.props as { cells: LandingInside };
+interface Props {
+	cells: LandingInside;
+}
+
+const { cells } = Astro.props;
 ---
 
 <ul class="grid">

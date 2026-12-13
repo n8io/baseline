@@ -2,7 +2,11 @@
 import type { LandingPackages } from "../../scripts/landing-packages.ts";
 import { siteBasePathCreate } from "../../scripts/site-base-path.ts";
 
-const { packages } = Astro.props as { packages: LandingPackages };
+interface Props {
+	packages: LandingPackages;
+}
+
+const { packages } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 

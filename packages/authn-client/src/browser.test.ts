@@ -180,7 +180,7 @@ const tabAtClockCreate = ({
 		fetch: async () => {
 			const reply = replies[Math.min(state.fetches, replies.length - 1)];
 			state.fetches += 1;
-			return (reply as Response).clone();
+			return (reply ?? Response.error()).clone();
 		},
 		loaderExpiresAt: () => loader.expiresAt,
 		lockRequest,
@@ -325,15 +325,14 @@ describe("refresh bookkeeping", () => {
 
 describe("the root loader's expiry in React Router's state", () => {
 	const routerKey = "__reactRouterDataRouter";
-	const holder = globalThis as Record<string, unknown>;
 
 	afterEach(() => {
-		delete holder[routerKey];
+		Reflect.deleteProperty(globalThis, routerKey);
 	});
 
 	const fetchesFor = async (router: unknown): Promise<number> => {
-		if (router === undefined) delete holder[routerKey];
-		else holder[routerKey] = router;
+		if (router === undefined) Reflect.deleteProperty(globalThis, routerKey);
+		else Reflect.set(globalThis, routerKey, router);
 		const state = { fetches: 0 };
 		const middleware = authnClientRefreshMiddlewareCreate({
 			fetch: async () => {

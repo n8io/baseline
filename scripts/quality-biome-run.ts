@@ -40,7 +40,7 @@ export const qualityBiomeRun = async (
 	const { stdout } = await run.catch((error: { stdout?: string }) => ({
 		stdout: error.stdout ?? "",
 	}));
-	const report = JSON.parse(stdout.slice(stdout.indexOf("{"))) as BiomeReport;
+	const report: BiomeReport = JSON.parse(stdout.slice(stdout.indexOf("{")));
 	return report.diagnostics
 		.filter((d) => d.severity === "warning")
 		.map((d) => ({

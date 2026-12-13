@@ -1,7 +1,7 @@
-import { type Browser, chromium } from "playwright";
+import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
-import { teardownLane, teardownRun } from "./teardown.ts";
+import type { UiServer } from "../../scripts/ui-server.ts";
+import { uiBrowserStart, uiBrowserStop } from "./ui-browser.ts";
 
 // The api-reference Piece's page renders: Swagger UI at /api/v1/docs, with no sign-in. Its own file so
 // `pnpm piece-remove api-reference` deletes it with the page.
@@ -9,16 +9,10 @@ let server: UiServer;
 let browser: Browser;
 
 beforeAll(async () => {
-	server = await uiServerStart();
-	browser = await chromium.launch();
+	({ browser, server } = await uiBrowserStart());
 });
 
-afterAll(async () => {
-	await teardownRun([
-		teardownLane("browser", () => browser?.close()),
-		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
-	]);
-});
+afterAll(() => uiBrowserStop({ browser, server }));
 
 describe("api reference page", () => {
 	it("renders Swagger UI from the OpenAPI document", async () => {

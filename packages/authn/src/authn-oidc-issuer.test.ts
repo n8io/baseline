@@ -181,26 +181,20 @@ describe("AuthnOidcIssuer.signInFinish", () => {
 		});
 	});
 
-	it("reports a state that does not match as refused", async () => {
+	it.each([
+		["a state that does not match", { state: "another" }],
+		[
+			"a verifier that does not match the challenge",
+			{ codeVerifier: "x".repeat(43) },
+		],
+	])("reports %s as refused", async (_, flowPatch) => {
 		const issuer = await issuerOf();
 		const { flow, url } = await issuer.signInStart(redirectUri);
 
 		expect(
 			await issuer.signInFinish({
 				callbackUrl: callbackFor(url),
-				flow: { ...flow, state: "another" },
-			}),
-		).toMatchObject({ status: "refused" });
-	});
-
-	it("reports a verifier that does not match the challenge as refused", async () => {
-		const issuer = await issuerOf();
-		const { flow, url } = await issuer.signInStart(redirectUri);
-
-		expect(
-			await issuer.signInFinish({
-				callbackUrl: callbackFor(url),
-				flow: { ...flow, codeVerifier: "x".repeat(43) },
+				flow: { ...flow, ...flowPatch },
 			}),
 		).toMatchObject({ status: "refused" });
 	});

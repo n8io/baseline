@@ -21,6 +21,35 @@ const usage = `Usage: pnpm app-create [--name <name>] [--description <text>] [--
   --no-github           render only, no GitHub half
   --github-only         the GitHub half only, inside an existing render`;
 
+type Flags = {
+	description?: string | undefined;
+	github: boolean;
+	"github-only": boolean;
+	name?: string | undefined;
+	without?: string | undefined;
+};
+
+// Throws when two flags cannot go together.
+const flagsConflictsCheck = (values: Flags): void => {
+	if (values["github-only"] && !values.github) {
+		throw new Error("--github-only and --no-github cannot go together");
+	}
+	if (values.without === "") throw new Error("--without needs Piece names");
+	if (values["github-only"] && values.without !== undefined) {
+		throw new Error(
+			"--github-only renders nothing, so --without has no effect",
+		);
+	}
+	if (
+		values["github-only"] &&
+		(values.name !== undefined || values.description !== undefined)
+	) {
+		throw new Error(
+			"--github-only reads the name and description from the render it runs in",
+		);
+	}
+};
+
 // Returns undefined when argsParse has already said everything: --help, or a flag it refuses.
 export const appCreateArgsRead = (
 	args: string[],
@@ -54,23 +83,7 @@ export const appCreateArgsRead = (
 			`--without names ${unknown.join(", ")}, which is not a Piece; the Pieces are ${pieceNames.join(", ")}`,
 		);
 	}
-	if (values["github-only"] && !values.github) {
-		throw new Error("--github-only and --no-github cannot go together");
-	}
-	if (values.without === "") throw new Error("--without needs Piece names");
-	if (values["github-only"] && values.without !== undefined) {
-		throw new Error(
-			"--github-only renders nothing, so --without has no effect",
-		);
-	}
-	if (
-		values["github-only"] &&
-		(values.name !== undefined || values.description !== undefined)
-	) {
-		throw new Error(
-			"--github-only reads the name and description from the render it runs in",
-		);
-	}
+	flagsConflictsCheck(values);
 	return {
 		description: values.description ?? null,
 		mode: values["github-only"] ? "github" : values.github ? "all" : "render",

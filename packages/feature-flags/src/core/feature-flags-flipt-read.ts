@@ -42,7 +42,9 @@ const numberOf = ({
 }): number | undefined => {
 	const value =
 		typeof attachment === "object" && attachment !== null
-			? (attachment as { value?: unknown }).value
+			? "value" in attachment
+				? attachment.value
+				: undefined
 			: variantKey.trim() === ""
 				? undefined
 				: Number(variantKey);

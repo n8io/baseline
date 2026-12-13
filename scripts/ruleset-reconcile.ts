@@ -15,10 +15,9 @@ export const rulesetReconcile = ({
 }): string => {
 	const wanted = rulesetBodyCreate();
 	const path = `repos/${repository}/rulesets`;
-	const listed = JSON.parse(gh(["api", `${path}?includes_parents=false`])) as {
-		id: number;
-		name: string;
-	}[];
+	const listed: { id: number; name: string }[] = JSON.parse(
+		gh(["api", `${path}?includes_parents=false`]),
+	);
 	const found = listed.find(({ name }) => name === wanted.name);
 	if (found === undefined) {
 		gh(
@@ -27,7 +26,7 @@ export const rulesetReconcile = ({
 		);
 		return `Created the ${wanted.name} ruleset on ${repository}`;
 	}
-	const current = JSON.parse(gh(["api", `${path}/${found.id}`])) as Ruleset;
+	const current: Ruleset = JSON.parse(gh(["api", `${path}/${found.id}`]));
 	const changes = rulesetChangesFind({ current, wanted });
 	if (changes.length === 0)
 		return `${repository} already has the ${wanted.name} ruleset as wanted`;

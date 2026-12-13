@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { authnMemoryTokenFetch } from "./authn-memory-token-fetch.ts";
+import { authnTestAppServe } from "./authn-test-app-serve.ts";
 import { authnTestOrigin } from "./authn-test-helpers.ts";
-import { authnTestServerCreate } from "./authn-test-server.ts";
 import type { Actor } from "./index.ts";
 
-type App = Awaited<ReturnType<typeof authnTestServerCreate>>["app"];
+type App = Awaited<ReturnType<typeof authnTestAppServe>>["app"];
 
 const whoami = async (app: App, token: string) => {
 	const res = await app.request(
@@ -13,26 +14,23 @@ const whoami = async (app: App, token: string) => {
 			headers: { Authorization: `Bearer ${token}` },
 		},
 	);
-	return { body: (await res.json()) as { actor: Actor | null }, res };
+	const body: { actor: Actor | null } = z
+		.object({
+			actor: z
+				.object({
+					id: z.string(),
+					kind: z.enum(["user", "client"]),
+					scopes: z.array(z.string()),
+				})
+				.nullable(),
+		})
+		.parse(await res.json());
+	return { body, res };
 };
 
 describe("authnMemoryTokenFetch", () => {
-	const appServe = async () => {
-		const served = await authnTestServerCreate();
-		const requests: Request[] = [];
-		const fetchApp = async (
-			input: string | URL | Request,
-			init?: RequestInit,
-		) => {
-			const request = new Request(input, init);
-			requests.push(request.clone());
-			return served.app.request(request);
-		};
-		return { ...served, fetchApp, requests };
-	};
-
 	it("fetches a client token a served app accepts, sending the app's Origin", async () => {
-		const { app, fetchApp, requests } = await appServe();
+		const { app, fetchApp, requests } = await authnTestAppServe();
 
 		const fetched = await authnMemoryTokenFetch({
 			clientId: "feed",
@@ -52,7 +50,7 @@ describe("authnMemoryTokenFetch", () => {
 	});
 
 	it("takes the origin of a baseUrl with a trailing slash", async () => {
-		const { fetchApp, requests } = await appServe();
+		const { fetchApp, requests } = await authnTestAppServe();
 
 		await authnMemoryTokenFetch({
 			baseUrl: new URL("/", authnTestOrigin).href,
@@ -75,7 +73,7 @@ describe("authnMemoryTokenFetch", () => {
 	});
 
 	it("passes on the issuer's refusal", async () => {
-		const { fetchApp } = await appServe();
+		const { fetchApp } = await authnTestAppServe();
 
 		await expect(
 			authnMemoryTokenFetch({

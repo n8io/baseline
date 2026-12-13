@@ -45,7 +45,7 @@ describe("model-create option markers in the Template", () => {
 	it("name an option model-create knows, and close each block before the next opens", () => {
 		const open = new Map<string, string>();
 		const wrong = markers.filter(([path, kind, option]) => {
-			const known = (modelOptions as readonly string[]).includes(option);
+			const known = modelOptions.some((name) => name === option);
 			const ok =
 				known &&
 				(kind === "start" ? !open.has(path) : open.get(path) === option);

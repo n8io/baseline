@@ -6,21 +6,21 @@
 		"warnings": 0
 	},
 	"packages/authn": {
-		"casts": 34,
-		"complexity": 2,
-		"duplicatedLines": 40,
+		"casts": 7,
+		"complexity": 0,
+		"duplicatedLines": 0,
 		"warnings": 0
 	},
 	"packages/authn-client": {
-		"casts": 6,
+		"casts": 2,
 		"complexity": 0,
 		"duplicatedLines": 0,
 		"warnings": 0
 	},
 	"packages/authn-server": {
-		"casts": 15,
-		"complexity": 1,
-		"duplicatedLines": 63,
+		"casts": 3,
+		"complexity": 0,
+		"duplicatedLines": 9,
 		"warnings": 0
 	},
 	"packages/cache": {
@@ -30,9 +30,9 @@
 		"warnings": 0
 	},
 	"packages/cli": {
-		"casts": 14,
+		"casts": 12,
 		"complexity": 2,
-		"duplicatedLines": 91,
+		"duplicatedLines": 32,
 		"warnings": 0
 	},
 	"packages/error-tracking": {
@@ -42,9 +42,9 @@
 		"warnings": 0
 	},
 	"packages/feature-flags": {
-		"casts": 15,
+		"casts": 11,
 		"complexity": 0,
-		"duplicatedLines": 71,
+		"duplicatedLines": 30,
 		"warnings": 0
 	},
 	"packages/feature-flags-browser": {
@@ -54,7 +54,7 @@
 		"warnings": 0
 	},
 	"packages/feature-flags-react": {
-		"casts": 4,
+		"casts": 3,
 		"complexity": 0,
 		"duplicatedLines": 0,
 		"warnings": 0
@@ -84,9 +84,9 @@
 		"warnings": 0
 	},
 	"packages/live": {
-		"casts": 12,
+		"casts": 11,
 		"complexity": 0,
-		"duplicatedLines": 57,
+		"duplicatedLines": 20,
 		"warnings": 0
 	},
 	"packages/logger": {
@@ -104,7 +104,7 @@
 	"packages/queue": {
 		"casts": 34,
 		"complexity": 4,
-		"duplicatedLines": 109,
+		"duplicatedLines": 64,
 		"warnings": 0
 	},
 	"packages/redis": {
@@ -146,25 +146,25 @@
 	"apps/app": {
 		"casts": 0,
 		"complexity": 0,
-		"duplicatedLines": 757,
+		"duplicatedLines": 618,
 		"warnings": 0
 	},
 	"scripts": {
-		"casts": 27,
-		"complexity": 2,
+		"casts": 0,
+		"complexity": 0,
 		"duplicatedLines": 267,
 		"warnings": 1
 	},
 	"site": {
-		"casts": 8,
-		"complexity": 1,
+		"casts": 0,
+		"complexity": 0,
 		"duplicatedLines": 0,
 		"warnings": 0
 	},
 	"test": {
-		"casts": 16,
-		"complexity": 3,
-		"duplicatedLines": 71,
+		"casts": 0,
+		"complexity": 0,
+		"duplicatedLines": 0,
 		"warnings": 1
 	},
 	"other": {

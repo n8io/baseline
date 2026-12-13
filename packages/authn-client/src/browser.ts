@@ -4,17 +4,15 @@ import type { DataStrategyResult, MiddlewareFunction } from "react-router";
 const refreshBeforeMs = 60_000;
 const lockName = "baseline-authn-refresh";
 
-type RouterWindow = {
-	__reactRouterDataRouter?: {
-		state?: { loaderData?: Record<string, unknown> };
-	};
-};
-
 // The number under `key` of a runtime value, or undefined. No schema library: this file ships to
 // the browser, and one number does not earn a validator in the bundle.
+const at = (value: unknown, key: string): unknown =>
+	typeof value === "object" && value !== null
+		? Reflect.get(value, key)
+		: undefined;
+
 const numberAt = (value: unknown, key: string): number | undefined => {
-	if (typeof value !== "object" || value === null) return undefined;
-	const found: unknown = Reflect.get(value, key);
+	const found = at(value, key);
 	return typeof found === "number" ? found : undefined;
 };
 
@@ -35,8 +33,8 @@ export type AuthnClientRefreshOptions = {
 // The root loader returns `{ authnExpiresAt }`. React Router keeps the latest root data in its
 // router state, so this sees it after hydration and after every revalidation.
 const rootExpiresAt = (): number | undefined => {
-	const root = (globalThis as RouterWindow).__reactRouterDataRouter?.state
-		?.loaderData?.["root"];
+	const router = at(globalThis, "__reactRouterDataRouter");
+	const root = at(at(at(router, "state"), "loaderData"), "root");
 	return numberAt(root, "authnExpiresAt");
 };
 
