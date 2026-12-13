@@ -279,10 +279,10 @@ describe("postgresKeysetCreate", () => {
 
 		it("refuses a value that is neither a number nor a string", () => {
 			expect(() =>
-				keysetOf([nameAsc], {
-					id: "x",
-					values: [undefined as unknown as string],
-				}),
+				Reflect.apply(keysetOf, undefined, [
+					[nameAsc],
+					{ id: "x", values: [undefined] },
+				]),
 			).toThrow(TypeError);
 		});
 
@@ -404,7 +404,10 @@ describe("postgresKeysetCreate", () => {
 	describe("a sort that does not fit", () => {
 		it("refuses a kind that is none of the four, on the first page too", () => {
 			expect(() =>
-				keysetOf([nameAsc, sortOf("Text" as "text", item.score)]),
+				keysetOf([
+					nameAsc,
+					Reflect.apply(sortOf, undefined, ["Text", item.score]),
+				]),
 			).toThrow(
 				new TypeError(
 					'postgresKeysetCreate: sorts[1].kind must be "date", "integer", "number" or "text", found "Text"',

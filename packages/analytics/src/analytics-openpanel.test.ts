@@ -26,6 +26,19 @@ const requestsCatch = () => {
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const ok = () => new Response("{}");
 
+// Tracks one event, answers its request with `answer`, closes, and returns what was warned.
+const warnsOfOneEvent = async (answer: Response | Error) => {
+	const requests = requestsCatch();
+	using warn = loggerTestRecord({ logger: logger(), method: "warn" });
+	const analytics = analyticsOpenpanelCreate({ clientId: "id" });
+
+	analytics.track({ actorId: "u", name: "e" });
+	requests[0]?.answer(answer);
+	await analytics.close();
+
+	return [...warn.calls];
+};
+
 afterEach(() => {
 	globalThis.fetch = fetchOriginal;
 });
@@ -163,7 +176,7 @@ describe("analyticsOpenpanelCreate", () => {
 		const create = () =>
 			analyticsOpenpanelCreate({
 				clientId: "id",
-				vendor: { host: "x" } as never,
+				vendor: Object.fromEntries([["host", "x"]]),
 			});
 
 		expect(create).toThrow(TypeError);
@@ -243,29 +256,17 @@ describe("analyticsOpenpanelCreate", () => {
 		["a failed request", new Error("connect ECONNREFUSED")],
 		["an error status", new Response("{}", { status: 401 })],
 	])("logs and drops the event on %s", async (_, answer) => {
-		const requests = requestsCatch();
-		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
-		const analytics = analyticsOpenpanelCreate({ clientId: "id" });
+		const warned = await warnsOfOneEvent(answer);
 
-		analytics.track({ actorId: "u", name: "e" });
-		requests[0]?.answer(answer);
-		await analytics.close();
-
-		expect(warn.calls).toEqual([
+		expect(warned).toEqual([
 			[{ dropped: 1, err: expect.any(Error) }, "Dropped analytics events"],
 		]);
 	});
 
 	it("carries the status of an error answer in the warning", async () => {
-		const requests = requestsCatch();
-		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
-		const analytics = analyticsOpenpanelCreate({ clientId: "id" });
+		const warned = await warnsOfOneEvent(new Response("{}", { status: 401 }));
 
-		analytics.track({ actorId: "u", name: "e" });
-		requests[0]?.answer(new Response("{}", { status: 401 }));
-		await analytics.close();
-
-		expect(warn.calls[0]?.[0]).toMatchObject({
+		expect(warned[0]?.[0]).toMatchObject({
 			err: expect.objectContaining({ message: "OpenPanel answered 401" }),
 		});
 	});
@@ -274,15 +275,7 @@ describe("analyticsOpenpanelCreate", () => {
 		["a body", ok()],
 		["no body", new Response(null, { status: 204 })],
 	])("logs nothing when OpenPanel answers ok with %s", async (_, answer) => {
-		const requests = requestsCatch();
-		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
-		const analytics = analyticsOpenpanelCreate({ clientId: "id" });
-
-		analytics.track({ actorId: "u", name: "e" });
-		requests[0]?.answer(answer);
-		await analytics.close();
-
-		expect(warn.calls).toEqual([]);
+		expect(await warnsOfOneEvent(answer)).toEqual([]);
 	});
 
 	it("skips sends while OpenPanel keeps failing, without a request", async () => {

@@ -1,12 +1,15 @@
 import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
-import { createServer as createNetServer } from "node:net";
+import type { Server as NetServer } from "node:net";
 import { context, logs, metrics, propagation, trace } from "@opentelemetry/api";
 import { describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
+import { telemetryOrigin } from "./telemetry-test-fixtures/telemetry-origin.ts";
 import { telemetryOtlpAttribute as attribute } from "./telemetry-test-fixtures/telemetry-otlp-attribute.ts";
 import type { TelemetryOtlpSpan as OtlpSpan } from "./telemetry-test-fixtures/telemetry-otlp-span.ts";
 import { telemetryOtlpSpansDecode as otlpSpansDecode } from "./telemetry-test-fixtures/telemetry-otlp-spans-decode.ts";
+import { telemetryRedisCommandTexts } from "./telemetry-test-fixtures/telemetry-redis-command-texts.ts";
+import { telemetryRedisServerCreate } from "./telemetry-test-fixtures/telemetry-redis-server.ts";
 import { telemetryRequestBodyRead as requestBodyRead } from "./telemetry-test-fixtures/telemetry-request-body-read.ts";
 import { telemetryServerPort as serverPort } from "./telemetry-test-fixtures/telemetry-server-port.ts";
 
@@ -26,9 +29,9 @@ type PgClient = {
 // Instrumentations patch a module as it is required; an ESM import here would load it unpatched.
 const require = createRequire(import.meta.url);
 
-const servers: (Server | ReturnType<typeof createNetServer>)[] = [];
+const servers: (Server | NetServer)[] = [];
 
-const listen = async <T extends Server | ReturnType<typeof createNetServer>>(
+const listen = async <T extends Server | NetServer>(
 	server: T,
 ): Promise<number> => {
 	servers.push(server);
@@ -52,8 +55,7 @@ const collectorStart = async (): Promise<{
 	const port = await listen(server);
 	return {
 		spans,
-		url: Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
-			.origin,
+		url: telemetryOrigin(port),
 	};
 };
 
@@ -63,8 +65,7 @@ const closedUrl = async (): Promise<string> => {
 	const server = createServer(() => undefined);
 	server.on("connection", (socket) => socket.resetAndDestroy());
 	const port = await listen(server);
-	return Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
-		.origin;
+	return telemetryOrigin(port);
 };
 
 // Starts telemetry with only traces exported to a collector, runs `work`, shuts down, and returns
@@ -114,16 +115,8 @@ const telemetryReset = async (): Promise<void> => {
 // Redis and pg run while the file is collected, where no test timeout applies: requiring their
 // modules takes seconds on a busy machine.
 const redisSpans = await spansRun(async () => {
-	const { createClient } = require("redis") as typeof import("redis");
-	// Answers every command with OK: one reply per RESP array a chunk holds.
-	const port = await listen(
-		createNetServer((socket) => {
-			socket.on("data", (chunk) => {
-				const commands = chunk.toString().match(/^\*\d+\r$/gm) ?? [];
-				socket.write("+OK\r\n".repeat(commands.length));
-			});
-		}),
-	);
+	const { createClient }: typeof import("redis") = require("redis");
+	const port = await listen(telemetryRedisServerCreate());
 	const client = createClient({
 		url: Object.assign(new URL("redis://127.0.0.1"), { port: String(port) })
 			.href,
@@ -143,9 +136,10 @@ await telemetryReset();
 
 const closed = await closedUrl();
 const pgSpans = await spansRun(async () => {
-	const { Client } = require("pg") as {
-		Client: new (options: { connectionString: string }) => PgClient;
-	};
+	const {
+		Client,
+	}: { Client: new (options: { connectionString: string }) => PgClient } =
+		require("pg");
 	// Nothing listens. A query sent while its client connects fails with the connection,
 	// and its span still ends.
 	const queryFailed = (text: string): Promise<unknown> => {
@@ -168,13 +162,7 @@ await telemetryReset();
 
 describe("telemetryStart's database instrumentations", () => {
 	it("makes a Redis span for a command inside a span, and none outside one", () => {
-		// redis-connect is the one span the instrumentation makes with no parent.
-		const commands = redisSpans.filter(
-			(span) => span.name.startsWith("redis-") && span.name !== "redis-connect",
-		);
-		expect(commands.map((span) => attribute(span, "db.query.text"))).toEqual([
-			"GET inside",
-		]);
+		expect(telemetryRedisCommandTexts(redisSpans)).toEqual(["GET inside"]);
 	});
 
 	it("makes a pg span for a query inside a span, none outside one, and exports no query values", () => {

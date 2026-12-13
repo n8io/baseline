@@ -2,8 +2,10 @@ import type { ErrorEvent } from "@sentry/core";
 import { describe, expect, it } from "vitest";
 import { errorTrackingAllowlist } from "./error-tracking-allowlist.ts";
 
-const eventOf = (fields: Record<string, unknown>): ErrorEvent =>
-	({ type: undefined, ...fields }) as ErrorEvent;
+const eventOf = (fields: Record<string, unknown>): ErrorEvent => ({
+	type: undefined,
+	...fields,
+});
 
 describe("errorTrackingAllowlist", () => {
 	it("keeps each allowed field and drops every other", () => {

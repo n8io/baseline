@@ -5,7 +5,9 @@ import { qualityMeasure } from "../scripts/quality-measure.ts";
 import { qualityRatchetCompare } from "../scripts/quality-ratchet-compare.ts";
 
 // Type casts, Biome warnings, over-complex functions and duplicated lines only go down. The floor is
-// quality-ratchet.json; a count above it fails with what to fix, a count below it asks to lower the file.
+// quality-ratchet.json; a count above it fails with what to fix. A count below it does not fail: every pull request
+// that lowered one would edit the same file and conflict with the next, so they would all merge main in and rerun CI.
+// A cleanup lowers the floor with `pnpm quality:write`; a floor left high only leaves headroom until then.
 const root = fileURLToPath(new URL("..", import.meta.url));
 const floor = JSON.parse(
 	readFileSync(new URL("../quality-ratchet.json", import.meta.url), "utf8"),
@@ -16,14 +18,10 @@ const measureBudgetMs = 60_000;
 describe("quality-ratchet.json", () => {
 	it("is not exceeded by any scope", { timeout: measureBudgetMs }, async () => {
 		const { counts } = await qualityMeasure(root);
-		const { lowered, raised } = qualityRatchetCompare({
+		const { raised } = qualityRatchetCompare({
 			current: counts,
 			floor,
 		});
 		expect(raised).toEqual([]);
-		expect(
-			lowered,
-			"A count fell: run `pnpm quality:write` and commit quality-ratchet.json so the floor follows it down",
-		).toEqual([]);
 	});
 });

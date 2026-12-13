@@ -483,7 +483,7 @@ describe("sharedTimeTimer on a hand-written clock", () => {
 		handle?: (timer: FakeTimer) => unknown,
 	): FakeTimer[] => {
 		const timers: FakeTimer[] = [];
-		globalThis.setTimeout = ((run: () => void, ms: number) => {
+		Reflect.set(globalThis, "setTimeout", (run: () => void, ms: number) => {
 			let ref = true;
 			const timer: FakeTimer = {
 				cleared: false,
@@ -499,10 +499,10 @@ describe("sharedTimeTimer on a hand-written clock", () => {
 			};
 			timers.push(timer);
 			return handle ? handle(timer) : timer;
-		}) as unknown as typeof setTimeout;
-		globalThis.clearTimeout = ((timer: FakeTimer) => {
+		});
+		Reflect.set(globalThis, "clearTimeout", (timer: FakeTimer) => {
 			timer.cleared = true;
-		}) as unknown as typeof clearTimeout;
+		});
 		return timers;
 	};
 

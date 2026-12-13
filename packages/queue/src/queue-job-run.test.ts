@@ -1,6 +1,6 @@
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { err, ok } from "@n8io/baseline-result";
-import { context, type Meter, metrics, trace } from "@opentelemetry/api";
+import { context, createNoopMeter, metrics, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import {
 	InMemorySpanExporter,
@@ -31,6 +31,7 @@ metrics.setGlobalMeterProvider({
 	getMeter: (name: string) => {
 		asked.meter.push(name);
 		return {
+			...createNoopMeter(),
 			createCounter: (...args: unknown[]) => {
 				asked.counter.push(args);
 				return {
@@ -39,7 +40,7 @@ metrics.setGlobalMeterProvider({
 					},
 				};
 			},
-		} as unknown as Meter;
+		};
 	},
 });
 

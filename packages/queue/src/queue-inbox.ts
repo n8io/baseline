@@ -24,7 +24,9 @@ const queueInboxPruneBatch = 10_000;
  * Deletes inbox rows older than 30 days in batches of 10,000, each its own statement, until a
  * batch comes back short. Returns how many rows it deleted.
  */
-export const queueInboxPrune = async (boss: PgBoss): Promise<number> => {
+export const queueInboxPrune = async (
+	boss: Pick<PgBoss, "getDb">,
+): Promise<number> => {
 	let deleted = 0;
 	for (;;) {
 		const { rows } = await boss.getDb().executeSql(

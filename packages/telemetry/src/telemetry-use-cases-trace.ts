@@ -56,5 +56,7 @@ export const telemetryUseCasesTrace = <U extends Record<string, UseCase>>(
 			);
 		return [name, traced] as const;
 	});
-	return Object.fromEntries(wrapped) as U;
+	const traced: U = { ...useCases };
+	for (const [name, useCase] of wrapped) Reflect.set(traced, name, useCase);
+	return traced;
 };

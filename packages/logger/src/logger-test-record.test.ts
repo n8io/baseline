@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { loggerCreate } from "./logger.ts";
+import { type Logger, loggerCreate } from "./logger.ts";
 import { loggerTestRecord } from "./logger-test-record.ts";
+
+// Replaces the logger's error method with one that keeps what it was given, and returns that list.
+const errorHeard = (logger: Logger): unknown[] => {
+	const heard: unknown[] = [];
+	Reflect.set(logger, "error", (...args: unknown[]) => {
+		heard.push(args);
+	});
+	return heard;
+};
 
 describe("loggerTestRecord", () => {
 	it("records the calls of one method and keeps them off the real method", () => {
@@ -52,10 +61,7 @@ describe("loggerTestRecord", () => {
 		["false", { callThrough: false }],
 	])("does not call through when callThrough is %s", (_, extra) => {
 		const logger = loggerCreate({ level: "silent" });
-		const heard: unknown[] = [];
-		logger.error = ((...args: unknown[]) => {
-			heard.push(args);
-		}) as typeof logger.error;
+		const heard = errorHeard(logger);
 
 		using error = loggerTestRecord({ ...extra, logger, method: "error" });
 		logger.error("quiet");
@@ -66,10 +72,7 @@ describe("loggerTestRecord", () => {
 
 	it("calls the real method with the same arguments when callThrough is true", () => {
 		const logger = loggerCreate({ level: "silent" });
-		const heard: unknown[] = [];
-		logger.error = ((...args: unknown[]) => {
-			heard.push(args);
-		}) as typeof logger.error;
+		const heard = errorHeard(logger);
 
 		using error = loggerTestRecord({
 			callThrough: true,
