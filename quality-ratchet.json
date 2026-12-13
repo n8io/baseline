@@ -150,21 +150,21 @@
 		"warnings": 0
 	},
 	"scripts": {
-		"casts": 27,
-		"complexity": 2,
+		"casts": 0,
+		"complexity": 0,
 		"duplicatedLines": 267,
 		"warnings": 1
 	},
 	"site": {
-		"casts": 8,
-		"complexity": 1,
+		"casts": 0,
+		"complexity": 0,
 		"duplicatedLines": 0,
 		"warnings": 0
 	},
 	"test": {
-		"casts": 16,
-		"complexity": 3,
-		"duplicatedLines": 71,
+		"casts": 0,
+		"complexity": 0,
+		"duplicatedLines": 0,
 		"warnings": 1
 	},
 	"other": {

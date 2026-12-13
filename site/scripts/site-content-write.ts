@@ -32,9 +32,9 @@ const repo: SiteContentRepo = {
 	read: (repoPath) => readFileSync(path.join(repoRoot, repoPath), "utf8"),
 };
 
-const { version } = JSON.parse(repo.read("apps/app/package.json")) as {
-	version: string;
-};
+const { version }: { version: string } = JSON.parse(
+	repo.read("apps/app/package.json"),
+);
 const content = siteContentCreate({
 	base: process.env["SITE_BASE"] ?? "/",
 	// The release workflow passes the release commit, which exists even when only Packages were released.

@@ -1,15 +1,15 @@
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { repoRoot } from "./repo-root.ts";
+import { workflowRead } from "./workflow-read.ts";
 
 // GitHub Actions cannot share a `services:` block or a job container across files, and app-ci.yml
 // (called by Projects) cannot call back into ci.yml or a sibling file by a relative path. ci.yml calls
 // integration.yml and sast.yml, which hold the template-as-is jobs once; app-ci.yml keeps its own
 // copies of the same blocks, and these tests fail when those copies drift.
 
-const root = resolve(import.meta.dirname, "..");
-const read = (file: string) =>
-	readFileSync(join(root, ".github/workflows", file), "utf8");
+const read = workflowRead;
 
 // The lines from `<key>:` to the next line indented the same or less, minus comment lines.
 const blockRead = (workflow: string, key: string): string => {
@@ -68,7 +68,10 @@ describe("blocks that ci.yml's reusable workflows and app-ci.yml both carry", ()
 			]
 				.map((m) => m[1])
 				.sort();
-		const compose = readFileSync(join(root, "apps/app/compose.yaml"), "utf8");
+		const compose = readFileSync(
+			join(repoRoot, "apps/app/compose.yaml"),
+			"utf8",
+		);
 		expect(imagesOf(compose)).toHaveLength(2);
 		expect(imagesOf(compose)).toEqual(imagesOf(read("integration.yml")));
 		expect(imagesOf(compose)).toEqual(imagesOf(read("app-ci.yml")));

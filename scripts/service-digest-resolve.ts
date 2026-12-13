@@ -24,7 +24,14 @@ export const serviceDigestResolve = async ({
 	if (!isGhcr) tokenUrl.searchParams.set("service", "registry.docker.io");
 	tokenUrl.searchParams.set("scope", `repository:${repository}:pull`);
 	const tokenRes = await fetch(tokenUrl);
-	const { token } = (await tokenRes.json()) as { token: string };
+	const tokenBody: unknown = await tokenRes.json();
+	const token =
+		typeof tokenBody === "object" &&
+		tokenBody !== null &&
+		"token" in tokenBody &&
+		typeof tokenBody.token === "string"
+			? tokenBody.token
+			: "";
 	const manifest = await fetch(
 		new URL(`v2/${repository}/manifests/${tag}`, registry),
 		{

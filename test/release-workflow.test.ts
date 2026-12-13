@@ -73,9 +73,9 @@ describe("release.yml", () => {
 	// app-ci.yml@v<major> can start the moment that tag is there. So v<major> is moved by the script,
 	// last, and the workflow has no later step for it.
 	it("moves v<major> inside the publish script, before the release tags are pushed", () => {
-		const scripts = JSON.parse(
+		const scripts: { scripts: Record<string, string> } = JSON.parse(
 			readFileSync(join(root, "package.json"), "utf8"),
-		) as { scripts: Record<string, string> };
+		);
 		const steps = (scripts.scripts["release:publish"] ?? "").split(" && ");
 
 		expect(release).toContain("publish-script: pnpm release:publish");

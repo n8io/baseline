@@ -83,6 +83,33 @@ const ciWatchApiCreate =
 
 type CheckRun = CiWatchCheck & { details_url: string | null };
 
+// A pull request's head commit, read from GitHub's answer.
+const headShaRead = (pullRequest: unknown): string => {
+	if (
+		typeof pullRequest === "object" &&
+		pullRequest !== null &&
+		"head" in pullRequest &&
+		typeof pullRequest.head === "object" &&
+		pullRequest.head !== null &&
+		"sha" in pullRequest.head &&
+		typeof pullRequest.head.sha === "string"
+	)
+		return pullRequest.head.sha;
+	throw new Error("The pull request answer has no head commit");
+};
+
+// A commit's check runs, read from GitHub's answer; each run carries the fields CheckRun names.
+const checkRunsRead = (commit: unknown): CheckRun[] => {
+	if (
+		typeof commit === "object" &&
+		commit !== null &&
+		"check_runs" in commit &&
+		Array.isArray(commit.check_runs)
+	)
+		return commit.check_runs;
+	throw new Error("The commit answer has no check runs");
+};
+
 export const ciWatch = async ({
 	api,
 	every,
@@ -101,12 +128,10 @@ export const ciWatch = async ({
 	const rerun = new Set<string>();
 	// At the default minute between polls, one hour is the limit.
 	for (let poll = 0; poll < 60; poll++) {
-		const { head } = (await api(`/repos/${repo}/pulls/${pull}`)) as {
-			head: { sha: string };
-		};
-		const { check_runs: checks } = (await api(
-			`/repos/${repo}/commits/${head.sha}/check-runs?per_page=100`,
-		)) as { check_runs: CheckRun[] };
+		const sha = headShaRead(await api(`/repos/${repo}/pulls/${pull}`));
+		const checks = checkRunsRead(
+			await api(`/repos/${repo}/commits/${sha}/check-runs?per_page=100`),
+		);
 		write(ciWatchLineWrite(checks));
 		let reran = false;
 		for (const check of checks) {
