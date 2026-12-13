@@ -2,13 +2,11 @@
 // attempts: a copy goes to <queueName>.dead and its key is held, so #3 waits while order_1 carries
 // on. Someone gives the Event up (or 7 days pass), the key moves on and #3 is handled. The resting
 // frame is that end: #2's copy in .dead, every other Event handled.
-import { keyframePercentFor } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgText } from "./parts/svg-text.ts";
 
-const theme = readmeSvgThemes.blueprint;
+import { keyframePercentFor } from "./parts/keyframe-percent.ts";
+import { svgKit } from "./parts/svg-kit.ts";
+
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 340;
 const period = 16;
@@ -44,7 +42,7 @@ const body: string[] = [];
 type ChipOptions = { index: number; name: string; top: number; x: number };
 
 const chip = ({ index, name, top, x }: ChipOptions) =>
-	`<g class="${name}"><rect x="${x - 22}" y="${top + 2}" width="44" height="26" rx="${theme.radius}" fill="${theme.accent}"/>${svgText({ anchor: "middle", className: "mono chip", fontSize: 12, text: `#${index + 1}`, weight: 700, x, y: top + 20 })}</g>`;
+	`<g class="${name}"><rect x="${x - 22}" y="${top + 2}" width="44" height="26" rx="${theme.radius}" fill="${theme.accent}"/>${svgKit.text({ anchor: "middle", className: "mono chip", fontSize: 12, text: `#${index + 1}`, weight: 700, x, y: top + 20 })}</g>`;
 
 // An Event that is handled: it moves to the Event handler, runs, then joins the handled line.
 type HandledOptions = { index: number; name: string; plan: Plan; x: number };
@@ -70,7 +68,7 @@ const plan = (start: number, run: number): Plan => ({
 ["order_1", "order_2"].forEach((key, lane) => {
 	const top = laneTops[lane] ?? 0;
 	body.push(
-		svgText({ text: key, x: 30, y: top + 20 }),
+		svgKit.text({ text: key, x: 30, y: top + 20 }),
 		`<line x1="120" y1="${top + 15}" x2="${consumerX - 50}" y2="${top + 15}" stroke="${theme.line}" stroke-dasharray="3 5"/>`,
 	);
 	slotX.forEach((x, index) => {
@@ -144,17 +142,17 @@ const labels = [
 labels.forEach((label, index) => {
 	const resting = index === labels.length - 1 ? ' style="opacity:1"' : "";
 	body.push(
-		`<g class="label l${index}"${resting}>${svgText({ className: `mono ${label.className}`, fontSize: 12, text: label.text, x: consumerX + 52, y: labelTop + 16 })}</g>`,
+		`<g class="label l${index}"${resting}>${svgKit.text({ className: `mono ${label.className}`, fontSize: 12, text: label.text, x: consumerX + 52, y: labelTop + 16 })}</g>`,
 	);
 	motion.push(
 		`@keyframes l${index}{0%,${at(label.from - 0.05)}{opacity:0}${at(label.from)},${at(label.until - 0.05)}{opacity:1}${at(label.until)},100%{opacity:0}}.l${index}{animation:l${index} ${period}s linear infinite}`,
 	);
 });
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "Five failures: a copy in .dead, and the key waits for you",
@@ -163,7 +161,7 @@ export default svgDocument({
 			y: 44,
 		}),
 		`<rect x="${consumerX - 40}" y="${(laneTops[0] ?? 0) - 14}" width="80" height="${(laneTops[1] ?? 0) - (laneTops[0] ?? 0) + 58}" rx="${theme.radius}" fill="none" stroke="${theme.line}" stroke-width="1.5"/>`,
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono dim",
 			fontSize: 12,
@@ -171,7 +169,7 @@ export default svgDocument({
 			x: consumerX,
 			y: (laneTops[0] ?? 0) - 22,
 		}),
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono dim",
 			fontSize: 12,
@@ -180,7 +178,7 @@ export default svgDocument({
 			y: (laneTops[0] ?? 0) - 22,
 		}),
 		`<rect x="${deadX - 60}" y="${deadTop}" width="120" height="50" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.fail}" stroke-dasharray="4 3"/>`,
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono dim",
 			fontSize: 11,
@@ -189,7 +187,7 @@ export default svgDocument({
 			y: deadTop + 66,
 		}),
 		...body,
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "Give it up or run it again to move the key on; after 7 days the queue deletes it.",

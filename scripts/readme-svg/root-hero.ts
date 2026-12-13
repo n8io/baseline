@@ -2,14 +2,11 @@
 // that types `pnpm app-create`, then `pnpm dev`, each followed by the lines it really prints
 // (scripts/app-create.ts, Vite's dev server), except the dim `#` line, which sums up the steps
 // `pnpm dev` runs before the server starts. The release reads x.y.z so the file never goes stale.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgEscape } from "./parts/svg-escape.ts";
-import { svgText } from "./parts/svg-text.ts";
-import { svgTypedText } from "./parts/svg-typed-text.ts";
 
-const theme = readmeSvgThemes.marquee;
+import { svgEscape } from "./parts/svg-escape.ts";
+import { svgKit } from "./parts/svg-kit.ts";
+
+const theme = svgKit.themes.marquee;
 const width = 880;
 const height = 380;
 const period = 14;
@@ -94,14 +91,14 @@ const pillMarkup = pills
 	})
 	.join("");
 
-const motionCss = `@keyframes pills{0%,${keyframePercent(8.2, period)}{opacity:0;transform:translateY(6px)}${keyframePercent(8.8, period)},92%{opacity:1;transform:translateY(0)}97%,100%{opacity:0}}
+const motionCss = `@keyframes pills{0%,${svgKit.keyframePercent(8.2, period)}{opacity:0;transform:translateY(6px)}${svgKit.keyframePercent(8.8, period)},92%{opacity:1;transform:translateY(0)}97%,100%{opacity:0}}
 .pills{animation:pills ${period}s ease-out infinite}`;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
 		`<text x="34" y="128" class="display" font-size="54" font-weight="800" letter-spacing="-2">baseline</text>`,
 		`<rect x="36" y="146" width="64" height="6" rx="3" fill="${theme.accent}"/>`,
-		svgText({
+		svgKit.text({
 			className: "display",
 			fontSize: 17,
 			text: "From nothing to a running,",
@@ -109,7 +106,7 @@ export default svgDocument({
 			x: 34,
 			y: 190,
 		}),
-		svgText({
+		svgKit.text({
 			className: "display",
 			fontSize: 17,
 			text: "tested app in two commands.",
@@ -117,14 +114,14 @@ export default svgDocument({
 			x: 34,
 			y: 214,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "TypeScript · DDD · Domain events",
 			x: 34,
 			y: 250,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "one CI for every Project",
@@ -140,7 +137,7 @@ export default svgDocument({
 			.join(""),
 		`<line x1="${terminalLeft}" y1="92" x2="${terminalLeft + 545}" y2="92" stroke="${theme.line}"/>`,
 		...lines.map((line, index) =>
-			svgTypedText({
+			svgKit.typedText({
 				className: line.className ?? null,
 				id: `hero-line-${index}`,
 				period,

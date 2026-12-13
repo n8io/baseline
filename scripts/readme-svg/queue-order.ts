@@ -1,13 +1,11 @@
 // The queue README's order diagram: three Event keys feed one Event handler. Each key's Events go one
 // at a time; order_2's second Event fails once, waits for its retry while #3 holds behind it, then
 // succeeds, and #3 follows. Every Event ends handled, in order. The resting frame is that end.
-import { keyframePercentFor } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgText } from "./parts/svg-text.ts";
 
-const theme = readmeSvgThemes.blueprint;
+import { keyframePercentFor } from "./parts/keyframe-percent.ts";
+import { svgKit } from "./parts/svg-kit.ts";
+
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 300;
 const period = 12;
@@ -45,7 +43,7 @@ let retryRan = 0;
 keys.forEach((key, lane) => {
 	const top = laneTop + lane * laneGap;
 	body.push(
-		svgText({ text: key.name, x: 30, y: top + 20 }),
+		svgKit.text({ text: key.name, x: 30, y: top + 20 }),
 		`<line x1="120" y1="${top + 15}" x2="${consumerX - 50}" y2="${top + 15}" stroke="${theme.line}" stroke-dasharray="3 5"/>`,
 	);
 	// Each Event starts once the one before it has been handled.
@@ -78,7 +76,7 @@ keys.forEach((key, lane) => {
 			);
 		}
 		body.push(
-			`<g class="${name}"><rect x="${x - 22}" y="${top + 2}" width="44" height="26" rx="${theme.radius}" fill="${theme.accent}"/>${svgText({ anchor: "middle", className: "mono chip", fontSize: 12, text: `#${index + 1}`, weight: 700, x, y: top + 20 })}</g>`,
+			`<g class="${name}"><rect x="${x - 22}" y="${top + 2}" width="44" height="26" rx="${theme.radius}" fill="${theme.accent}"/>${svgKit.text({ anchor: "middle", className: "mono chip", fontSize: 12, text: `#${index + 1}`, weight: 700, x, y: top + 20 })}</g>`,
 		);
 		start = left;
 	});
@@ -90,10 +88,10 @@ motion.push(
 	`@keyframes held{0%,${at(retryFrom)}{opacity:1}${at(retryFrom + 0.4)}{opacity:.4}${at(retryFrom + 0.8)}{opacity:1}${at(retryFrom + 1.2)}{opacity:.4}${at(retryFrom + 1.6)}{opacity:1}${at(retryFrom + 2)}{opacity:.4}${at(retryRan)},100%{opacity:1}}.e${retryLane}${retryIndex + 1} rect{animation-name:e${retryLane}${retryIndex + 1}c,held}`,
 );
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "Ordered per Event key, even through a retry",
@@ -102,7 +100,7 @@ export default svgDocument({
 			y: 44,
 		}),
 		`<rect x="${consumerX - 40}" y="${laneTop - 14}" width="80" height="${laneGap * 3}" rx="${theme.radius}" fill="none" stroke="${theme.line}" stroke-width="1.5"/>`,
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono dim",
 			fontSize: 12,
@@ -110,7 +108,7 @@ export default svgDocument({
 			x: consumerX,
 			y: laneTop - 22,
 		}),
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono dim",
 			fontSize: 12,
@@ -119,15 +117,15 @@ export default svgDocument({
 			y: laneTop - 22,
 		}),
 		...body,
-		`<g class="retrying"><rect x="${consumerX + 50}" y="${retryTop + 33}" width="300" height="22" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.fail}"/>${svgText({ className: "mono fail", fontSize: 11, text: "#2 failed: it retries; #3 waits behind it", x: consumerX + 62, y: retryTop + 48 })}</g>`,
-		svgText({
+		`<g class="retrying"><rect x="${consumerX + 50}" y="${retryTop + 33}" width="300" height="22" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.fail}"/>${svgKit.text({ className: "mono fail", fontSize: 11, text: "#2 failed: it retries; #3 waits behind it", x: consumerX + 62, y: retryTop + 48 })}</g>`,
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A failure delays its own key, never reorders it. Other keys carry on.",
 			x: 30,
 			y: height - 22,
 		}),
-		svgText({
+		svgKit.text({
 			anchor: "end",
 			className: "mono dim",
 			fontSize: 12,

@@ -1,15 +1,8 @@
 // The cli README's diagram: a command is typed, then a dot carries it from the OpenAPI document
 // through the command and the SDK function to the JSON it prints.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
-import { svgTypedText } from "./parts/svg-typed-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 250;
 const period = 9;
@@ -35,16 +28,16 @@ const glows = boxLefts
 		const reached =
 			moveFrom +
 			((left + boxWidth / 2 - first) / (last - first)) * (moveUntil - moveFrom);
-		return `@keyframes glow${index}{0%,${keyframePercent(reached - 0.3, period)},${keyframePercent(reached + 0.6, period)},100%{stroke:${theme.line}}${keyframePercent(reached, period)}{stroke:${theme.accent}}}.glow${index} rect{animation:glow${index} ${period}s linear infinite}`;
+		return `@keyframes glow${index}{0%,${svgKit.keyframePercent(reached - 0.3, period)},${svgKit.keyframePercent(reached + 0.6, period)},100%{stroke:${theme.line}}${svgKit.keyframePercent(reached, period)}{stroke:${theme.accent}}}.glow${index} rect{animation:glow${index} ${period}s linear infinite}`;
 	})
 	.join("\n");
 
 const path = `M${first} ${centreY} H${last}`;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgTypedText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.typedText({
 			id: "cli-command",
 			period,
 			prompt: "$ ",
@@ -56,7 +49,7 @@ export default svgDocument({
 		}),
 		`<path d="${path}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`,
 		// Drawn under the boxes, so the dot shows in the gaps and each box lights up as it passes.
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.accent,
 			end: moveUntil / period,
 			path,
@@ -65,7 +58,7 @@ export default svgDocument({
 			start: moveFrom / period,
 		}),
 		...steps.map(({ label, sublabel }, index) =>
-			svgBox({
+			svgKit.box({
 				className: `glow${index}`,
 				fontSize: 13,
 				height: 64,
@@ -77,14 +70,14 @@ export default svgDocument({
 				y: boxTop,
 			}),
 		),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A Problem prints title: code to stderr instead, and the command exits 1.",
 			x: 30,
 			y: height - 46,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "One command per operation; no command code in the Project.",

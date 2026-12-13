@@ -2,15 +2,9 @@
 // Domain event it publishes on its way through the Worker to another context. A dot runs the top
 // row, turns the corner as the transaction commits, and runs the bottom row back; each box lights
 // as it passes.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 330;
 const period = 8;
@@ -53,7 +47,7 @@ const reachedAt = (distance: number): number =>
 	(lead + (distance / pathLength) * (travel - lead)) * period;
 
 const glow = (name: string, seconds: number): string =>
-	`@keyframes ${name}{0%,${keyframePercent(seconds - 0.4, period)},${keyframePercent(seconds + 0.55, period)},100%{stroke:${theme.line}}${keyframePercent(seconds, period)}{stroke:${theme.accent}}}.${name} rect{animation:${name} ${period}s linear infinite}`;
+	`@keyframes ${name}{0%,${svgKit.keyframePercent(seconds - 0.4, period)},${svgKit.keyframePercent(seconds + 0.55, period)},100%{stroke:${theme.line}}${svgKit.keyframePercent(seconds, period)}{stroke:${theme.accent}}}.${name} rect{animation:${name} ${period}s linear infinite}`;
 
 const topGlows = centres.map((centre, index) =>
 	glow(`server${index}`, reachedAt(centre - first)),
@@ -66,14 +60,14 @@ const bottomGlows = centres.map((centre, index) =>
 );
 // The commit banner brightens as the dot turns the corner.
 const commitAt = reachedAt(last - first);
-const commit = `@keyframes commit{0%,${keyframePercent(commitAt - 0.1, period)}{opacity:.3}${keyframePercent(commitAt + 0.15, period)},${keyframePercent(commitAt + 1.3, period)}{opacity:1}${keyframePercent(commitAt + 1.9, period)},100%{opacity:.3}}.commit{animation:commit ${period}s linear infinite}`;
+const commit = `@keyframes commit{0%,${svgKit.keyframePercent(commitAt - 0.1, period)}{opacity:.3}${svgKit.keyframePercent(commitAt + 0.15, period)},${svgKit.keyframePercent(commitAt + 1.3, period)}{opacity:1}${svgKit.keyframePercent(commitAt + 1.9, period)},100%{opacity:.3}}.commit{animation:commit ${period}s linear infinite}`;
 
 const rowBoxes = (
 	boxes: { label: string; sublabel: string }[],
 	row: { className: string; y: number },
 ): string[] =>
 	boxes.map(({ label, sublabel }, index) =>
-		svgBox({
+		svgKit.box({
 			className: `${row.className}${index}`,
 			height: boxHeight,
 			label,
@@ -85,10 +79,10 @@ const rowBoxes = (
 		}),
 	);
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "A write and its Event, end to end",
@@ -96,7 +90,7 @@ export default svgDocument({
 			x: 30,
 			y: 44,
 		}),
-		svgText({
+		svgKit.text({
 			anchor: "end",
 			className: "mono dim",
 			fontSize: 12,
@@ -104,7 +98,7 @@ export default svgDocument({
 			x: 850,
 			y: 44,
 		}),
-		svgText({
+		svgKit.text({
 			anchor: "end",
 			className: "mono dim",
 			fontSize: 12,
@@ -116,7 +110,7 @@ export default svgDocument({
 		...rowBoxes(serverBoxes, { className: "server", y: topY }),
 		...rowBoxes(workerBoxes, { className: "worker", y: bottomY }),
 		`<g class="commit"><rect x="500" y="${topY + boxHeight + 22}" width="260" height="26" rx="${theme.radius}" fill="${theme.background}" stroke="${theme.ok}"/>`,
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono ok",
 			fontSize: 12,
@@ -125,21 +119,21 @@ export default svgDocument({
 			y: topY + boxHeight + 40,
 		}),
 		"</g>",
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A rollback drops the Event with the write.",
 			x: 30,
 			y: topY + boxHeight + 40,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "Same Event key: one at a time, in commit order.",
 			x: 30,
 			y: height - 18,
 		}),
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.accent,
 			end: travel,
 			path,
