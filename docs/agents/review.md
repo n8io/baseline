@@ -19,6 +19,7 @@ The author names the tier in the pull request template. A change touching more t
 - Evidence is commands run with their output, not "tested". A UI change adds before and after screenshots in the body, never in git.
 - A test removed or thinned is named under `## Removed tests` with the reason; `tests-weakened` fails without it.
 - A diff over 1,500 changed non-generated lines is split first; `pr-size` fails above it.
+- The `## Evidence` section holds a code block with the command output; `pr-evidence` fails without it (it runs from the base commit and reads the live body, so edit the body and re-run the job).
 - Every review thread is answered, and a deferred item is written down in the body.
 
 ## Pull requests from forks

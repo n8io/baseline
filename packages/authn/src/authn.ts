@@ -1,3 +1,4 @@
+// legacy: do not copy, see #999
 import { authnCookieKey } from "./authn-cookie.ts";
 import { authnFromState } from "./authn-from-state.ts";
 import { authnMemoryIssuerCreate } from "./authn-memory-issuer.ts";

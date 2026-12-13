@@ -1,0 +1,20 @@
+// Maintainer script: part of baseline's own agent workflow, never rendered into a Project.
+// A pull request body names what it ran: the `## Evidence` section holds more than the template's
+// comment, and at least one fenced code block with the command output in it.
+const sectionPattern = /^## Evidence[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m;
+const commentPattern = /<!--[\s\S]*?-->/g;
+const fencePattern = /^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)^\1[ \t]*$/m;
+
+export const prEvidenceCheck = (body: string): string[] => {
+	const section = sectionPattern.exec(body.replaceAll("\r\n", "\n"));
+	if (section === null) return ["the body has no `## Evidence` section"];
+	const text = (section[1] ?? "").replace(commentPattern, "").trim();
+	if (text === "") return ["the `## Evidence` section is empty"];
+	const fence = fencePattern.exec(text);
+	if (fence === null || (fence[2] ?? "").trim() === "") {
+		return [
+			"the `## Evidence` section has no code block with output in it (paste the command and its output between ``` fences)",
+		];
+	}
+	return [];
+};

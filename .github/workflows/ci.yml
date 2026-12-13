@@ -235,6 +235,36 @@ jobs:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
         run: node scripts/pr-size-run.ts --base "$BASE"
 
+  # A pull request body names what was run: `## Evidence` holds a code block with output (scripts/pr-evidence-check.ts).
+  # The script is checked out from the base commit, so a pull request cannot edit the check it is judged by, and the
+  # body is read live, so editing it and re-running the job is enough. Skipped until the script exists on the base.
+  # The release bot's and Dependabot's pull requests have no template body. Always runs (a skipped job fails the gate).
+  pr-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      RUN_EVIDENCE: ${{ github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    steps:
+      - if: env.RUN_EVIDENCE == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+      - if: env.RUN_EVIDENCE == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - if: env.RUN_EVIDENCE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          test -f scripts/pr-evidence-run.ts || { echo "pr-evidence is not on the base commit yet"; exit 0; }
+          node scripts/pr-evidence-run.ts --body "$(gh api "repos/$PULL" --jq '.body // ""')"
+
   # Lints the workflows themselves: injection through expressions, over-broad permissions, unsafe triggers.
   # --offline skips the audits that need a token; .github/zizmor.yml holds every finding that stays, with its reason.
   # Pinned by version, so a new zizmor rule cannot fail a pull request on its own.
@@ -446,6 +476,7 @@ jobs:
         integration,
         mutation,
         packages,
+        pr-evidence,
         pr-size,
         render,
         render-and-test,
@@ -474,6 +505,7 @@ jobs:
         integration,
         mutation,
         packages,
+        pr-evidence,
         pr-size,
         render,
         render-and-test,

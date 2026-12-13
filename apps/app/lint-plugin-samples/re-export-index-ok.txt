@@ -1,0 +1,4 @@
+// re-export: an index.ts is an entry point and may re-export
+// expect:
+// @file src/index.ts
+export { demo } from "./demo-name.ts";

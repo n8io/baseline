@@ -1,0 +1,6 @@
+// re-export: importing and exporting a local name is not a re-export
+// expect:
+// @file src/demo.ts
+import { demoName } from "./demo-name.ts";
+
+export const demo = demoName;

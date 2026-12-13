@@ -896,6 +896,20 @@
 			"plugins": ["./lint-plugins/url-native.grit"]
 		},
 		{
+			"includes": [
+				"**",
+				"!**/index.ts",
+				"!src/ui/lib/utils.ts",
+				"!scripts/pieces.ts",
+				"!scripts/pieces-removals.ts",
+				"!scripts/template-render.ts",
+				"!scripts/template-upgrade.ts",
+				"!scripts/model-create.ts",
+				"!scripts/glossary-check.ts"
+			],
+			"plugins": ["./lint-plugins/re-export.grit"]
+		},
+		{
 			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
 			"plugins": ["./lint-plugins/log-secret-field.grit"]
 		}

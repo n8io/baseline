@@ -1,3 +1,4 @@
+// legacy: do not copy, see #999
 // pnpm model-create <context> <model> [--plural <p>] [--bare] [options]: copies Foo, the
 // Template's Model, into an existing context under a new name, and wires it in at every
 // `wiring:` marker, in the context's own files and in the entry points. --bare copies only

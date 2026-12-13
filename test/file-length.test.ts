@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { repoFilesIn } from "./repo-files.ts";
 import { repoRoot } from "./repo-root.ts";
 
 // A file that outgrows its limit is split into modules, one per concern, with the entry point
@@ -16,24 +17,13 @@ const exemptions: readonly { path: string; reason: string }[] = [];
 type Limited = { limit: number; path: string };
 
 const filesIn = (folder: string): string[] =>
-	readdirSync(path.join(repoRoot, folder), {
-		recursive: true,
-		withFileTypes: true,
-	})
-		.filter((entry) => entry.isFile())
-		.map((entry) =>
-			path
-				.relative(repoRoot, path.join(entry.parentPath, entry.name))
-				.split(path.sep)
-				.join("/"),
-		)
-		.filter(
-			(name) =>
-				/\.tsx?$/.test(name) &&
-				!name.endsWith(".d.ts") &&
-				!/\.test\.tsx?$/.test(name) &&
-				!/(^|\/)(node_modules|dist)\//.test(name),
-		);
+	repoFilesIn(folder).filter(
+		(name) =>
+			/\.tsx?$/.test(name) &&
+			!name.endsWith(".d.ts") &&
+			!/\.test\.tsx?$/.test(name) &&
+			!/(^|\/)(node_modules|dist)\//.test(name),
+	);
 
 const childrenOf = (folder: string): string[] =>
 	readdirSync(path.join(repoRoot, folder), { withFileTypes: true })
