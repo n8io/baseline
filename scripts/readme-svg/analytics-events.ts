@@ -1,14 +1,9 @@
 // The analytics README's diagram: a change commits, track() returns at once, the event waits in a
 // bounded buffer and is sent to OpenPanel, from a Server (clientId and secret) or a Browser
 // (clientId only, keepalive, Allowed domains).
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 380;
 const period = 8;
@@ -35,7 +30,7 @@ const card = ({
 }) =>
 	[
 		`<rect x="${x}" y="${top}" width="${w}" height="${cardHeight}" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.line}" stroke-width="1.5"/>`,
-		svgText({
+		svgKit.text({
 			className: "mono accent",
 			fontSize: 11,
 			text: title,
@@ -43,7 +38,7 @@ const card = ({
 			y: top + 22,
 		}),
 		...lines.map((line, index) =>
-			svgText({
+			svgKit.text({
 				className: "mono",
 				fontSize: 11.5,
 				text: line,
@@ -59,10 +54,10 @@ const browserPath = `M${bufferX + bufferWidth} 260 H730 V${panelPoint.y + 8} H${
 const dashed = (path: string) =>
 	`<path d="${path}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "A change commits, then its event is sent to OpenPanel",
@@ -70,7 +65,7 @@ export default svgDocument({
 			x: 40,
 			y: 44,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "track() returns at once. Sending happens behind it, from the server or the browser.",
@@ -80,7 +75,7 @@ export default svgDocument({
 		dashed(commitPath),
 		dashed(serverPath),
 		dashed(browserPath),
-		svgBox({
+		svgKit.box({
 			height: 56,
 			label: "change commits",
 			sublabel: "then track()",
@@ -89,14 +84,14 @@ export default svgDocument({
 			x: 40,
 			y: 162,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono ok",
 			fontSize: 11,
 			text: "returns at once,",
 			x: 40,
 			y: 244,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono ok",
 			fontSize: 11,
 			text: "never throws",
@@ -136,7 +131,7 @@ export default svgDocument({
 			w: laneWidth,
 			x: laneX,
 		}),
-		svgBox({
+		svgKit.box({
 			height: 56,
 			label: "OpenPanel",
 			sublabel: "/track",
@@ -145,7 +140,7 @@ export default svgDocument({
 			x: panelPoint.x,
 			y: panelPoint.y - 28,
 		}),
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.accent,
 			end: 0.16,
 			hideAfter: 0.03,
@@ -154,7 +149,7 @@ export default svgDocument({
 			radius: 6,
 			start: 0.06,
 		}),
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.accent,
 			end: 0.45,
 			hideAfter: 0.03,
@@ -163,7 +158,7 @@ export default svgDocument({
 			radius: 6,
 			start: 0.2,
 		}),
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.accent,
 			end: 0.85,
 			hideAfter: 0.03,
@@ -172,14 +167,14 @@ export default svgDocument({
 			radius: 6,
 			start: 0.6,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A failed send is logged at warn and dropped. close() sends what is buffered, then waits.",
 			x: 40,
 			y: height - 40,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim secret",
 			fontSize: 12,
 			text: "Never put the secret in a browser: the browser lane uses the client ID alone.",

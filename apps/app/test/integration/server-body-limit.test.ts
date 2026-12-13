@@ -1,20 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-	type ProductionServer,
-	productionServerStart,
-} from "./production-server.ts";
+import { describe, expect, it } from "vitest";
+import { productionServerMemoryUse } from "./production-server-memory.ts";
 
 // The 1 MB body limit on /api, against the production build (csp.test.ts covers a Content-Length over it). A request with no Content-Length
 // (a DELETE with no body, a chunked POST) is the one the limit has to read to measure.
-let server: ProductionServer;
-
-beforeAll(async () => {
-	server = await productionServerStart({ databaseUrl: "memory://" });
-});
-
-afterAll(async () => {
-	await server?.stop();
-});
+const server = productionServerMemoryUse();
 
 // A stream body goes chunked, with no Content-Length. Node's fetch needs `duplex` for one, which
 // TypeScript's DOM RequestInit does not list yet.

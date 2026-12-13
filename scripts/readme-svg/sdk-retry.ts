@@ -1,13 +1,8 @@
 // The sdk README's diagram: a GET gets a 503 with Retry-After, waits, is sent again and gets its
 // 200; a POST that gets the same 503 is sent once and resolves it.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 330;
 const period = 9;
@@ -67,15 +62,15 @@ const labels = [
 const appear = labels
 	.map(
 		({ at }, index) =>
-			`@keyframes appear${index}{0%,${keyframePercent(at - 0.05, period)}{opacity:0}${keyframePercent(at, period)},${keyframePercent(period - 0.6, period)}{opacity:1}100%{opacity:0}}.appear${index}{animation:appear${index} ${period}s linear infinite}`,
+			`@keyframes appear${index}{0%,${svgKit.keyframePercent(at - 0.05, period)}{opacity:0}${svgKit.keyframePercent(at, period)},${svgKit.keyframePercent(period - 0.6, period)}{opacity:1}100%{opacity:0}}.appear${index}{animation:appear${index} ${period}s linear infinite}`,
 	)
 	.join("\n");
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
+		svgKit.grid({ height, theme, width }),
 		...rows.flatMap(({ caption, top }, row) => [
-			svgText({
+			svgKit.text({
 				className: "mono accent",
 				fontSize: 13,
 				text: caption,
@@ -83,7 +78,7 @@ export default svgDocument({
 				y: top - 14,
 			}),
 			`<path d="M${from} ${lineY(top)} H${to}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`,
-			svgBox({
+			svgKit.box({
 				height: 64,
 				label: "sdkFetch",
 				sublabel: "the SDK's call",
@@ -92,7 +87,7 @@ export default svgDocument({
 				x: callerLeft,
 				y: top,
 			}),
-			svgBox({
+			svgKit.box({
 				height: 64,
 				label: "the API",
 				sublabel: row === 0 ? "busy, then not" : "busy",
@@ -146,7 +141,7 @@ export default svgDocument({
 		}),
 		...labels.map(
 			({ className, row, text }, index) =>
-				`<g class="appear${index}">${svgText({
+				`<g class="appear${index}">${svgKit.text({
 					anchor: "middle",
 					className,
 					fontSize: 12,
@@ -159,7 +154,7 @@ export default svgDocument({
 						(index === 2 ? 32 : 0),
 				})}</g>`,
 		),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "GET, HEAD, QUERY, PUT and DELETE retry on a network failure, a timeout, or 408, 429, 500, 502, 503, 504.",

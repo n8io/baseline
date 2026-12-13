@@ -2,13 +2,9 @@
 // four recipes in turn: each shows its piece-remove commands, lifts those pieces off the core and
 // says what the Project is left with (apps/app/docs/agents/pieces.md). The resting frame is the
 // first recipe with its piece lifted, so it reads under reduced motion too.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.marquee;
+const theme = svgKit.themes.marquee;
 const width = 880;
 const height = 428;
 // Every piece in apps/app/scripts/pieces.ts pieceNames, in the README's order.
@@ -56,7 +52,7 @@ const commandTop = 318;
 // Within a recipe's 6 s: its text fades in at 0.2 s, its pieces lift from 1.4 s to 2 s, they
 // settle back from 5.2 s to 5.7 s, and its text fades out by 5.9 s.
 const at = (index: number, seconds: number) =>
-	keyframePercent(index * scene + seconds, period);
+	svgKit.keyframePercent(index * scene + seconds, period);
 
 const liftCss = pieces
 	.map((piece, pieceIndex) => {
@@ -88,7 +84,7 @@ const sceneCss = recipes
 const firstRemoves = recipes[0]?.removes ?? [];
 
 const pieceRow = pieces.map((piece, pieceIndex) => {
-	const box = svgBox({
+	const box = svgKit.box({
 		fontSize: 11,
 		height: 44,
 		label: piece,
@@ -107,7 +103,7 @@ const pieceRow = pieces.map((piece, pieceIndex) => {
 
 const sceneMarkup = recipes.map((recipe, index) => {
 	const commands = recipe.removes.map((piece, line) =>
-		svgText({
+		svgKit.text({
 			className: "mono",
 			fontSize: 13,
 			text: `$ pnpm piece-remove ${piece}`,
@@ -119,7 +115,7 @@ const sceneMarkup = recipes.map((recipe, index) => {
 		recipe.removes.length > 1
 			? recipe.removes
 					.map((_, line) =>
-						svgText({
+						svgKit.text({
 							className: "mono dim",
 							fontSize: 12,
 							text: "# then commit",
@@ -129,7 +125,7 @@ const sceneMarkup = recipes.map((recipe, index) => {
 					)
 					.join("")
 			: "";
-	return `<g class="scene${index}"${index === 0 ? "" : ' style="opacity:0"'}>${svgText(
+	return `<g class="scene${index}"${index === 0 ? "" : ' style="opacity:0"'}>${svgKit.text(
 		{
 			className: "display accent",
 			fontSize: 12,
@@ -138,14 +134,14 @@ const sceneMarkup = recipes.map((recipe, index) => {
 			x: left,
 			y: 116,
 		},
-	)}${svgText({
+	)}${svgKit.text({
 		className: "display",
 		fontSize: 22,
 		text: recipe.title,
 		weight: 800,
 		x: left,
 		y: 144,
-	})}${commands.join("")}${note}${svgText({
+	})}${commands.join("")}${note}${svgKit.text({
 		anchor: "end",
 		className: "display ok",
 		fontSize: 14,
@@ -156,9 +152,9 @@ const sceneMarkup = recipes.map((recipe, index) => {
 	})}</g>`;
 });
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgText({
+		svgKit.text({
 			className: "display",
 			fontSize: 17,
 			text: "Pieces: the parts of the stack you can take out",
@@ -166,14 +162,14 @@ export default svgDocument({
 			x: left,
 			y: 44,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A piece is its files, code blocks, packages, env vars and services. One command removes it,",
 			x: left,
 			y: 68,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "then runs pnpm check; git revert and pnpm install bring it back.",
@@ -181,7 +177,7 @@ export default svgDocument({
 			y: 86,
 		}),
 		...pieceRow,
-		svgBox({
+		svgKit.box({
 			fill: theme.grid,
 			fontSize: 13,
 			height: 44,

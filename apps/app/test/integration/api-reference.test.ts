@@ -1,19 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-	type ProductionServer,
-	productionServerStart,
-} from "./production-server.ts";
+import { describe, expect, it } from "vitest";
+import { productionServerMemoryUse } from "./production-server-memory.ts";
 
 // The production build on memory adapters, driven over HTTP.
-let server: ProductionServer;
-
-beforeAll(async () => {
-	server = await productionServerStart({ databaseUrl: "memory://" });
-});
-
-afterAll(async () => {
-	await server?.stop();
-});
+const server = productionServerMemoryUse();
 
 describe("API reference page on the production build", () => {
 	it("answers without a token under the unchanged CSP, with its nonce on both script tags", async () => {
