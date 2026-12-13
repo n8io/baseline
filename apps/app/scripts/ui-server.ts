@@ -11,6 +11,10 @@ import { childEnvCreate } from "./child-env.ts";
 
 const serverEntry = "build/server/index.js";
 const bootAttemptsMax = 3;
+// How long a stopping Server may drain after SIGTERM before it is killed. It runs on memory adapters,
+// so nothing is lost, and it must stay well under the 10 s limit of the afterAll hook that stops it:
+// a kill at 10 s fired only after that hook had already timed out (#1048).
+const stopKillMs = 3_000;
 
 /** A Server on memory adapters, ready to answer. Disposing it stops the process. */
 export type UiServer = AsyncDisposable & { url: string };
@@ -52,10 +56,10 @@ const stop = async (child: ChildProcess): Promise<void> => {
 	child.kill("SIGTERM");
 	const timer = setTimeout(() => {
 		console.warn(
-			`ui-server: pid ${child.pid} still running 10 s after SIGTERM, sending SIGKILL`,
+			`ui-server: pid ${child.pid} still running ${stopKillMs / 1000} s after SIGTERM, sending SIGKILL`,
 		);
 		child.kill("SIGKILL");
-	}, 10_000);
+	}, stopKillMs);
 	try {
 		await exited;
 	} finally {
