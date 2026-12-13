@@ -20,7 +20,11 @@ const warns = () => {
 	const calls: unknown[][] = [];
 	return {
 		calls,
-		logger: { warn: ((...args: unknown[]) => calls.push(args)) as never },
+		logger: {
+			warn: (...args: unknown[]) => {
+				calls.push(args);
+			},
+		},
 	};
 };
 

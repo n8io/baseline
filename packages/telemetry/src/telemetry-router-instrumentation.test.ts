@@ -35,6 +35,20 @@ const handlerInstruments = (): HandlerInstruments => {
 	return registered;
 };
 
+// Runs one request inside an active SERVER span, as the HTTP instrumentation would.
+const serverRequestRun = (
+	request: HandlerInstruments["request"],
+	meta: { pattern: string } | undefined,
+): Promise<void> =>
+	trace
+		.getTracer("test")
+		.startActiveSpan("GET", { kind: SpanKind.SERVER }, async (active) => {
+			await request?.(async () => ({ ...success, meta }), {
+				request: { method: "GET" },
+			});
+			active.end();
+		});
+
 const success = { error: undefined, status: "success" } as const;
 
 class FooLoadFailed extends Error {}
@@ -122,15 +136,7 @@ describe("telemetryRouterInstrumentation", () => {
 		const server = trace
 			.getTracer("test")
 			.startSpan("GET", { kind: SpanKind.SERVER });
-		await trace
-			.getTracer("test")
-			.startActiveSpan("GET", { kind: SpanKind.SERVER }, async (active) => {
-				await request?.(
-					async () => ({ ...success, meta: { pattern: "foos/:fooId" } }),
-					{ request: { method: "GET" } },
-				);
-				active.end();
-			});
+		await serverRequestRun(request, { pattern: "foos/:fooId" });
 		server.end();
 		const [named] = telemetryTestSpans.getFinishedSpans();
 		expect(named?.name).toBe("GET /foos/:fooId");
@@ -139,14 +145,7 @@ describe("telemetryRouterInstrumentation", () => {
 
 	it("names the index route's server span GET /", async () => {
 		const { request } = handlerInstruments();
-		await trace
-			.getTracer("test")
-			.startActiveSpan("GET", { kind: SpanKind.SERVER }, async (active) => {
-				await request?.(async () => ({ ...success, meta: { pattern: "" } }), {
-					request: { method: "GET" },
-				});
-				active.end();
-			});
+		await serverRequestRun(request, { pattern: "" });
 		const [named] = telemetryTestSpans.getFinishedSpans();
 		expect(named?.name).toBe("GET /");
 		expect(named?.attributes["http.route"]).toBe("/");
@@ -154,14 +153,7 @@ describe("telemetryRouterInstrumentation", () => {
 
 	it("leaves the server span alone when no route matched", async () => {
 		const { request } = handlerInstruments();
-		await trace
-			.getTracer("test")
-			.startActiveSpan("GET", { kind: SpanKind.SERVER }, async (active) => {
-				await request?.(async () => ({ ...success, meta: undefined }), {
-					request: { method: "GET" },
-				});
-				active.end();
-			});
+		await serverRequestRun(request, undefined);
 		expect(telemetryTestSpans.getFinishedSpans()[0]?.name).toBe("GET");
 	});
 });

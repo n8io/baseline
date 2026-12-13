@@ -32,12 +32,12 @@ export const loggerTestRecord = ({
 	const calls: LoggerTestCall[] = [];
 	const original = logger[method];
 	// mutates: the swap on the caller's logger is the helper's whole job
-	logger[method] = ((...args: LoggerTestCall) => {
+	Reflect.set(logger, method, (...args: LoggerTestCall) => {
 		calls.push(args);
 		if (callThrough) {
-			(original as (...rest: LoggerTestCall) => void)(...args);
+			Reflect.apply(original, logger, args);
 		}
-	}) as Logger[typeof method];
+	});
 	return {
 		calls,
 		[Symbol.dispose]: () => {
