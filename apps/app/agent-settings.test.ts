@@ -113,6 +113,7 @@ describe("agent settings", () => {
 	it("still lets agents edit source and tests", () => {
 		for (const path of ["scripts/pre-pr.ts", "test/agent-settings.test.ts"]) {
 			expect(denies(settings.permissions.deny, "Edit", path)).toBe(false);
+			expect(denies(settings.permissions.deny, "Write", path)).toBe(false);
 		}
 	});
 

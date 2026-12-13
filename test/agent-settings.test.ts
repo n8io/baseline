@@ -120,6 +120,7 @@ describe("agent settings", () => {
 			"test/agent-settings.test.ts",
 		]) {
 			expect(denies(settings.permissions.deny, "Edit", path)).toBe(false);
+			expect(denies(settings.permissions.deny, "Write", path)).toBe(false);
 		}
 	});
 
