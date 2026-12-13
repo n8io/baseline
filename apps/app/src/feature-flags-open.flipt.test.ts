@@ -1,9 +1,9 @@
 // Needs Flipt: `pnpm test:integration` starts the one in compose.yaml (scripts/services-up.ts; CI starts
 // it under varlock; INTEGRATION_FLIPT_URL names another one, global-setup.ts provides the address). The flag it makes is overwritten on every
 // run, so a run leaves nothing a later one reads.
-import { readFileSync } from "node:fs";
 import { httpErrorHandle, httpRouterCreate } from "@n8io/baseline-http";
 import { beforeAll, describe, expect, it } from "vitest";
+import config from "../deploy/flipt/default.yml?raw";
 import { integrationFliptFlagSet } from "../test/integration/integration-flipt-flag-set.ts";
 import { integrationFliptUrl } from "../test/integration/integration-flipt-url.ts";
 import { featureFlagsForActor } from "./feature-flags-for-actor.ts";
@@ -103,10 +103,6 @@ describe("the same-origin route against Flipt", () => {
 
 describe("deploy/flipt/default.yml", () => {
 	it("leaves off the release check, which holds Flipt's startup on GitHub with no timeout", () => {
-		const config = readFileSync(
-			new URL("../deploy/flipt/default.yml", import.meta.url),
-			"utf8",
-		);
 		expect(config).toMatch(/^meta:\n {2}check_for_updates: false$/m);
 	});
 });
