@@ -4,7 +4,13 @@
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"workspaces": {
 		".": {
-			"entry": ["scripts/*.ts", "scripts/readme-svg/*.ts", "test/**/*.test.ts"],
+			"entry": [
+				"scripts/*.ts",
+				"scripts/readme-svg/*.ts",
+				"test/**/*.test.ts",
+				// Named by path in scripts/agent-hook-stop.ts.
+				"vitest.unit.config.ts"
+			],
 			"ignore": ["test/render/**"],
 			// jscpd: scripts/quality-duplication-run.ts runs it by name, to count duplicated lines.
 			"ignoreDependencies": ["jscpd"]
