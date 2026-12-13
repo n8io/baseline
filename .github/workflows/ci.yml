@@ -211,7 +211,25 @@ jobs:
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: node scripts/tests-weakened-run.ts --base "$BASE" --body "$PR_BODY"
+        run: |
+          guard="$RUNNER_TEMP/guard"
+          git worktree add --detach "$guard" "$BASE"
+          # The guard runs from the base branch's copy, so this pull request cannot relax the check on itself.
+          # A pull request that adds the script has no base copy yet and uses its own, once.
+          [ -f "$guard/scripts/tests-weakened-run.ts" ] || guard="$PWD"
+          node "$guard/scripts/tests-weakened-run.ts" --base "$BASE" --body "$PR_BODY"
+      # A pull request cannot loosen a quality floor: a higher quality-ratchet.json count, a lower Stryker break, a
+      # new suppression comment, or a suppressed skipped- or focused-test rule fails against the base branch.
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ format('origin/{0}', github.base_ref) }}
+        run: |
+          guard="$RUNNER_TEMP/guard-quality"
+          git worktree add --detach "$guard" "$BASE"
+          # The guard runs from the base branch's copy, so this pull request cannot relax the check on itself.
+          # A pull request that adds the script has no base copy yet and uses its own, once.
+          [ -f "$guard/scripts/quality-base-run.ts" ] || guard="$PWD"
+          node "$guard/scripts/quality-base-run.ts" --base "$BASE"
 
   # A pull request a reviewer cannot read gets no real review: more than 1,500 changed lines fails (lockfiles,
   # changesets, changelogs and generated files do not count). The Version packages PR is exempt, as the release bot opens it.
@@ -233,7 +251,13 @@ jobs:
       - if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
-        run: node scripts/pr-size-run.ts --base "$BASE"
+        run: |
+          guard="$RUNNER_TEMP/guard"
+          git worktree add --detach "$guard" "$BASE"
+          # The guard runs from the base branch's copy, so this pull request cannot relax the check on itself.
+          # A pull request that adds the script has no base copy yet and uses its own, once.
+          [ -f "$guard/scripts/pr-size-run.ts" ] || guard="$PWD"
+          node "$guard/scripts/pr-size-run.ts" --base "$BASE"
 
   # A pull request body names what was run: `## Evidence` holds a code block with output (scripts/pr-evidence-check.ts).
   # The script is checked out from the base commit, so a pull request cannot edit the check it is judged by, and the
@@ -519,10 +543,13 @@ jobs:
     steps:
       # A skip passes only when changes found no code (docs-only PRs skip the code jobs on purpose).
       # Any other skip, or a failure or cancel, fails the gate.
+      # A rerun never turns the gate green (no retry-to-green): push a fix, or find the flake's root cause.
       - env:
+          ATTEMPT: ${{ github.run_attempt }}
           CODE: ${{ needs.changes.outputs.code }}
           NEEDS: ${{ toJSON(needs) }}
         run: |
+          if [ "$ATTEMPT" -gt 1 ]; then echo "::error::Run attempt $ATTEMPT: a rerun cannot pass the gate. Fix the cause and push."; exit 1; fi
           failed=$(jq -r --arg code "$CODE" 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled" or (.value.result == "skipped" and $code != "false")) | .key' <<< "$NEEDS")
           if [ -n "$failed" ]; then echo "::error::These jobs did not pass: $failed"; exit 1; fi
 
