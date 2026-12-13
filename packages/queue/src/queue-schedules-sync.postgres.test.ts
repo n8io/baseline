@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { queueSchedulesSync } from "./index.ts";
 import { queueSchedulesTestDatabase } from "./queue-schedules-test-database.ts";
 
-const { bossGet, held, schedule, worker, ...database } =
-	queueSchedulesTestDatabase();
+const database = queueSchedulesTestDatabase();
+const { bossGet, held, schedule, worker } = database;
 
 describe("queueSchedulesSync", () => {
 	it("adds each schedule on an exclusive queue with a dead letter", async () => {

@@ -8,8 +8,8 @@ import {
 import { queueLoggerDefault } from "./queue-logger-default.ts";
 import { queueSchedulesTestDatabase } from "./queue-schedules-test-database.ts";
 
-const { bossGet, held, schedule, worker, ...database } =
-	queueSchedulesTestDatabase();
+const database = queueSchedulesTestDatabase();
+const { bossGet, held, schedule, worker } = database;
 
 const working = (queue: Queue): string[] =>
 	bossGet(queue)
