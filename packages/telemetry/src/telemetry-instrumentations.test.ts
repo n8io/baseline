@@ -114,7 +114,7 @@ const envNames = [
 ] as const;
 const envSaved = envNames.map((name) => [name, process.env[name]] as const);
 
-afterEach(async () => {
+const afterEachRun = async (): Promise<void> => {
 	await telemetryShutdown();
 	trace.disable();
 	metrics.disable();
@@ -136,40 +136,44 @@ afterEach(async () => {
 				}),
 		),
 	);
+};
+
+afterEach(afterEachRun);
+
+// Redis runs while the file is collected, where no test timeout applies: requiring its 650 modules
+// takes seconds on a busy machine.
+const redisSpans = await spansRun(async () => {
+	const { createClient } = require("redis") as typeof import("redis");
+	// Answers every command with OK: one reply per RESP array a chunk holds.
+	const port = await listen(
+		createNetServer((socket) => {
+			socket.on("data", (chunk) => {
+				const commands = chunk.toString().match(/^\*\d+\r$/gm) ?? [];
+				socket.write("+OK\r\n".repeat(commands.length));
+			});
+		}),
+	);
+	const client = createClient({
+		url: Object.assign(new URL("redis://127.0.0.1"), { port: String(port) })
+			.href,
+	});
+	try {
+		await client.connect();
+		await client.get("outside");
+		await trace.getTracer("test").startActiveSpan("inside", async (span) => {
+			await client.get("inside");
+			span.end();
+		});
+	} finally {
+		client.destroy();
+	}
 });
+await afterEachRun();
 
 describe("telemetryStart's database instrumentations", () => {
-	it("makes a Redis span for a command inside a span, and none outside one", async () => {
-		const spans = await spansRun(async () => {
-			const { createClient } = require("redis") as typeof import("redis");
-			// Answers every command with OK: one reply per RESP array a chunk holds.
-			const port = await listen(
-				createNetServer((socket) => {
-					socket.on("data", (chunk) => {
-						const commands = chunk.toString().match(/^\*\d+\r$/gm) ?? [];
-						socket.write("+OK\r\n".repeat(commands.length));
-					});
-				}),
-			);
-			const client = createClient({
-				url: Object.assign(new URL("redis://127.0.0.1"), { port: String(port) })
-					.href,
-			});
-			try {
-				await client.connect();
-				await client.get("outside");
-				await trace
-					.getTracer("test")
-					.startActiveSpan("inside", async (span) => {
-						await client.get("inside");
-						span.end();
-					});
-			} finally {
-				client.destroy();
-			}
-		});
+	it("makes a Redis span for a command inside a span, and none outside one", () => {
 		// redis-connect is the one span the instrumentation makes with no parent.
-		const commands = spans.filter(
+		const commands = redisSpans.filter(
 			(span) => span.name.startsWith("redis-") && span.name !== "redis-connect",
 		);
 		expect(commands.map((span) => attribute(span, "db.query.text"))).toEqual([
