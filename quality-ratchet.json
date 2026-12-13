@@ -30,9 +30,9 @@
 		"warnings": 0
 	},
 	"packages/cli": {
-		"casts": 14,
+		"casts": 12,
 		"complexity": 2,
-		"duplicatedLines": 91,
+		"duplicatedLines": 32,
 		"warnings": 0
 	},
 	"packages/error-tracking": {
@@ -44,7 +44,7 @@
 	"packages/feature-flags": {
 		"casts": 11,
 		"complexity": 0,
-		"duplicatedLines": 71,
+		"duplicatedLines": 30,
 		"warnings": 0
 	},
 	"packages/feature-flags-browser": {
@@ -86,7 +86,7 @@
 	"packages/live": {
 		"casts": 11,
 		"complexity": 0,
-		"duplicatedLines": 57,
+		"duplicatedLines": 20,
 		"warnings": 0
 	},
 	"packages/logger": {
@@ -104,7 +104,7 @@
 	"packages/queue": {
 		"casts": 34,
 		"complexity": 4,
-		"duplicatedLines": 109,
+		"duplicatedLines": 64,
 		"warnings": 0
 	},
 	"packages/redis": {
