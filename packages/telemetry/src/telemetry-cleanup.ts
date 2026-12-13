@@ -2,7 +2,7 @@
 import { loggerErrSerialize } from "@n8io/baseline-logger/err-serialize";
 import { type Attributes, SpanStatusCode } from "@opentelemetry/api";
 import type { LogRecordProcessor } from "@opentelemetry/sdk-logs";
-import type { SpanProcessor } from "@opentelemetry/sdk-trace";
+import type { Span, SpanProcessor } from "@opentelemetry/sdk-trace";
 
 // Export-time cleanup: nothing that can hold input text leaves
 // the process. Both processors run first, before the exporting processors.
@@ -51,29 +51,38 @@ const exceptionClean = (attributes: Attributes): void => {
 	delete attributes["exception.message"];
 };
 
+const statusClean = (span: Span): void => {
+	const { attributes, status } = span;
+	if (status.code === SpanStatusCode.ERROR && status.message !== undefined) {
+		const type = attributes["error.type"];
+		span.setStatus({
+			code: SpanStatusCode.ERROR,
+			message: typeof type === "string" ? type : "Error",
+		});
+	}
+};
+
+const urlClean = (span: Span): void => {
+	const { attributes } = span;
+	const query = attributes["url.query"];
+	if (typeof query === "string") {
+		span.setAttribute("url.query", telemetryCleanupQueryRedact(query));
+	}
+	const full = attributes["url.full"];
+	if (typeof full === "string") {
+		span.setAttribute("url.full", urlFullRedact(full));
+	}
+};
+
 /** Drops what can hold input text from a span before it is exported. Runs first. */
 export const telemetryCleanupSpanProcessorCreate = (): SpanProcessor => ({
 	forceFlush: () => Promise.resolve(),
 	onEnd: () => undefined,
 	// onEnding runs before the span is read-only, so it can still be changed.
 	onEnding(span) {
-		const { attributes, events, status } = span;
-		if (status.code === SpanStatusCode.ERROR && status.message !== undefined) {
-			const type = attributes["error.type"];
-			span.setStatus({
-				code: SpanStatusCode.ERROR,
-				message: typeof type === "string" ? type : "Error",
-			});
-		}
-		const query = attributes["url.query"];
-		if (typeof query === "string") {
-			span.setAttribute("url.query", telemetryCleanupQueryRedact(query));
-		}
-		const full = attributes["url.full"];
-		if (typeof full === "string") {
-			span.setAttribute("url.full", urlFullRedact(full));
-		}
-		for (const event of events) {
+		statusClean(span);
+		urlClean(span);
+		for (const event of span.events) {
 			if (event.name === "exception" && event.attributes !== undefined) {
 				exceptionClean(event.attributes);
 			}

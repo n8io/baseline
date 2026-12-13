@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll } from "vitest";
 import { cliTestCreate } from "./cli-test-app.ts";
-import { cliTestOutputCapture } from "./cli-test-output-capture.ts";
+import { cliTestCapture } from "./cli-test-capture.ts";
 
 /** A URL nothing listens on, for tests that must not reach a server. */
 export const cliTestUrl = "http://127.0.0.1:1";
@@ -47,12 +47,11 @@ export const cliTestInProcessRun = (
 		const before = Object.entries(process.env).filter(([name]) =>
 			cliTestEnvIsRead(name),
 		);
+		const commandRun = () => cliTestCreate(env["CLI_TEST_SERVERS"]).run(args);
 		for (const [name] of before) delete process.env[name];
 		Object.assign(process.env, env);
 		try {
-			return await cliTestOutputCapture(() =>
-				cliTestCreate(env["CLI_TEST_SERVERS"]).run(args),
-			);
+			return await cliTestCapture(commandRun);
 		} finally {
 			for (const name of Object.keys(process.env).filter(cliTestEnvIsRead)) {
 				delete process.env[name];

@@ -1,39 +1,8 @@
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import { describe, expect, it } from "vitest";
 import { SimpleSpanProcessorFlushed } from "./simple-span-processor-flushed.ts";
-
-type ExportCallback = (result: { code: number; error?: Error }) => void;
-
-// An exporter that records what happened to it, in order, and answers every export with `code`.
-const exporterRecord = (code = 0) => {
-	const events: string[] = [];
-	return {
-		events,
-		exporter: {
-			forceFlush: async () => undefined,
-			export: (_items: unknown[], done: ExportCallback) => {
-				events.push("export");
-				done(code === 0 ? { code } : { code, error: new Error("refused") });
-			},
-			shutdown: async () => {
-				events.push("shutdown");
-			},
-		},
-	};
-};
-
-// A resource whose async attributes resolve only when the test says so, as on the SDK's first start.
-const resourcePending = () => {
-	const { promise, resolve } = Promise.withResolvers<void>();
-	return {
-		resolve,
-		resource: {
-			asyncAttributesPending: true,
-			attributes: {},
-			waitForAsyncAttributes: () => promise,
-		},
-	};
-};
+import { telemetryExporterRecord as exporterRecord } from "./telemetry-test-fixtures/telemetry-exporter-record.ts";
+import { telemetryResourcePending as resourcePending } from "./telemetry-test-fixtures/telemetry-resource-pending.ts";
 
 describe("SimpleSpanProcessorFlushed", () => {
 	const spanEnd = (

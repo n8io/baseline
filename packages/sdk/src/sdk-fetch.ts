@@ -86,13 +86,197 @@ const statusesRetried = [408, 429, 500, 502, 503, 504];
 
 const dataRead = (text: string, headers: Headers): unknown => {
 	if (text === "") return undefined;
-	return headers.get("content-type")?.includes("json")
-		? (JSON.parse(text) as unknown)
-		: text;
+	if (!headers.get("content-type")?.includes("json")) return text;
+	const parsed: unknown = JSON.parse(text);
+	return parsed;
 };
 
 const timeoutError = (): DOMException =>
 	new DOMException("The SDK call timed out", "TimeoutError");
+
+type Resolved = {
+	baseUrl: string;
+	init: RequestInit;
+	retry: number;
+	timeoutMs: number;
+	token: string | null | undefined;
+	totalTimeoutMs: number;
+};
+
+// The call's own options over the configured ones over the defaults; the rest is the RequestInit.
+const callResolve = <E extends string>({
+	baseUrl,
+	call,
+	configured,
+}: {
+	baseUrl: string;
+	call: RequestInit & SdkOptions<E>;
+	configured: SdkOptions<E>;
+}): Resolved => {
+	const {
+		baseUrl: _baseUrl,
+		environment: _environment,
+		retry,
+		timeoutMs,
+		token,
+		totalTimeoutMs,
+		...init
+	} = call;
+	return {
+		baseUrl,
+		init,
+		retry: retry ?? configured.retry ?? 2,
+		timeoutMs: timeoutMs ?? configured.timeoutMs ?? 10_000,
+		token: token ?? configured.token,
+		totalTimeoutMs: totalTimeoutMs ?? configured.totalTimeoutMs ?? 30_000,
+	};
+};
+
+// A token never goes over plain http to a host that is not loopback.
+const tokenTargetCheck = ({
+	target,
+	token,
+}: {
+	target: string;
+	token: string | null | undefined;
+}): void => {
+	if (
+		token != null &&
+		!target.startsWith("https:") &&
+		!sharedUrlIsLoopback(target)
+	) {
+		throw new Error(
+			`sdkFetch: refusing to send a token to ${new URL(target).origin}, which is not https`,
+		);
+	}
+};
+
+const signalCreate = ({
+	init,
+	totalSignal,
+}: {
+	init: RequestInit;
+	totalSignal: AbortSignal;
+}): AbortSignal =>
+	init.signal == null
+		? totalSignal
+		: AbortSignal.any([init.signal, totalSignal]);
+
+const headersCreate = ({
+	init,
+	token,
+}: {
+	init: RequestInit;
+	token: string | null | undefined;
+}): Headers => {
+	const headers = new Headers(init.headers);
+	if (token != null) headers.set("authorization", `Bearer ${token}`);
+	return headers;
+};
+
+type SdkResult = { data: unknown; headers: Headers; status: number };
+
+// The one place the caller's `T` is asserted: the generated SDK names the shape of `data`.
+const resultAs = <T>(result: SdkResult): T => result as T;
+
+const baseUrlResolve = <E extends string>({
+	call,
+	configured,
+	environments,
+}: {
+	call: SdkOptions<E>;
+	configured: SdkOptions<E>;
+	environments: Partial<Record<string, string>>;
+}): string => {
+	const names = Object.keys(environments).join(", ");
+	const environment = call.environment ?? configured.environment;
+	const url =
+		call.baseUrl ?? (call.environment == null ? configured.baseUrl : undefined);
+	if (url != null) return url;
+	if (Object.keys(environments).length === 0) {
+		throw new Error("No API URL: call sdkConfigure({ baseUrl }) first");
+	}
+	if (environment == null) {
+		throw new Error(
+			`No environment: call sdkConfigure({ environment }) with one of ${names}`,
+		);
+	}
+	const found = Object.hasOwn(environments, environment)
+		? environments[environment]
+		: undefined;
+	if (found === undefined) {
+		throw new Error(
+			`Unknown environment "${environment}": use one of ${names}`,
+		);
+	}
+	return found;
+};
+
+const requestSend = async ({
+	resolved,
+	target,
+	totalSignal,
+}: {
+	resolved: Resolved;
+	target: string;
+	totalSignal: AbortSignal;
+}): Promise<SdkResult> => {
+	const { init, retry, timeoutMs, token, totalTimeoutMs } = resolved;
+	const method = (init.method ?? "GET").toLowerCase();
+	const response = await ky(target, {
+		...init,
+		// A plain object: ky reads the value "undefined" in a Headers as a deletion.
+		headers: Object.fromEntries(headersCreate({ init, token })),
+		// The raw text, so dataRead parses every status the same way.
+		parseJson: (text) => text,
+		// A redirect could carry the token to another origin: hand the 3xx to the caller.
+		...(token == null ? {} : { redirect: "manual" as const }),
+		retry: {
+			afterStatusCodes: statusesRetried,
+			// 0 for POST and PATCH, so ky does not copy a body it will never send again.
+			limit: methodsRetried.includes(method) ? retry : 0,
+			methods: methodsRetried,
+			retryOnTimeout: true,
+			statusCodes: statusesRetried,
+		},
+		signal: signalCreate({ init, totalSignal }),
+		// Only a retryable status throws inside ky, so it can retry; the catch maps it back.
+		throwHttpErrors: (status) => statusesRetried.includes(status),
+		timeout: timeoutMs,
+		totalTimeout: totalTimeoutMs,
+	});
+	const text = await response.text();
+	return {
+		data: dataRead(text, response.headers),
+		headers: response.headers,
+		status: response.status,
+	};
+};
+
+// A status ky threw on becomes a result; a timeout or network failure rejects as the doc says.
+const failureMap = ({
+	error,
+	totalSignal,
+}: {
+	error: unknown;
+	totalSignal: AbortSignal;
+}): SdkResult => {
+	if (isHTTPError(error)) {
+		return {
+			data: dataRead(
+				typeof error.data === "string" ? error.data : "",
+				error.response.headers,
+			),
+			headers: error.response.headers,
+			status: error.response.status,
+		};
+	}
+	if (isTimeoutError(error) || error === totalSignal.reason) {
+		throw timeoutError();
+	}
+	if (isNetworkError(error)) throw error.cause;
+	throw error;
+};
 
 /**
  * Builds one instance of the fetch a generated SDK calls, from its environments (name to API
@@ -111,118 +295,22 @@ export const sdkFetchCreate = <E extends string = never>(
 	const environments: Partial<Record<string, string>> = {
 		...options?.environments,
 	};
-	const names = Object.keys(environments).join(", ");
-
-	// The call's baseUrl, else its environment, else the configured baseUrl, else the configured one.
-	const baseUrlResolve = (options: SdkOptions<E>): string => {
-		const environment = options.environment ?? configured.environment;
-		const url =
-			options.baseUrl ??
-			(options.environment == null ? configured.baseUrl : undefined);
-		if (url != null) return url;
-		if (Object.keys(environments).length === 0) {
-			throw new Error("No API URL: call sdkConfigure({ baseUrl }) first");
-		}
-		if (environment == null) {
-			throw new Error(
-				`No environment: call sdkConfigure({ environment }) with one of ${names}`,
-			);
-		}
-		const found = Object.hasOwn(environments, environment)
-			? environments[environment]
-			: undefined;
-		if (found === undefined) {
-			throw new Error(
-				`Unknown environment "${environment}": use one of ${names}`,
-			);
-		}
-		return found;
-	};
 
 	const sdkFetch = async <T>(
 		url: string,
 		call: RequestInit & SdkOptions<E>,
 	): Promise<T> => {
 		optionsCheck({ caller: "sdkFetch", options: call });
-		const baseUrl = baseUrlResolve(call);
-		const {
-			baseUrl: _baseUrl,
-			environment: _environment,
-			retry: callRetry,
-			timeoutMs: callTimeoutMs,
-			token: callToken,
-			totalTimeoutMs: callTotalTimeoutMs,
-			...init
-		} = call;
-		const retry = callRetry ?? configured.retry ?? 2;
-		const timeoutMs = callTimeoutMs ?? configured.timeoutMs ?? 10_000;
-		const token = callToken ?? configured.token;
-		const totalTimeoutMs =
-			callTotalTimeoutMs ?? configured.totalTimeoutMs ?? 30_000;
+		const baseUrl = baseUrlResolve({ call, configured, environments });
+		const resolved = callResolve({ baseUrl, call, configured });
 		const target = `${baseUrl.replace(/\/+$/, "")}${url}`;
-		if (
-			token != null &&
-			!target.startsWith("https:") &&
-			!sharedUrlIsLoopback(target)
-		) {
-			throw new Error(
-				`sdkFetch: refusing to send a token to ${new URL(target).origin}, which is not https`,
-			);
-		}
-		const headers = new Headers(init.headers);
-		if (token != null) headers.set("authorization", `Bearer ${token}`);
-		const method = (init.method ?? "GET").toLowerCase();
+		tokenTargetCheck({ target, token: resolved.token });
 		// Bounds the body read too, which ky's own totalTimeout does not cover once it returns.
-		const totalSignal = AbortSignal.timeout(totalTimeoutMs);
-		const signal =
-			init.signal == null
-				? totalSignal
-				: AbortSignal.any([init.signal, totalSignal]);
+		const totalSignal = AbortSignal.timeout(resolved.totalTimeoutMs);
 		try {
-			const response = await ky(target, {
-				...init,
-				// A plain object: ky reads the value "undefined" in a Headers as a deletion.
-				headers: Object.fromEntries(headers),
-				// The raw text, so dataRead parses every status the same way.
-				parseJson: (text) => text,
-				// A redirect could carry the token to another origin: hand the 3xx to the caller.
-				...(token == null ? {} : { redirect: "manual" as const }),
-				retry: {
-					afterStatusCodes: statusesRetried,
-					// 0 for POST and PATCH, so ky does not copy a body it will never send again.
-					limit: methodsRetried.includes(method) ? retry : 0,
-					methods: methodsRetried,
-					retryOnTimeout: true,
-					statusCodes: statusesRetried,
-				},
-				signal,
-				// Only a retryable status throws inside ky, so it can retry; the catch maps it back.
-				throwHttpErrors: (status) => statusesRetried.includes(status),
-				timeout: timeoutMs,
-				totalTimeout: totalTimeoutMs,
-			});
-			const text = await response.text();
-			return {
-				data: dataRead(text, response.headers),
-				headers: response.headers,
-				status: response.status,
-			} as T;
+			return resultAs<T>(await requestSend({ resolved, target, totalSignal }));
 		} catch (error) {
-			if (isHTTPError(error)) {
-				return {
-					data: dataRead(
-						typeof error.data === "string" ? error.data : "",
-						error.response.headers,
-					),
-					headers: error.response.headers,
-					status: error.response.status,
-				} as T;
-			}
-			if (isTimeoutError(error) || error === totalSignal.reason) {
-				throw timeoutError();
-			}
-			if (isNetworkError(error)) throw error.cause;
-			throw error;
+			return resultAs<T>(failureMap({ error, totalSignal }));
 		}
 	};
 

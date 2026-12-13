@@ -93,3 +93,7 @@ Never get green by skipping, focusing or thinning a test.
 - Biome fails `it.skip`, `it.only`, `describe.skip` and the like (`noSkippedTests`, `noFocusedTests`), in the root config and in the Template's. Fix the test; never allow the call again.
 - The `tests-weakened` job in `ci.yml` fails a pull request that deletes a test file or lowers the count of `expect(` calls in one that stays. When a removal is right (a test that only repeats another), list each removed test under a `## Removed tests` heading in the pull request body with the reason. Run it locally with `node scripts/tests-weakened-run.ts --body "$(gh pr view --json body -q .body)"`.
 - A flaky test gets an issue labelled `flake` and a fix at the root cause. Never a skip, a retry or a longer timeout.
+
+## Raising the minimum Node
+
+Edit `.node-version`, then run `pnpm node-version-sync && pnpm install` (the sync needs network for the Docker image digests). It rewrites every `engines.node`, the `@types/node` major, "Node N" in Markdown, the Template's `.node-version` and the Node image pins in `apps/app/Dockerfile` and `.devcontainer/Dockerfile`. Workflows read `.node-version` directly. `test/node-version.test.ts` fails on anything left behind.

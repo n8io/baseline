@@ -70,6 +70,29 @@ export const postgresKeysetValueKindAssert = ({
 	}
 };
 
+type PostgresKeysetRange = readonly [number, number] | undefined;
+
+const numberIsValid = (value: unknown, range: PostgresKeysetRange): boolean => {
+	if (typeof value !== "number") return false;
+	if (!range) return Number.isFinite(value);
+	return Number.isInteger(value) && value >= range[0] && value <= range[1];
+};
+
+const stringIsValid = (value: unknown, kind: PostgresKeysetKind): boolean => {
+	if (typeof value !== "string") return false;
+	return kind === "text" ? !value.includes("\0") : isoInstantIs(value);
+};
+
+const expectationOf = (
+	kind: PostgresKeysetKind,
+	range: PostgresKeysetRange,
+): string => {
+	if (range) return `an integer from ${range[0]} to ${range[1]}`;
+	if (kind === "number") return "a finite number";
+	if (kind === "date") return "an ISO instant such as 2026-01-01T00:00:00.000Z";
+	return "a string without a NUL";
+};
+
 /** Gives `value` back, or throws a TypeError when the sort's kind and column cannot compare it. */
 export const postgresKeysetValueCheck = ({
 	column,
@@ -85,15 +108,11 @@ export const postgresKeysetValueCheck = ({
 	const numeric = kind === "integer" || kind === "number";
 	const range = numeric ? integerRanges[column.getSQLType()] : undefined;
 	const valid = numeric
-		? typeof value === "number" &&
-			(range
-				? Number.isInteger(value) && value >= range[0] && value <= range[1]
-				: Number.isFinite(value))
-		: typeof value === "string" &&
-			(kind === "text" ? !value.includes("\0") : isoInstantIs(value));
+		? numberIsValid(value, range)
+		: stringIsValid(value, kind);
 	if (!valid || (typeof value !== "number" && typeof value !== "string")) {
 		throw new TypeError(
-			`postgresKeysetCreate: after.values[${index}]: ${kind === "integer" ? "an" : "a"} ${kind} keyset needs ${range ? `an integer from ${range[0]} to ${range[1]}` : kind === "number" ? "a finite number" : kind === "date" ? "an ISO instant such as 2026-01-01T00:00:00.000Z" : "a string without a NUL"}, found ${JSON.stringify(value)}`,
+			`postgresKeysetCreate: after.values[${index}]: ${kind === "integer" ? "an" : "a"} ${kind} keyset needs ${expectationOf(kind, range)}, found ${JSON.stringify(value)}`,
 		);
 	}
 	return value;

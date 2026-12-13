@@ -6,8 +6,10 @@ import { type RedisClient, redisClientCreate } from "./index.ts";
 import { redisLoggerDefault } from "./redis-logger-default.ts";
 
 // The state node-redis keeps, which the Package's RedisClient type leaves out on purpose.
-const nodeStateOf = (client: RedisClient) =>
-	client as unknown as { isOpen: boolean; isReady: boolean };
+const nodeStateOf = (client: RedisClient) => ({
+	isOpen: Reflect.get(client, "isOpen") === true,
+	isReady: Reflect.get(client, "isReady") === true,
+});
 
 // Starts `server` on a free local port and resolves with its address.
 const listenOnFreePort = async (server: Server) => {

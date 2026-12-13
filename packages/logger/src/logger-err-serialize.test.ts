@@ -108,8 +108,8 @@ describe("loggerErrSerialize", () => {
 	it("keeps a TypeError's class and frames only", () => {
 		let error: unknown;
 		try {
-			const value = JSON.parse(`{"${input}": null}`) as Record<string, never>;
-			(value[input] as unknown as () => void)();
+			const call: () => void = JSON.parse(`{"${input}": null}`)[input];
+			call();
 		} catch (caught) {
 			error = caught;
 		}
