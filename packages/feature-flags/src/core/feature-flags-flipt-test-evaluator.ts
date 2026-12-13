@@ -43,7 +43,9 @@ export const featureFlagsFliptTestEvaluatorFlagOf = (
 		defaultVariant: "variant",
 		enabled: true,
 		type: "variant",
-		variants: { variant: value as object },
+		variants: {
+			variant: typeof value === "object" && value !== null ? value : undefined,
+		},
 	};
 };
 

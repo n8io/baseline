@@ -1,3 +1,4 @@
+import type { FeatureFlagFallback } from "@n8io/baseline-feature-flags";
 import { featureFlagsServerCreate } from "@n8io/baseline-feature-flags/adapter";
 import {
 	featureFlagsServerContractRun,
@@ -9,6 +10,7 @@ import { featureFlagsServerFliptCreate } from "./feature-flags-server-flipt.ts";
 import { featureFlagsServerFliptEvaluationReport } from "./feature-flags-server-flipt-evaluation-report.ts";
 import { featureFlagsServerFliptSourceCreate } from "./feature-flags-server-flipt-source.ts";
 import { featureFlagsServerTestFliptCreate } from "./feature-flags-server-test-flipt.ts";
+import { featureFlagsServerTestUnavailableExpect } from "./feature-flags-server-test-unavailable.ts";
 
 const sourceOf = (
 	client: ReturnType<typeof featureFlagsServerTestFliptCreate>,
@@ -21,11 +23,15 @@ const sourceOf = (
 		retryMs: 1,
 	});
 
-const flagsOf = (source: ReturnType<typeof sourceOf>) =>
+const flagsOf = (
+	source: ReturnType<typeof sourceOf>,
+	onFallback?: (fallback: FeatureFlagFallback) => void,
+) =>
 	featureFlagsServerCreate({
 		flags: featureFlagsTestDefs,
 		kinds: featureFlagsTestKinds,
 		onEvaluation: featureFlagsServerFliptEvaluationReport,
+		...(onFallback && { onFallback }),
 		source,
 	});
 
@@ -156,11 +162,8 @@ describe("featureFlagsServerFlipt source", () => {
 
 	it("reads a variant flag with no variant to give as the declared value, not as a failure", async () => {
 		const fallbacks: unknown[] = [];
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			kinds: featureFlagsTestKinds,
-			onFallback: (fallback) => fallbacks.push(fallback),
-			source: sourceOf(
+		const featureFlags = flagsOf(
+			sourceOf(
 				featureFlagsServerTestFliptCreate({
 					flags: {
 						"item-limit": {
@@ -171,7 +174,8 @@ describe("featureFlagsServerFlipt source", () => {
 					},
 				}),
 			),
-		});
+			(fallback) => fallbacks.push(fallback),
+		);
 		await featureFlags.ready;
 		expect(await featureFlags.context(actor).get("itemLimit")).toBe(10);
 		expect(fallbacks).toEqual([]);
@@ -179,16 +183,14 @@ describe("featureFlagsServerFlipt source", () => {
 
 	it("falls back, and logs wrongType, for an attachment that is not the declared type", async () => {
 		const fallbacks: unknown[] = [];
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			kinds: featureFlagsTestKinds,
-			onFallback: (fallback) => fallbacks.push(fallback),
-			source: sourceOf(
+		const featureFlags = flagsOf(
+			sourceOf(
 				featureFlagsServerTestFliptCreate({
 					values: { "item-limit": { not: "a number" }, theme: [1] },
 				}),
 			),
-		});
+			(fallback) => fallbacks.push(fallback),
+		);
 		await featureFlags.ready;
 		const handle = featureFlags.context(actor);
 		expect(await handle.get("itemLimit")).toBe(10);
@@ -384,11 +386,10 @@ describe("featureFlagsServerFliptCreate against no Flipt", () => {
 			retryMs: 60_000,
 			url: "http://127.0.0.1:1",
 		});
-		expect(await featureFlags.ready).toBe("failed");
-		expect(await featureFlags.context(actor).get("itemLimit")).toBe(10);
-		expect(fallbacks).toEqual([
-			{ flag: "itemLimit", key: "item-limit", reason: "vendorError" },
-		]);
-		await featureFlags.close();
+		await featureFlagsServerTestUnavailableExpect({
+			fallbacks,
+			featureFlags,
+			ready: "failed",
+		});
 	});
 });

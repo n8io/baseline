@@ -61,9 +61,13 @@ const clientCreate = (
 
 type Counted = { readonly onRender?: () => void };
 
-// boundary: a name the types would reject, as plain JavaScript could pass
+// Reflect.get returns an untyped name, as plain JavaScript could pass one the types would reject.
 const Unknown = (): ReactElement =>
-	createElement("p", null, String(useFeatureFlag("nope" as "itemLimit")));
+	createElement(
+		"p",
+		null,
+		String(Reflect.apply(useFeatureFlag, undefined, ["nope"])),
+	);
 
 const Hero = ({ onRender }: Counted): ReactElement => {
 	onRender?.();
