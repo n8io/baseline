@@ -18,10 +18,13 @@ const eventKeys = new Set([
 ]);
 const contextKeys = new Set(["runtime", "trace"]);
 
-const keysKeep = <T extends object>(value: T, keys: Set<string>): T =>
-	Object.fromEntries(
-		Object.entries(value).filter(([key]) => keys.has(key)),
-	) as T;
+const keysKeep = <T extends object>(value: T, keys: Set<string>): T => {
+	const kept: T = { ...value };
+	for (const key of Object.keys(kept)) {
+		if (!keys.has(key)) Reflect.deleteProperty(kept, key);
+	}
+	return kept;
+};
 
 export const errorTrackingAllowlist = (event: ErrorEvent): ErrorEvent => ({
 	...keysKeep(event, eventKeys),

@@ -7,6 +7,7 @@ import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import type { Hono } from "hono";
 import { beforeEach, describe, expect, it } from "vitest";
 import { authnServerTestAppCreate } from "./authn-server-test-app.ts";
+import { authnServerTestFlowCookieExpect } from "./authn-server-test-flow-cookie-expect.ts";
 import {
 	type AuthnServerTestCookieJar,
 	authnServerTestActorFromClaims,
@@ -143,11 +144,7 @@ describe("OIDC sign-in", () => {
 		const { res } = await signInStart(app);
 		const line = authnServerTestSetCookieLine(res, "__Secure-authn-flow");
 
-		expect(line).toContain("Max-Age=600");
-		expect(line).toContain("Path=/auth/callback");
-		expect(line).toContain("HttpOnly");
-		expect(line).toContain("Secure");
-		expect(line).toContain("SameSite=Lax");
+		authnServerTestFlowCookieExpect(line);
 	});
 
 	it("passes authorizeParams, such as an audience", async () => {

@@ -170,7 +170,7 @@ describe("authnServerMiddlewareCreate source", () => {
 		const { authn } = await authnServerTestAppCreate();
 
 		expect(() =>
-			authnServerMiddlewareCreate(authn, { source: "header" as "bearer" }),
+			authnServerMiddlewareCreate(authn, JSON.parse('{"source":"header"}')),
 		).toThrow(
 			'authnServerMiddlewareCreate: source must be "bearer" or "cookie", found "header"',
 		);
@@ -227,7 +227,7 @@ describe("authnServerMiddlewareCreate context variables", () => {
 describe("authnServerMiddlewareCreate", () => {
 	it("names itself when the authn did not come from authnCreate", () => {
 		expect(() =>
-			authnServerMiddlewareCreate({} as never, { source: "cookie" }),
+			authnServerMiddlewareCreate(JSON.parse("{}"), { source: "cookie" }),
 		).toThrow("authnServerMiddlewareCreate: authn must come from authnCreate");
 	});
 

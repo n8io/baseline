@@ -1,4 +1,3 @@
-import { Console } from "node:console";
 import { once } from "node:events";
 import {
 	createServer,
@@ -8,7 +7,6 @@ import {
 } from "node:http";
 import { createRequire } from "node:module";
 import type { Socket } from "node:net";
-import { PassThrough } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
 	context,
@@ -21,6 +19,8 @@ import {
 } from "@opentelemetry/api";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
+import { telemetryConsoleCapture } from "./telemetry-test-fixtures/telemetry-console-capture.ts";
+import { telemetryOrigin } from "./telemetry-test-fixtures/telemetry-origin.ts";
 import { telemetryOtlpAttribute as attribute } from "./telemetry-test-fixtures/telemetry-otlp-attribute.ts";
 import { telemetryOtlpMetricNamesDecode as otlpMetricNamesDecode } from "./telemetry-test-fixtures/telemetry-otlp-metric-names-decode.ts";
 import type { TelemetryOtlpSpan as OtlpSpan } from "./telemetry-test-fixtures/telemetry-otlp-span.ts";
@@ -94,17 +94,14 @@ const collectorStart = async (): Promise<Collector> => {
 		}
 		response.writeHead(200, { "content-type": "application/x-protobuf" }).end();
 	});
-	collector.url = Object.assign(new URL("http://127.0.0.1"), {
-		port: String(port),
-	}).origin;
+	collector.url = telemetryOrigin(port);
 	return collector;
 };
 
 // Accepts every connection and never answers.
 const silentStart = async (): Promise<string> => {
 	const { port } = await serverStart(() => undefined);
-	return Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
-		.origin;
+	return telemetryOrigin(port);
 };
 
 // A collector no export reaches: it resets every connection, which the exporter fails (and
@@ -114,8 +111,7 @@ const silentStart = async (): Promise<string> => {
 const closedUrl = async (): Promise<string> => {
 	const { port, server } = await serverStart(() => undefined);
 	server.on("connection", (socket) => socket.resetAndDestroy());
-	return Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
-		.origin;
+	return telemetryOrigin(port);
 };
 
 // A collector that refuses every export with 400, which the exporter does not retry: the export
@@ -126,8 +122,7 @@ const rejectingUrl = async (): Promise<string> => {
 		request.resume();
 		response.writeHead(400).end();
 	});
-	return Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
-		.origin;
+	return telemetryOrigin(port);
 };
 
 const until = async (check: () => boolean, limitMs = 5_000): Promise<void> => {
@@ -235,13 +230,7 @@ const telemetryRun = async (
 	for (const [name, value] of Object.entries(env)) {
 		process.env[name] = value;
 	}
-	const sink = new PassThrough();
-	let output = "";
-	sink.on("data", (chunk: Buffer) => {
-		output += chunk.toString();
-	});
-	const consoleOriginal = globalThis.console;
-	globalThis.console = new Console(sink);
+	const capture = telemetryConsoleCapture();
 	try {
 		telemetryStart();
 		await work(collector);
@@ -250,9 +239,14 @@ const telemetryRun = async (
 		const elapsedMs = performance.now() - startedAt;
 		await sleep(0);
 		globalsDisable();
-		return { collector, elapsedMs, output, warnings: [...warningsSeen] };
+		return {
+			collector,
+			elapsedMs,
+			output: capture.output(),
+			warnings: [...warningsSeen],
+		};
 	} finally {
-		globalThis.console = consoleOriginal;
+		capture.restore();
 	}
 };
 
@@ -267,6 +261,18 @@ const runWith = async (
 		work,
 	);
 };
+
+// The env for a collector at `url`, with `name` set to `value` unless `value` is undefined.
+const envWithSetting = (
+	only: Record<string, string>,
+	url: string,
+	name: string,
+	value: string | undefined,
+): Record<string, string> => ({
+	...only,
+	OTEL_EXPORTER_OTLP_ENDPOINT: url,
+	...(value === undefined ? {} : { [name]: value }),
+});
 
 const warningFinal = (endpoint: string): string =>
 	`Telemetry: the final export to ${endpoint} failed or timed out; unsent telemetry was lost.`;
@@ -487,7 +493,7 @@ describe("telemetryStart", () => {
 
 	it("traces an incoming http request, and not a health probe", async () => {
 		const { collector } = await runWith({}, async () => {
-			const http = require("node:http") as typeof import("node:http");
+			const http: typeof import("node:http") = require("node:http");
 			const server = http.createServer((_request, response) => {
 				response.end("ok");
 			});
@@ -572,13 +578,12 @@ describe("batch settings", () => {
 				const collector = await collectorStart();
 				const early: string[] = [];
 				await telemetryRun(
-					{
-						...only,
-						OTEL_EXPORTER_OTLP_ENDPOINT: collector.url,
-						...(value === undefined
-							? {}
-							: { [`OTEL_${prefix}_SCHEDULE_DELAY`]: value }),
-					},
+					envWithSetting(
+						only,
+						collector.url,
+						`OTEL_${prefix}_SCHEDULE_DELAY`,
+						value,
+					),
 					collector,
 					async () => {
 						count(1);
@@ -738,13 +743,12 @@ describe("metric reader settings", () => {
 			const collector = await collectorStart();
 			const early: string[] = [];
 			await telemetryRun(
-				{
-					...only,
-					OTEL_EXPORTER_OTLP_ENDPOINT: collector.url,
-					...(value === undefined
-						? {}
-						: { OTEL_METRIC_EXPORT_INTERVAL: value }),
-				},
+				envWithSetting(
+					only,
+					collector.url,
+					"OTEL_METRIC_EXPORT_INTERVAL",
+					value,
+				),
 				collector,
 				async () => {
 					metrics.getMeter("test").createCounter("work.count").add(1);
@@ -912,7 +916,9 @@ describe("telemetryShutdown", () => {
 			// the server's socket closes after that report, never before it.
 			await Promise.all(
 				held.splice(0).map((answer) => {
-					const closed = once(answer.socket as Socket, "close");
+					const { socket } = answer;
+					if (socket === null) throw new Error("answer has no socket");
+					const closed = once(socket, "close");
 					answer.writeHead(400, { connection: "close" }).end();
 					return closed;
 				}),
