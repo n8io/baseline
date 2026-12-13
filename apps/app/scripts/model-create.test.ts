@@ -506,7 +506,7 @@ describe("modelNextStepsText", () => {
 });
 
 describe("the model-create command", () => {
-	const script = new URL("./model-create-cli.ts", import.meta.url).pathname;
+	const script = new URL("./model-create.ts", import.meta.url).pathname;
 	const command = (...args: string[]) =>
 		spawnSync(process.execPath, [script, ...args], {
 			cwd: appRoot,
