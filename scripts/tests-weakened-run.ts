@@ -47,15 +47,18 @@ if (import.meta.main) {
 			}));
 		const files = changes
 			.filter(({ basePath }) => testsWeakenedFilePattern.test(basePath))
-			.map(({ basePath, headPath, path }) => ({
-				baseExpects: testsWeakenedExpectsCount(show(base, basePath)),
-				// A rename out of the test pattern is a deletion.
-				headExpects:
-					headPath === undefined || !testsWeakenedFilePattern.test(headPath)
+			.map(({ basePath, headPath, path }) => {
+				// A rename out of the test pattern is a deletion, named by the path it had.
+				const moved =
+					headPath === undefined || !testsWeakenedFilePattern.test(headPath);
+				return {
+					baseExpects: testsWeakenedExpectsCount(show(base, basePath)),
+					headExpects: moved
 						? undefined
-						: testsWeakenedExpectsCount(show("HEAD", headPath)),
-				path,
-			}));
+						: testsWeakenedExpectsCount(show("HEAD", path)),
+					path: moved ? basePath : path,
+				};
+			});
 		const configs = changes
 			.filter(({ basePath }) => testsWeakenedConfigPattern.test(basePath))
 			.filter(({ basePath, headPath }) =>
