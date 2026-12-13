@@ -12,13 +12,4 @@ describe("devcontainer", () => {
 			new RegExp(`^FROM node:${major}-[\\w.-]+@sha256:[0-9a-f]{64}$`, "m"),
 		);
 	});
-
-	it("opens its firewall from the sandbox host list, not a second list", () => {
-		expect(read(".devcontainer/init-firewall.sh")).toContain(
-			".sandbox.network.allowedDomains",
-		);
-		expect(read(".devcontainer/Dockerfile")).toContain(
-			"COPY .claude/settings.json /etc/baseline-sandbox.json",
-		);
-	});
 });

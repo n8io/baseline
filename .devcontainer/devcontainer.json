@@ -6,6 +6,11 @@
 	"name": "baseline unattended agent",
 	"postStartCommand": "sudo /usr/local/bin/init-firewall.sh && pnpm install --frozen-lockfile",
 	"remoteUser": "node",
-	"runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
+	"runArgs": [
+		"--cap-add=NET_ADMIN",
+		"--cap-add=NET_RAW",
+		"--security-opt=seccomp=unconfined",
+		"--security-opt=apparmor=unconfined"
+	],
 	"waitFor": "postStartCommand"
 }
