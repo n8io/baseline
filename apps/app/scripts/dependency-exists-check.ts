@@ -24,7 +24,7 @@ export const dependencyExistsCheck = ({
 	if (packument === null) return `${name} is not on npm`;
 	if (exact.test(spec) && packument.versions?.[spec] === undefined)
 		return `${name}@${spec} is not on npm`;
-	const created = packument.time?.created;
+	const created = packument.time?.["created"];
 	if (skipAge) return null;
 	if (created === undefined) return `${name} has no publish date on npm`;
 	const ageMinutes = (now - Date.parse(created)) / 60_000;
