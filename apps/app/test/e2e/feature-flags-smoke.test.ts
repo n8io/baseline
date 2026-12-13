@@ -1,7 +1,9 @@
-import { type Browser, chromium } from "playwright";
+import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
-import { teardownLane, teardownRun } from "./teardown.ts";
+import type { UiServer } from "../../scripts/ui-server.ts";
+import { uiBrowserStart, uiBrowserStop } from "./ui-browser.ts";
+import { uiConsoleErrorsCollect } from "./ui-console-errors.ts";
+import { uiSignIn } from "./ui-sign-in.ts";
 
 // The feature-flags Piece's page renders and its client hydrates. A form submitted on a hydrated page
 // navigates without a full load, so a marker set on the window survives it. Without a client-side ID
@@ -11,30 +13,18 @@ let server: UiServer;
 let browser: Browser;
 
 beforeAll(async () => {
-	server = await uiServerStart();
-	browser = await chromium.launch();
+	({ browser, server } = await uiBrowserStart());
 });
 
-afterAll(async () => {
-	await teardownRun([
-		teardownLane("browser", () => browser?.close()),
-		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
-	]);
-});
+afterAll(() => uiBrowserStop({ browser, server }));
 
 describe("feature flags on the page", () => {
 	it("hydrates the list with the feature flags piece in the page", async () => {
 		const context = await browser.newContext();
 		const page = await context.newPage();
-		const consoleErrors: string[] = [];
-		page.on("console", (message) => {
-			if (message.type() === "error") consoleErrors.push(message.text());
-		});
-		page.on("pageerror", (error) => consoleErrors.push(error.message));
+		const consoleErrors = uiConsoleErrorsCollect(page);
 		try {
-			await page.goto(new URL("/auth/sign-in", server.url).href);
-			await page.getByRole("button", { name: "Dev user" }).click();
-			await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
+			await uiSignIn(page, server);
 			await page.getByLabel("Name").waitFor();
 
 			const name = `flags${Math.random().toString(36).slice(2, 10)}`;

@@ -1,34 +1,23 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { integrationDatabaseCreate } from "./integration-database.ts";
+import { integrationServerStart } from "./integration-server.ts";
+import { integrationServerPageGet } from "./integration-server-page.ts";
 import { integrationSignIn, type SignedIn } from "./integration-sign-in.ts";
-import {
-	type ProductionServer,
-	productionServerStart,
-} from "./production-server.ts";
+import type { ProductionServer } from "./production-server.ts";
 
 let server: ProductionServer;
-let drop: () => Promise<void>;
 let session: SignedIn;
 
 beforeAll(async () => {
-	const database = await integrationDatabaseCreate();
-	drop = database.drop;
-	server = await productionServerStart({
-		databaseUrl: database.databaseUrl,
-	});
+	server = await integrationServerStart();
 	session = await integrationSignIn(server.url);
 });
 
 afterAll(async () => {
 	await server?.stop();
-	await drop?.();
 });
 
 const page = (path: string) =>
-	fetch(`${server.url}${path}`, {
-		headers: { cookie: session.cookie },
-		redirect: "manual",
-	});
+	integrationServerPageGet({ path, server, session });
 
 describe("server-rendered foo pages on the production build", () => {
 	it("renders the list page and its create form as HTML", async () => {
