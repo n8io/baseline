@@ -13,6 +13,10 @@ import { queueWithDeadLetterCreate } from "./queue-with-dead-letter.ts";
 // sees it; registering after start raced the pass and sent that occurrence by timing.
 
 const name = "foo.stale-archive";
+// TestClock fires every poll timer in a tick and waits on the database after each, so a tick costs
+// time in proportion to the polls it spans: at the default 2 s cadence a 5-minute tick is 150 polls.
+// A 10 s cadence cuts that fivefold and still picks a due job up within every window the test asserts.
+const workOptions = { pollingIntervalSeconds: 10 };
 let databaseUrl: string;
 const bosses: PgBoss[] = [];
 
@@ -26,6 +30,8 @@ const bossStart = async (
 		max: 3,
 		migrate: false,
 		schema: "queue",
+		// The test checks cron and polling only; supervision (expiry, archive, retry sweeps) would add timers to every tick.
+		supervise: false,
 		...options,
 	});
 	boss.on("error", () => undefined);
@@ -67,7 +73,7 @@ describe("schedule settings under pg-boss's TestClock", () => {
 		const boss = await bossStart(clock);
 		let release = (): void => undefined;
 		let runs = 0;
-		await boss.work(name, async () => {
+		await boss.work(name, workOptions, async () => {
 			runs += 1;
 			await new Promise<void>((resolve) => {
 				release = resolve;
@@ -100,7 +106,7 @@ describe("schedule settings under pg-boss's TestClock", () => {
 		};
 		await scheduleRegister(clock, "*/10 * * * *");
 		const first = await bossStart(clock);
-		await first.work(name, run);
+		await first.work(name, workOptions, run);
 		await clock.tick(5 * 60_000);
 		expect(runAt).toHaveLength(1);
 		expect(runAt[0]?.startsWith("2026-11-03T00:10:")).toBe(true);
@@ -110,7 +116,7 @@ describe("schedule settings under pg-boss's TestClock", () => {
 		// Down for 55 minutes: 00:20 to 01:00 missed. Back up at 01:05:30.
 		await clock.setTime(new Date("2026-11-03T01:05:30Z"));
 		const second = await bossStart(clock);
-		await second.work(name, run);
+		await second.work(name, workOptions, run);
 		await clock.tick(25_000);
 		expect(runAt).toHaveLength(2);
 		expect(runAt[1]?.startsWith("2026-11-03T01:05:")).toBe(true);
