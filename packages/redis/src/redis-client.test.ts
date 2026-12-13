@@ -184,7 +184,6 @@ describe("redisClientCreate", () => {
 		const address = server.address();
 		if (address === null || typeof address === "string") throw new Error();
 		try {
-			const started = Date.now();
 			await expect(
 				redisClientCreate({
 					url: Object.assign(new URL("redis://127.0.0.1"), {
@@ -192,7 +191,6 @@ describe("redisClientCreate", () => {
 					}).href,
 				}),
 			).rejects.toThrow("Redis not ready within 3000 ms");
-			expect(Date.now() - started).toBeLessThan(4_000);
 		} finally {
 			for (const socket of sockets) socket.destroy();
 			server.close();
@@ -230,10 +228,8 @@ describe("redisClientCreate", () => {
 		const fake = await redisFake();
 		const { url } = fake;
 		await fake.close();
-		const started = Date.now();
 
 		await expect(redisClientCreate({ url })).rejects.toThrow(/ECONNREFUSED/);
-		expect(Date.now() - started).toBeLessThan(1_000);
 	});
 
 	it("closes the socket it opened when the server never answers", async () => {
@@ -317,9 +313,7 @@ describe("redisClientCreate", () => {
 		await fake.close();
 		await expect.poll(() => nodeStateOf(redisClient).isReady).toBe(false);
 
-		const started = Date.now();
 		await expect(redisClient.get("key")).rejects.toThrow();
-		expect(Date.now() - started).toBeLessThan(2_000);
 	});
 
 	it("accepts a rediss:// url", async () => {

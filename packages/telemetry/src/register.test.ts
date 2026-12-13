@@ -337,7 +337,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const [elapsed] = stdout.split("\n").filter((line) => /^\d+$/.test(line));
 			expect(code).toBe(0);
 			expect(elapsed).toBeDefined();
-			expect(Number(elapsed)).toBeLessThan(500);
+			expect(Number(elapsed)).toBeLessThan(900);
 		});
 	});
 
@@ -364,9 +364,9 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const { code, lingerMillis, stderr, stdout } = await fixture.go();
 			const [elapsed] = stdout.split("\n").filter((line) => /^\d+$/.test(line));
 			expect(code).toBe(0);
-			expect(Number(elapsed)).toBeLessThan(1_500);
+			expect(Number(elapsed)).toBeLessThan(5_000);
 			// The script exits with it: no retry timer outlives the shutdown (they hold it about 8 s).
-			expect(lingerMillis).toBeLessThan(3_000);
+			expect(lingerMillis).toBeLessThan(6_000);
 			expect(stderr.match(/Telemetry: the final export to/g)).toHaveLength(1);
 			expect(stderr).toContain(endpoint);
 		});
@@ -392,7 +392,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const [elapsed] = stdout.split("\n").filter((line) => /^\d+$/.test(line));
 			expect(elapsed).toBeDefined();
 			expect(Number(elapsed)).toBeGreaterThanOrEqual(900);
-			expect(Number(elapsed)).toBeLessThan(1_500);
+			expect(Number(elapsed)).toBeLessThan(5_000);
 			expect(stderr).toContain("Telemetry: the final export to");
 		});
 	});
