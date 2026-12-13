@@ -64,3 +64,11 @@ describe("pr evidence", () => {
 		expect(run.stdout).toContain("no `## Evidence` section");
 	});
 });
+
+describe("pr evidence with a heading inside the code block", () => {
+	it("keeps the section open until the real next heading", () => {
+		expect(
+			prEvidenceCheck(withEvidence(`${fence}\n## pasted\nok\n${fence}`)),
+		).toEqual([]);
+	});
+});

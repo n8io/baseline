@@ -263,7 +263,7 @@ jobs:
           PULL: ${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
         run: |
           test -f scripts/pr-evidence-run.ts || { echo "pr-evidence is not on the base commit yet"; exit 0; }
-          node scripts/pr-evidence-run.ts --body "$(gh api "repos/$PULL" --jq '.body // ""')"
+          node scripts/pr-evidence-run.ts --body="$(gh api "repos/$PULL" --jq '.body // ""')"
 
   # Lints the workflows themselves: injection through expressions, over-broad permissions, unsafe triggers.
   # --offline skips the audits that need a token; .github/zizmor.yml holds every finding that stays, with its reason.

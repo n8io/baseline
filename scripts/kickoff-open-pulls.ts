@@ -18,7 +18,8 @@ export const kickoffOpenPullsFind = (
 	{ issue, repo }: { issue: number; repo: string },
 ): KickoffOpenPull[] => {
 	const pattern = new RegExp(
-		`(?<![\\w/&])#${issue}(?!\\d)|${regexpEscape(repo)}#${issue}(?!\\d)`,
+		`(?<![\\w/&])#${issue}(?!\\d)|(?<![\\w/])${regexpEscape(repo)}#${issue}(?!\\d)`,
+		"i",
 	);
 	return pulls.filter((pull) =>
 		pattern.test(`${pull.title}\n${pull.body ?? ""}`),

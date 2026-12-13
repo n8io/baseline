@@ -25,7 +25,7 @@ const legacyMarkerProblems = (
 			),
 	);
 
-const roots = ["apps", "packages", "scripts", "test", "site"];
+const roots = [".github", "apps", "packages", "scripts", "test", "site"];
 const skipped = /(^|\/)(node_modules|dist|build|\.react-router)\//;
 
 const filesRead = (): { name: string; text: string }[] =>
