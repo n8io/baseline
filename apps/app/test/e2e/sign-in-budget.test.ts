@@ -48,11 +48,12 @@ describe("sign-in page performance budget", {
 }, () => {
 	it("stays within the Lighthouse budget", async () => {
 		// CI sets LIGHTHOUSE_REPORT_DIR, so a failed budget comes with its long tasks and requests to read.
-		const { measured } = await lighthouseBudgetMeasure({
+		const { lhr, measured } = await lighthouseBudgetMeasure({
 			port,
 			reportName: "sign-in",
 			url: new URL("/auth/sign-in", server.url).href,
 		});
+		expect(lhr?.runtimeError).toBeUndefined();
 		// A NaN fails every comparison below, so a missing audit fails the test instead of passing it.
 		expect(measured.score).toBeGreaterThanOrEqual(budget.scoreMin);
 		expect(measured.lcpMs).toBeLessThanOrEqual(budget.lcpMsMax);

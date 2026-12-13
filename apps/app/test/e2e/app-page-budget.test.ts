@@ -113,6 +113,7 @@ const measure = async (url: string): Promise<Measured> => {
 			"root",
 		url,
 	});
+	expect(lhr?.runtimeError).toBeUndefined();
 	const audits = Object.values(lhr?.audits ?? {})
 		.filter((audit) => audit.score !== null && audit.score < 1)
 		.map(

@@ -1,7 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import lighthouse from "lighthouse";
-import { expect } from "vitest";
 import { lighthouseFlags } from "./lighthouse-flags.ts";
 import { lighthouseMedianRun } from "./lighthouse-median-run.ts";
 
@@ -44,7 +43,6 @@ export const lighthouseBudgetMeasure = async ({
 		}),
 	);
 	const lhr = result?.lhr;
-	expect(lhr?.runtimeError).toBeUndefined();
 	const reportDir = process.env["LIGHTHOUSE_REPORT_DIR"];
 	if (reportDir !== undefined && reportDir !== "") {
 		mkdirSync(reportDir, { recursive: true });
