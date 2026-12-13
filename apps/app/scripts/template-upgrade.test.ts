@@ -549,8 +549,8 @@ describe("templateUpgradeRun", () => {
 		using folder = projectCreate("one\ntwo\nthree\nfour\nfive\n");
 		const app = folder.path;
 		const own = {
-			path: "scripts/template-render.ts",
-			text: 'export const templateFilesRender = (files) => [...files.filter((f) => f.path !== "scripts/template-render.ts"), { path: "src/own.ts", text: "own\\n" }];\n',
+			path: "scripts/template-render-tree.ts",
+			text: 'export const templateFilesRender = (files) => [...files.filter((f) => f.path !== "scripts/template-render-tree.ts"), { path: "src/own.ts", text: "own\\n" }];\n',
 		};
 		const withOwn: UpgradeTools = {
 			...tools,
@@ -575,7 +575,7 @@ describe("templateUpgradeRun", () => {
 		using folder = projectCreate("one\ntwo\nthree\nfour\nfive\n");
 		const app = folder.path;
 		const entry = {
-			path: "scripts/template-render.ts",
+			path: "scripts/template-render-tree.ts",
 			text: 'import { ownFile } from "./template-render-own.ts";\nexport const templateFilesRender = (files) => [...files.filter((f) => !f.path.startsWith("scripts/")), ownFile];\n',
 		};
 		const part = {

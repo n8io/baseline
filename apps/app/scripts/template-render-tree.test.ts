@@ -676,7 +676,7 @@ describe("templateExportOwn", () => {
 		const scripts = join(work.path, "apps/app/scripts");
 		mkdirSync(scripts, { recursive: true });
 		writeFileSync(
-			join(scripts, "template-render.ts"),
+			join(scripts, "template-render-release.ts"),
 			'export const templateExport = (checkout: string, ref: string) => [{ path: "own.txt", text: checkout + ref }];\n',
 		);
 		expect(await templateExportOwn(work.path, "app@9.9.9")).toEqual([
@@ -712,14 +712,13 @@ describe("templateFinish", () => {
 	});
 });
 
-// template-upgrade writes a release's template-render.ts and template-render-*.ts modules alone
+// template-upgrade writes a release's template-render-*.ts modules alone
 // into a folder and imports them (releaseRender), so they import only node: builtins and each
 // other, and the copy of processRun stays the same.
 describe("template-render modules on their own", () => {
 	const read = (name: string) =>
 		readFileSync(new URL(name, import.meta.url), "utf8");
 	const modules = [
-		"./template-render.ts",
 		...readdirSync(new URL(".", import.meta.url))
 			.filter((name) => /^template-render-[a-z]+\.ts$/.test(name))
 			.map((name) => `./${name}`),

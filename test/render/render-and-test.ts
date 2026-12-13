@@ -266,7 +266,7 @@ const main = async () => {
 	);
 	if (sdkChanged.length > 0) {
 		throw new Error(
-			`pnpm sdk-generate changed the rendered ${sdkChanged.join(" and ")}: the render (sdkFileRender in template-render.ts) and the generator disagree`,
+			`pnpm sdk-generate changed the rendered ${sdkChanged.join(" and ")}: the render (sdkFileRender in template-render-files.ts) and the generator disagree`,
 		);
 	}
 

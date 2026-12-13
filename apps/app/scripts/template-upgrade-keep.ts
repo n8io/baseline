@@ -32,7 +32,7 @@ export const changelogBetween = ({
 		.trim();
 };
 
-const renderEntry = "scripts/template-render.ts";
+const renderEntry = "scripts/template-render-tree.ts";
 
 // The relative modules a file imports or re-exports.
 const importsRelative = (text: string): string[] =>
