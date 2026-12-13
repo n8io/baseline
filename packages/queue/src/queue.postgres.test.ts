@@ -35,11 +35,11 @@ const poolCreate = (): pg.Pool => {
 // A pool in front of the real one that records every query and, on demand, fails or hangs them
 // all, as a Postgres outage or a silent server does.
 const poolWrap = (pgPool: pg.Pool) => {
-	const state = {
-		hung: [] as ((error: Error) => void)[],
-		mode: "ok" as "fail" | "hang" | "ok",
-		queries: [] as unknown[][],
-	};
+	const state: {
+		hung: ((error: Error) => void)[];
+		mode: "fail" | "hang" | "ok";
+		queries: unknown[][];
+	} = { hung: [], mode: "ok", queries: [] };
 	const sql: QueueSql = {
 		query: (text, values) => {
 			state.queries.push([text, values]);
@@ -51,7 +51,7 @@ const poolWrap = (pgPool: pg.Pool) => {
 					state.hung.push(reject);
 				});
 			}
-			return pgPool.query(text, values as unknown[] | undefined);
+			return pgPool.query(text, values && [...values]);
 		},
 	};
 	return { sql, state };
@@ -262,7 +262,7 @@ describe("queueCreate", () => {
 		const already = new TypeError("already an Error");
 
 		// pg-boss types the event as an Error, and then sends this.
-		boss.emit("error", reported as unknown as Error);
+		Reflect.apply(boss.emit, boss, ["error", reported]);
 		boss.emit("error", already);
 
 		expect(error.calls).toHaveLength(2);
@@ -270,7 +270,7 @@ describe("queueCreate", () => {
 			{ err: expect.any(Error), queue: "foo.stale-archive" },
 			"Queue error",
 		]);
-		const logged = error.calls.map((call) => (call[0] as { err: Error }).err);
+		const logged = error.calls.map((call) => Reflect.get(call[0] ?? {}, "err"));
 		expect(logged[0]?.message).toBe(reported.message);
 		expect(logged[0]?.stack).toBe(reported.stack);
 		expect(logged[0]?.cause).toBe(reported);
@@ -413,10 +413,10 @@ describe("queueCreate", () => {
 			const boss = bossGet(queue);
 			const stopReal = boss.stop.bind(boss);
 			// Records each stop, then runs the real one.
-			boss.stop = ((...args: Parameters<typeof boss.stop>) => {
+			boss.stop = (...args: Parameters<typeof boss.stop>) => {
 				stops.push(args);
 				return stopReal(...args);
-			}) as typeof boss.stop;
+			};
 		}
 
 		expect(stops).toEqual([[{ graceful: true, timeout: 15_000 }]]);

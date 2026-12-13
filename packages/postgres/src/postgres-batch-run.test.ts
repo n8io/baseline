@@ -1,9 +1,13 @@
 import { ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
-import { type PostgresPool, postgresBatchRun } from "./index.ts";
+import { type PostgresTransactionRunPool, postgresBatchRun } from "./index.ts";
 
 const batch = async () => ok(0);
-const pgPool = {} as PostgresPool;
+const pgPool: PostgresTransactionRunPool = {
+	connect: async () => {
+		throw new Error("the pool was touched");
+	},
+};
 
 describe("postgresBatchRun", () => {
 	it.each([0, -1, 1.5, 2_147_483_648])(
