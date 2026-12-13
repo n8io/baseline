@@ -1,13 +1,21 @@
 // The multi-arch index digest of a Docker Hub tag, the value `docker buildx imagetools inspect`
 // prints, read from the registry so no Docker daemon is needed.
 export const nodeImageDigest = async (tag: string): Promise<string> => {
-	const token = (await (
+	const body: unknown = await (
 		await fetch(
 			new URL(
 				"https://auth.docker.io/token?service=registry.docker.io&scope=repository:library/node:pull",
 			),
 		)
-	).json()) as { token: string };
+	).json();
+	if (
+		typeof body !== "object" ||
+		body === null ||
+		!("token" in body) ||
+		typeof body.token !== "string"
+	) {
+		throw new Error("the Docker registry sent no pull token");
+	}
 	const response = await fetch(
 		new URL(
 			`/v2/library/node/manifests/${tag}`,
@@ -19,7 +27,7 @@ export const nodeImageDigest = async (tag: string): Promise<string> => {
 					"application/vnd.oci.image.index.v1+json",
 					"application/vnd.docker.distribution.manifest.list.v2+json",
 				].join(", "),
-				authorization: `Bearer ${token.token}`,
+				authorization: `Bearer ${body.token}`,
 			},
 			method: "HEAD",
 		},

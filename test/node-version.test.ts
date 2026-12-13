@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { enginesRead } from "../scripts/engines-read.ts";
 import { manifestsList } from "../scripts/manifests-list.ts";
-import { nodeImages } from "../scripts/node-images-sync.ts";
+import { nodeImages } from "../scripts/node-images.ts";
 import { nodeMajorRead } from "../scripts/node-major-read.ts";
 import { nodeProseFiles } from "../scripts/node-prose-files.ts";
 import { nodeProsePattern } from "../scripts/node-prose-pattern.ts";
