@@ -16,7 +16,6 @@ import { baselinePackagesPinned } from "../scripts/baseline-packages-pinned.ts";
 import { ciDispatch } from "../scripts/ci-dispatch.ts";
 import { envFilesWrite } from "../scripts/env-files-write.ts";
 import { glossaryTerm } from "../scripts/glossary-term.ts";
-import { guardrailCheck } from "../scripts/guardrail-check.ts";
 import { mergeSettingsCall } from "../scripts/merge-settings-call.ts";
 import { npmVersionsWait } from "../scripts/npm-versions-wait.ts";
 import { piecesRemovalOrder } from "../scripts/pieces-removal-order.ts";
@@ -417,10 +416,9 @@ describe("app-create", () => {
 		});
 		expect(rule("required_status_checks")?.parameters).toEqual({
 			do_not_enforce_on_create: false,
-			required_status_checks: [
-				...requiredJobs.map((job) => ({ context: `ci / ${job}` })),
-				{ context: guardrailCheck },
-			],
+			required_status_checks: requiredJobs.map((job) => ({
+				context: `ci / ${job}`,
+			})),
 			strict_required_status_checks_policy: false,
 		});
 	});
@@ -528,7 +526,7 @@ describe("app-create", () => {
 			});
 
 			expect(rulesetReconcile({ gh, repository: "n8io/x" })).toBe(
-				"Updated the ci ruleset on n8io/x: changed bypass_actors, changed rule required_status_checks (added ci / gate, guardrail-approval / approval; removed ci / check), added rule deletion, added rule non_fast_forward, added rule pull_request",
+				"Updated the ci ruleset on n8io/x: changed bypass_actors, changed rule required_status_checks (added ci / gate; removed ci / check), added rule deletion, added rule non_fast_forward, added rule pull_request",
 			);
 			expect(calls.at(-1)).toEqual({
 				args: [
@@ -579,7 +577,7 @@ describe("app-create", () => {
 			expect(
 				rulesetChangesFind({ current, wanted: rulesetBodyCreate() }),
 			).toEqual([
-				"changed rule required_status_checks (added ci / gate, guardrail-approval / approval; removed ci / browser, ci / check, ci / image, ci / integration, ci / pieces, ci / sast, ci / unit)",
+				"changed rule required_status_checks (added ci / gate; removed ci / browser, ci / check, ci / image, ci / integration, ci / pieces, ci / sast, ci / unit)",
 			]);
 		});
 
