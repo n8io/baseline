@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { type AddressInfo, createServer as createNetServer } from "node:net";
 import { context, logs, metrics, propagation, trace } from "@opentelemetry/api";
 import protobuf from "protobufjs";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
 
 // Its own file, so the SDK starts here for the first or second time in this worker. Every
@@ -114,7 +114,7 @@ const envNames = [
 ] as const;
 const envSaved = envNames.map((name) => [name, process.env[name]] as const);
 
-const afterEachRun = async (): Promise<void> => {
+const telemetryReset = async (): Promise<void> => {
 	await telemetryShutdown();
 	trace.disable();
 	metrics.disable();
@@ -138,10 +138,8 @@ const afterEachRun = async (): Promise<void> => {
 	);
 };
 
-afterEach(afterEachRun);
-
-// Redis runs while the file is collected, where no test timeout applies: requiring its 650 modules
-// takes seconds on a busy machine.
+// Redis and pg run while the file is collected, where no test timeout applies: requiring their
+// modules takes seconds on a busy machine.
 const redisSpans = await spansRun(async () => {
 	const { createClient } = require("redis") as typeof import("redis");
 	// Answers every command with OK: one reply per RESP array a chunk holds.
@@ -168,7 +166,32 @@ const redisSpans = await spansRun(async () => {
 		client.destroy();
 	}
 });
-await afterEachRun();
+await telemetryReset();
+
+const closed = await closedUrl();
+const pgSpans = await spansRun(async () => {
+	const { Client } = require("pg") as {
+		Client: new (options: { connectionString: string }) => PgClient;
+	};
+	// Nothing listens. A query sent while its client connects fails with the connection,
+	// and its span still ends.
+	const queryFailed = (text: string): Promise<unknown> => {
+		const client = new Client({
+			connectionString: `${closed.replace("http", "postgres")}/foos`,
+		});
+		const connected = client.connect().catch(() => undefined);
+		return Promise.all([
+			connected,
+			client.query(text, ["canary"]).catch(() => undefined),
+		]);
+	};
+	await queryFailed("SELECT $1 AS outside");
+	await trace.getTracer("test").startActiveSpan("inside", async (span) => {
+		await queryFailed("SELECT $1 AS inside");
+		span.end();
+	});
+});
+await telemetryReset();
 
 describe("telemetryStart's database instrumentations", () => {
 	it("makes a Redis span for a command inside a span, and none outside one", () => {
@@ -181,36 +204,13 @@ describe("telemetryStart's database instrumentations", () => {
 		]);
 	});
 
-	it("makes a pg span for a query inside a span, none outside one, and exports no query values", async () => {
-		const closed = await closedUrl();
-		const spans = await spansRun(async () => {
-			const { Client } = require("pg") as {
-				Client: new (options: { connectionString: string }) => PgClient;
-			};
-			// Nothing listens. A query sent while its client connects fails with the connection,
-			// and its span still ends.
-			const queryFailed = (text: string): Promise<unknown> => {
-				const client = new Client({
-					connectionString: `${closed.replace("http", "postgres")}/foos`,
-				});
-				const connected = client.connect().catch(() => undefined);
-				return Promise.all([
-					connected,
-					client.query(text, ["canary"]).catch(() => undefined),
-				]);
-			};
-			await queryFailed("SELECT $1 AS outside");
-			await trace.getTracer("test").startActiveSpan("inside", async (span) => {
-				await queryFailed("SELECT $1 AS inside");
-				span.end();
-			});
-		});
-		const queries = spans.filter(
+	it("makes a pg span for a query inside a span, none outside one, and exports no query values", () => {
+		const queries = pgSpans.filter(
 			(span) => attribute(span, "db.query.text") !== undefined,
 		);
 		expect(queries.map((span) => attribute(span, "db.query.text"))).toEqual([
 			"SELECT $1 AS inside",
 		]);
-		expect(JSON.stringify(spans)).not.toContain("canary");
+		expect(JSON.stringify(pgSpans)).not.toContain("canary");
 	});
 });
