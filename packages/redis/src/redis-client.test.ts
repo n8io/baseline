@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { createServer, type Socket } from "node:net";
+import { createServer, type Server, type Socket } from "node:net";
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { describe, expect, it } from "vitest";
 import { type RedisClient, redisClientCreate } from "./index.ts";
@@ -8,6 +8,15 @@ import { redisLoggerDefault } from "./redis-logger-default.ts";
 // The state node-redis keeps, which the Package's RedisClient type leaves out on purpose.
 const nodeStateOf = (client: RedisClient) =>
 	client as unknown as { isOpen: boolean; isReady: boolean };
+
+// Starts `server` on a free local port and resolves with its address.
+const listenOnFreePort = async (server: Server) => {
+	server.listen(0, "127.0.0.1");
+	await once(server, "listening");
+	const address = server.address();
+	if (address === null || typeof address === "string") throw new Error();
+	return address;
+};
 
 // A fake Redis on a local port: it answers every command with +OK and records each one, so the
 // tests see what the client sends and how it reconnects without a real server.
@@ -47,10 +56,7 @@ const redisFake = async ({
 		});
 		if (closeAfterFirst && connectedAt.length > 1) socket.destroy();
 	});
-	server.listen(0, "127.0.0.1");
-	await once(server, "listening");
-	const address = server.address();
-	if (address === null || typeof address === "string") throw new Error();
+	const address = await listenOnFreePort(server);
 	return {
 		close: async (): Promise<void> => {
 			for (const socket of sockets) socket.destroy();
@@ -67,6 +73,34 @@ const redisFake = async ({
 			port: String(address.port),
 		}).href,
 	};
+};
+
+// A server that accepts connections and never answers; `resume` makes it see the client close.
+const redisSilent = async () => {
+	const sockets: Socket[] = [];
+	const server = createServer((socket) => {
+		socket.resume();
+		sockets.push(socket);
+	});
+	const address = await listenOnFreePort(server);
+	return {
+		close: () => {
+			for (const socket of sockets) socket.destroy();
+			server.close();
+		},
+		sockets,
+		url: Object.assign(new URL("redis://127.0.0.1"), {
+			port: String(address.port),
+		}).href,
+	};
+};
+
+// The url of a Redis that was listening and is gone, so connecting is refused.
+const redisUrlRefused = async () => {
+	const fake = await redisFake();
+	const { url } = fake;
+	await fake.close();
+	return url;
 };
 
 describe("redisClientCreate", () => {
@@ -177,23 +211,13 @@ describe("redisClientCreate", () => {
 	});
 
 	it("rejects within 3 s when the server accepts and never answers", async () => {
-		const sockets: Socket[] = [];
-		const server = createServer((socket) => sockets.push(socket));
-		server.listen(0, "127.0.0.1");
-		await once(server, "listening");
-		const address = server.address();
-		if (address === null || typeof address === "string") throw new Error();
+		const silent = await redisSilent();
 		try {
-			await expect(
-				redisClientCreate({
-					url: Object.assign(new URL("redis://127.0.0.1"), {
-						port: String(address.port),
-					}).href,
-				}),
-			).rejects.toThrow("Redis not ready within 3000 ms");
+			await expect(redisClientCreate({ url: silent.url })).rejects.toThrow(
+				"Redis not ready within 3000 ms",
+			);
 		} finally {
-			for (const socket of sockets) socket.destroy();
-			server.close();
+			silent.close();
 		}
 	});
 
@@ -225,37 +249,21 @@ describe("redisClientCreate", () => {
 			logger: redisLoggerDefault(),
 			method: "error",
 		});
-		const fake = await redisFake();
-		const { url } = fake;
-		await fake.close();
+		const url = await redisUrlRefused();
 
 		await expect(redisClientCreate({ url })).rejects.toThrow(/ECONNREFUSED/);
 	});
 
 	it("closes the socket it opened when the server never answers", async () => {
-		const sockets: Socket[] = [];
-		const server = createServer((socket) => {
-			// Reading keeps the socket flowing, so it sees the client close.
-			socket.resume();
-			sockets.push(socket);
-		});
-		server.listen(0, "127.0.0.1");
-		await once(server, "listening");
-		const address = server.address();
-		if (address === null || typeof address === "string") throw new Error();
+		const silent = await redisSilent();
 		try {
-			await expect(
-				redisClientCreate({
-					url: Object.assign(new URL("redis://127.0.0.1"), {
-						port: String(address.port),
-					}).href,
-				}),
-			).rejects.toThrow("Redis not ready within 3000 ms");
-			const [socket] = sockets;
+			await expect(redisClientCreate({ url: silent.url })).rejects.toThrow(
+				"Redis not ready within 3000 ms",
+			);
+			const [socket] = silent.sockets;
 			await expect.poll(() => socket?.destroyed).toBe(true);
 		} finally {
-			for (const socket of sockets) socket.destroy();
-			server.close();
+			silent.close();
 		}
 	});
 
@@ -321,9 +329,7 @@ describe("redisClientCreate", () => {
 			logger: redisLoggerDefault(),
 			method: "error",
 		});
-		const fake = await redisFake();
-		const { url } = fake;
-		await fake.close();
+		const url = await redisUrlRefused();
 
 		await expect(
 			redisClientCreate({ url: url.replace("redis:", "rediss:") }),
