@@ -55,11 +55,9 @@ describe("service image bump", () => {
 
 	it("reads an image under a registry host and path", () => {
 		expect(
-			serviceImagesRead(
-				`image: docker.flipt.io/flipt/flipt:v2@sha256:${oldDigest}`,
-			),
+			serviceImagesRead(`image: ghcr.io/flipt-io/flipt:v2@sha256:${oldDigest}`),
 		).toEqual([
-			{ digest: oldDigest, name: "docker.flipt.io/flipt/flipt", tag: "v2" },
+			{ digest: oldDigest, name: "ghcr.io/flipt-io/flipt", tag: "v2" },
 		]);
 	});
 
@@ -82,7 +80,7 @@ describe("service image bump", () => {
 			}
 		}
 		expect([...digests.keys()].sort()).toEqual([
-			"docker.flipt.io/flipt/flipt:v2",
+			"ghcr.io/flipt-io/flipt:v2",
 			"postgres:18",
 			"redis:8",
 		]);
