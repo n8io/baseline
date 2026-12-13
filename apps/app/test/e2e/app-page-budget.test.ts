@@ -1,9 +1,8 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import lighthouse from "lighthouse";
 import { type BrowserContext, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -12,10 +11,10 @@ import {
 	uiServerStart,
 } from "../../scripts/ui-server.ts";
 import {
-	lighthouseFlags,
-	lighthouseFlagsTestTimeoutMs,
-} from "./lighthouse-flags.ts";
-import { lighthouseMedianRun } from "./lighthouse-median-run.ts";
+	type LighthouseBudgetMeasured,
+	lighthouseBudgetMeasure,
+} from "./lighthouse-budget-measure.ts";
+import { lighthouseFlagsTestTimeoutMs } from "./lighthouse-flags.ts";
 import { teardownLane, teardownRun, teardownStepTimed } from "./teardown.ts";
 
 // Reads and runs no file of the app, only a temporary browser profile and pgrep.
@@ -102,54 +101,19 @@ afterAll(async () => {
 	]);
 });
 
-type Measured = {
-	bytes: number;
-	cls: number;
-	lcpMs: number;
-	report: string;
-	requests: number;
-	score: number;
-	tbtMs: number;
-};
-
-// When LIGHTHOUSE_REPORT_DIR is set (CI sets it), each run's full Lighthouse report is written there,
-// so a failed budget comes with the LCP element and every request's timing to read, not only the numbers.
-const reportWrite = (url: string, lhr: unknown) => {
-	const dir = process.env["LIGHTHOUSE_REPORT_DIR"];
-	if (dir === undefined || dir === "") return;
-	mkdirSync(dir, { recursive: true });
-	const name =
-		new URL(url).pathname.replace(/[^\w]+/g, "_").replace(/^_|_$/g, "") ||
-		"root";
-	writeFileSync(join(dir, `${name}.json`), JSON.stringify(lhr, null, 2));
-};
+type Measured = LighthouseBudgetMeasured & { report: string };
 
 // On a failure the report names every metric and each audit that did not score 1, with the long
 // tasks, so the number that moved shows its cause.
 const measure = async (url: string): Promise<Measured> => {
-	const result = await lighthouseMedianRun(() =>
-		lighthouse(url, {
-			logLevel: "error",
-			onlyCategories: ["performance"],
-			output: "json",
-			port,
-			...lighthouseFlags,
-		}),
-	);
-	const lhr = result?.lhr;
+	const { lhr, measured } = await lighthouseBudgetMeasure({
+		port,
+		reportName:
+			new URL(url).pathname.replace(/[^\w]+/g, "_").replace(/^_|_$/g, "") ||
+			"root",
+		url,
+	});
 	expect(lhr?.runtimeError).toBeUndefined();
-	reportWrite(url, lhr);
-	const numberOf = (id: string): number =>
-		lhr?.audits[id]?.numericValue ?? Number.NaN;
-	const requests = lhr?.audits["network-requests"]?.details;
-	const measured = {
-		bytes: numberOf("total-byte-weight"),
-		cls: numberOf("cumulative-layout-shift"),
-		lcpMs: numberOf("largest-contentful-paint"),
-		requests: requests?.type === "table" ? requests.items.length : Number.NaN,
-		score: lhr?.categories["performance"]?.score ?? Number.NaN,
-		tbtMs: numberOf("total-blocking-time"),
-	};
 	const audits = Object.values(lhr?.audits ?? {})
 		.filter((audit) => audit.score !== null && audit.score < 1)
 		.map(

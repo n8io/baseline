@@ -1,25 +1,14 @@
 import { existsSync, readdirSync } from "node:fs";
 import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	type ApiShapeDocument,
 	apiShapeProblems,
 } from "../../scripts/api-shape.ts";
-import {
-	type ProductionServer,
-	productionServerStart,
-} from "./production-server.ts";
+import { productionServerMemoryUse } from "./production-server-memory.ts";
 
 // The production build on memory adapters, driven over HTTP.
-let server: ProductionServer;
-
-beforeAll(async () => {
-	server = await productionServerStart({ databaseUrl: "memory://" });
-});
-
-afterAll(async () => {
-	await server?.stop();
-});
+const server = productionServerMemoryUse();
 
 // A manual redirect keeps a 302 and its Set-Cookie visible.
 const request = (path: string, init: RequestInit = {}) =>

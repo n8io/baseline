@@ -1,7 +1,4 @@
 // Reads and runs no file of the app; it writes only the Lighthouse report that CI asks for.
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import lighthouse from "lighthouse";
 import { type Browser, chromium } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -9,11 +6,8 @@ import {
 	uiServerPortFree,
 	uiServerStart,
 } from "../../scripts/ui-server.ts";
-import {
-	lighthouseFlags,
-	lighthouseFlagsTestTimeoutMs,
-} from "./lighthouse-flags.ts";
-import { lighthouseMedianRun } from "./lighthouse-median-run.ts";
+import { lighthouseBudgetMeasure } from "./lighthouse-budget-measure.ts";
+import { lighthouseFlagsTestTimeoutMs } from "./lighthouse-flags.ts";
 import { teardownLane, teardownRun } from "./teardown.ts";
 
 // The sign-in page's performance budget. Lighthouse drives the Chromium Playwright launched, over its
@@ -53,39 +47,13 @@ describe("sign-in page performance budget", {
 	timeout: lighthouseFlagsTestTimeoutMs,
 }, () => {
 	it("stays within the Lighthouse budget", async () => {
-		const result = await lighthouseMedianRun(() =>
-			lighthouse(new URL("/auth/sign-in", server.url).href, {
-				logLevel: "error",
-				onlyCategories: ["performance"],
-				output: "json",
-				port,
-				...lighthouseFlags,
-			}),
-		);
-		const lhr = result?.lhr;
-		expect(lhr?.runtimeError).toBeUndefined();
 		// CI sets LIGHTHOUSE_REPORT_DIR, so a failed budget comes with its long tasks and requests to read.
-		const reportDir = process.env["LIGHTHOUSE_REPORT_DIR"];
-		if (reportDir !== undefined && reportDir !== "") {
-			mkdirSync(reportDir, { recursive: true });
-			writeFileSync(
-				join(reportDir, "sign-in.json"),
-				JSON.stringify(lhr, null, 2),
-			);
-		}
-		const numberOf = (id: string): number =>
-			lhr?.audits[id]?.numericValue ?? Number.NaN;
-		const requests = lhr?.audits["network-requests"]?.details;
-		const requestCount =
-			requests?.type === "table" ? requests.items.length : Number.NaN;
-		const measured = {
-			bytes: numberOf("total-byte-weight"),
-			cls: numberOf("cumulative-layout-shift"),
-			lcpMs: numberOf("largest-contentful-paint"),
-			requests: requestCount,
-			score: lhr?.categories["performance"]?.score ?? Number.NaN,
-			tbtMs: numberOf("total-blocking-time"),
-		};
+		const { lhr, measured } = await lighthouseBudgetMeasure({
+			port,
+			reportName: "sign-in",
+			url: new URL("/auth/sign-in", server.url).href,
+		});
+		expect(lhr?.runtimeError).toBeUndefined();
 		// A NaN fails every comparison below, so a missing audit fails the test instead of passing it.
 		expect(measured.score).toBeGreaterThanOrEqual(budget.scoreMin);
 		expect(measured.lcpMs).toBeLessThanOrEqual(budget.lcpMsMax);
