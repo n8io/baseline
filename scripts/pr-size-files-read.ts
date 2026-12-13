@@ -1,13 +1,18 @@
 // Maintainer script: part of baseline's own agent workflow, never rendered into a Project.
-// The files a branch changes against a base, with their added and deleted lines.
+// The files a branch changes against a base, with their added and deleted lines. Renames count only
+// the lines that changed in the file, as GitHub's diff does.
 import { execFileSync } from "node:child_process";
 import type { PrSizeFile } from "./pr-size-count.ts";
 
 export const prSizeFilesRead = (base: string): PrSizeFile[] =>
-	execFileSync("git", ["diff", "--numstat", "--no-renames", `${base}...HEAD`], {
-		encoding: "utf8",
-		maxBuffer: 1 << 28,
-	})
+	execFileSync(
+		"git",
+		["diff", "--numstat", "--find-renames", `${base}...HEAD`],
+		{
+			encoding: "utf8",
+			maxBuffer: 1 << 28,
+		},
+	)
 		.split("\n")
 		.filter(Boolean)
 		.map((line) => {
