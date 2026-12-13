@@ -5,35 +5,33 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argsFail, argsParse, argsUsageFail } from "./args.ts";
-import { contextMapRead } from "./glossary-check.ts";
+import { contextMapRead } from "./glossary-check-map.ts";
 import {
 	barRemove,
 	blocksOf,
 	contextFilePaths,
-	contextsPairsFill,
-	fileHasEmptyFillablePair,
-	filesFormat,
-	filesWriteAll,
 	kebabPattern,
 	lineIsModel,
-	modelOptions,
-	nameTerm,
-	optionsApply,
-	type PairWanted,
-	readsApply,
-	readsRefusal,
-	templateOf,
-	templateWithoutPieces,
-	wiringInsert,
-} from "./model-create.ts";
-import { piecesRemovedFind } from "./pieces.ts";
+} from "./model-create-foo.ts";
+import { nameTerm } from "./model-create-names.ts";
 import {
-	fooPathRename,
-	fooRename,
-	lineIsFoo,
-	linesRemove,
-	type TemplateFile,
-} from "./template-render.ts";
+	modelOptions,
+	optionsApply,
+	templateWithoutPieces,
+} from "./model-create-options.ts";
+import { readsApply, readsRefusal } from "./model-create-reads.ts";
+import { filesFormat, filesWriteAll, templateOf } from "./model-create-run.ts";
+import {
+	contextsPairsFill,
+	fileHasEmptyFillablePair,
+	type PairWanted,
+	wiringInsert,
+} from "./model-create-wiring.ts";
+import { piecesRemovedFind } from "./pieces-signs.ts";
+import { linesRemove } from "./template-render-blocks.ts";
+import { fooPathRename, fooRename } from "./template-render-names.ts";
+import { lineIsFoo } from "./template-render-scan.ts";
+import type { TemplateFile } from "./template-render-types.ts";
 
 // The context's row in CONTEXT-MAP.md, or undefined when the map lacks it or the file.
 const contextMapRowFind = ({

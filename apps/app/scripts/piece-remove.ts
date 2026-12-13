@@ -4,15 +4,11 @@
 // commits. When the check fails it undoes the removal and lists the files that use the Piece outside
 // its markers. docs/agents/pieces.md says what each Piece is and how to take one back. Running it
 // again after a template-upgrade takes out the lines the upgrade brings back.
-// The Pieces and the removal itself are in scripts/pieces.ts.
+// The Pieces and the removal itself are in scripts/pieces-names.ts and scripts/pieces-run.ts.
 import { argsParse, argsUsageFail } from "./args.ts";
-import {
-	pieceIsKnown,
-	pieceRemove,
-	pieceRemoveRefusal,
-	pieceRemoveUnchecked,
-	pieceUsage,
-} from "./pieces.ts";
+import { pieceIsKnown } from "./pieces-names.ts";
+import { pieceRemove, pieceRemoveUnchecked } from "./pieces-run.ts";
+import { pieceRemoveRefusal, pieceUsage } from "./pieces-usage.ts";
 
 const main = () => {
 	const parsed = argsParse({

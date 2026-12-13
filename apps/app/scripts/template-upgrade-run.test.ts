@@ -15,16 +15,17 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { npmTarballsWait } from "./npm-tarballs-wait.ts";
 import { gitRun } from "./process-run.ts";
-import { filesWrite, type TemplateFile } from "./template-render.ts";
+import { filesWrite } from "./template-render-tree.ts";
+import type { TemplateFile } from "./template-render-types.ts";
+import type { UpgradeTools } from "./template-upgrade-commit.ts";
+import { droppedImportsFind } from "./template-upgrade-imports.ts";
 import {
 	changelogBetween,
-	droppedImportsFind,
 	languageKeep,
 	secretKeep,
-	templateUpgradeRun,
-	type UpgradeTools,
 	workspaceExcludesDedupe,
-} from "./template-upgrade.ts";
+} from "./template-upgrade-keep.ts";
+import { templateUpgradeRun } from "./template-upgrade-run.ts";
 
 // Reads and runs no file of the app, only its imports and a temporary folder.
 

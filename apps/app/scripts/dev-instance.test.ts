@@ -16,7 +16,7 @@ import {
 	devInstanceWrite,
 } from "./dev-instance.ts";
 import { gitRun } from "./process-run.ts";
-import { hostPortsCreate } from "./template-render.ts";
+import { hostPortsCreate } from "./template-render-files.ts";
 
 // A Project's original checkout with one commit, and a linked worktree of it.
 const checkoutsCreate = (root: string) => {

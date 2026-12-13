@@ -3,7 +3,7 @@
 // GitHub repository, the CI ruleset, squash-only merging and Dependabot security updates, and runs CI once on main.
 // --no-github stops after the commit; --github-only does the GitHub half inside an existing render.
 // Flags skip the questions: --name --description [--owner]. docs/agents/project-create.md.
-// --without a,b removes those Pieces (apps/app/scripts/pieces.ts) from the new Project right after its first commit.
+// --without a,b removes those Pieces (apps/app/scripts/pieces-names.ts) from the new Project right after its first commit.
 import { appCreateRun } from "./app-create-run.ts";
 
 if (import.meta.main) {

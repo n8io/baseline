@@ -1,16 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-	type AuthnOidcIssuer,
-	type AuthnOptions,
-	authnCreate,
-	authnState,
-} from "./authn.ts";
+import { authnCreate } from "./authn-create.ts";
+import { authnState } from "./authn-state.ts";
 import { authnTestMemoryOptions } from "./authn-test-helpers.ts";
 import {
 	type AuthnTestOidcProvider,
 	authnTestIdpOrigin,
 	authnTestOidcProviderCreate,
 } from "./authn-test-oidc-provider.ts";
+import type { AuthnOidcIssuer, AuthnOptions } from "./authn-types.ts";
 
 const clientId = "app-client";
 const redirectUri = "https://app.test/auth/callback";

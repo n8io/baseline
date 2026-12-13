@@ -1,7 +1,7 @@
 // What a Template release renamed, so the upgrade can follow the rename in a Project's own code.
 // The Template lists each rename in template-renames.json; the upgrade applies every entry between
 // the Project's release and the target to the Project's own files after the merge.
-import type { TemplateFile } from "./template-render.ts";
+import type { TemplateFile } from "./template-render-types.ts";
 
 export type RenameStep = {
 	/** File moves, old path to new path, from the app's root. */

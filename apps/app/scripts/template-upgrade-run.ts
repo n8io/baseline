@@ -1,5 +1,5 @@
 // template-upgrade's CLI steps after parsing: the messages and the exit code.
-import { templateJsonRead } from "./template-render.ts";
+import { templateJsonRead } from "./template-render-release.ts";
 import type { UpgradeTools } from "./template-upgrade-commit.ts";
 import { templateUpgrade } from "./template-upgrade-plan.ts";
 

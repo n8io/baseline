@@ -900,12 +900,7 @@
 				"**",
 				"!**/index.ts",
 				"!src/ui/lib/utils.ts",
-				"!scripts/pieces.ts",
-				"!scripts/pieces-removals.ts",
-				"!scripts/template-render.ts",
-				"!scripts/template-upgrade.ts",
-				"!scripts/model-create.ts",
-				"!scripts/glossary-check.ts"
+				"!scripts/template-render.ts"
 			],
 			"plugins": ["./lint-plugins/re-export.grit"]
 		},

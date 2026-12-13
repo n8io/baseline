@@ -2,14 +2,15 @@
 // and the renames the target release lists, followed in the Project's own files.
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { type Piece, pieceSign, pieces } from "./pieces.ts";
+import { type Piece, pieceSign, pieces } from "./pieces-names.ts";
 import {
 	renameFilesPlan,
 	renameStepsApply,
 	renameStepsBetween,
 	renameStepsParse,
 } from "./template-renames.ts";
-import { filesRead, type TemplateFile } from "./template-render.ts";
+import { filesRead } from "./template-render-tree.ts";
+import type { TemplateFile } from "./template-render-types.ts";
 
 // A Piece whose package (or folder) the Project's own release did not have yet is new, not removed: it arrives.
 export const pieceInRelease = (files: TemplateFile[]) => {

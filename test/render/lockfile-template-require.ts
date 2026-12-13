@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { TemplateFile } from "../../apps/app/scripts/template-render.ts";
+import type { TemplateFile } from "../../apps/app/scripts/template-render-types.ts";
 
 const importerVersions = (lockfile: string): Map<string, string> => {
 	const last = lockfile.split(/^(?=---\n)/m).at(-1) ?? "";

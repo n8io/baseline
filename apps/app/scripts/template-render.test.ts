@@ -9,25 +9,27 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { contextsPairsFill } from "./model-create.ts";
+import { contextsPairsFill } from "./model-create-wiring.ts";
+import { fooBlocksFind, linesRemove } from "./template-render-blocks.ts";
+import {
+	contextsPairsFind,
+	hostPortsCreate,
+	readmeRender,
+	templateFileRender,
+} from "./template-render-files.ts";
+import { fooPathRename, fooRename } from "./template-render-names.ts";
 import {
 	clientManifestPin,
-	contextsPairsFind,
-	filesRead,
-	fooBlocksFind,
-	fooPathRename,
-	fooRename,
-	hostPortsCreate,
-	lineIsFoo,
-	linesRemove,
 	lockfileRender,
-	readmeRender,
 	templateExportOwn,
-	templateFileRender,
+	workspaceRender,
+} from "./template-render-release.ts";
+import { lineIsFoo } from "./template-render-scan.ts";
+import {
+	filesRead,
 	templateFilesRender,
 	templateFinish,
-	workspaceRender,
-} from "./template-render.ts";
+} from "./template-render-tree.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(

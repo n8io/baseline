@@ -5,11 +5,8 @@ import { tmpdir } from "node:os";
 import { basename, join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
 import { releaseKey } from "./template-renames.ts";
-import {
-	type TemplateAnswers,
-	type TemplateFile,
-	templateFilesRender,
-} from "./template-render.ts";
+import { templateFilesRender } from "./template-render-tree.ts";
+import type { TemplateAnswers, TemplateFile } from "./template-render-types.ts";
 
 // The `## <version>` sections of the app's changelog after `from`, up to and including `to`.
 export const changelogBetween = ({

@@ -1,19 +1,19 @@
 import type { Actor } from "./actor.ts";
 import {
-	type Authn,
-	type AuthnMemoryIssuer,
-	type AuthnOptions,
-	type AuthnState,
-	authnCreate,
-	authnState,
-} from "./authn.ts";
-import {
 	type AuthnCookieName,
 	authnCookieNames,
 	authnCookieSeal,
 	authnCookieSettings,
 } from "./authn-cookie.ts";
+import { authnCreate } from "./authn-create.ts";
+import { authnState } from "./authn-state.ts";
 import { authnTestMemoryOptions } from "./authn-test-helpers.ts";
+import type {
+	Authn,
+	AuthnMemoryIssuer,
+	AuthnOptions,
+	AuthnState,
+} from "./authn-types.ts";
 
 // A memory stand-in for a served Project: the part of its HTTP surface that the clients in this
 // Package call (`POST /auth/token`, `POST /auth/sign-in`, `GET /api/v1/whoami`), built on this

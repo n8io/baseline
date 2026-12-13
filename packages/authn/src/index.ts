@@ -1,12 +1,5 @@
 export type { Actor } from "./actor.ts";
-export {
-	type Authn,
-	type AuthnClaims,
-	type AuthnMemoryClient,
-	type AuthnMemoryUser,
-	type AuthnOptions,
-	authnCreate,
-} from "./authn.ts";
+export { authnCreate } from "./authn-create.ts";
 export {
 	type AuthnMemoryAuthorization,
 	type AuthnMemoryAuthorizationOptions,
@@ -17,3 +10,10 @@ export {
 	type AuthnMemoryTokenFetchOptions,
 	authnMemoryTokenFetch,
 } from "./authn-memory-token-fetch.ts";
+export type {
+	Authn,
+	AuthnClaims,
+	AuthnMemoryClient,
+	AuthnMemoryUser,
+	AuthnOptions,
+} from "./authn-types.ts";
