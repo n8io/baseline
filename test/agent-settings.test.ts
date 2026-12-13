@@ -68,16 +68,16 @@ const guarded = [
 const commandsDenied = [
 	"git push origin HEAD:main",
 	"git push origin HEAD:refs/heads/main --no-verify",
-	"git push origin +HEAD:feature",
-	"git push --force origin feature",
+	"git push origin +HEAD:topic",
+	"git push --force origin topic",
 	"gh api -X PUT repos/n8io/baseline/pulls/1/merge",
 	"gh run rerun 123",
 	"gh pr merge --admin 5",
 ];
 
 const commandsAllowed = [
-	"git push origin claude/feature",
-	"git push -u origin claude/feature",
+	"git push origin claude/topic",
+	"git push -u origin claude/topic",
 	"gh api repos/n8io/baseline/pulls/1",
 	"gh run view 123",
 ];
