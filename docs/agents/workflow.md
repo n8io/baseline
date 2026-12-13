@@ -21,6 +21,7 @@ The main ruleset does not require a branch to be up to date (`strict_required_st
 
 - Do not merge or rebase main into a PR branch as a reflex. Not when main moved, not when a ratchet moved, not to retry a red run. Each push starts a full CI run and cancels the one in flight.
 - Update the branch only when GitHub reports a conflict, or when the diff needs a change that landed on main. Batch the update with the next real commit when you can.
+- A PR-body check (`pr-evidence`, `tests-weakened`) reads the body when the run starts and an edit starts no run, so write `## Evidence` and `## Removed tests` into the body before the first push (`pnpm pre-pr` helps); fixing it afterwards costs a real push.
 - A rerun never turns the `ci` gate green. A failed run is a real failure: fix the cause and push. If a run was cancelled by infrastructure, push the next real commit; do not push an empty one.
 - `quality-ratchet.json` only fails a PR when a count rises. A count that falls needs no edit in the PR; lower the floor with `pnpm quality:write` in a cleanup PR.
 - GitHub merge queue (one test of the merge result) is for organization-owned repositories only; n8io/baseline is owned by a personal account, so it cannot be used until the repository moves to an organization.
