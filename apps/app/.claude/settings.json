@@ -64,7 +64,13 @@
 		"excludedCommands": ["docker *"],
 		"failIfUnavailable": true,
 		"filesystem": {
-			"allowWrite": ["~/.cache", "~/.local/share/pnpm", "~/Library/pnpm", "/tmp/pnpm-store-operation-locks-501", "/private/tmp/pnpm-store-operation-locks-501"],
+			"allowWrite": [
+				"~/.cache",
+				"~/.local/share/pnpm",
+				"~/Library/pnpm",
+				"/tmp/pnpm-store-operation-locks-501",
+				"/private/tmp/pnpm-store-operation-locks-501"
+			],
 			"denyRead": ["**/.env*.local", "~/.ssh", "~/.config/gh", "~/.npmrc"],
 			"denyWrite": [
 				"**/.claude/**",
