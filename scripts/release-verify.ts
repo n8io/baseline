@@ -33,10 +33,9 @@ export const releaseVerifyEntryRead = (
 	entry: unknown,
 ): "absent" | "provenance" | "unattested" => {
 	if (entry === undefined || entry === null) return "absent";
-	const attestations = (
-		entry as { dist?: { attestations?: { provenance?: unknown } } }
-	).dist?.attestations;
-	return attestations?.provenance ? "provenance" : "unattested";
+	const published: { dist?: { attestations?: { provenance?: unknown } } } =
+		entry;
+	return published.dist?.attestations?.provenance ? "provenance" : "unattested";
 };
 
 export const releaseVerifyPackagesRead = (
@@ -44,9 +43,13 @@ export const releaseVerifyPackagesRead = (
 ): ReleaseVerifyPackage[] =>
 	readdirSync(join(root, "packages")).flatMap((directory) => {
 		try {
-			const manifest = JSON.parse(
-				readFileSync(join(root, "packages", directory, "package.json"), "utf8"),
-			) as { name: string; private?: boolean; version: string };
+			const manifest: { name: string; private?: boolean; version: string } =
+				JSON.parse(
+					readFileSync(
+						join(root, "packages", directory, "package.json"),
+						"utf8",
+					),
+				);
 			return manifest.private
 				? []
 				: [{ name: manifest.name, version: manifest.version }];
@@ -105,9 +108,9 @@ const values = import.meta.main
 
 if (values !== undefined) {
 	const root = process.cwd();
-	const app = JSON.parse(
+	const app: { version: string } = JSON.parse(
 		readFileSync(join(root, "apps/app/package.json"), "utf8"),
-	) as { version: string };
+	);
 	const problems: string[] = releaseVerifyTagsMissing({
 		lsRemote: execFileSync(
 			"git",

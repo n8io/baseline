@@ -1,4 +1,4 @@
-import type { Rule, Ruleset } from "./ruleset-body-create.ts";
+import type { Ruleset } from "./ruleset-body-create.ts";
 
 // The fields a ruleset is judged by, in a fixed order: GitHub's answer also carries ids, dates
 // and defaults the body never sets, and lists rules and checks in no stable order.
@@ -13,6 +13,19 @@ const parametersPick = ({
 }) =>
 	Object.fromEntries(keys.toSorted().map((key) => [key, parameters?.[key]]));
 
+// The `context` of each required status check in GitHub's answer; anything else reads as none.
+const contextsRead = (value: unknown): string[] =>
+	Array.isArray(value)
+		? value.flatMap((check) =>
+				typeof check === "object" &&
+				check !== null &&
+				"context" in check &&
+				typeof check.context === "string"
+					? [check.context]
+					: [],
+			)
+		: [];
+
 const rulesetNormalize = ({
 	ruleset,
 	shape,
@@ -24,18 +37,14 @@ const rulesetNormalize = ({
 	conditions: ruleset.conditions,
 	enforcement: ruleset.enforcement,
 	rules: Object.fromEntries(
-		((ruleset.rules ?? []) as Rule[])
+		(ruleset.rules ?? [])
 			.map(({ parameters, type }): [string, unknown] => [
 				type,
 				type === "required_status_checks"
 					? {
-							checks: (
-								(parameters?.["required_status_checks"] ?? []) as {
-									context: string;
-								}[]
-							)
-								.map(({ context }) => context)
-								.sort(),
+							checks: contextsRead(
+								parameters?.["required_status_checks"],
+							).sort(),
 							create: parameters?.["do_not_enforce_on_create"],
 							strict: parameters?.["strict_required_status_checks_policy"],
 						}
@@ -84,8 +93,8 @@ export const rulesetChangesFind = ({
 		)
 			changes.push(
 				`changed rule ${type}${checksChangeDescribe(
-					have.rules[type] as Checks,
-					want.rules[type] as Checks,
+					checksOf(have.rules[type]),
+					checksOf(want.rules[type]),
 				)}`,
 			);
 	}
@@ -93,6 +102,14 @@ export const rulesetChangesFind = ({
 };
 
 type Checks = { checks?: string[] };
+
+const checksOf = (rule: unknown): Checks =>
+	typeof rule === "object" &&
+	rule !== null &&
+	"checks" in rule &&
+	Array.isArray(rule.checks)
+		? { checks: rule.checks.filter((c) => typeof c === "string") }
+		: {};
 
 // Which required checks a change adds and removes, so an upgrade can see it only drops checks.
 const checksChangeDescribe = (have: Checks, want: Checks): string => {

@@ -1,69 +1,25 @@
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
-import { ok } from "@n8io/baseline-result";
-import pg from "pg";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test-database.ts";
+import { describe, expect, it } from "vitest";
 import {
 	type Queue,
-	queueCreate,
-	queueMigrate,
-	queueScheduleCreate,
 	queueSchedulesStart,
 	queueSchedulesSync,
 } from "./index.ts";
-import { queueBossGet } from "./queue.ts";
 import { queueLoggerDefault } from "./queue-logger-default.ts";
+import { queueSchedulesTestDatabase } from "./queue-schedules-test-database.ts";
 
-// The tests are the caller here.
-const bossGet = (queue: Queue) => queueBossGet(queue, "test");
-
-let databaseUrl: string;
-let pgPool: pg.Pool;
-const queues: Queue[] = [];
-
-const schedule = (name: string, cron = "0 3 * * *") =>
-	queueScheduleCreate({ name, cron, run: async () => ok(undefined) });
-
-const worker = async (): Promise<Queue> => {
-	const queue = await queueCreate({ pgPool, role: "worker" });
-	queues.push(queue);
-	return queue;
-};
-
-// The Schedules the database holds, by name, as the cron of each.
-const held = async (): Promise<Record<string, string>> => {
-	const { rows } = await pgPool.query<{ name: string; cron: string }>(
-		"SELECT name, cron FROM queue.schedule",
-	);
-	return Object.fromEntries(rows.map((row) => [row.name, row.cron]));
-};
+const database = queueSchedulesTestDatabase();
+const { bossGet, held, schedule, worker } = database;
 
 const working = (queue: Queue): string[] =>
 	bossGet(queue)
 		.getWipData()
 		.map((wip) => wip.name);
 
-beforeEach(async () => {
-	for (const queue of queues.splice(0)) {
-		await queue.close();
-	}
-	await pgPool?.end();
-	databaseUrl = await postgresTestDatabaseCreate();
-	await queueMigrate({ databaseUrl });
-	pgPool = new pg.Pool({ connectionString: databaseUrl });
-});
-
-afterAll(async () => {
-	for (const queue of queues.splice(0)) {
-		await queue.close();
-	}
-	await pgPool.end();
-});
-
 describe("queueSchedulesStart", () => {
 	it("starts a worker for each schedule the database holds", async () => {
 		await queueSchedulesSync({
-			databaseUrl,
+			databaseUrl: database.databaseUrl,
 			env: {},
 			schedules: [schedule("foo.stale-archive")],
 		});
@@ -80,7 +36,7 @@ describe("queueSchedulesStart", () => {
 
 	it("during a rollout, a worker that does not declare a schedule leaves it in place", async () => {
 		await queueSchedulesSync({
-			databaseUrl,
+			databaseUrl: database.databaseUrl,
 			env: {},
 			schedules: [schedule("foo.stale-archive"), schedule("foo.report-send")],
 		});

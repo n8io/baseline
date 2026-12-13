@@ -22,6 +22,22 @@ const clientOpen = () => {
 	return { client, source };
 };
 
+// A server whose source answers each read with `read`, and which logs its fallbacks and recoveries to `events`.
+const eventsServerCreate = (
+	events: string[],
+	read: FeatureFlagsServerSource["read"],
+) =>
+	featureFlagsServerCreate({
+		flags: featureFlagsTestDefs,
+		onFallback: ({ reason }) => events.push(reason),
+		onRecovered: () => events.push("recovered"),
+		source: {
+			close: () => Promise.resolve(),
+			read,
+			ready: Promise.resolve("connected"),
+		},
+	});
+
 describe("featureFlagsServerCreate with a misbehaving source", () => {
 	it("returns the fallback when read throws before it returns a Promise", async () => {
 		const fallbacks: unknown[] = [];
@@ -200,17 +216,10 @@ describe("featureFlagsServerCreate outage logging and evaluations", () => {
 			() => Promise.resolve({ found: true, value: 4 }),
 			() => Promise.resolve({ found: false, reason: "vendorError" }),
 		];
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			onFallback: ({ reason }) => events.push(reason),
-			onRecovered: () => events.push("recovered"),
-			source: {
-				close: () => Promise.resolve(),
-				read: () =>
-					reads.shift()?.() ?? Promise.resolve({ found: true, value: 3 }),
-				ready: Promise.resolve("connected"),
-			},
-		});
+		const featureFlags = eventsServerCreate(
+			events,
+			() => reads.shift()?.() ?? Promise.resolve({ found: true, value: 3 }),
+		);
 		await featureFlags.ready;
 		const handle = featureFlags.context({});
 		const slow = handle.get("itemLimit");
@@ -337,16 +346,9 @@ describe("featureFlagsServerCreate recovery", () => {
 			down,
 			{ found: false, reason: "notFound" },
 		];
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			onFallback: ({ reason }) => events.push(reason),
-			onRecovered: () => events.push("recovered"),
-			source: {
-				close: () => Promise.resolve(),
-				read: () => Promise.resolve(reads.shift() ?? down),
-				ready: Promise.resolve("connected"),
-			},
-		});
+		const featureFlags = eventsServerCreate(events, () =>
+			Promise.resolve(reads.shift() ?? down),
+		);
 		await featureFlags.ready;
 		const handle = featureFlags.context({});
 		await handle.get("itemLimit");
@@ -361,17 +363,10 @@ describe("featureFlagsServerCreate recovery", () => {
 			() => new Promise((resolve) => (answerSlow = resolve)),
 			() => Promise.resolve(down),
 		];
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			onFallback: ({ reason }) => events.push(reason),
-			onRecovered: () => events.push("recovered"),
-			source: {
-				close: () => Promise.resolve(),
-				read: () =>
-					reads.shift()?.() ?? Promise.resolve({ found: true, value: 3 }),
-				ready: Promise.resolve("connected"),
-			},
-		});
+		const featureFlags = eventsServerCreate(
+			events,
+			() => reads.shift()?.() ?? Promise.resolve({ found: true, value: 3 }),
+		);
 		await featureFlags.ready;
 		const handle = featureFlags.context({});
 		const slow = handle.get("itemLimit");
@@ -390,16 +385,10 @@ describe("featureFlagsServerCreate recovery", () => {
 			() => Promise.resolve(down),
 			() => new Promise((resolve) => (answerSlow = resolve)),
 		];
-		const featureFlags = featureFlagsServerCreate({
-			flags: featureFlagsTestDefs,
-			onFallback: ({ reason }) => events.push(reason),
-			onRecovered: () => events.push("recovered"),
-			source: {
-				close: () => Promise.resolve(),
-				read: () => reads.shift()?.() ?? Promise.resolve(down),
-				ready: Promise.resolve("connected"),
-			},
-		});
+		const featureFlags = eventsServerCreate(
+			events,
+			() => reads.shift()?.() ?? Promise.resolve(down),
+		);
 		await featureFlags.ready;
 		const handle = featureFlags.context({});
 		await handle.get("itemLimit");

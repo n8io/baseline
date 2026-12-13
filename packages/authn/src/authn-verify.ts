@@ -1,4 +1,10 @@
-import { errors, type JWTPayload, type JWTVerifyGetKey, jwtVerify } from "jose";
+import {
+	errors,
+	type JWTPayload,
+	type JWTVerifyGetKey,
+	type JWTVerifyOptions,
+	jwtVerify,
+} from "jose";
 import type { Actor } from "./actor.ts";
 import { actorSchema } from "./actor-schema.ts";
 import { authnErrorIsToken } from "./authn-error-is-token.ts";
@@ -27,6 +33,54 @@ export const authnVerifyAlgorithms: readonly string[] = [
 // Seconds of clock drift between the provider and this process that `exp` and `nbf` forgive.
 const clockToleranceSeconds = 5;
 
+const jwtOptionsCreate = ({
+	algorithms,
+	issuer,
+	now,
+	options,
+	type,
+}: {
+	algorithms: readonly string[];
+	issuer: string;
+	now: (() => number) | null;
+	options: AuthnOptions;
+	type: string | null;
+}): JWTVerifyOptions => ({
+	algorithms: [...algorithms],
+	clockTolerance: clockToleranceSeconds,
+	...(now === null ? {} : { currentDate: new Date(now()) }),
+	issuer,
+	requiredClaims: ["exp"],
+	...(type === null ? {} : { typ: type }),
+	...(options.audienceClaim === "client_id"
+		? {}
+		: { audience: options.audience }),
+});
+
+// The verified payload, or the status a token error stands for; anything else is an outage and throws.
+const payloadVerify = async ({
+	accessToken,
+	jwks,
+	jwtOptions,
+}: {
+	accessToken: string;
+	jwks: JWTVerifyGetKey;
+	jwtOptions: JWTVerifyOptions;
+}): Promise<JWTPayload | { status: "expired" | "invalid" }> => {
+	try {
+		return (await jwtVerify(accessToken, jwks, jwtOptions)).payload;
+	} catch (error) {
+		if (error instanceof errors.JWTExpired) return { status: "expired" };
+		if (authnErrorIsToken(error)) return { status: "invalid" };
+		throw error;
+	}
+};
+
+const statusIs = (
+	result: JWTPayload | { status: "expired" | "invalid" },
+): result is { status: "expired" | "invalid" } =>
+	result["status"] === "expired" || result["status"] === "invalid";
+
 export const authnVerifyCreate =
 	({
 		algorithms,
@@ -44,24 +98,12 @@ export const authnVerifyCreate =
 		type?: string | null;
 	}): AuthnState["verify"] =>
 	async (accessToken) => {
-		let payload: JWTPayload;
-		try {
-			({ payload } = await jwtVerify(accessToken, jwks, {
-				algorithms: [...algorithms],
-				clockTolerance: clockToleranceSeconds,
-				...(now === null ? {} : { currentDate: new Date(now()) }),
-				issuer,
-				requiredClaims: ["exp"],
-				...(type === null ? {} : { typ: type }),
-				...(options.audienceClaim === "client_id"
-					? {}
-					: { audience: options.audience }),
-			}));
-		} catch (error) {
-			if (error instanceof errors.JWTExpired) return { status: "expired" };
-			if (authnErrorIsToken(error)) return { status: "invalid" };
-			throw error;
-		}
+		const payload = await payloadVerify({
+			accessToken,
+			jwks,
+			jwtOptions: jwtOptionsCreate({ algorithms, issuer, now, options, type }),
+		});
+		if (statusIs(payload)) return payload;
 		if (
 			options.audienceClaim === "client_id" &&
 			payload["client_id"] !== options.audience

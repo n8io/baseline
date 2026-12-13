@@ -26,9 +26,7 @@ const { FeatureFlagsProvider, useFeatureFlag } =
 
 beforeAll(() => {
 	// boundary: React reads this global to know that act() wraps the test's renders
-	(
-		globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-	).IS_REACT_ACT_ENVIRONMENT = true;
+	Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 });
 
 const roots: { unmount(): void }[] = [];

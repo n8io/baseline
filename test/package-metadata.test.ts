@@ -30,6 +30,19 @@ const textRead = (path: string): string =>
 
 const packageDirs = readdirSync(new URL("../packages/", import.meta.url));
 
+type PackageManifest = {
+	description?: string;
+	scripts?: Record<string, string>;
+	sideEffects?: boolean;
+};
+
+const manifestRead = (dir: string): PackageManifest => {
+	const manifest: PackageManifest = JSON.parse(
+		textRead(`packages/${dir}/package.json`),
+	);
+	return manifest;
+};
+
 describe("Package metadata", () => {
 	it("ships a LICENSE equal to the root one in every Package", () => {
 		const license = textRead("LICENSE");
@@ -46,9 +59,7 @@ describe("Package metadata", () => {
 
 	it("keeps every package.json's keys in one order", () => {
 		const wrong = packageDirs.flatMap((dir) => {
-			const keys = Object.keys(
-				JSON.parse(textRead(`packages/${dir}/package.json`)) as object,
-			);
+			const keys = Object.keys(manifestRead(dir));
 			const banned = keys.filter((key) => keysBanned.includes(key));
 			if (banned.length > 0)
 				return [
@@ -72,9 +83,7 @@ describe("Package metadata", () => {
 	it("has the build, check, prepack, test and test:unit scripts in every Package", () => {
 		const scriptsRequired = ["build", "check", "prepack", "test", "test:unit"];
 		const wrong = packageDirs.flatMap((dir) => {
-			const { scripts = {} } = JSON.parse(
-				textRead(`packages/${dir}/package.json`),
-			) as { scripts?: Record<string, string> };
+			const { scripts = {} } = manifestRead(dir);
 			const missing = scriptsRequired.filter((name) => !(name in scripts));
 			return missing.length > 0 ? [`${dir}: add ${missing.join(", ")}`] : [];
 		});
@@ -86,9 +95,7 @@ describe("Package metadata", () => {
 
 	it("ends every description with a full stop", () => {
 		const wrong = packageDirs.filter((dir) => {
-			const { description } = JSON.parse(
-				textRead(`packages/${dir}/package.json`),
-			) as { description?: string };
+			const { description } = manifestRead(dir);
 			return !description?.endsWith(".");
 		});
 		expect(wrong, "end the description with a full stop").toEqual([]);
@@ -104,14 +111,7 @@ describe("Package metadata", () => {
 			"feature-flags-server",
 			"live",
 			"sdk",
-		].filter(
-			(dir) =>
-				(
-					JSON.parse(textRead(`packages/${dir}/package.json`)) as {
-						sideEffects?: boolean;
-					}
-				).sideEffects !== false,
-		);
+		].filter((dir) => manifestRead(dir).sideEffects !== false);
 		expect(wrong, 'add "sideEffects": false to each listed Package').toEqual(
 			[],
 		);

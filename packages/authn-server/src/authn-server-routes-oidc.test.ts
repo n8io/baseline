@@ -11,11 +11,29 @@ import {
 	type AuthnServerTestCookieJar,
 	authnServerTestActorFromClaims,
 	authnServerTestCookieJarCreate,
+	authnServerTestExpiresAtRead,
 	authnServerTestOrigin,
 	authnServerTestPageBodyRead,
 	authnServerTestSecret,
 	authnServerTestSetCookieLine,
 } from "./authn-server-test-helpers.ts";
+
+const expectEndSessionOnly = (res: Response): void => {
+	expect(provider.revoked).toStrictEqual([]);
+	expect(
+		res.headers
+			.get("Location")
+			?.startsWith(new URL("/logout", authnTestIdpOrigin).href),
+	).toBe(true);
+};
+
+const signInRefusedExpect = async (): Promise<void> => {
+	const { app } = await authnServerTestAppCreate(oidcOptions);
+	const { res } = await signIn(app);
+
+	expect(res.status).toBe(400);
+	expect(authnServerTestSetCookieLine(res, "__Host-authn")).toBeUndefined();
+};
 
 let provider: AuthnTestOidcProvider;
 
@@ -219,11 +237,7 @@ describe("OIDC sign-in", () => {
 
 	it("refuses an access token for another audience", async () => {
 		provider.options.accessAudience = "someone-else";
-		const { app } = await authnServerTestAppCreate(oidcOptions);
-		const { res } = await signIn(app);
-
-		expect(res.status).toBe(400);
-		expect(authnServerTestSetCookieLine(res, "__Host-authn")).toBeUndefined();
+		await signInRefusedExpect();
 	});
 
 	it("clears an earlier user's refresh cookie when the new sign-in gets none", async () => {
@@ -331,9 +345,9 @@ describe("OIDC refresh", () => {
 		const res = await refreshGet({ app, jar });
 
 		expect(res.status).toBe(200);
-		expect(
-			((await res.json()) as { expiresAt: number }).expiresAt,
-		).toBeGreaterThan(Date.now() + 60_000);
+		expect(await authnServerTestExpiresAtRead(res)).toBeGreaterThan(
+			Date.now() + 60_000,
+		);
 		expect([...provider.refreshTokens]).toStrictEqual(before);
 	});
 
@@ -535,11 +549,7 @@ describe("OIDC sign-in, edges", () => {
 
 	it("refuses a code exchange that returns no ID token", async () => {
 		provider.options.noIdToken = true;
-		const { app } = await authnServerTestAppCreate(oidcOptions);
-		const { res } = await signIn(app);
-
-		expect(res.status).toBe(400);
-		expect(authnServerTestSetCookieLine(res, "__Host-authn")).toBeUndefined();
+		await signInRefusedExpect();
 	});
 
 	it("answers 500, not a failure page, when the provider cannot be reached for the code", async () => {
@@ -625,12 +635,7 @@ describe("OIDC sign-out, edges", () => {
 		const { app } = await authnServerTestAppCreate(oidcOptions);
 		const res = await signOut(app, "");
 
-		expect(provider.revoked).toStrictEqual([]);
-		expect(
-			res.headers
-				.get("Location")
-				?.startsWith(new URL("/logout", authnTestIdpOrigin).href),
-		).toBe(true);
+		expectEndSessionOnly(res);
 	});
 
 	it("revokes nothing when the refresh cookie cannot be opened", async () => {
@@ -647,12 +652,7 @@ describe("OIDC sign-out, edges", () => {
 		const { jar } = await signIn(app);
 		const res = await signOut(app, jar.header());
 
-		expect(provider.revoked).toStrictEqual([]);
-		expect(
-			res.headers
-				.get("Location")
-				?.startsWith(new URL("/logout", authnTestIdpOrigin).href),
-		).toBe(true);
+		expectEndSessionOnly(res);
 	});
 
 	it("goes home when the provider has no end-session endpoint, cookies cleared", async () => {

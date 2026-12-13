@@ -118,6 +118,67 @@ const contexts: {
 	},
 ];
 
+type ContextSpec = (typeof contexts)[number];
+
+// One context of the fixture added the way a Project does: its glossary entry, its files, its model.
+const contextCreate = ({
+	directory,
+	files,
+	spec,
+}: {
+	directory: string;
+	files: ReturnType<typeof checkoutExport>;
+	spec: ContextSpec;
+}) => {
+	const { context, definition, kebab, options, plural, reads } = spec;
+	const created: string[] = [];
+	if (context === undefined) {
+		glossaryContextMapDefine({ context: kebab, directory });
+		const refusal =
+			contextRefusal({ appDirectory: directory, context: kebab }) ??
+			readsRefusal({
+				appDirectory: directory,
+				names: { kebab, plural: `${kebab}s` },
+				reads,
+			});
+		if (refusal !== undefined) throw new Error(refusal);
+		const contextFiles = contextFilesCreate({
+			appDirectory: directory,
+			context: kebab,
+			reads,
+			templateFull: files,
+		});
+		filesWrite(directory, contextFiles);
+		created.push(...contextFiles.map((f) => f.path));
+	}
+	glossaryTermAdd({
+		context: context ?? kebab,
+		definition,
+		directory,
+		term: glossaryTerm(kebab),
+	});
+	const model = { kebab, plural };
+	const refusal = modelRefusal({
+		model,
+		appDirectory: directory,
+		context: context ?? kebab,
+	});
+	if (refusal !== undefined) throw new Error(refusal);
+	const modelFiles = modelFilesCreate({
+		model,
+		appDirectory: directory,
+		context: context ?? kebab,
+		options,
+		templateFull: files,
+	});
+	filesWrite(directory, modelFiles);
+	created.push(...modelFiles.map((f) => f.path));
+	filesFormat({
+		appDirectory: directory,
+		paths: [...new Set(created)].filter((p) => !p.endsWith(".md")),
+	});
+};
+
 const main = async () => {
 	const directory = resolve(process.argv[2] ?? "");
 	if (process.argv[2] === undefined || existsSync(directory)) {
@@ -130,7 +191,8 @@ const main = async () => {
 	const files = checkoutExport();
 	const manifest = files.find((f) => f.path === "package.json")?.text ?? "{}";
 	// Its own label: between releases the checkout's version equals the previous release's.
-	const version = `${(JSON.parse(manifest) as { version: string }).version}-checkout`;
+	const { version: released }: { version: string } = JSON.parse(manifest);
+	const version = `${released}-checkout`;
 
 	console.log(`origin/main: app@${previous} with no context`);
 	await appRender({ directory, files: previousFiles, answers });
@@ -208,61 +270,7 @@ const main = async () => {
 		);
 	}
 
-	for (const {
-		context,
-		definition,
-		kebab,
-		options,
-		plural,
-		reads,
-	} of contexts) {
-		const created: string[] = [];
-		if (context === undefined) {
-			glossaryContextMapDefine({ context: kebab, directory });
-			const refusal =
-				contextRefusal({ appDirectory: directory, context: kebab }) ??
-				readsRefusal({
-					appDirectory: directory,
-					names: { kebab, plural: `${kebab}s` },
-					reads,
-				});
-			if (refusal !== undefined) throw new Error(refusal);
-			const contextFiles = contextFilesCreate({
-				appDirectory: directory,
-				context: kebab,
-				reads,
-				templateFull: files,
-			});
-			filesWrite(directory, contextFiles);
-			created.push(...contextFiles.map((f) => f.path));
-		}
-		glossaryTermAdd({
-			context: context ?? kebab,
-			definition,
-			directory,
-			term: glossaryTerm(kebab),
-		});
-		const model = { kebab, plural };
-		const refusal = modelRefusal({
-			model,
-			appDirectory: directory,
-			context: context ?? kebab,
-		});
-		if (refusal !== undefined) throw new Error(refusal);
-		const modelFiles = modelFilesCreate({
-			model,
-			appDirectory: directory,
-			context: context ?? kebab,
-			options,
-			templateFull: files,
-		});
-		filesWrite(directory, modelFiles);
-		created.push(...modelFiles.map((f) => f.path));
-		filesFormat({
-			appDirectory: directory,
-			paths: [...new Set(created)].filter((p) => !p.endsWith(".md")),
-		});
-	}
+	for (const spec of contexts) contextCreate({ directory, files, spec });
 	if (process.env["RENDER_AND_TEST_STOP"] === "fixture") {
 		// To change the fixture: edit this tree, then copy its new files to second-context/files
 		// and save `git diff` as second-context/wiring.patch.
