@@ -11,7 +11,8 @@ const sections = [
 	"optionalDependencies",
 ] as const;
 
-const notRegistry = /^(workspace|catalog|file|link|git|github|https?|npm):/;
+const notRegistry =
+	/^(workspace|catalog|file|link|portal|patch|git|github|https?|npm|jsr):|^[\w.-]+\/[\w.-]+(#.*)?$/;
 
 const specsRead = (manifest: Manifest | null): Record<string, string> =>
 	Object.assign(

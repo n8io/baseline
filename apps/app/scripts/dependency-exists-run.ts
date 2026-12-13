@@ -2,7 +2,7 @@
 // Fails when a pull request adds a dependency that is not on npm or was first published less than
 // minimumReleaseAge ago: a hallucinated or typo-squatted name. Usage: node scripts/dependency-exists-run.ts [--base origin/main]
 // Exit code 0: every added dependency is on npm and old enough, 1: one is not. Needs git history and registry.npmjs.org.
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { argsParse } from "./args.ts";
 import { dependencyExistsChanged } from "./dependency-exists-changed.ts";
 import { dependencyExistsCheck } from "./dependency-exists-check.ts";
@@ -23,8 +23,11 @@ if (import.meta.main) {
 		usage: "Usage: node scripts/dependency-exists-run.ts [--base <ref>]",
 	});
 	if (args !== undefined) {
+		// The policy comes from the base ref, so a pull request cannot loosen the age it is checked against.
 		const policy = dependencyExistsPolicy(
-			readFileSync("pnpm-workspace.yaml", "utf8"),
+			execFileSync("git", ["show", `${args.values.base}:pnpm-workspace.yaml`], {
+				encoding: "utf8",
+			}),
 		);
 		const added = dependencyExistsChanged(args.values.base);
 		const problems = (
