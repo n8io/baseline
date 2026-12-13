@@ -5,7 +5,7 @@
 ## Hooks
 
 - `PostToolUse` on `Edit|Write|MultiEdit` runs `scripts/agent-hook-format.ts`: Biome `check --write` on the edited file only. It prints nothing when the file is clean and exits 2 with what Biome could not fix, so you see it in the same turn. Fix it and edit again.
-- `Stop` runs `scripts/agent-hook-stop.ts`: when the working tree has changes, `pnpm check` and `pnpm test --changed` (the unit tests the change reaches). It is quiet on a pass; on a failure it exits 2 with the failing lines, which blocks the stop. Fix the failure, do not skip it. A stop that already continued once because of the hook is let through, so an unfixable failure cannot loop: report it instead.
+- `Stop` runs `scripts/agent-hook-stop.ts`: when the working tree has changes or the branch has commits `origin/main` lacks, `pnpm check` and `pnpm test --changed` (the unit tests the change reaches). It is quiet on a pass; on a failure it exits 2 with the failing lines, which blocks the stop. Fix the failure, do not skip it. A stop that already continued once because of the hook is let through, so an unfixable failure cannot loop: report it instead.
 
 ## Deny rules
 
@@ -16,3 +16,5 @@ Regenerate a generated file with its script. Change the lockfile with `pnpm`. Ch
 ## Pull request guards
 
 The `tests-weakened` and `pr-size` jobs in the shared CI (`app-ci.yml`) fail a pull request that deletes or thins tests without a `## Removed tests` section in its body, or changes more than 1,500 non-generated lines. Both are part of the one required `ci / gate` check, so a red one cannot merge.
+
+Deny rules also block Edit and Write of `.claude/`, `scripts/agent-hook-*`, `scripts/pr-size-*`, `scripts/tests-weakened-*` and `.github/`, a push to `main` by refspec, a `+` force refspec, the pull request merge API and `gh run rerun`; the sandbox denies writes to the same paths and reads of `.env*.local`, `~/.ssh`, `~/.config/gh` and `~/.npmrc`. A change to a guarded path is made by a person.

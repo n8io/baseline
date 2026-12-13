@@ -31,7 +31,6 @@
 			"Read(**/.env.*.local)",
 			"Read(**/*.pem)",
 			"Read(**/*.key)",
-			"Edit(.claude/**)",
 			"Edit(**/dist/**)",
 			"Edit(**/build/**)",
 			"Edit(clients/sdk/openapi.json)",
@@ -41,7 +40,22 @@
 			"Bash(git push --force*)",
 			"Bash(git push -f*)",
 			"Bash(git push origin main*)",
-			"Bash(gh pr merge --admin*)"
+			"Bash(gh pr merge --admin*)",
+			"Edit(**/.claude/**)",
+			"Write(**/.claude/**)",
+			"Edit(**/scripts/agent-hook-*)",
+			"Write(**/scripts/agent-hook-*)",
+			"Edit(**/scripts/tests-weakened-*)",
+			"Edit(**/scripts/pr-size-*)",
+			"Write(**/scripts/tests-weakened-*)",
+			"Write(**/scripts/pr-size-*)",
+			"Edit(**/.github/**)",
+			"Write(**/.github/**)",
+			"Bash(git push * +*)",
+			"Bash(gh run rerun*)",
+			"Bash(git push * *:main*)",
+			"Bash(git push * *:refs/heads/main*)",
+			"Bash(gh api *pulls/*/merge*)"
 		]
 	},
 	"sandbox": {
@@ -50,7 +64,15 @@
 		"excludedCommands": ["docker *"],
 		"failIfUnavailable": true,
 		"filesystem": {
-			"allowWrite": ["~/.cache", "~/.local/share/pnpm"]
+			"allowWrite": ["~/.cache", "~/.local/share/pnpm"],
+			"denyRead": ["**/.env*.local", "~/.ssh", "~/.config/gh", "~/.npmrc"],
+			"denyWrite": [
+				"**/.claude/**",
+				"**/.github/**",
+				"**/scripts/agent-hook-*",
+				"**/scripts/pr-size-*",
+				"**/scripts/tests-weakened-*"
+			]
 		},
 		"network": {
 			"allowedDomains": [

@@ -1,25 +1,37 @@
 // Template script: the Claude Code `Stop` hook (see docs/agents/agent-hooks.md). When files
-// changed, runs `pnpm check` and `pnpm test --changed` (the unit tests the change reaches). Silent on pass; on failure it
+// changed or the branch differs from `origin/main`, runs `pnpm check` and `pnpm test --changed` (the unit tests the change reaches). Silent on pass; on failure it
 // prints the failing lines on stderr and exits 2, which blocks the stop. A stop that already
 // continued once because of this hook is let through, so a failure it cannot fix never loops.
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { agentHookInputRead } from "./agent-hook-input-read.ts";
+import { agentHookStopChanged } from "./agent-hook-stop-changed.ts";
 import { agentHookSummaryWrite } from "./agent-hook-summary-write.ts";
 
-export const agentHookStop = (root: string): string => {
-	const changed = spawnSync("git", ["status", "--porcelain"], {
-		cwd: root,
+export type AgentHookStopRun = (command: { args: string[]; cwd: string }) => {
+	status: number | null;
+	stderr: string;
+	stdout: string;
+};
+
+const pnpmRun: AgentHookStopRun = ({ args, cwd }) =>
+	spawnSync("pnpm", args, {
+		cwd,
 		encoding: "utf8",
+		env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
 	});
-	if (changed.status !== 0 || changed.stdout.trim() === "") return "";
-	const env = { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" };
-	const failures = [["check"], ["test", "--changed"]].flatMap((args) => {
-		const result = spawnSync("pnpm", args, {
-			cwd: root,
-			encoding: "utf8",
-			env,
-		});
+
+// `--changed origin/main` covers committed work; a project with no `origin/main` yet falls back to the working tree.
+const baseHas = (root: string): boolean =>
+	spawnSync("git", ["rev-parse", "--verify", "--quiet", "origin/main"], {
+		cwd: root,
+	}).status === 0;
+
+export const agentHookStop = (root: string, run = pnpmRun): string => {
+	if (!agentHookStopChanged(root)) return "";
+	const changed = baseHas(root) ? ["--changed", "origin/main"] : ["--changed"];
+	const failures = [["check"], ["test", ...changed]].flatMap((args) => {
+		const result = run({ args, cwd: root });
 		return result.status === 0 ? [] : [`${result.stdout}${result.stderr}`];
 	});
 	return failures.length === 0

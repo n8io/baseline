@@ -1,39 +1,59 @@
 // Maintainer script: the Claude Code `Stop` hook (see docs/agents/agent-hooks.md). When files
-// changed, runs `check` and `test:unit` for the affected workspaces. Silent on pass; on failure it
+// changed or the branch differs from `origin/main`, runs `check` and `test:unit` for the affected
+// workspaces and the root `test/` unit tests the change reaches. Silent on pass; on failure it
 // prints the failing lines on stderr and exits 2, which blocks the stop. A stop that already
 // continued once because of this hook is let through, so a failure it cannot fix never loops.
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { agentHookInputRead } from "./agent-hook-input-read.ts";
+import { agentHookStopChanged } from "./agent-hook-stop-changed.ts";
 import { agentHookSummaryWrite } from "./agent-hook-summary-write.ts";
 
-export const agentHookStop = (root: string): string => {
-	const changed = spawnSync("git", ["status", "--porcelain"], {
-		cwd: root,
+export type AgentHookStopRun = (command: { args: string[]; cwd: string }) => {
+	status: number | null;
+	stderr: string;
+	stdout: string;
+};
+
+const pnpmRun: AgentHookStopRun = ({ args, cwd }) =>
+	spawnSync("pnpm", args, {
+		cwd,
 		encoding: "utf8",
+		env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
 	});
-	if (changed.status !== 0 || changed.stdout.trim() === "") return "";
-	const result = spawnSync(
-		"pnpm",
-		[
-			"exec",
-			"turbo",
-			"run",
-			"check",
-			"test:unit",
-			"--affected",
-			"--output-logs=errors-only",
-			"--log-order=grouped",
-		],
-		{
-			cwd: root,
-			encoding: "utf8",
-			env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
-		},
-	);
-	return result.status === 0
+
+const commands: string[][] = [
+	[
+		"exec",
+		"turbo",
+		"run",
+		"check",
+		"test:unit",
+		"--affected",
+		"--output-logs=errors-only",
+		"--log-order=grouped",
+	],
+	[
+		"exec",
+		"vitest",
+		"run",
+		"--config",
+		"vitest.unit.config.ts",
+		"--changed",
+		"origin/main",
+		"--passWithNoTests",
+	],
+];
+
+export const agentHookStop = (root: string, run = pnpmRun): string => {
+	if (!agentHookStopChanged(root)) return "";
+	const failures = commands.flatMap((args) => {
+		const result = run({ args, cwd: root });
+		return result.status === 0 ? [] : [`${result.stdout}${result.stderr}`];
+	});
+	return failures.length === 0
 		? ""
-		: agentHookSummaryWrite(`${result.stdout}${result.stderr}`);
+		: agentHookSummaryWrite(failures.join("\n"));
 };
 
 if (import.meta.main) {

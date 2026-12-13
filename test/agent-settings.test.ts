@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = join(import.meta.dirname, "..");
@@ -13,13 +13,28 @@ type Settings = {
 		allowUnsandboxedCommands: boolean;
 		enabled: boolean;
 		failIfUnavailable: boolean;
+		filesystem: { denyRead: string[]; denyWrite: string[] };
 		network: { allowedDomains: string[] };
 	};
 };
 
-const settings: Settings = JSON.parse(
-	readFileSync(join(root, ".claude/settings.json"), "utf8"),
-);
+const settingsRead = (path: string): Settings =>
+	JSON.parse(readFileSync(join(root, path), "utf8"));
+
+const settings = settingsRead(".claude/settings.json");
+
+// Claude Code deny patterns: `Tool(spec)`. Edit and Write specs are globs over project paths;
+// Bash specs are command prefixes where `*` matches anything.
+const denies = (deny: string[], tool: string, subject: string): boolean =>
+	deny.some((rule) => {
+		const spec = new RegExp(`^${tool}\\((.*)\\)$`).exec(rule)?.[1];
+		if (spec === undefined) return false;
+		return tool === "Bash"
+			? new RegExp(
+					`^${spec.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}`,
+				).test(subject)
+			: matchesGlob(subject, spec);
+	});
 
 const required = [
 	"Read(**/.env)",
@@ -27,7 +42,6 @@ const required = [
 	"Read(**/.env.*.local)",
 	"Read(**/*.pem)",
 	"Read(**/*.key)",
-	"Edit(.claude/**)",
 	"Edit(**/dist/**)",
 	"Edit(**/build/**)",
 	"Bash(git push -f*)",
@@ -36,9 +50,36 @@ const required = [
 	"Edit(apps/app/clients/sdk/sdk.ts)",
 	"Edit(pnpm-lock.yaml)",
 	"Edit(**/migrations/**/snapshot.json)",
-	"Bash(git push --force*)",
 	"Bash(git push origin main*)",
 	"Bash(gh pr merge --admin*)",
+];
+
+const guarded = [
+	".claude/settings.json",
+	"apps/app/.claude/settings.json",
+	"scripts/agent-hook-stop.ts",
+	"apps/app/scripts/agent-hook-format.ts",
+	"scripts/tests-weakened-check.ts",
+	"apps/app/scripts/pr-size-run.ts",
+	".github/workflows/ci.yml",
+	"apps/app/.github/workflows/ci.yml",
+];
+
+const commandsDenied = [
+	"git push origin HEAD:main",
+	"git push origin HEAD:refs/heads/main --no-verify",
+	"git push origin +HEAD:feature",
+	"git push --force origin feature",
+	"gh api -X PUT repos/n8io/baseline/pulls/1/merge",
+	"gh run rerun 123",
+	"gh pr merge --admin 5",
+];
+
+const commandsAllowed = [
+	"git push origin claude/feature",
+	"git push -u origin claude/feature",
+	"gh api repos/n8io/baseline/pulls/1",
+	"gh run view 123",
 ];
 
 describe("agent settings", () => {
@@ -46,6 +87,64 @@ describe("agent settings", () => {
 		for (const rule of required) {
 			expect(settings.permissions.deny).toContain(rule);
 		}
+	});
+
+	it("gives the Template the same deny rules, bar the repo-only paths", () => {
+		const template = settingsRead("apps/app/.claude/settings.json");
+		for (const rule of settings.permissions.deny) {
+			if (!rule.includes("apps/app/")) {
+				expect(template.permissions.deny).toContain(rule);
+			}
+		}
+	});
+
+	it.each(
+		[".claude/settings.json", "apps/app/.claude/settings.json"].flatMap(
+			(file) => guarded.map((path) => [file, path] as const),
+		),
+	)("%s blocks Edit and Write of %s", (file, path) => {
+		const { deny } = settingsRead(file).permissions;
+		expect(denies(deny, "Edit", path)).toBe(true);
+		expect(denies(deny, "Write", path)).toBe(true);
+		expect(
+			settingsRead(file).sandbox.filesystem.denyWrite.some((glob) =>
+				matchesGlob(path, glob),
+			),
+		).toBe(true);
+	});
+
+	it("still lets agents edit source and tests", () => {
+		for (const path of [
+			"scripts/pre-pr.ts",
+			"apps/app/src/main.ts",
+			"test/agent-settings.test.ts",
+		]) {
+			expect(denies(settings.permissions.deny, "Edit", path)).toBe(false);
+		}
+	});
+
+	it.each(commandsDenied)("denies the command %s", (command) => {
+		expect(denies(settings.permissions.deny, "Bash", command)).toBe(true);
+	});
+
+	it.each(commandsAllowed)("allows the command %s", (command) => {
+		expect(denies(settings.permissions.deny, "Bash", command)).toBe(false);
+	});
+
+	it("keeps secrets unreadable in the sandbox", () => {
+		const { denyRead } = settings.sandbox.filesystem;
+		for (const path of [
+			"apps/app/.env.local",
+			".env.production.local",
+			"~/.ssh",
+			"~/.config/gh",
+			"~/.npmrc",
+		]) {
+			expect(denyRead.some((glob) => matchesGlob(path, glob))).toBe(true);
+		}
+		expect(denyRead.some((glob) => matchesGlob(".env.schema", glob))).toBe(
+			false,
+		);
 	});
 
 	it("never denies reading the committed env files", () => {
