@@ -4,7 +4,6 @@
 //   --head <sha> --paths guardrail-paths.json --pull <number> --repository <owner/name>. Needs git history and `gh`.
 // Exit code 0: no guardrail path touched, or approved. 1: approval missing.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { argsParse } from "./args.ts";
 import {
 	type GuardrailReview,
@@ -16,12 +15,20 @@ const git = (args: string[]): string =>
 	execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
 
 // The patterns on the base ref; a pull request that adds the file has none there yet and uses its own, once.
-const patternsRead = ({ base, paths }: { base: string; paths: string }) => {
+const patternsRead = ({
+	base,
+	head,
+	paths,
+}: {
+	base: string;
+	head: string;
+	paths: string;
+}) => {
 	let text: string;
 	try {
 		text = git(["show", `${base}:${paths}`]);
 	} catch {
-		text = readFileSync(paths, "utf8");
+		text = git(["show", `${head}:${paths}`]);
 	}
 	return JSON.parse(text) as string[];
 };
@@ -41,7 +48,16 @@ if (import.meta.main) {
 			"Usage: node scripts/guardrail-approval-run.ts --approver <login> --head <sha> --pull <number> --repository <owner/name> [--base <ref>] [--paths <file>]",
 	});
 	const { approver, base, head, paths, pull, repository } = args?.values ?? {};
+	// Fails closed: a missing argument must never read as "nothing to approve".
 	if (
+		args === undefined ||
+		approver === undefined ||
+		head === undefined ||
+		pull === undefined ||
+		repository === undefined
+	) {
+		process.exitCode = 1;
+	} else if (
 		args !== undefined &&
 		approver !== undefined &&
 		head !== undefined &&

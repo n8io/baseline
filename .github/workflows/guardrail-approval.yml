@@ -7,7 +7,9 @@ name: guardrail-approval
 # whose body is `approve` counts too (scripts/guardrail-approval-is-given.ts).
 # Projects call it from their own workflow with `approver` and `script`: `guardrail-approval / approval` is the check.
 on:
-  pull_request:
+  # pull_request_target runs this file as it is on the base branch, so a pull request cannot edit it to pass.
+  pull_request_target:
+    types: [opened, synchronize, reopened]
   pull_request_review:
     types: [submitted, dismissed]
   workflow_call:
@@ -37,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.base_ref }}
+          ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -46,12 +48,13 @@ jobs:
           node-version-file: .node-version
       - env:
           APPROVER: ${{ inputs.approver || 'n8io' }}
-          BASE: ${{ format('origin/{0}', github.base_ref) }}
+          BASE: ${{ format('origin/{0}', github.event.pull_request.base.ref) }}
           GH_TOKEN: ${{ github.token }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           PULL: ${{ github.event.pull_request.number }}
           REPOSITORY: ${{ github.repository }}
           SCRIPT: ${{ inputs.script || 'apps/app/scripts/guardrail-approval-run.ts' }}
         run: |
-          git fetch --no-tags origin "refs/pull/$PULL/head"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags origin "refs/pull/$PULL/head"
           node "$SCRIPT" --approver "$APPROVER" --base "$BASE" --head "$HEAD" --pull "$PULL" --repository "$REPOSITORY"

@@ -4,7 +4,8 @@ name: guardrail-approval
 # (a review whose body is `approve` counts on the owner's own pull request). Make `guardrail-approval / approval`
 # a required check in the main ruleset.
 on:
-  pull_request:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
   pull_request_review:
     types: [submitted, dismissed]
 
