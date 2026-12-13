@@ -1240,6 +1240,7 @@ describe("login in process", () => {
 				},
 				name,
 			});
+			expect(run.code).toBe(0);
 			expect(run.stderr).toBe(
 				`Logged in. The token is in ${join(where, "login.json")}\n`,
 			);
