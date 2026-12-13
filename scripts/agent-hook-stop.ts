@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { agentHookInputRead } from "./agent-hook-input-read.ts";
-import { agentHookStopChanged } from "./agent-hook-stop-changed.ts";
+import { agentHookStopIsChanged } from "./agent-hook-stop-is-changed.ts";
 import { agentHookSummaryWrite } from "./agent-hook-summary-write.ts";
 
 export type AgentHookStopRun = (command: { args: string[]; cwd: string }) => {
@@ -52,7 +52,7 @@ const baseHas = (root: string): boolean =>
 	}).status === 0;
 
 export const agentHookStop = (root: string, run = pnpmRun): string => {
-	if (!agentHookStopChanged(root)) return "";
+	if (!agentHookStopIsChanged(root)) return "";
 	const base = baseHas(root);
 	const failures = commands.flatMap((args) => {
 		const result = run({

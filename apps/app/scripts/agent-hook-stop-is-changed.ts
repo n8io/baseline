@@ -8,7 +8,7 @@ const gitLines = (root: string, args: string[]): string | null => {
 	return result.status === 0 ? result.stdout.trim() : null;
 };
 
-export const agentHookStopChanged = (root: string): boolean => {
+export const agentHookStopIsChanged = (root: string): boolean => {
 	const status = gitLines(root, ["status", "--porcelain"]);
 	if (status === null) return false;
 	return (

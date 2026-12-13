@@ -42,7 +42,7 @@ const failing = () => ({
 });
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
-import.meta.glob(["./agent-hook-stop.ts", "./agent-hook-stop-changed.ts"], {
+import.meta.glob(["./agent-hook-stop.ts", "./agent-hook-stop-is-changed.ts"], {
 	query: "?raw",
 });
 
