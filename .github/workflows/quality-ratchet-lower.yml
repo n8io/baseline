@@ -1,0 +1,56 @@
+name: quality-ratchet-lower
+
+# A pull request never has to lower quality-ratchet.json (a count that fell does not fail it), so floors drift
+# above the real counts. Each night this rewrites the file with today's counts and, when it changed, opens one
+# pull request that auto-merges. The release App pushes it, so the pull request gets the normal `ci` run.
+on:
+  schedule:
+    - cron: "11 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-ratchet-lower
+  cancel-in-progress: false
+
+jobs:
+  lower:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          permission-contents: write
+          permission-pull-requests: write
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm quality:write
+      # Only a lowered count can change the file here: a raised one already failed its pull request.
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          if git diff --quiet -- quality-ratchet.json; then echo "No count fell."; exit 0; fi
+          git config user.name "n8io-baseline-release[bot]"
+          git config user.email "n8io-baseline-release[bot]@users.noreply.github.com"
+          git checkout -b quality-ratchet-lower
+          git add quality-ratchet.json
+          git commit -m "📉 Lower quality-ratchet.json to today's counts"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" quality-ratchet-lower
+          if [ -z "$(gh pr list --head quality-ratchet-lower --state open --json number --jq '.[0].number')" ]; then
+            body=$'## Evidence\n```\n$ git diff --stat\n'"$(git diff --stat HEAD~1)"$'\n```\n\nA count fell; this lowers the floor. Opened by `quality-ratchet-lower.yml`.'
+            gh pr create --head quality-ratchet-lower --base main --title "📉 Lower quality-ratchet.json to today's counts" --body "$body"
+          fi
+          gh pr merge quality-ratchet-lower --auto --squash
