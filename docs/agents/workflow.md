@@ -15,6 +15,8 @@ How an agent works in baseline. [AGENTS.md](../../AGENTS.md) holds the short tie
 | Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                                 | `pnpm pre-pr` checks size and changeset; the review is by hand               |
 | Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose (Nate, 2026-11-22: deterministic over judgment).                                                          | by hand                                                                      |
 
+Fast checks beyond lint run as root tests: skills are manual only (`test/skills-manual-only.test.ts`), the task issue form's required fields, the dependabot cooldown, and route modules listed in `routes.ts`. Rules left by hand need judgment (plan quality, review, caps, model choice).
+
 ## Branch updates and CI reruns
 
 The main ruleset does not require a branch to be up to date (`strict_required_status_checks_policy` is false), and a `pull_request` run tests the merge of the branch with main anyway. CI runs once per push; a newer push to the same branch cancels the older run.
