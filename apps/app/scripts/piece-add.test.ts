@@ -15,7 +15,7 @@ import {
 	pieceMatrixAdd,
 	pieceNameProblem,
 } from "./piece-add.ts";
-import { pieceNames } from "./pieces.ts";
+import { pieceNames } from "./pieces-names.ts";
 
 // The files this test reads from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(["../docs/agents/pieces.md"], { query: "?raw" });

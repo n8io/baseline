@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { Queue } from "./queue.ts";
+import { queueFake } from "./queue-fake.ts";
 import { queueSlotsGet } from "./queue-slots.ts";
 
 const never = new AbortController().signal;
@@ -11,7 +11,7 @@ const jobsRun = async (
 	count: number,
 	finishOrder: readonly number[],
 ): Promise<{ peak: number; started: number[] }> => {
-	const slots = queueSlotsGet({} as Queue);
+	const slots = queueSlotsGet(queueFake());
 	const started: number[] = [];
 	const ends: (() => void)[] = [];
 	let running = 0;

@@ -1,5 +1,5 @@
 // Which pieces piece-check proves, and why it leaves the others out.
-import { type Piece, pieceNames, pieceSign, pieces } from "./pieces.ts";
+import { type Piece, pieceNames, pieceSign, pieces } from "./pieces-names.ts";
 
 export type PieceCheckPlan = {
 	// Each piece to check, with the pieces to remove before it in the same worktree.

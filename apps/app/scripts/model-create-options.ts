@@ -1,5 +1,6 @@
-import { type Piece, pieceBlocksRemove, pieces } from "./pieces.ts";
-import type { TemplateFile } from "./template-render.ts";
+import { pieceBlocksRemove } from "./pieces-markers.ts";
+import { type Piece, pieces } from "./pieces-names.ts";
+import type { TemplateFile } from "./template-render-types.ts";
 
 // Pieces and options
 

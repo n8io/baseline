@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseEnv } from "node:util";
 import { gitRun } from "./process-run.ts";
-import { hostPortsCreate } from "./template-render.ts";
+import { hostPortsCreate } from "./template-render-files.ts";
 
 // A linked git worktree is its own dev instance, so several worktrees of one Project run `pnpm dev`
 // at once with their own containers, volumes, ports and cookies. `pnpm dev` and `pnpm dev:reset`

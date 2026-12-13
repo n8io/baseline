@@ -1,6 +1,6 @@
 // The flags app-create reads: --name --description --owner --without --no-github --github-only.
 import { argsParse } from "../apps/app/scripts/args.ts";
-import { pieceIsKnown, pieceNames } from "../apps/app/scripts/pieces.ts";
+import { pieceIsKnown, pieceNames } from "../apps/app/scripts/pieces-names.ts";
 
 export type AppCreateArgs = {
 	description: string | null;

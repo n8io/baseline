@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
 	templateAnswers,
 	templateJsonRead,
-} from "../apps/app/scripts/template-render.ts";
+} from "../apps/app/scripts/template-render-release.ts";
 import { answersAsk } from "./answers-ask.ts";
 import { appCreateArgsRead } from "./app-create-args.ts";
 import { directoryStart } from "./directory-start.ts";

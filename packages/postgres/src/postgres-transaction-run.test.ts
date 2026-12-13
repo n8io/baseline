@@ -1,11 +1,11 @@
 import { EventEmitter } from "node:events";
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { err, ok } from "@n8io/baseline-result";
-import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import {
 	type PostgresClient,
-	type PostgresPool,
+	type PostgresTransactionRunConnection,
+	type PostgresTransactionRunPool,
 	postgresTransactionRun,
 } from "./index.ts";
 import { postgresLoggerDefault } from "./postgres-logger-default.ts";
@@ -14,8 +14,8 @@ import { postgresLoggerDefault } from "./postgres-logger-default.ts";
 const fakePoolCreate = (
 	failing: string[] = [],
 ): {
-	pgClient: pg.PoolClient;
-	pgPool: PostgresPool;
+	pgClient: PostgresTransactionRunConnection & EventEmitter;
+	pgPool: PostgresTransactionRunPool;
 	queries: string[];
 	releases: unknown[];
 } => {
@@ -27,13 +27,13 @@ const fakePoolCreate = (
 			if (failing.includes(text)) {
 				throw new Error(`${text} failed`);
 			}
-			return { rows: [] };
+			return { rowCount: 0, rows: [] };
 		},
 		release: (discard?: unknown) => {
 			releases.push(discard);
 		},
-	}) as unknown as pg.PoolClient;
-	const pgPool = { connect: async () => pgClient } as unknown as PostgresPool;
+	});
+	const pgPool: PostgresTransactionRunPool = { connect: async () => pgClient };
 	return { pgClient, pgPool, queries, releases };
 };
 
@@ -81,9 +81,9 @@ describe("postgresTransactionRun client handling", () => {
 		expect(() => leaked?.query("SELECT 2")).toThrow(
 			"Postgres client used after its transaction ended",
 		);
-		expect(
-			() => (leaked as unknown as { processID: unknown }).processID,
-		).toThrow("Postgres client used after its transaction ended");
+		expect(() => Reflect.get(leaked ?? {}, "processID")).toThrow(
+			"Postgres client used after its transaction ended",
+		);
 	});
 
 	it("hands the callback the client's own properties", async () => {
@@ -94,7 +94,7 @@ describe("postgresTransactionRun client handling", () => {
 		await postgresTransactionRun({
 			pgPool,
 			work: async (guarded) => {
-				seen = (guarded as unknown as { processID: number }).processID;
+				seen = Reflect.get(guarded, "processID");
 				return ok(undefined);
 			},
 		});

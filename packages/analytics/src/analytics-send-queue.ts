@@ -55,8 +55,15 @@ export const analyticsSendQueueCreate = ({
 			try {
 				await send();
 			} catch (error) {
-				const { status } = error as { status?: number };
-				if (status === undefined || status === 429 || status >= 500) {
+				const status: unknown =
+					typeof error === "object" && error !== null && "status" in error
+						? error.status
+						: undefined;
+				if (
+					status === undefined ||
+					status === 429 ||
+					(typeof status === "number" && status >= 500)
+				) {
 					throw error;
 				}
 				refused = error;

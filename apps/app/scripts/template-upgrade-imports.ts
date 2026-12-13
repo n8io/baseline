@@ -1,6 +1,6 @@
 // template-upgrade's import check: the dependencies the merge dropped that the Project's code
 // still imports.
-import type { TemplateFile } from "./template-render.ts";
+import type { TemplateFile } from "./template-render-types.ts";
 
 const dependencyFields = [
 	"dependencies",

@@ -1,33 +1,13 @@
-// legacy: do not copy, see #999
 // pnpm template-upgrade [--to <version>]: renders the Project's Template release and the new one
 // with the saved answers, stores both as commits and cherry-picks the difference without
 // committing: a 3-way merge that leaves standard conflict markers and exits 1 on a conflict.
-// The code lives in template-upgrade-*.ts modules, one per concern, and this file keeps the CLI and
-// re-exports their names.
+// The code lives in template-upgrade-*.ts modules, one per concern; this file is the CLI.
 import { argsParse } from "./args.ts";
 import { npmTarballsWait } from "./npm-tarballs-wait.ts";
 import { processRun } from "./process-run.ts";
-import {
-	releaseLatest,
-	templateFetchOwn,
-	templateFinish,
-} from "./template-render.ts";
+import { releaseLatest, templateFetchOwn } from "./template-render-release.ts";
+import { templateFinish } from "./template-render-tree.ts";
 import { templateUpgradeRun } from "./template-upgrade-run.ts";
-
-export type { UpgradeTools } from "./template-upgrade-commit.ts";
-export {
-	type DroppedImport,
-	droppedImportsFind,
-} from "./template-upgrade-imports.ts";
-export {
-	changelogBetween,
-	languageKeep,
-	releaseRender,
-	secretKeep,
-	workspaceExcludesDedupe,
-} from "./template-upgrade-keep.ts";
-export { templateUpgrade } from "./template-upgrade-plan.ts";
-export { templateUpgradeRun };
 
 const usage = `Usage: pnpm template-upgrade [--to <version>]
 

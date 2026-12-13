@@ -5,12 +5,9 @@ import {
 	markerPattern,
 } from "./model-create-foo.ts";
 import { type ModelOption, wiringOptionOf } from "./model-create-options.ts";
-import {
-	contextsPairsFind,
-	fooBlocksFind,
-	lineIsFoo,
-	linesRemove,
-} from "./template-render.ts";
+import { fooBlocksFind, linesRemove } from "./template-render-blocks.ts";
+import { contextsPairsFind } from "./template-render-files.ts";
+import { lineIsFoo } from "./template-render-scan.ts";
 
 // Wiring
 

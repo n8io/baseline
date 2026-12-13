@@ -42,10 +42,8 @@ const errSerialize = (value: unknown, depth: number): LoggerErr => {
 	if (!(value instanceof Error)) {
 		return shape;
 	}
-	const { code, constraint } = value as {
-		code?: unknown;
-		constraint?: unknown;
-	};
+	const code: unknown = Reflect.get(value, "code");
+	const constraint: unknown = Reflect.get(value, "constraint");
 	if (typeof code === "string" || typeof code === "number") {
 		shape.code = code;
 	}

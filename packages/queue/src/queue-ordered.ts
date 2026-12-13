@@ -1,6 +1,7 @@
 import { type Counter, type Gauge, metrics } from "@opentelemetry/api";
 import type { PgBoss } from "pg-boss";
 import type { QueueBlockedKey } from "./queue.ts";
+import { queueField } from "./queue-field.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
 import { queueScope } from "./queue-scope.ts";
 
@@ -32,16 +33,15 @@ const queueOrderedBlockedKeysRead = async (
 		.executeSql(
 			"SELECT j.id, j.name, j.singleton_key AS key, j.completed_on AS since, j.completed_on + j.deletion_seconds * interval '1s' AS delete_at, (SELECT count(*)::int FROM queue.job w WHERE w.name = j.name AND w.singleton_key = j.singleton_key AND w.state IN ('created', 'retry')) AS waiting FROM queue.job j WHERE j.policy = 'key_strict_fifo' AND j.state = 'failed' ORDER BY j.name, j.singleton_key",
 		);
-	return (
-		rows as {
-			delete_at: Date;
-			id: string;
-			key: string;
-			name: string;
-			since: Date;
-			waiting: number;
-		}[]
-	).map((row) => ({
+	const typed: {
+		delete_at: Date;
+		id: string;
+		key: string;
+		name: string;
+		since: Date;
+		waiting: number;
+	}[] = rows;
+	return typed.map((row) => ({
 		consumer: row.name.slice(0, -".ordered".length),
 		deleteAt: row.delete_at,
 		id: row.id,
@@ -75,12 +75,13 @@ const queueOrderedBlockedEventId = async (
 			"SELECT id FROM queue.job WHERE name = $1 AND singleton_key = $2 AND policy = 'key_strict_fifo' AND state = 'failed'",
 			[queueOrderedName(consumer), key],
 		);
-	return (rows as { id: string }[])[0]?.id;
+	const [row]: { id: string }[] = rows;
+	return row?.id;
 };
 
 // How many jobs a pg-boss command changed: its responses carry `affected`, which its types leave out.
 const queueOrderedAffected = (response: unknown): number =>
-	(response as { affected?: number }).affected ?? 0;
+	Number(queueField(response, "affected") ?? 0);
 
 /**
  * Releases a blocked key by running its failed Event again. The Event keeps its place, so it runs
@@ -206,7 +207,8 @@ export const queueOrderedBlockedKeysWatch = (
 		timing?.clock ??
 		(async (): Promise<number> => {
 			const { rows } = await boss.getDb().executeSql("SELECT now() AS now");
-			return (rows[0] as { now: Date }).now.getTime();
+			const [row]: { now: Date }[] = rows;
+			return row?.now.getTime() ?? Number.NaN;
 		});
 	const tracked = new Map<
 		string,

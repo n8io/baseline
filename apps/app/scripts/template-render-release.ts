@@ -195,7 +195,7 @@ export const templateExportOwn = async (
 	checkout: string,
 	ref: string,
 ): Promise<TemplateFile[]> => {
-	const own = join(checkout, "apps/app/scripts/template-render.ts");
+	const own = join(checkout, "apps/app/scripts/template-render-release.ts");
 	if (!existsSync(own)) return templateExport(checkout, ref);
 	const loaded = (await import(pathToFileURL(own).href)) as {
 		templateExport?: typeof templateExport;

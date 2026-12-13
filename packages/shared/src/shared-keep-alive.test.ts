@@ -1,5 +1,4 @@
 import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { sharedKeepAlive } from "./shared-keep-alive.ts";
 
@@ -27,7 +26,8 @@ describe("sharedKeepAlive", () => {
 		await new Promise<void>((resolve) =>
 			server.listen(0, "127.0.0.1", resolve),
 		);
-		const { port } = server.address() as AddressInfo;
+		const address = server.address();
+		const port = typeof address === "object" && address ? address.port : 0;
 
 		const response = await fetch(
 			new URL(

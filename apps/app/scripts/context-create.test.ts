@@ -19,7 +19,7 @@ import {
 	filesRead,
 	filesWrite,
 	templateFilesRender,
-} from "./template-render.ts";
+} from "./template-render-tree.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(

@@ -3,9 +3,11 @@
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Piece, piecesRemoveFromTree } from "./pieces.ts";
+import { piecesRemoveFromTree } from "./pieces-files.ts";
+import type { Piece } from "./pieces-names.ts";
 import { gitRun, processRun } from "./process-run.ts";
-import { filesWrite, type TemplateFile } from "./template-render.ts";
+import { filesWrite } from "./template-render-tree.ts";
+import type { TemplateFile } from "./template-render-types.ts";
 
 export type UpgradeTools = {
 	fetch: (version: string) => Promise<TemplateFile[]> | TemplateFile[];

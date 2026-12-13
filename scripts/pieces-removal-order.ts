@@ -1,4 +1,4 @@
-import { pieceIsKnown, pieces } from "../apps/app/scripts/pieces.ts";
+import { pieceIsKnown, pieces } from "../apps/app/scripts/pieces-names.ts";
 
 // The Pieces in an order piece-remove accepts: a Piece goes after the ones its `after` names
 // (redis after cache and live, sdk after cli), whatever order they were asked for.

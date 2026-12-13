@@ -9,7 +9,7 @@ import {
 	glossaryProseLines,
 	kindValuePattern,
 } from "./glossary-check-prose.ts";
-import { fileIsCode } from "./template-render.ts";
+import { fileIsCode } from "./template-render-scan.ts";
 
 // `context` is set when the word is another context's term rather than an alias.
 type GlossaryHit = GlossaryAlias & {

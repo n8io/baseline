@@ -1,4 +1,3 @@
-// legacy: do not copy, see #999
 // What removing each Piece does: its paths, env lines, package.json scripts and refusals. The paths,
 // env lines and scripts come from piece-manifest.ts; only the Pieces whose removal runs code beyond
 // those lists have a hook here.
@@ -13,8 +12,6 @@ import {
 } from "./pieces-package-edit.ts";
 import { uiEdit } from "./pieces-removals-ui.ts";
 import { piecesRemovedFind, trackedFiles } from "./pieces-signs.ts";
-
-export { pieceScheduleLines } from "./piece-manifest.ts";
 
 type PieceRemoval = {
 	// Paths from the Project root, deleted when present.

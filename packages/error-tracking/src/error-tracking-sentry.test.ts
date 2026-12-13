@@ -62,19 +62,20 @@ const requestsCatch = (
 		header: { trace?: { trace_id?: string } };
 		event: SentEvent;
 	}[] = [];
-	globalThis.fetch = (async (url: string, init: RequestInit) => {
-		const [header, , event] = String(init.body).split("\n");
+	globalThis.fetch = async (url, init) => {
+		const [header, , event] = String(init?.body).split("\n");
+		const sent: SentEvent = JSON.parse(event ?? "{}");
 		requests.push({
-			event: JSON.parse(event ?? "{}") as SentEvent,
+			event: sent,
 			header: JSON.parse(header ?? "{}"),
-			method: init.method,
-			url,
+			method: init?.method,
+			url: String(url),
 		});
 		return new Response(answer.body === undefined ? "{}" : answer.body, {
 			...(answer.headers === undefined ? {} : { headers: answer.headers }),
 			status,
 		});
-	}) as typeof fetch;
+	};
 	return requests;
 };
 
@@ -257,7 +258,7 @@ describe("errorTrackingSentryCreate", () => {
 
 	// Waits out the real 2 s close timeout: the bound this test checks, inside the default 5 s.
 	it("gives up at close when a send never finishes, and warns", async () => {
-		globalThis.fetch = (() => new Promise(() => undefined)) as typeof fetch;
+		globalThis.fetch = () => new Promise<Response>(() => undefined);
 		const warn = warnRecord();
 		const errorTracking = errorTrackingSentryCreate({
 			dsn,

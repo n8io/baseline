@@ -11,16 +11,15 @@ import {
 	modelOptions,
 	optionPieces,
 } from "./model-create-options.ts";
-import { piecesRemovedFind } from "./pieces.ts";
+import { piecesRemovedFind } from "./pieces-signs.ts";
 import { processRun } from "./process-run.ts";
 import {
 	appIsMonorepo,
-	filesRead,
-	type NameForms,
-	type TemplateFile,
 	templateFetch,
 	templateJsonRead,
-} from "./template-render.ts";
+} from "./template-render-release.ts";
+import { filesRead } from "./template-render-tree.ts";
+import type { NameForms, TemplateFile } from "./template-render-types.ts";
 
 // `lintOff` formats and sorts imports only: a context with no Model yet fails the lint
 // (unused variables) until `model-create` adds one, so `context-create` must not fail on it.

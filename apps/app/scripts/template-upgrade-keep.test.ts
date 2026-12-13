@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { modulesFindRender, releaseRender } from "./template-upgrade-keep.ts";
 
 // The files this test reads from disk, so `pnpm test --changed` runs it when one changes.
-import.meta.glob(["./template-render.ts", "./template-render-*.ts"], {
+import.meta.glob(["./template-render-*.ts"], {
 	query: "?raw",
 });
 
@@ -24,20 +24,20 @@ describe("modulesFindRender", () => {
 	it("copies template-render-blocks.ts, which the 18.x entry point imports", () => {
 		const paths = modulesFindRender(layout18()).map((f) => f.path);
 
-		expect(paths).toContain("scripts/template-render.ts");
+		expect(paths).toContain("scripts/template-render-tree.ts");
 		expect(paths).toContain("scripts/template-render-blocks.ts");
 	});
 
 	it("follows imports transitively, whatever the module names", () => {
 		const paths = modulesFindRender([
-			file("scripts/template-render.ts", 'export * from "./a-b.ts";\n'),
+			file("scripts/template-render-tree.ts", 'export * from "./a-b.ts";\n'),
 			file("scripts/a-b.ts", 'import { x } from "./c_d.ts";\n'),
 			file("scripts/c_d.ts", 'export const x = "";\n'),
 			file("scripts/unused.ts", 'export const y = "";\n'),
 		]).map((f) => f.path);
 
 		expect(paths).toEqual([
-			"scripts/template-render.ts",
+			"scripts/template-render-tree.ts",
 			"scripts/a-b.ts",
 			"scripts/c_d.ts",
 		]);
@@ -46,7 +46,7 @@ describe("modulesFindRender", () => {
 	it("names a module the entry point imports but the release lacks", () => {
 		expect(() =>
 			modulesFindRender([
-				file("scripts/template-render.ts", 'export * from "./gone.ts";\n'),
+				file("scripts/template-render-tree.ts", 'export * from "./gone.ts";\n'),
 			]),
 		).toThrow(
 			/scripts\/gone\.ts is imported by the render but not in the release/,

@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { TemplateAnswers } from "../apps/app/scripts/template-render.ts";
+import type { TemplateAnswers } from "../apps/app/scripts/template-render-types.ts";
 import { envFilesWrite } from "./env-files-write.ts";
 
 // Writes the answers a rendered project keeps: env files and .template.json.
