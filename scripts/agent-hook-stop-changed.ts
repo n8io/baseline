@@ -8,6 +8,11 @@ const gitLines = (root: string, args: string[]): string | null => {
 	return result.status === 0 ? result.stdout.trim() : null;
 };
 
-export const agentHookStopChanged = (root: string): boolean =>
-	gitLines(root, ["status", "--porcelain"]) !== "" ||
-	(gitLines(root, ["diff", "--name-only", "origin/main...HEAD"]) ?? "") !== "";
+export const agentHookStopChanged = (root: string): boolean => {
+	const status = gitLines(root, ["status", "--porcelain"]);
+	if (status === null) return false;
+	return (
+		status !== "" ||
+		(gitLines(root, ["diff", "--name-only", "origin/main...HEAD"]) ?? "") !== ""
+	);
+};

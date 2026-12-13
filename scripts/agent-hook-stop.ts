@@ -45,10 +45,20 @@ const commands: string[][] = [
 	],
 ];
 
+// A clone with no `origin/main` yet falls back to the working tree.
+const baseHas = (root: string): boolean =>
+	spawnSync("git", ["rev-parse", "--verify", "--quiet", "origin/main"], {
+		cwd: root,
+	}).status === 0;
+
 export const agentHookStop = (root: string, run = pnpmRun): string => {
 	if (!agentHookStopChanged(root)) return "";
+	const base = baseHas(root);
 	const failures = commands.flatMap((args) => {
-		const result = run({ args, cwd: root });
+		const result = run({
+			args: base ? args : args.filter((a) => a !== "origin/main"),
+			cwd: root,
+		});
 		return result.status === 0 ? [] : [`${result.stdout}${result.stderr}`];
 	});
 	return failures.length === 0

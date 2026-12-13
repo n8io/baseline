@@ -2,6 +2,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
 
+// The files this test reads from disk, so `vitest --changed` runs it when one changes.
+import.meta.glob(
+	[
+		"../.claude/settings.json",
+		"../apps/app/.claude/settings.json",
+		"../docs/agents/security.md",
+	],
+	{ query: "?raw" },
+);
+
 const root = join(import.meta.dirname, "..");
 type Settings = {
 	hooks: {
