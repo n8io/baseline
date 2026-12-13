@@ -3,6 +3,10 @@
 // Usage: pnpm kickoff <issue number> --title <title> [--repo owner/name] [--context <path>]
 //   [--owns <files>] [--gates <text>] [--size <lines>]
 import { argsParse, argsUsageFail } from "../apps/app/scripts/args.ts";
+import {
+	kickoffOpenPullsFind,
+	kickoffOpenPullsRead,
+} from "./kickoff-open-pulls.ts";
 
 export type KickoffInput = {
 	context: string | null;
@@ -72,9 +76,25 @@ export const kickoffArgsRead = (args: string[]): KickoffInput | undefined => {
 	};
 };
 
+// Lines naming the open pull requests that already reference the issue; empty when the issue is free.
+export const kickoffConflicts = (
+	input: KickoffInput,
+	pulls: Parameters<typeof kickoffOpenPullsFind>[0],
+): string[] =>
+	kickoffOpenPullsFind(pulls, input).map(
+		(pull) =>
+			`${pull.html_url} (#${pull.number}) already references #${input.issue}`,
+	);
+
 if (import.meta.main) {
 	const input = kickoffArgsRead(process.argv.slice(2));
 	if (input !== undefined) {
-		console.log(kickoffWrite(input));
+		const conflicts = kickoffConflicts(input, kickoffOpenPullsRead(input.repo));
+		if (conflicts.length > 0) {
+			for (const line of conflicts) console.error(`fail: ${line}`);
+			process.exitCode = 1;
+		} else {
+			console.log(kickoffWrite(input));
+		}
 	}
 }

@@ -6,14 +6,14 @@ How an agent works in baseline. [AGENTS.md](../../AGENTS.md) holds the short tie
 
 ## Always
 
-| Rule                                                                                                                                                                                                                    | Checked by                                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Plan first for any task touching more than one file or deciding more than one thing (#976). Put the plan in the issue or [docs/architecture/progress.md](../architecture/progress.md); a fresh session resumes from it. | by hand                                                        |
-| A bug fix starts with a committed failing test that reproduces the bug. After that commit you do not edit that test; if it is wrong, say why in the PR (#976).                                                          | by hand (`git log -p` on the test file)                        |
-| Before starting an issue, check that no open pull request names it and that nobody else has claimed it (`in-progress` label); if one does, stop and say so (`pnpm kickoff` prints this step).                           | by hand                                                        |
-| Run the changed code before saying done: the dev server and `pnpm --filter app api-smoke` for an endpoint, `pnpm --filter app ui-shot` for a page, or the script itself.                                                | by hand                                                        |
-| Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                                 | `pnpm pre-pr` checks size and changeset; the review is by hand |
-| Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose (Nate, 2026-11-22: deterministic over judgment).                                                          | by hand                                                        |
+| Rule                                                                                                                                                                                                                    | Checked by                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Plan first for any task touching more than one file or deciding more than one thing (#976). Put the plan in the issue or [docs/architecture/progress.md](../architecture/progress.md); a fresh session resumes from it. | by hand                                                                      |
+| A bug fix starts with a committed failing test that reproduces the bug. After that commit you do not edit that test; if it is wrong, say why in the PR (#976).                                                          | by hand (`git log -p` on the test file)                                      |
+| Before starting an issue, check that no open pull request names it and that nobody else has claimed it (`in-progress` label); if one does, stop and say so.                                                             | `pnpm kickoff` exits 1 when an open PR names the issue (claims stay by hand) |
+| Run the changed code before saying done: the dev server and `pnpm --filter app api-smoke` for an endpoint, `pnpm --filter app ui-shot` for a page, or the script itself.                                                | by hand                                                                      |
+| Run `pnpm pre-pr` before opening a PR; a review subagent (Sonnet) reads the diff first.                                                                                                                                 | `pnpm pre-pr` checks size and changeset; the review is by hand               |
+| Review feedback that repeats becomes a lint rule (`apps/app/lint-plugins/*.grit`) or a test, never more prose (Nate, 2026-11-22: deterministic over judgment).                                                          | by hand                                                                      |
 
 ## Caps
 
@@ -53,8 +53,8 @@ Ask once, in one or two plain sentences, as a decision card where your harness h
 
 ## Code and output
 
-- No legacy patterns are kept: every pattern in the repo is the current one, so copy any. When one must linger during a migration, mark it `// legacy: do not copy, see <issue>` and give its replacement.
-- A file re-exports only as a Package entry point (`src/index.ts` and its subpaths) or a bounded context's `index.ts`. A re-export elsewhere hides where a name lives from grep. A lint rule would need an allow-list of the script facades that split big files, so it stays a review item until the facades are gone.
+- No legacy patterns are kept: every pattern in the repo is the current one, so copy any. When one must linger during a migration, mark it `// legacy: do not copy, see #<issue>` and give its replacement; `test/legacy-marker.test.ts` fails on any other wording.
+- A file re-exports only as a Package entry point (`src/index.ts` and its subpaths) or a bounded context's `index.ts`. A re-export elsewhere hides where a name lives from grep: the `re-export` lint rule (`apps/app/lint-plugins/re-export.grit`) fails it. Seven facades that split big files are exempt in `biome.json` and carry a `legacy` marker, until #999 removes them; a new subpath entry point is added to the exemption list.
 - Output is short on success and complete on failure: Vitest picks its `minimal` reporter for an agent, and Biome and tsc print nothing when clean. For a long command, redirect everything to a log file (`pnpm test > /tmp/test.log 2>&1`) and read the tail only on failure.
 
 ## Reserved for humans

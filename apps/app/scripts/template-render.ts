@@ -1,3 +1,4 @@
+// legacy: do not copy, see #999
 // Shared by context-create, model-create, template-upgrade and app-create: fetches a baseline
 // release and renders apps/app without the foo context. Native TS, no dependencies; shells out to
 // git and pnpm. The code lives in template-render-*.ts modules, one per concern, and this file

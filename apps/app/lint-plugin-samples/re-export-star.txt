@@ -1,0 +1,4 @@
+// re-export: export * from another file
+// expect: re-export: only a Package entry point or an index.ts re-exports
+// @file src/demo.ts
+export * from "./demo-name.ts";

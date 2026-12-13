@@ -1,3 +1,4 @@
+// legacy: do not copy, see #999
 // pnpm template-upgrade [--to <version>]: renders the Project's Template release and the new one
 // with the saved answers, stores both as commits and cherry-picks the difference without
 // committing: a 3-way merge that leaves standard conflict markers and exits 1 on a conflict.
