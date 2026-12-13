@@ -20,6 +20,26 @@ const listenOnFreePort = async (server: Server) => {
 	return address;
 };
 
+// Reads one RESP command (an array of bulk strings) off the front of `buffer`; null until it is whole.
+const commandTake = (
+	buffer: string,
+): { command: string[]; rest: string } | null => {
+	const match = /^\*(\d+)\r\n/.exec(buffer);
+	if (!match) return null;
+	const command: string[] = [];
+	let rest = buffer.slice(match[0].length);
+	for (let index = 0; index < Number(match[1]); index++) {
+		const bulk = /^\$(\d+)\r\n/.exec(rest);
+		if (!bulk) return null;
+		const start = bulk[0].length;
+		const end = start + Number(bulk[1]);
+		if (rest.length < end + 2) return null;
+		command.push(rest.slice(start, end));
+		rest = rest.slice(end + 2);
+	}
+	return { command, rest };
+};
+
 // A fake Redis on a local port: it answers every command with +OK and records each one, so the
 // tests see what the client sends and how it reconnects without a real server.
 const redisFake = async ({
@@ -38,21 +58,10 @@ const redisFake = async ({
 		socket.on("data", (chunk) => {
 			buffer += chunk.toString();
 			for (;;) {
-				const match = /^\*(\d+)\r\n/.exec(buffer);
-				if (!match) return;
-				const parts: string[] = [];
-				let rest = buffer.slice(match[0].length);
-				for (let index = 0; index < Number(match[1]); index++) {
-					const bulk = /^\$(\d+)\r\n/.exec(rest);
-					if (!bulk) return;
-					const start = bulk[0].length;
-					const end = start + Number(bulk[1]);
-					if (rest.length < end + 2) return;
-					parts.push(rest.slice(start, end));
-					rest = rest.slice(end + 2);
-				}
-				buffer = rest;
-				commands.push(parts);
+				const taken = commandTake(buffer);
+				if (!taken) return;
+				buffer = taken.rest;
+				commands.push(taken.command);
 				socket.write("+OK\r\n");
 			}
 		});
@@ -187,11 +196,10 @@ describe("redisClientCreate", () => {
 		"refuses a vendor setting it decides itself: %o",
 		async (vendor, message) => {
 			await expect(
-				redisClientCreate({
-					url: "redis://127.0.0.1:1",
-					// Each is refused at run time; the type already leaves some of them out.
-					vendor: vendor as never,
-				}),
+				// Each is refused at run time; the type already leaves some of them out.
+				Reflect.apply(redisClientCreate, undefined, [
+					{ url: "redis://127.0.0.1:1", vendor },
+				]),
 			).rejects.toThrow(message);
 		},
 	);

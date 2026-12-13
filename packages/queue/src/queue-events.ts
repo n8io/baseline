@@ -1,4 +1,6 @@
+import type { PgBoss } from "pg-boss";
 import { type Queue, queueBossGet, queueSchema } from "./queue.ts";
+import { queueBossSend } from "./queue-boss-send.ts";
 import type { Consumer } from "./queue-consumer.ts";
 import { queueConsumersStart } from "./queue-consumers-start.ts";
 import { queueConsumersSubscribe } from "./queue-consumers-subscribe.ts";
@@ -115,6 +117,74 @@ const queueJobsStamp = `
 	))
 	WHERE j.name = ANY($1::text[]) AND j.id = ANY($2::uuid[])`;
 
+// The queues an Event goes to, asked of the database once per Event in a transaction.
+const queueNamesOf = async ({
+	key,
+	locked,
+	name,
+	subscriptions,
+	transaction,
+}: {
+	key: string;
+	locked: Set<string>;
+	name: string;
+	subscriptions: Map<string, string[]>;
+	transaction: QueueSql;
+}): Promise<string[]> => {
+	const known = subscriptions.get(name);
+	if (known?.length === 0) {
+		return [];
+	}
+	const names =
+		known ?? (await queueSubscribed({ key, locked, name, transaction }));
+	subscriptions.set(name, names);
+	return names;
+};
+
+// Takes the key's lock once per transaction.
+const queueKeyLock = async ({
+	key,
+	locked,
+	transaction,
+}: {
+	key: string;
+	locked: Set<string>;
+	transaction: QueueSql;
+}): Promise<void> => {
+	if (locked.has(key)) {
+		return;
+	}
+	await transaction.query(queueKeyLockSql, [queueKeyLockClass, key]);
+	locked.add(key);
+};
+
+// Sends the Event's job to each queue, one at a time (one client runs one query at a time), and
+// gives the jobs whose insert did not write the stamp.
+const queueJobsSend = async ({
+	boss,
+	data,
+	db,
+	isStamped,
+	key,
+	names,
+}: {
+	boss: PgBoss;
+	data: unknown;
+	db: Parameters<typeof queueBossSend>[0]["db"];
+	isStamped: () => boolean;
+	key: string;
+	names: string[];
+}): Promise<{ id: string | null; queueName: string }[]> => {
+	const unstamped: { id: string | null; queueName: string }[] = [];
+	for (const queueName of names) {
+		const id = await queueBossSend({ boss, data, db, key, queueName });
+		if (!isStamped()) {
+			unstamped.push({ id, queueName });
+		}
+	}
+	return unstamped;
+};
+
 /**
  * Events on the queue. Each publish writes its jobs on the transaction's client, so they commit or
  * roll back with the rows (outbox). The queue's own publish reads the subscriptions through the
@@ -157,31 +227,25 @@ export const queueEventsCreate = (queue: Queue): Events => {
 				committed: async () => undefined,
 				publish: async ({ data, key, name }) => {
 					queueEventKeyAssert(name, key);
-					const known = subscriptions.get(name);
-					if (known?.length === 0) {
-						return;
-					}
-					const names =
-						known ??
-						(await queueSubscribed({ key, locked, name, transaction }));
-					subscriptions.set(name, names);
+					const names = await queueNamesOf({
+						key,
+						locked,
+						name,
+						subscriptions,
+						transaction,
+					});
 					if (names.length === 0) {
 						return;
 					}
-					if (!locked.has(key)) {
-						await transaction.query(queueKeyLockSql, [queueKeyLockClass, key]);
-						locked.add(key);
-					}
-					const unstamped: { id: string | null; queueName: string }[] = [];
-					for (const queueName of names) {
-						const id = await boss.send(queueName, data as object, {
-							db,
-							singletonKey: key,
-						});
-						if (!stamped) {
-							unstamped.push({ id, queueName });
-						}
-					}
+					await queueKeyLock({ key, locked, transaction });
+					const unstamped = await queueJobsSend({
+						boss,
+						data,
+						db,
+						isStamped: () => stamped,
+						key,
+						names,
+					});
 					if (unstamped.length > 0) {
 						await transaction.query(queueJobsStamp, [
 							unstamped.map((job) => job.queueName),

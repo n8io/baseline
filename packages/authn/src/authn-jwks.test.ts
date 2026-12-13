@@ -34,7 +34,9 @@ const verifier = () =>
 	authnJwksStaleCreate({
 		logger: {
 			warn: (fields: Record<string, unknown>) => {
-				warnings.push({ unlogged: fields["unlogged"] as number });
+				const { unlogged } = fields;
+				if (typeof unlogged !== "number") throw new TypeError("unlogged");
+				warnings.push({ unlogged });
 			},
 		},
 		now: () => clock,

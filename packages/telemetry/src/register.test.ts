@@ -3,9 +3,11 @@ import { createServer, type Server } from "node:http";
 import type { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { telemetryOrigin } from "./telemetry-test-fixtures/telemetry-origin.ts";
 import { telemetryOtlpAttribute as attribute } from "./telemetry-test-fixtures/telemetry-otlp-attribute.ts";
 import type { TelemetryOtlpSpan as OtlpSpan } from "./telemetry-test-fixtures/telemetry-otlp-span.ts";
 import { telemetryOtlpSpansDecode as otlpSpansDecode } from "./telemetry-test-fixtures/telemetry-otlp-spans-decode.ts";
+import { telemetryRedisCommandTexts } from "./telemetry-test-fixtures/telemetry-redis-command-texts.ts";
 import { telemetryRequestBodyRead as requestBodyRead } from "./telemetry-test-fixtures/telemetry-request-body-read.ts";
 import { telemetryServerPort as serverPort } from "./telemetry-test-fixtures/telemetry-server-port.ts";
 
@@ -155,60 +157,43 @@ const fixturesStop = async (): Promise<void> => {
 
 afterAll(fixturesStop);
 
-const collectorSetup = setupStart(async () => {
-	const started = await receiverStart();
-	const port = await serverListen(started.server);
-	const fixture = await fixtureStart({
-		OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
-			port: String(port),
-		}).origin,
-	});
-	return { fixture, spans: started.spans };
-});
-
-const redisSetup = setupStart(async () => {
+// Starts a receiver, then a fixture that exports to it, with `env` set beside the endpoint.
+const receiverFixtureStart = async (
+	env: Record<string, string> = {},
+	options?: { fixture?: string },
+) => {
 	const started = await receiverStart();
 	const port = await serverListen(started.server);
 	const fixture = await fixtureStart(
-		{
-			OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
-				port: String(port),
-			}).origin,
-		},
-		{ fixture: "src/telemetry-test-fixtures/redis.ts" },
+		{ ...env, OTEL_EXPORTER_OTLP_ENDPOINT: telemetryOrigin(port) },
+		options,
 	);
-	return { fixture, spans: started.spans };
-});
+	return { fixture, logs: started.logs, spans: started.spans };
+};
 
-const loggerSetup = setupStart(async () => {
-	const started = await receiverStart();
-	const port = await serverListen(started.server);
-	const fixture = await fixtureStart(
+const collectorSetup = setupStart(() => receiverFixtureStart());
+
+const redisSetup = setupStart(() =>
+	receiverFixtureStart({}, { fixture: "src/telemetry-test-fixtures/redis.ts" }),
+);
+
+const loggerSetup = setupStart(() =>
+	receiverFixtureStart(
 		{
 			OTEL_BLRP_SCHEDULE_DELAY: "50",
-			OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
-				port: String(port),
-			}).origin,
 			OTEL_LOGS_EXPORTER: "otlp",
 			OTEL_TRACES_EXPORTER: "none",
 		},
 		{ fixture: "src/telemetry-test-fixtures/logger.ts" },
-	);
-	return { fixture, logs: started.logs };
-});
+	),
+);
 
-const protocolSetup = setupStart(async () => {
-	const started = await receiverStart();
-	const port = await serverListen(started.server);
-	const fixture = await fixtureStart({
-		OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
-			port: String(port),
-		}).origin,
+const protocolSetup = setupStart(() =>
+	receiverFixtureStart({
 		OTEL_EXPORTER_OTLP_PROTOCOL: "grpc",
 		OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: "http/json",
-	});
-	return { fixture, spans: started.spans };
-});
+	}),
+);
 
 const noCollectorFixture = setupStart(() =>
 	fixtureStart({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:9" }),
@@ -228,9 +213,7 @@ const unreachableSetup = setupStart(async () => {
 	const closed = createServer();
 	closed.on("connection", (socket) => socket.resetAndDestroy());
 	const port = await serverListen(closed);
-	const endpoint = Object.assign(new URL("http://127.0.0.1"), {
-		port: String(port),
-	}).origin;
+	const endpoint = telemetryOrigin(port);
 	const fixture = await fixtureStart(
 		{ OTEL_EXPORTER_OTLP_ENDPOINT: endpoint, OTEL_LOGS_EXPORTER: "otlp" },
 		{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
@@ -242,9 +225,7 @@ const silentCollectorFixture = setupStart(async () => {
 	const port = await serverListen(createServer(() => undefined));
 	return fixtureStart(
 		{
-			OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
-				port: String(port),
-			}).origin,
+			OTEL_EXPORTER_OTLP_ENDPOINT: telemetryOrigin(port),
 			OTEL_LOGS_EXPORTER: "otlp",
 		},
 		{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
@@ -296,14 +277,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const { fixture, spans } = redisSetup();
 			const { code } = await fixture.go();
 			expect(code).toBe(0);
-			// redis-connect is the one span the instrumentation makes with no parent.
-			const commands = spans.filter(
-				(span) =>
-					span.name.startsWith("redis-") && span.name !== "redis-connect",
-			);
-			expect(commands.map((span) => attribute(span, "db.query.text"))).toEqual([
-				"GET inside",
-			]);
+			expect(telemetryRedisCommandTexts(spans)).toEqual(["GET inside"]);
 		});
 	});
 

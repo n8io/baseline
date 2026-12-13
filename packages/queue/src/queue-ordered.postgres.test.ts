@@ -8,7 +8,7 @@ import {
 	postgresTransactionRun,
 } from "@n8io/baseline-postgres";
 import { ok, type Result } from "@n8io/baseline-result";
-import { type Meter, metrics } from "@opentelemetry/api";
+import { type Attributes, createNoopMeter, metrics } from "@opentelemetry/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test-database.ts";
@@ -27,37 +27,43 @@ import { queueLoggerDefault } from "./queue-logger-default.ts";
 import {
 	queueOrderedBlockedKeyGiveUp,
 	queueOrderedBlockedKeyRetry,
-	queueOrderedBlockedKeysWatch,
 } from "./queue-ordered.ts";
+import { queueOrderedBlockedKeysWatch } from "./queue-ordered-blocked-keys-watch.ts";
 import { queueWaitFor } from "./queue-wait-for.ts";
 import { queueWorkersWake } from "./queue-workers-wake.ts";
 
 // A hand-written meter provider, set before the queue takes its instruments: each counter add and
 // gauge record lands here, whichever worker made it.
 type Recorded = {
-	attributes: Record<string, string>;
+	attributes: Attributes;
 	metric: string;
 	value: number;
 };
 const recorded: Recorded[] = [];
 const instrument = (metric: string) => {
-	const record = (value: number, attributes: Record<string, string> = {}) => {
+	const record = (value: number, attributes: Attributes = {}) => {
 		recorded.push({ attributes, metric, value });
 	};
 	return { add: record, record };
 };
 metrics.setGlobalMeterProvider({
-	getMeter: () =>
-		({
-			createCounter: instrument,
-			createGauge: instrument,
-			createHistogram: instrument,
-			createObservableGauge: () => ({
-				addCallback: () => undefined,
-				removeCallback: () => undefined,
-			}),
-		}) as unknown as Meter,
+	getMeter: () => ({
+		...createNoopMeter(),
+		createCounter: instrument,
+		createGauge: instrument,
+		createHistogram: instrument,
+		createObservableGauge: () => ({
+			addCallback: () => undefined,
+			removeCallback: () => undefined,
+		}),
+	}),
 });
+
+// One field of the object a logger call was given first.
+const logFieldOf = (fields: unknown, name: string): unknown =>
+	typeof fields === "object" && fields !== null
+		? Reflect.get(fields, name)
+		: undefined;
 
 // The tests are the caller here.
 const bossGet = (queue: Queue) => queueBossGet(queue, "test");
@@ -800,7 +806,7 @@ describe("queueOrderedBlockedKeysWatch", () => {
 		) =>
 			spy.calls.filter(
 				(call: unknown[]) =>
-					call[1] === message && (call[0] as { key: string }).key === key,
+					call[1] === message && logFieldOf(call[0], "key") === key,
 			);
 		const blockedMessage = "Event key is blocked until released";
 		const expiredMessage =
