@@ -22,6 +22,8 @@ Detail: [docs/agents/workflow.md](docs/agents/workflow.md).
 
 Use the `.node-version` Node (`fnm use`) and the `packageManager` pnpm.
 
+Raising the minimum Node: edit `.node-version`, then `pnpm node-version-sync && pnpm install`. That rewrites every `engines.node`, `@types/node`, "Node N" in Markdown and the Docker image pins; `test/node-version.test.ts` fails on anything left behind.
+
 - cloud setup: `bash apps/app/scripts/agent-setup.sh` ([apps/app/docs/agents/agent-setup.md](apps/app/docs/agents/agent-setup.md))
 - install, format, lint + typecheck: `pnpm install`, `pnpm format`, `pnpm check`
 - test (root files): `pnpm test` (needs Docker)
