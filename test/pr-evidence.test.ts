@@ -40,6 +40,28 @@ describe("pr evidence", () => {
 		).toEqual([expect.stringContaining("no code block")]);
 	});
 
+	it("fails a code block with output but no command line", () => {
+		expect(
+			prEvidenceCheck(withEvidence(`${fence}\nall 12 tests passed\n${fence}`)),
+		).toEqual([expect.stringContaining("no code block")]);
+	});
+
+	it("fails a code block with a command line but no output", () => {
+		expect(
+			prEvidenceCheck(withEvidence(`${fence}\n$ pnpm check\n${fence}`)),
+		).toEqual([expect.stringContaining("no code block")]);
+	});
+
+	it("passes when only a later block shows a run", () => {
+		expect(
+			prEvidenceCheck(
+				withEvidence(
+					`${fence}\nnotes\n${fence}\n\n${fence}\n$ pnpm check\nok\n${fence}`,
+				),
+			),
+		).toEqual([]);
+	});
+
 	it("fails an empty code block", () => {
 		expect(prEvidenceCheck(withEvidence(`${fence}\n\n${fence}`))).toEqual([
 			expect.stringContaining("no code block"),
@@ -68,7 +90,9 @@ describe("pr evidence", () => {
 describe("pr evidence with a heading inside the code block", () => {
 	it("keeps the section open until the real next heading", () => {
 		expect(
-			prEvidenceCheck(withEvidence(`${fence}\n## pasted\nok\n${fence}`)),
+			prEvidenceCheck(
+				withEvidence(`${fence}\n$ pnpm check\n## pasted\nok\n${fence}`),
+			),
 		).toEqual([]);
 	});
 });

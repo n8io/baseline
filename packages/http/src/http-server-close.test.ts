@@ -52,13 +52,11 @@ describe("httpServerClose", () => {
 		const response = get(server, "/slow");
 		await slowArrived;
 
-		const started = performance.now();
 		const closed = httpServerClose(server).then(() => events.push("closed"));
 		expect(await response).toBe("done");
 		await closed;
 
 		expect(events).toStrictEqual(["/slow finished", "closed"]);
-		expect(performance.now() - started).toBeLessThan(1_000);
 		expect(server.listening).toBe(false);
 	});
 

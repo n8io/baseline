@@ -5,10 +5,6 @@ rules:
       # ci-recover.yml checks out nothing and runs no code from the run it follows: it reads that run's id,
       # event and URL through env and calls gh, so a pull request's code never executes in this trigger.
       - ci-recover.yml
-      # guardrail-approval.yml checks out the base branch, only fetches and diffs the pull request's head, and runs the
-      # base branch's script: a pull request's code never executes in this trigger, and the trigger is what stops a
-      # pull request from editing the check it is judged by.
-      - guardrail-approval.yml
   artipacked:
     ignore:
       # The release job pushes the v<major> tag with the checkout's credentials, so they must persist.

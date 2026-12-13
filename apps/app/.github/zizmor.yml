@@ -7,8 +7,3 @@ rules:
         # (scripts/ci-pin-write.ts), and a tag is the only way a Project follows its Template's major.
         n8io/baseline/*: ref-pin
         "*": hash-pin
-  dangerous-triggers:
-    ignore:
-      # guardrail-approval.yml only calls baseline's reusable workflow, which checks out the base branch and runs no pull
-      # request code. The trigger is what stops a pull request from editing the check it is judged by.
-      - guardrail-approval.yml

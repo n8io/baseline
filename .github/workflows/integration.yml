@@ -60,9 +60,24 @@ jobs:
             exit 1
           fi
         working-directory: apps/app
+      # Pull first, so a stalled registry blob fails in a minute with a clear message instead of hanging `up` until
+      # the job limit (a hung run needs a new push: the `ci` gate fails on a rerun). `--platform` fetches one manifest,
+      # not the attestation manifests behind the index digest; `up --pull never` then keeps compose off the registry.
+      - name: Pull the Flipt image
+        env:
+          APP_ENV: development
+        run: |
+          image=$(pnpm exec varlock run -- docker compose --profile flipt config --images flipt | grep -m1 '@sha256:')
+          for attempt in 1 2 3; do
+            timeout 20s docker pull --platform linux/amd64 "$image" && exit 0
+            echo "::warning::Pull attempt $attempt of $image failed or took over 20 s (a normal pull takes about 3 s)."
+          done
+          echo "::error::Pulling $image failed three times in 20 s each. The registry stalled; push again once it recovers."
+          exit 1
+        working-directory: apps/app
       # Flipt reads a config file a service container cannot mount: compose.yaml starts it, on FLIPT_HOST_PORT, through varlock
       # like every compose command (docs/agents/deploy.md).
-      - run: pnpm exec varlock run -- docker compose up -d --wait flipt
+      - run: pnpm exec varlock run -- docker compose up -d --wait --pull never flipt
         env:
           APP_ENV: development
         working-directory: apps/app
