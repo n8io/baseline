@@ -1,14 +1,8 @@
 // postgresTransactionRun: one Use case's transaction. A first run commits on `ok`; a second
 // rolls back on `err` or a throw. Serves packages/postgres/README.md.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 300;
 const period = 10;
@@ -45,7 +39,7 @@ const glowRule = ({
 	const peaks = at
 		.map(
 			(seconds) =>
-				`${keyframePercent(seconds - 0.3, period)},${keyframePercent(seconds + 0.8, period)}{stroke:${theme.line}}${keyframePercent(seconds, period)}{stroke:${color}}`,
+				`${svgKit.keyframePercent(seconds - 0.3, period)},${svgKit.keyframePercent(seconds + 0.8, period)}{stroke:${theme.line}}${svgKit.keyframePercent(seconds, period)}{stroke:${color}}`,
 		)
 		.join("");
 	return `@keyframes ${name}{0%,100%{stroke:${theme.line}}${peaks}}.${name} rect{animation:${name} ${period}s linear infinite}`;
@@ -70,7 +64,7 @@ const motionCss = [
 const dot = (run: (typeof runs)[number]): string => {
 	const start = run.from / period;
 	const end = run.until / period;
-	return svgMovingDot({
+	return svgKit.movingDot({
 		color: run.glow,
 		end,
 		hideAfter: 0.06,
@@ -85,10 +79,10 @@ const dot = (run: (typeof runs)[number]): string => {
 const dashed = (path: string): string =>
 	`<path d="${path}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "postgresTransactionRun({ pgPool, work })",
@@ -98,7 +92,7 @@ export default svgDocument({
 		}),
 		dashed(runPath(commitY)),
 		dashed(runPath(rollbackY)),
-		svgBox({
+		svgKit.box({
 			className: "begin",
 			height: 56,
 			label: "BEGIN",
@@ -108,7 +102,7 @@ export default svgDocument({
 			x: 30,
 			y: centreY - 28,
 		}),
-		svgBox({
+		svgKit.box({
 			className: "work",
 			height: 56,
 			label: "work(pgClient)",
@@ -118,7 +112,7 @@ export default svgDocument({
 			x: 260,
 			y: centreY - 28,
 		}),
-		svgBox({
+		svgKit.box({
 			height: 56,
 			label: "COMMIT",
 			stroke: theme.ok,
@@ -128,7 +122,7 @@ export default svgDocument({
 			x: 620,
 			y: commitY - 28,
 		}),
-		svgBox({
+		svgKit.box({
 			height: 56,
 			label: "ROLLBACK",
 			stroke: theme.fail,
@@ -139,7 +133,7 @@ export default svgDocument({
 			y: rollbackY - 28,
 		}),
 		...runs.map(dot),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "The client throws if anything uses it after the transaction ends.",

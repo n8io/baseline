@@ -1,14 +1,8 @@
 // The authn README's diagram: a page signs in through the OIDC code flow and a machine client
 // sends a bearer token; both end at the middleware, which hands the request one Actor.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 340;
 const period = 9;
@@ -72,7 +66,7 @@ const reachedAt = (lane: Lane, distance: number) =>
 	lane.from + (distance / laneLength(lane)) * (lane.until - lane.from);
 
 const glow = (name: string, moment: number) =>
-	`@keyframes ${name}{0%,${keyframePercent(moment - 0.3, period)},${keyframePercent(moment + 0.7, period)},100%{stroke:${theme.line}}${keyframePercent(moment, period)}{stroke:${theme.accent}}}.${name} rect{animation:${name} ${period}s linear infinite}`;
+	`@keyframes ${name}{0%,${svgKit.keyframePercent(moment - 0.3, period)},${svgKit.keyframePercent(moment + 0.7, period)},100%{stroke:${theme.line}}${svgKit.keyframePercent(moment, period)}{stroke:${theme.accent}}}.${name} rect{animation:${name} ${period}s linear infinite}`;
 
 const boxGlows = lanes.flatMap((lane, laneIndex) =>
 	lane.boxes.map((box, boxIndex) =>
@@ -87,18 +81,18 @@ const boxGlows = lanes.flatMap((lane, laneIndex) =>
 const actorGlow = `@keyframes actorGlow{0%,${lanes
 	.map(
 		(lane) =>
-			`${keyframePercent(lane.until - 0.3, period)},${keyframePercent(lane.until + 0.8, period)}`,
+			`${svgKit.keyframePercent(lane.until - 0.3, period)},${svgKit.keyframePercent(lane.until + 0.8, period)}`,
 	)
 	.join(
 		",",
-	)},100%{stroke:${theme.line}}${lanes.map((lane) => keyframePercent(lane.until, period)).join(",")}{stroke:${theme.accent}}}.actor rect{animation:actorGlow ${period}s linear infinite}`;
+	)},100%{stroke:${theme.line}}${lanes.map((lane) => svgKit.keyframePercent(lane.until, period)).join(",")}{stroke:${theme.accent}}}.actor rect{animation:actorGlow ${period}s linear infinite}`;
 
 const laneDrawing = (lane: Lane, laneIndex: number) => {
 	const path = lanePath(lane);
 	const start = lane.from / period;
 	const end = lane.until / period;
 	return [
-		svgText({
+		svgKit.text({
 			className: "mono accent",
 			fontSize: 12,
 			text: lane.name,
@@ -107,7 +101,7 @@ const laneDrawing = (lane: Lane, laneIndex: number) => {
 		}),
 		`<path d="${path}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`,
 		...lane.boxes.map((box, boxIndex) =>
-			svgBox({
+			svgKit.box({
 				className: `lane${laneIndex}box${boxIndex}`,
 				fontSize: 13,
 				height: boxHeight,
@@ -120,7 +114,7 @@ const laneDrawing = (lane: Lane, laneIndex: number) => {
 			}),
 		),
 		lane.note
-			? svgText({
+			? svgKit.text({
 					className: "mono dim",
 					fontSize: 11,
 					text: lane.note,
@@ -128,7 +122,7 @@ const laneDrawing = (lane: Lane, laneIndex: number) => {
 					y: lane.top + boxHeight + 20,
 				})
 			: "",
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.accent,
 			end,
 			path,
@@ -140,10 +134,10 @@ const laneDrawing = (lane: Lane, laneIndex: number) => {
 	].join("\n");
 };
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "Two ways in, one Actor out",
@@ -152,7 +146,7 @@ export default svgDocument({
 			y: 44,
 		}),
 		...lanes.map(laneDrawing),
-		svgBox({
+		svgKit.box({
 			className: "actor",
 			fontSize: 16,
 			height: actor.height,
@@ -164,7 +158,7 @@ export default svgDocument({
 			x: actor.x,
 			y: actor.y,
 		}),
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono dim",
 			fontSize: 11,
@@ -172,7 +166,7 @@ export default svgDocument({
 			x: actor.x + actor.width / 2,
 			y: actor.y + actor.height + 20,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "No token: anonymous. A bad token: 401 on the API, sign-in again on a page.",

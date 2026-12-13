@@ -1,15 +1,8 @@
 // The kit's sample diagram, in the blueprint theme: a grid, boxes that light up as a dot passes,
 // and a typed command. Copy it to start a new diagram.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
-import { svgTypedText } from "./parts/svg-typed-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 240;
 const period = 8;
@@ -29,16 +22,16 @@ const glows = boxLefts
 			moveFrom +
 			((left - boxLefts[0]) / (boxLefts[2] - boxLefts[0])) *
 				(moveUntil - moveFrom);
-		return `@keyframes glow${index}{0%,${keyframePercent(reached - 0.3, period)},${keyframePercent(reached + 0.6, period)},100%{stroke:${theme.line}}${keyframePercent(reached, period)}{stroke:${theme.accent}}}.glow${index} rect{animation:glow${index} ${period}s linear infinite}`;
+		return `@keyframes glow${index}{0%,${svgKit.keyframePercent(reached - 0.3, period)},${svgKit.keyframePercent(reached + 0.6, period)},100%{stroke:${theme.line}}${svgKit.keyframePercent(reached, period)}{stroke:${theme.accent}}}.glow${index} rect{animation:glow${index} ${period}s linear infinite}`;
 	})
 	.join("\n");
 
 const path = `M${boxLefts[0] + boxWidth / 2} ${centreY} H${boxLefts[2] + boxWidth / 2}`;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "README kit sample",
@@ -48,7 +41,7 @@ export default svgDocument({
 		}),
 		`<path d="${path}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`,
 		...steps.map((label, index) =>
-			svgBox({
+			svgKit.box({
 				className: `glow${index}`,
 				height: 56,
 				label,
@@ -58,7 +51,7 @@ export default svgDocument({
 				y: boxTop,
 			}),
 		),
-		svgMovingDot({
+		svgKit.movingDot({
 			color: theme.accent,
 			end: moveUntil / period,
 			path,
@@ -66,7 +59,7 @@ export default svgDocument({
 			radius: 7,
 			start: moveFrom / period,
 		}),
-		svgTypedText({
+		svgKit.typedText({
 			id: "sample-command",
 			period,
 			prompt: "$ ",
@@ -76,7 +69,7 @@ export default svgDocument({
 			x: 40,
 			y: 186,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "One file per diagram; the test checks the committed SVG equals its generator.",
