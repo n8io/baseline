@@ -140,7 +140,7 @@
 	"packages/telemetry": {
 		"casts": 25,
 		"complexity": 2,
-		"duplicatedLines": 111,
+		"duplicatedLines": 96,
 		"warnings": 0
 	},
 	"apps/app": {
