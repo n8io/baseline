@@ -1,4 +1,4 @@
-name: gtest-b
+name: gtest-c
 
 # A pull request that changes a guardrail path (guardrail-paths.json) needs the approver's approval on its head commit;
 # any other pull request passes at once. Its own workflow, so the approval re-runs this check alone, not all of CI.
@@ -8,16 +8,15 @@ name: gtest-b
 # Projects call it from their own workflow with `approver` and `script`: `guardrail-approval / approval` is the check.
 on:
   # pull_request_target runs this file as it is on the base branch, so a pull request cannot edit it to pass.
-  push:
-    branches: [claude/gtest]
+  pull_request:
+    types: [opened, synchronize, reopened]
   pull_request_review:
     types: [submitted, dismissed]
   workflow_call:
     inputs:
       approver:
         description: The GitHub login whose approval a guardrail change needs.
-        required: false
-        default: x
+        required: true
         type: string
       script:
         description: Path of guardrail-approval-run.ts in the caller's repository.
