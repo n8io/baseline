@@ -12,19 +12,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import {
-	filesNamedIn,
-	type Piece,
-	pieceFilesRemove,
-	pieceIsKnown,
-	pieceMarkersProblems,
-	pieceNames,
-	pieceRemove,
-	pieceRemoveRefusal,
-	pieceSettingsRead,
-	piecesRemoveFromTree,
-	pieceUsage,
-} from "./pieces.ts";
+import { pieceFilesRemove, piecesRemoveFromTree } from "./pieces-files.ts";
+import { pieceMarkersProblems } from "./pieces-markers.ts";
+import { type Piece, pieceIsKnown, pieceNames } from "./pieces-names.ts";
+import { filesNamedIn, pieceRemove } from "./pieces-run.ts";
+import { pieceSettingsRead } from "./pieces-settings.ts";
+import { pieceRemoveRefusal, pieceUsage } from "./pieces-usage.ts";
 import { gitRun, processRun } from "./process-run.ts";
 
 // Reads and runs no file of the app, only its imports and a temporary folder.

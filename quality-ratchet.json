@@ -1,6 +1,6 @@
 {
 	"packages/analytics": {
-		"casts": 4,
+		"casts": 1,
 		"complexity": 0,
 		"duplicatedLines": 23,
 		"warnings": 0
@@ -30,13 +30,13 @@
 		"warnings": 0
 	},
 	"packages/cli": {
-		"casts": 12,
-		"complexity": 2,
-		"duplicatedLines": 32,
+		"casts": 0,
+		"complexity": 0,
+		"duplicatedLines": 20,
 		"warnings": 0
 	},
 	"packages/error-tracking": {
-		"casts": 14,
+		"casts": 6,
 		"complexity": 0,
 		"duplicatedLines": 22,
 		"warnings": 0
@@ -90,25 +90,25 @@
 		"warnings": 0
 	},
 	"packages/logger": {
-		"casts": 12,
+		"casts": 4,
 		"complexity": 0,
 		"duplicatedLines": 8,
 		"warnings": 0
 	},
 	"packages/postgres": {
-		"casts": 21,
-		"complexity": 2,
+		"casts": 8,
+		"complexity": 1,
 		"duplicatedLines": 21,
 		"warnings": 0
 	},
 	"packages/queue": {
-		"casts": 34,
-		"complexity": 4,
+		"casts": 19,
+		"complexity": 3,
 		"duplicatedLines": 64,
 		"warnings": 0
 	},
 	"packages/redis": {
-		"casts": 5,
+		"casts": 3,
 		"complexity": 1,
 		"duplicatedLines": 0,
 		"warnings": 0
@@ -120,27 +120,27 @@
 		"warnings": 0
 	},
 	"packages/sdk": {
-		"casts": 7,
-		"complexity": 1,
+		"casts": 1,
+		"complexity": 0,
 		"duplicatedLines": 34,
 		"warnings": 0
 	},
 	"packages/shared": {
-		"casts": 6,
-		"complexity": 1,
+		"casts": 4,
+		"complexity": 0,
 		"duplicatedLines": 0,
 		"warnings": 0
 	},
 	"packages/shutdown": {
-		"casts": 11,
-		"complexity": 1,
+		"casts": 0,
+		"complexity": 0,
 		"duplicatedLines": 9,
 		"warnings": 0
 	},
 	"packages/telemetry": {
-		"casts": 25,
-		"complexity": 2,
-		"duplicatedLines": 96,
+		"casts": 9,
+		"complexity": 0,
+		"duplicatedLines": 54,
 		"warnings": 0
 	},
 	"apps/app": {

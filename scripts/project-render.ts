@@ -3,9 +3,9 @@ import { resolve } from "node:path";
 import { npmTarballsWait } from "../apps/app/scripts/npm-tarballs-wait.ts";
 import {
 	releaseLatest,
-	type TemplateAnswers,
 	templateFetch,
-} from "../apps/app/scripts/template-render.ts";
+} from "../apps/app/scripts/template-render-release.ts";
+import type { TemplateAnswers } from "../apps/app/scripts/template-render-types.ts";
 import { answersWrite } from "./answers-write.ts";
 import { appRender } from "./app-render.ts";
 import { baselinePackagesPinnedIn } from "./baseline-packages-pinned-in.ts";

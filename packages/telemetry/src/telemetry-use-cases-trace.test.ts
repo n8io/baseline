@@ -35,9 +35,10 @@ const durationPoints = async () => {
 		.getMetrics()
 		.at(-1)
 		?.scopeMetrics.flatMap((scope) => scope.metrics)
-		.find((item) => item.descriptor.name === "baseline.use_case.duration") as
-		| HistogramMetricData
-		| undefined;
+		.find(
+			(item): item is HistogramMetricData =>
+				item.descriptor.name === "baseline.use_case.duration",
+		);
 	return metric;
 };
 

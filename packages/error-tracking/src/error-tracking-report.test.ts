@@ -7,8 +7,10 @@ import {
 	errorTrackingReportTagsCreate,
 } from "./error-tracking-report.ts";
 
-const errOf = (fields: Record<string, unknown>) =>
-	({ type: "Error", ...fields }) as LoggerErr;
+const errOf = (fields: Partial<LoggerErr>): LoggerErr => ({
+	type: "Error",
+	...fields,
+});
 
 describe("errorTrackingReportTagsCreate", () => {
 	it.each([

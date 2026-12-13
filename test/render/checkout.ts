@@ -11,10 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { processRun } from "../../apps/app/scripts/process-run.ts";
-import {
-	type TemplateFile,
-	templateExport,
-} from "../../apps/app/scripts/template-render.ts";
+import { templateExport } from "../../apps/app/scripts/template-render-release.ts";
+import type { TemplateFile } from "../../apps/app/scripts/template-render-types.ts";
 import { workspaceOverridesAdd } from "./workspace-overrides-add.ts";
 
 const monorepo = resolve(import.meta.dirname, "../..");

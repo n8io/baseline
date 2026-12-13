@@ -9,11 +9,9 @@ import {
 	architectureModelsFind,
 	architectureRules,
 } from "./architecture-test-rules.ts";
-import {
-	pieceDevUi,
-	pieceDevWorker,
-	pieceMarkersProblems,
-} from "./scripts/pieces.ts";
+import { pieceMarkersProblems } from "./scripts/pieces-markers.ts";
+import { pieceDevWorker } from "./scripts/pieces-removals.ts";
+import { pieceDevUi } from "./scripts/pieces-removals-ui.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(
@@ -392,8 +390,8 @@ describe("test placement", () => {
 				"src/contexts/bar/domain/bar-note.ts",
 				"src/contexts/bar/adapters/outbound/bar-transaction.postgres.ts",
 				"src/contexts/bar/adapters/outbound/bar-note-transaction.postgres.test.ts",
-				"scripts/glossary-check.ts",
-				"scripts/glossary-check.test.ts",
+				"scripts/glossary-check-hits.ts",
+				"scripts/glossary-check-hits.test.ts",
 				"src/ui/routes/home.tsx",
 				"src/ui/routes/home.test.tsx",
 				"structure.test.ts",

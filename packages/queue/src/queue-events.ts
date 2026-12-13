@@ -2,6 +2,7 @@ import { type Queue, queueBossGet, queueSchema } from "./queue.ts";
 import type { Consumer } from "./queue-consumer.ts";
 import { queueConsumersStart } from "./queue-consumers-start.ts";
 import { queueConsumersSubscribe } from "./queue-consumers-subscribe.ts";
+import { queueField } from "./queue-field.ts";
 import { queueOrderedName } from "./queue-ordered.ts";
 import type { QueueSql } from "./queue-sql.ts";
 
@@ -83,7 +84,7 @@ const queueSubscribed = async ({
 				ORDER BY name`,
 				[event, queueKeyLockClass, key],
 			);
-	const names = (rows as { name: string }[]).map((row) => row.name);
+	const names = rows.map((row: unknown) => String(queueField(row, "name")));
 	if (names.length > 0) {
 		locked.add(key);
 	}

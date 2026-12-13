@@ -55,7 +55,7 @@ Looked at and kept, with the reason:
 - Four npm wait loops: each checks a different thing (fetch, `npm view`, tarball HEAD) with different limits, so merging them would merge different semantics.
 - Six JSON parse-with-fallback variants in packages: each returns a different fallback the caller relies on.
 - `apps/app/tsconfig.json` and `apps/app/vitest.config.ts` not extending the root: a rendered Project has no root.
-- The barrel files in `apps/app/scripts` (`pieces.ts`, `template-render.ts`): each is the public entry for its module group.
+- The barrel file in `apps/app/scripts` (`pieces.ts`): the public entry for its module group.
 
 ## Round 2 task pool (authn, observability, errors, data access, UI)
 

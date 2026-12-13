@@ -1,10 +1,14 @@
 import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
-import { type AddressInfo, createServer as createNetServer } from "node:net";
+import { createServer as createNetServer } from "node:net";
 import { context, logs, metrics, propagation, trace } from "@opentelemetry/api";
-import protobuf from "protobufjs";
 import { describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
+import { telemetryOtlpAttribute as attribute } from "./telemetry-test-fixtures/telemetry-otlp-attribute.ts";
+import type { TelemetryOtlpSpan as OtlpSpan } from "./telemetry-test-fixtures/telemetry-otlp-span.ts";
+import { telemetryOtlpSpansDecode as otlpSpansDecode } from "./telemetry-test-fixtures/telemetry-otlp-spans-decode.ts";
+import { telemetryRequestBodyRead as requestBodyRead } from "./telemetry-test-fixtures/telemetry-request-body-read.ts";
+import { telemetryServerPort as serverPort } from "./telemetry-test-fixtures/telemetry-server-port.ts";
 
 // Its own file, so the SDK starts here for the first or second time in this worker. Every
 // telemetryStart adds require and import hooks that its shutdown never takes off (OpenTelemetry's
@@ -14,27 +18,10 @@ import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
 // In this process, not only in register.test.ts's fixtures, so Stryker sees the instrumentation
 // options: each client is required after telemetryStart, so the instrumentations patch it.
 
-type OtlpSpan = {
-	attributes: { key: string; value: { stringValue?: string } }[];
-	name: string;
-};
-
 type PgClient = {
 	connect(): Promise<void>;
 	query(text: string, values: unknown[]): Promise<unknown>;
 };
-
-const tracesData = protobuf
-	.parse(`
-syntax = "proto3";
-message AnyValue { string string_value = 1; }
-message KeyValue { string key = 1; AnyValue value = 2; }
-message Span { string name = 5; repeated KeyValue attributes = 9; }
-message ScopeSpans { repeated Span spans = 2; }
-message ResourceSpans { repeated ScopeSpans scope_spans = 2; }
-message TracesData { repeated ResourceSpans resource_spans = 1; }
-`)
-	.root.lookupType("TracesData");
 
 // Instrumentations patch a module as it is required; an ESM import here would load it unpatched.
 const require = createRequire(import.meta.url);
@@ -46,7 +33,7 @@ const listen = async <T extends Server | ReturnType<typeof createNetServer>>(
 ): Promise<number> => {
 	servers.push(server);
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-	return (server.address() as AddressInfo).port;
+	return serverPort(server);
 };
 
 // An OTLP/HTTP protobuf receiver that keeps every span it is sent.
@@ -56,20 +43,9 @@ const collectorStart = async (): Promise<{
 }> => {
 	const spans: OtlpSpan[] = [];
 	const server = createServer(async (request, response) => {
-		const chunks: Buffer[] = [];
-		for await (const chunk of request) {
-			chunks.push(chunk);
-		}
+		const body = await requestBodyRead(request);
 		if (request.url === "/v1/traces") {
-			const decoded = tracesData.toObject(
-				tracesData.decode(Buffer.concat(chunks)),
-				{ arrays: true },
-			) as { resourceSpans: { scopeSpans: { spans: OtlpSpan[] }[] }[] };
-			for (const resource of decoded.resourceSpans) {
-				for (const scope of resource.scopeSpans) {
-					spans.push(...scope.spans);
-				}
-			}
+			spans.push(...otlpSpansDecode(body));
 		}
 		response.writeHead(200, { "content-type": "application/x-protobuf" }).end();
 	});
@@ -103,9 +79,6 @@ const spansRun = async (work: () => Promise<void>): Promise<OtlpSpan[]> => {
 	await telemetryShutdown();
 	return collector.spans;
 };
-
-const attribute = (span: OtlpSpan, key: string): string | undefined =>
-	span.attributes.find((item) => item.key === key)?.value.stringValue;
 
 const envNames = [
 	"OTEL_EXPORTER_OTLP_ENDPOINT",

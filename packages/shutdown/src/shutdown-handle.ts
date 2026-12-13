@@ -88,6 +88,82 @@ const stepClose = async ({
 	}
 };
 
+type Race = Promise<typeof timedOut>;
+
+// Closes every intake together. `forced` is set when one is still open at the cutoff: held work
+// may never end, so a resource with a `force` closes through it.
+const intakesClose = async ({
+	cutoff,
+	intakes,
+	out,
+}: {
+	cutoff: Race;
+	intakes: readonly ShutdownStep[];
+	out: Pick<Logger, "error" | "warn">;
+}): Promise<{ clean: boolean; forced: boolean }> => {
+	const open = new Set(intakes);
+	const intakesDone = Promise.all(
+		intakes.map(async (intake) => {
+			const closed = await stepClose({ kind: "Intake", out, step: intake });
+			open.delete(intake);
+			return closed;
+		}),
+	);
+	const intakeResult = await Promise.race([intakesDone, cutoff]);
+	if (intakeResult === timedOut) {
+		for (const intake of open) {
+			out.warn(`Intake ${intake.name} still open at the cutoff`);
+		}
+		return { clean: false, forced: true };
+	}
+	return { clean: !intakeResult.includes(false), forced: false };
+};
+
+// Closes the resources one by one; the last (telemetry) keeps its own reserve, so a stuck pool
+// cannot cost the incident its traces.
+const resourcesClose = async ({
+	deadline,
+	forced,
+	lastReserve,
+	out,
+	resources,
+}: {
+	deadline: Race;
+	forced: boolean;
+	lastReserve: Race;
+	out: Pick<Logger, "error">;
+	resources: readonly ShutdownStep[];
+}): Promise<boolean> => {
+	const last = resources.at(-1);
+	const before = resources.slice(0, -1);
+	let clean = true;
+	for (const [index, resource] of before.entries()) {
+		const closed = await Promise.race([
+			stepClose({ forced, kind: "Resource", out, step: resource }),
+			lastReserve,
+		]);
+		if (closed === timedOut) {
+			for (const left of before.slice(index)) {
+				out.error(
+					`Resource ${left.name} still open at the last resource's reserve`,
+				);
+			}
+			clean = false;
+			break;
+		}
+		if (!closed) clean = false;
+	}
+	if (!last) return clean;
+	const closed = await Promise.race([
+		stepClose({ forced, kind: "Resource", out, step: last }),
+		deadline,
+	]);
+	if (closed === timedOut) {
+		out.error(`Resource ${last.name} still open at the deadline`);
+	}
+	return clean && closed === true;
+};
+
 const deadlineMsDefault = 25_000;
 const drainDelayMsDefault = 5000;
 
@@ -164,10 +240,6 @@ export const shutdownHandleCreate = ({
 		drainMs: number,
 		timeout: (ms: number) => Promise<typeof timedOut>,
 	): Promise<boolean> => {
-		let clean = true;
-		// Set when an intake is still open at the cutoff: held work may never end, so a resource
-		// with a `force` closes through it.
-		let forced = false;
 		const cutoff = timeout(deadlineMs - resourceReserveMs);
 		const deadline = timeout(deadlineMs);
 		const lastReserve = timeout(deadlineMs - lastResourceReserveMs);
@@ -175,61 +247,15 @@ export const shutdownHandleCreate = ({
 		// Readiness already answers 503; keep serving while load balancers notice.
 		await Promise.race([timeout(drainMs), cutoff]);
 
-		const open = new Set(intakes);
-		const intakesDone = Promise.all(
-			intakes.map(async (intake) => {
-				const closed = await stepClose({ kind: "Intake", out, step: intake });
-				open.delete(intake);
-				return closed;
-			}),
-		);
-		const intakeResult = await Promise.race([intakesDone, cutoff]);
-		if (intakeResult === timedOut) {
-			clean = false;
-			forced = true;
-			for (const intake of open) {
-				out.warn(`Intake ${intake.name} still open at the cutoff`);
-			}
-		} else if (intakeResult.includes(false)) {
-			clean = false;
-		}
-
-		// The last resource (telemetry) keeps its own reserve, so a stuck pool cannot cost the
-		// incident its traces.
-		const last = resources.at(-1);
-		const before = resources.slice(0, -1);
-		for (const [index, resource] of before.entries()) {
-			const closed = await Promise.race([
-				stepClose({ forced, kind: "Resource", out, step: resource }),
-				lastReserve,
-			]);
-			if (closed === timedOut) {
-				clean = false;
-				for (const left of before.slice(index)) {
-					out.error(
-						`Resource ${left.name} still open at the last resource's reserve`,
-					);
-				}
-				break;
-			}
-			if (!closed) {
-				clean = false;
-			}
-		}
-		if (last) {
-			const closed = await Promise.race([
-				stepClose({ forced, kind: "Resource", out, step: last }),
-				deadline,
-			]);
-			if (closed === timedOut) {
-				clean = false;
-				out.error(`Resource ${last.name} still open at the deadline`);
-			} else if (!closed) {
-				clean = false;
-			}
-		}
-
-		return clean;
+		const intakesResult = await intakesClose({ cutoff, intakes, out });
+		const resourcesClean = await resourcesClose({
+			deadline,
+			forced: intakesResult.forced,
+			lastReserve,
+			out,
+			resources,
+		});
+		return intakesResult.clean && resourcesClean;
 	};
 
 	// Always exits, even if the shutdown itself throws.
@@ -249,9 +275,10 @@ export const shutdownHandleCreate = ({
 		return true;
 	};
 
-	const onSignal = (signal: NodeJS.Signals) => {
+	// Node passes a signal listener the signal's name.
+	const onSignal = (signal: unknown) => {
 		if (start(drainDelayMs)) {
-			out.info(`Shutdown started on ${signal}`);
+			out.info(`Shutdown started on ${String(signal)}`);
 		}
 	};
 
@@ -261,8 +288,8 @@ export const shutdownHandleCreate = ({
 		start(0);
 	};
 
-	on("SIGTERM", (signal) => onSignal(signal as NodeJS.Signals));
-	on("SIGINT", (signal) => onSignal(signal as NodeJS.Signals));
+	on("SIGTERM", onSignal);
+	on("SIGINT", onSignal);
 	on("uncaughtException", onCrash);
 	on("unhandledRejection", onCrash);
 

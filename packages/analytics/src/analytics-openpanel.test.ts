@@ -12,15 +12,15 @@ const requestsCatch = () => {
 		init: RequestInit;
 		answer: (response: Response | Error) => void;
 	}[] = [];
-	globalThis.fetch = ((url: URL, init: RequestInit) =>
+	globalThis.fetch = (url, init) =>
 		new Promise<Response>((resolve, reject) => {
 			requests.push({
 				answer: (response) =>
 					response instanceof Error ? reject(response) : resolve(response),
-				init,
-				url,
+				init: init ?? {},
+				url: new URL(url instanceof Request ? url.url : url),
 			});
-		})) as typeof fetch;
+		});
 	return requests;
 };
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -265,9 +265,9 @@ describe("analyticsOpenpanelCreate", () => {
 		requests[0]?.answer(new Response("{}", { status: 401 }));
 		await analytics.close();
 
-		expect(((warn.calls[0]?.[0] ?? {}) as { err?: Error }).err?.message).toBe(
-			"OpenPanel answered 401",
-		);
+		expect(warn.calls[0]?.[0]).toMatchObject({
+			err: expect.objectContaining({ message: "OpenPanel answered 401" }),
+		});
 	});
 
 	it.each([

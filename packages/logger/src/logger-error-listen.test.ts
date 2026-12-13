@@ -71,17 +71,14 @@ describe("loggerErrorListen", () => {
 	});
 
 	it("registers on the shared global key, so another copy of the Package hears it too", () => {
-		const registry = globalThis as {
-			[key: symbol]: Set<unknown> | undefined;
-		};
 		const listener = () => undefined;
 		const stop = loggerErrorListen(listener);
 
-		expect(
-			registry[Symbol.for("@n8io/baseline-logger.errorListeners")]?.has(
-				listener,
-			),
-		).toBe(true);
+		const registry: unknown = Reflect.get(
+			globalThis,
+			Symbol.for("@n8io/baseline-logger.errorListeners"),
+		);
+		expect(registry instanceof Set && registry.has(listener)).toBe(true);
 		stop();
 	});
 
@@ -90,7 +87,7 @@ describe("loggerErrorListen", () => {
 		const heard: unknown[] = [];
 		const stop = loggerErrorListen((error) => heard.push(error));
 
-		expect(() => logger.error(null as never)).not.toThrow();
+		expect(() => Reflect.apply(logger.error, logger, [null])).not.toThrow();
 		stop();
 
 		expect(heard).toEqual([]);

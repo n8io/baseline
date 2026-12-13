@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { pieceNames } from "../apps/app/scripts/pieces.ts";
+import { pieceNames } from "../apps/app/scripts/pieces-names.ts";
 
 const workflow = readFileSync(
 	join(resolve(import.meta.dirname, ".."), ".github/workflows/app-ci.yml"),

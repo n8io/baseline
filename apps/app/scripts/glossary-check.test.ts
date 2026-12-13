@@ -1,16 +1,17 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-	contextMapRead,
-	contextMapViolations,
-	type GlossaryLanguage,
-	glossaryAliasesRead,
 	glossaryDiffAddedLines,
 	glossaryHitFormat,
 	glossaryHitsFind,
+} from "./glossary-check-hits.ts";
+import {
+	type GlossaryLanguage,
+	glossaryAliasesRead,
 	glossaryLanguageOf,
 	glossaryLanguageRead,
-} from "./glossary-check.ts";
+} from "./glossary-check-language.ts";
+import { contextMapRead, contextMapViolations } from "./glossary-check-map.ts";
 
 import.meta.glob(
 	["../CONTEXT.md", "../CONTEXT-MAP.md", "../src/contexts/*/CONTEXT.md"],

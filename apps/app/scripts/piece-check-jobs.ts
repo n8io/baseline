@@ -5,7 +5,7 @@ import {
 	pieceCheck,
 	treeCheck,
 } from "./piece-check-run.ts";
-import type { Piece } from "./pieces.ts";
+import type { Piece } from "./pieces-names.ts";
 
 // One unit of work for a child process: the unmodified tree, or a piece.
 export type PieceCheckJob = { tree: true } | { first: Piece[]; piece: Piece };

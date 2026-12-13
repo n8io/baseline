@@ -11,7 +11,7 @@ Read when someone asks to create a new Project, or asks to be walked through it.
 
 ## Steps
 
-1. **Check the tools.** Node 26 (`fnm use` reads `.node-version`), pnpm from `packageManager`, Docker running, and, for the GitHub half, `gh auth status` logged in. Then `pnpm install` in baseline. Check: `node --version` prints v26.
+1. **Check the tools.** Node 26 (`fnm use` reads `.node-version`), pnpm from `packageManager`, Docker running, and, for the GitHub half, `gh auth status` logged in. Then `pnpm install` in baseline. Check: `node --version` prints the major in `.node-version`.
 2. **Choose the answers.** `app-create` asks for two: the Project's name (kebab case, also the repo name) and a one-line description. A new Project has no bounded context: its first pull request adds the first one (step 7).
 3. **Render.** `pnpm app-create` from baseline, or pass the answers as `--name --description [--owner]`; the Project lands in `./<name>` of the folder you ran it from (`pnpm -C <baseline> app-create` from another folder). It renders the newest `app@` release with that release's own render code, writes `.template.json` (the release it came from, which `pnpm template-upgrade` starts from), a fresh `AUTHN_SECRET` in `.env.development`, installs and commits. `--without a,b` removes those Pieces (`pnpm piece-remove` each, in that order) before that first commit, so a Project that never wants a UI, a cache or an SDK starts without them.
    - When baseline main holds changesets the release does not, it says so first ("main holds 3 unreleased changesets; this Project gets app@7.1.0"). A Project made then gets those changes later with `pnpm template-upgrade`.

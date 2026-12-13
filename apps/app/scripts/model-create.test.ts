@@ -11,33 +11,36 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contextFilesCreate } from "./context-create.ts";
+import { modelFilesCreate } from "./model-create-build.ts";
 import {
-	aclPath,
 	contextModelRename,
-	contextReadsFind,
-	contextsPairsFill,
 	lineIsBar,
 	lineIsModel,
-	type ModelOption,
-	modelFilesCreate,
-	modelNextStepsText,
-	modelOptions,
+} from "./model-create-foo.ts";
+import {
+	contextReadsFind,
 	modelRefusal,
 	nameRefusal,
 	nameTerm,
-	readsApply,
-	readsRefusal,
+} from "./model-create-names.ts";
+import {
+	type ModelOption,
+	modelOptions,
 	templateWithoutPieces,
-	wiringInsert,
-} from "./model-create.ts";
-import { type Piece, pieceBlocksRemove, piecesRemovedFind } from "./pieces.ts";
+} from "./model-create-options.ts";
+import { aclPath, readsApply, readsRefusal } from "./model-create-reads.ts";
+import { modelNextStepsText } from "./model-create-run.ts";
+import { contextsPairsFill, wiringInsert } from "./model-create-wiring.ts";
+import { pieceBlocksRemove } from "./pieces-markers.ts";
+import type { Piece } from "./pieces-names.ts";
+import { piecesRemovedFind } from "./pieces-signs.ts";
+import { fooRename } from "./template-render-names.ts";
 import {
 	filesRead,
 	filesWrite,
-	fooRename,
-	type TemplateFile,
 	templateFilesRender,
-} from "./template-render.ts";
+} from "./template-render-tree.ts";
+import type { TemplateFile } from "./template-render-types.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(

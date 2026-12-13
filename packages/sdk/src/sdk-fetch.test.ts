@@ -3,9 +3,9 @@ import {
 	type IncomingMessage,
 	type ServerResponse,
 } from "node:http";
-import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { type SdkOptions, sdkFetchCreate } from "./sdk-fetch.ts";
+import { sdkTestPortRead } from "./sdk-test-port.ts";
 
 type Answer = (request: IncomingMessage, response: ServerResponse) => void;
 
@@ -21,7 +21,7 @@ const apiStart = async (...answers: Answer[]) => {
 		answer?.(request, response);
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-	const { port } = server.address() as AddressInfo;
+	const port = sdkTestPortRead(server);
 	return {
 		baseUrl: Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
 			.origin,
@@ -755,11 +755,11 @@ describe("sdkFetchCreate environments", () => {
 	});
 
 	it("rejects an unknown environment, naming the known ones", async () => {
-		const { sdkFetch } = sdkFetchCreate({
+		const { sdkFetch } = sdkFetchCreate<string>({
 			environments: { development: "http://127.0.0.1:1" },
 		});
 		// A plain JavaScript caller, whom the types do not stop.
-		const options = { environment: "prodution" as never, method: "GET" };
+		const options = { environment: "prodution", method: "GET" };
 
 		await expect(sdkFetch("/api/v1/foos", options)).rejects.toThrow(
 			'Unknown environment "prodution": use one of development',

@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import type { Actor } from "./actor.ts";
-import { type Authn, type AuthnClaims, authnCreate } from "./authn.ts";
+import { authnCreate } from "./authn-create.ts";
 import { authnTestTokenCreate } from "./authn-test-token.ts";
+import type { Authn, AuthnClaims } from "./authn-types.ts";
 
 /** What `authnTestBearerCreate` returns. */
 export type AuthnTestBearer = {

@@ -9,6 +9,7 @@ import {
 import { cliEnvPrefix } from "./cli-env-prefix.ts";
 import { cliKebab } from "./cli-kebab.ts";
 import { cliLoginRun } from "./cli-login.ts";
+import { cliRecordOf } from "./cli-record.ts";
 import { cliTokenRead } from "./cli-token-read.ts";
 
 /** What an SDK function resolves to: the HTTP status and the parsed body. */
@@ -33,6 +34,11 @@ export type Cli = {
 };
 
 type Options = Record<string, unknown>;
+
+// `cliCreate` refuses a document whose operation is missing, so a lookup never reaches this.
+const noOperation: CliOperation = () => {
+	throw new Error("cli: no such operation");
+};
 
 // The key commander stores a flag's value under: `--customer-id` is `customerId`.
 const attributeOf = (field: CliField): string =>
@@ -144,7 +150,7 @@ const argsBuild = async ({
 	// A non-object --data (an array, a string) goes as given; no flag and no --data sends `{}`.
 	const body =
 		flagged || dataIsObject || fromData === undefined
-			? { ...(fromData as Options | undefined), ...bodyFields }
+			? { ...cliRecordOf(fromData), ...bodyFields }
 			: fromData;
 	const query = picked("query");
 	return [
@@ -157,9 +163,9 @@ const argsBuild = async ({
 };
 
 const responsePrint = (response: unknown): void => {
-	const { data, status } = (response ?? {}) as Partial<CliOperationResponse>;
+	const { data, status } = cliRecordOf(response);
 	if (typeof status !== "number" || status >= 400) {
-		const problem = (data ?? {}) as Options;
+		const problem = cliRecordOf(data);
 		const reason =
 			typeof problem["title"] === "string"
 				? [problem["title"], problem["code"]].filter(Boolean).join(": ")
@@ -311,14 +317,11 @@ const programCreate = ({
 			const options = self.optsWithGlobals<Options>();
 			const url = urlRead({ document, name, options });
 			const token = await cliTokenRead({ name, options, url });
-			const operation = operations[command.operationId] as unknown as (
-				...args: unknown[]
-			) => Promise<unknown>;
+			const operation = operations[command.operationId] ?? noOperation;
 			const request: CliRequest =
 				token === undefined ? { baseUrl: url } : { baseUrl: url, token };
-			responsePrint(
-				await operation(...(await argsBuild({ command, options })), request),
-			);
+			const args = [...(await argsBuild({ command, options })), request];
+			responsePrint(await Reflect.apply(operation, undefined, args));
 		});
 	}
 	for (const [group, command] of groups) {

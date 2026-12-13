@@ -21,22 +21,22 @@ import {
 	contextFilesCreate,
 	contextRefusal,
 } from "../../apps/app/scripts/context-create.ts";
-import {
-	filesFormat,
-	type ModelOption,
-	modelFilesCreate,
-	modelRefusal,
-	readsRefusal,
-} from "../../apps/app/scripts/model-create.ts";
+import { modelFilesCreate } from "../../apps/app/scripts/model-create-build.ts";
+import { modelRefusal } from "../../apps/app/scripts/model-create-names.ts";
+import type { ModelOption } from "../../apps/app/scripts/model-create-options.ts";
+import { readsRefusal } from "../../apps/app/scripts/model-create-reads.ts";
+import { filesFormat } from "../../apps/app/scripts/model-create-run.ts";
 import { npmTarballsWait } from "../../apps/app/scripts/npm-tarballs-wait.ts";
 import { processRun } from "../../apps/app/scripts/process-run.ts";
 import {
-	filesWrite,
 	releaseLatest,
 	templateFetch,
+} from "../../apps/app/scripts/template-render-release.ts";
+import {
+	filesWrite,
 	templateFinish,
-} from "../../apps/app/scripts/template-render.ts";
-import { templateUpgrade } from "../../apps/app/scripts/template-upgrade.ts";
+} from "../../apps/app/scripts/template-render-tree.ts";
+import { templateUpgrade } from "../../apps/app/scripts/template-upgrade-plan.ts";
 import { answersWrite } from "../../scripts/answers-write.ts";
 import { appRender } from "../../scripts/app-render.ts";
 import { baselinePackagesPinnedIn } from "../../scripts/baseline-packages-pinned-in.ts";
@@ -266,7 +266,7 @@ const main = async () => {
 	);
 	if (sdkChanged.length > 0) {
 		throw new Error(
-			`pnpm sdk-generate changed the rendered ${sdkChanged.join(" and ")}: the render (sdkFileRender in template-render.ts) and the generator disagree`,
+			`pnpm sdk-generate changed the rendered ${sdkChanged.join(" and ")}: the render (sdkFileRender in template-render-files.ts) and the generator disagree`,
 		);
 	}
 

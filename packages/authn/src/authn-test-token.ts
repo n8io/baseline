@@ -1,5 +1,6 @@
 import type { Actor } from "./actor.ts";
-import { type Authn, authnState } from "./authn.ts";
+import { authnState } from "./authn-state.ts";
+import type { Authn } from "./authn-types.ts";
 
 /** What `authnTestTokenCreate` takes. */
 export type AuthnTestTokenOptions = {

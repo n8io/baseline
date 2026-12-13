@@ -1,6 +1,6 @@
 // The ACL a context reads an upstream through, as --reads writes it: its port, its adapter, its
 // test and the upstream's test build, all in foo's names before the rename.
-import { camelFromKebab, pascalFromKebab } from "./template-render.ts";
+import { camelFromKebab, pascalFromKebab } from "./template-render-names.ts";
 
 export type Target = {
 	camel: string;

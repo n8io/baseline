@@ -17,19 +17,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type CliOperation, cliCreate } from "./cli.ts";
 import type { CliDocument } from "./cli-commands-read.ts";
 import { cliEnvPrefix } from "./cli-env-prefix.ts";
+import { cliRecordOf } from "./cli-record.ts";
 import { cliTestDocument, cliTestOperations } from "./cli-test-app.ts";
-import {
-	type CliTestOutputCaptureResult,
-	cliTestOutputCapture,
-} from "./cli-test-output-capture.ts";
-import { cliTestUrl } from "./cli-test-run.ts";
-import { cliTestServerClosedUrl } from "./cli-test-server-closed-url.ts";
-import { cliTestServerListen } from "./cli-test-server-listen.ts";
+import { cliTestCapture } from "./cli-test-capture.ts";
+import { type CliTestRunResult, cliTestUrl } from "./cli-test-run.ts";
 
 const url = cliTestUrl;
 let config: string;
 
-type RunResult = CliTestOutputCaptureResult;
+type RunResult = CliTestRunResult;
 
 /** Runs one command in this process, with `env` set and the CLI's output and exit code read back. */
 const cliRun = async (
@@ -52,7 +48,7 @@ const cliRun = async (
 	);
 	for (const [key, value] of Object.entries(set)) process.env[key] = value;
 	try {
-		return await cliTestOutputCapture(() =>
+		return await cliTestCapture(() =>
 			cliCreate({ document, name, operations }).run(args),
 		);
 	} finally {
@@ -64,6 +60,10 @@ const cliRun = async (
 };
 
 const argsOf = (run: RunResult): unknown => JSON.parse(run.stdout).args;
+
+// The CliRequest, the last argument the CLI passed to the operation.
+const requestOf = (run: RunResult): Record<string, unknown> =>
+	cliRecordOf(JSON.parse(run.stdout).args?.[1]);
 
 beforeAll(async () => {
 	config = await mkdtemp(join(tmpdir(), "cli-inprocess-"));
@@ -504,12 +504,9 @@ describe("cliCreate in process: the response", () => {
 
 describe("cliCreate in process: the base URL", () => {
 	const baseUrlOf = async (args: string[], env: Record<string, string>) =>
-		(
-			argsOf(await cliRun(["foo", "get", "--id", "1", ...args], { env })) as [
-				string,
-				{ baseUrl: string },
-			]
-		)[1].baseUrl;
+		requestOf(await cliRun(["foo", "get", "--id", "1", ...args], { env }))[
+			"baseUrl"
+		];
 	const production = "https://api.acme.example";
 
 	it("picks the URL from --url, else --env, else ACME_APP_URL, else ACME_APP_ENV", async () => {
@@ -803,11 +800,37 @@ describe("cliCreate", () => {
 			cliCreate({
 				document: cliTestDocument,
 				name: "acme-app",
-				operations: { ...cliTestOperations, fooGet: undefined as never },
+				operations: Object.assign({}, cliTestOperations, { fooGet: undefined }),
 			}),
 		).toThrow("cliCreate: operations has no fooGet");
 	});
 });
+
+const tokenGood = { access_token: "stored", expires_in: 300 };
+// What the token endpoint double answers a client id: the status and the body.
+const tokenReplies: Record<string, [number, string]> = {
+	array: [200, "[1]"],
+	ci: [200, JSON.stringify(tokenGood)],
+	created: [201, JSON.stringify(tokenGood)],
+	html: [200, "<html>"],
+	"no-expiry": [200, JSON.stringify({ access_token: "x" })],
+	"no-token": [200, JSON.stringify({ expires_in: 300 })],
+	null: [200, "null"],
+	"numeric-error": [400, JSON.stringify({ error: 5 })],
+	plain: [500, JSON.stringify({ message: "x" })],
+	redirect: [300, JSON.stringify(tokenGood)],
+	"text-expiry": [
+		200,
+		JSON.stringify({ access_token: "x", expires_in: "300" }),
+	],
+	"text-token": [200, JSON.stringify({ access_token: 5, expires_in: 300 })],
+};
+const tokenReplyFor = (id: string | null): [number, string] =>
+	(id === null
+		? undefined
+		: Object.hasOwn(tokenReplies, id)
+			? tokenReplies[id]
+			: undefined) ?? [401, JSON.stringify({ error: "invalid_client" })];
 
 describe("login in process", () => {
 	const requests: {
@@ -832,34 +855,21 @@ describe("login in process", () => {
 				...(req.url === undefined ? {} : { path: req.url }),
 			});
 			const id = new URLSearchParams(body).get("client_id");
-			const reply = (status: number, payload: string) => {
-				res.writeHead(status, { "content-type": "application/json" });
-				res.end(payload);
-			};
-			const token = { access_token: "stored", expires_in: 300 };
-			if (id === "ci") reply(200, JSON.stringify(token));
-			else if (id === "created") reply(201, JSON.stringify(token));
-			else if (id === "redirect") reply(300, JSON.stringify(token));
-			else if (id === "no-token")
-				reply(200, JSON.stringify({ expires_in: 300 }));
-			else if (id === "no-expiry")
-				reply(200, JSON.stringify({ access_token: "x" }));
-			else if (id === "text-token")
-				reply(200, JSON.stringify({ access_token: 5, expires_in: 300 }));
-			else if (id === "text-expiry")
-				reply(200, JSON.stringify({ access_token: "x", expires_in: "300" }));
-			else if (id === "html") reply(200, "<html>");
-			else if (id === "array") reply(200, "[1]");
-			else if (id === "null") reply(200, "null");
-			else if (id === "plain") reply(500, JSON.stringify({ message: "x" }));
-			else if (id === "numeric-error") reply(400, JSON.stringify({ error: 5 }));
-			else reply(401, JSON.stringify({ error: "invalid_client" }));
+			const [status, payload] = tokenReplyFor(id);
+			res.writeHead(status, { "content-type": "application/json" });
+			res.end(payload);
 		});
 	});
 	let base: string;
 
 	beforeAll(async () => {
-		base = await cliTestServerListen(server);
+		await new Promise<void>((resolve) =>
+			server.listen(0, "127.0.0.1", resolve),
+		);
+		const address = server.address();
+		base = Object.assign(new URL("http://127.0.0.1"), {
+			port: String(typeof address === "object" && address ? address.port : 0),
+		}).origin;
 	});
 
 	afterAll(async () => {
@@ -1088,7 +1098,16 @@ describe("login in process", () => {
 	});
 
 	it("exits 1 with the reason when nothing listens at the URL", async () => {
-		const closedUrl = await cliTestServerClosedUrl();
+		const closed = createServer();
+		await new Promise<void>((resolve) =>
+			closed.listen(0, "127.0.0.1", resolve),
+		);
+		const address = closed.address();
+		const port = typeof address === "object" && address ? address.port : 0;
+		await new Promise((resolve) => closed.close(resolve));
+		const closedUrl = Object.assign(new URL("http://127.0.0.1"), {
+			port: String(port),
+		});
 		const run = await cliRun(["login", "--client-id", "ci"], {
 			env: {
 				ACME_APP_URL: closedUrl.origin,
@@ -1107,12 +1126,7 @@ describe("login in process", () => {
 		await mkdir(join(file, ".."), { recursive: true });
 		const env = { ACME_APP_URL: base, XDG_CONFIG_HOME: dir };
 		const token = async () =>
-			(
-				argsOf(await cliRun(["foo", "get", "--id", "1"], { env })) as [
-					string,
-					{ token?: string },
-				]
-			)[1].token;
+			requestOf(await cliRun(["foo", "get", "--id", "1"], { env }))["token"];
 		for (const stored of [
 			"{bad",
 			"null",

@@ -3,6 +3,7 @@ import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { queueConsumerCreate } from "./queue-consumer.ts";
+import { queueField } from "./queue-field.ts";
 
 // A hand-written Consumer run that records the Event and Inbox it is called with.
 const runRecord = <Result>(result: Result) => {
@@ -21,7 +22,7 @@ const inbox = { consumer: "audit.foo-created", eventId: "job_1" };
 const fooCreatedPlain: StandardSchemaV1<unknown, { fooId: string }> = {
 	"~standard": {
 		validate: async (value) => {
-			const fooId = (value as { fooId?: unknown } | null)?.fooId;
+			const fooId = queueField(value, "fooId");
 			return typeof fooId === "string"
 				? { value: { fooId } }
 				: {
@@ -77,7 +78,9 @@ describe("queueConsumerCreate", () => {
 			expect(failure).toEqual(
 				new Error("Event failed validation for audit.foo-created at fooId"),
 			);
-			expect((failure as Error).cause).toBeUndefined();
+			expect(
+				failure instanceof Error ? failure.cause : "not an Error",
+			).toBeUndefined();
 			expect(calls).toEqual([]);
 		},
 	);
