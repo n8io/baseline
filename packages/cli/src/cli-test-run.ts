@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll } from "vitest";
 import { cliTestCreate } from "./cli-test-app.ts";
+import { cliTestCapture } from "./cli-test-capture.ts";
 
 /** A URL nothing listens on, for tests that must not reach a server. */
 export const cliTestUrl = "http://127.0.0.1:1";
@@ -46,33 +47,12 @@ export const cliTestInProcessRun = (
 		const before = Object.entries(process.env).filter(([name]) =>
 			cliTestEnvIsRead(name),
 		);
-		const out: string[] = [];
-		const err: string[] = [];
-		const { write: outWrite } = process.stdout;
-		const { write: errWrite } = process.stderr;
-		const codeBefore = process.exitCode;
+		const commandRun = () => cliTestCreate(env["CLI_TEST_SERVERS"]).run(args);
 		for (const [name] of before) delete process.env[name];
 		Object.assign(process.env, env);
-		process.exitCode = undefined;
-		process.stdout.write = ((chunk: string) => {
-			out.push(String(chunk));
-			return true;
-		}) as typeof process.stdout.write;
-		process.stderr.write = ((chunk: string) => {
-			err.push(String(chunk));
-			return true;
-		}) as typeof process.stderr.write;
 		try {
-			await cliTestCreate(env["CLI_TEST_SERVERS"]).run(args);
-			return {
-				code: Number(process.exitCode ?? 0),
-				stderr: err.join(""),
-				stdout: out.join(""),
-			};
+			return await cliTestCapture(commandRun);
 		} finally {
-			process.stdout.write = outWrite;
-			process.stderr.write = errWrite;
-			process.exitCode = codeBefore;
 			for (const name of Object.keys(process.env).filter(cliTestEnvIsRead)) {
 				delete process.env[name];
 			}

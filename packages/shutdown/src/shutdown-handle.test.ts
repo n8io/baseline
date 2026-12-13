@@ -1,4 +1,3 @@
-import type { Logger } from "@n8io/baseline-logger";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	type ShutdownHost,
@@ -7,10 +6,12 @@ import {
 } from "./shutdown-handle.ts";
 
 type Listener = (value: unknown) => void;
+const isListener = (value: unknown): value is Listener =>
+	typeof value === "function";
 type LogCall = [fields: unknown, message?: string];
 type LogMethod = "error" | "fatal" | "info" | "warn";
 
-const logMethods: LogMethod[] = ["error", "fatal", "info", "warn"];
+type LoggerDouble = NonNullable<ShutdownHost["logger"]>;
 
 // A manual clock: sleeps resolve only when the test advances it, in due order.
 const clockCreate = () => {
@@ -59,7 +60,20 @@ let clock: ReturnType<typeof clockCreate>;
 let host: ShutdownHost;
 let logs: Record<LogMethod, LogCall[]>;
 // Records each call in `logs`; the host hands it to the handle.
-const loggerDouble = {} as Record<LogMethod, Logger[LogMethod]>;
+let loggerDouble: LoggerDouble;
+const loggerCreate = (): LoggerDouble => {
+	const record =
+		(method: LogMethod) =>
+		(...args: LogCall): void => {
+			logs[method].push(args);
+		};
+	return {
+		error: record("error"),
+		fatal: record("fatal"),
+		info: record("info"),
+		warn: record("warn"),
+	};
+};
 
 // Node passes a signal listener the signal's name.
 const emit = (event: string, value: unknown = event): void => {
@@ -115,11 +129,7 @@ beforeEach(() => {
 		sleep: clock.sleep,
 	};
 	logs = { error: [], fatal: [], info: [], warn: [] };
-	for (const method of logMethods) {
-		loggerDouble[method] = ((...args: LogCall) => {
-			logs[method].push(args);
-		}) as Logger[typeof method];
-	}
+	loggerDouble = loggerCreate();
 	host.logger = loggerDouble;
 });
 
@@ -455,9 +465,9 @@ describe("shutdownHandleCreate", () => {
 			intakes: [],
 			resources: [failing("postgres")],
 		});
-		loggerDouble.error = (() => {
+		loggerDouble.error = () => {
 			throw new Error("stdout closed");
-		}) as Logger["error"];
+		};
 
 		emit("SIGTERM");
 		await clock.runAll();
@@ -605,21 +615,23 @@ describe("shutdownHandleCreate on the real process and clock", () => {
 		"uncaughtException",
 		"unhandledRejection",
 	] as const;
+	const listenersOf = (event: (typeof events)[number]): Listener[] => {
+		const all: readonly unknown[] = process.listeners(event);
+		return all.filter(isListener);
+	};
 	const timersOpen = (): number =>
 		process.getActiveResourcesInfo().filter((name) => name === "Timeout")
 			.length;
 	// The listeners a handle added: whatever is on the process now that was not before.
 	const added = (before: readonly (readonly Listener[])[]) =>
 		events.map((event, index) =>
-			process
-				.listeners(event)
-				.filter((listener) => !before[index]?.includes(listener as Listener)),
+			listenersOf(event).filter(
+				(listener) => !before[index]?.includes(listener),
+			),
 		);
 
 	it("owns the four process events by default and runs on the real clock", async () => {
-		const before = events.map((event) => [
-			...process.listeners(event),
-		]) as Listener[][];
+		const before = events.map((event) => listenersOf(event));
 		const exitCodes: number[] = [];
 		const open = Promise.withResolvers<void>();
 		const baseline = timersOpen();
@@ -641,7 +653,7 @@ describe("shutdownHandleCreate on the real process and clock", () => {
 
 			const [termListener] = own[1] ?? [];
 			if (!termListener) throw new Error("no SIGTERM listener");
-			(termListener as Listener)("SIGTERM");
+			termListener("SIGTERM");
 			await new Promise((resolve) => setTimeout(resolve, 20));
 			// The cutoff and the deadline hold the process open while the intake closes.
 			expect(timersOpen()).toBeGreaterThan(baseline);
@@ -654,21 +666,19 @@ describe("shutdownHandleCreate on the real process and clock", () => {
 		} finally {
 			events.forEach((event, index) => {
 				for (const listener of own[index] ?? []) {
-					process.off(event, listener as Listener);
+					process.off(event, listener);
 				}
 			});
 		}
 	});
 
 	it("takes the process and logger when no host is given", () => {
-		const before = events.map((event) => [
-			...process.listeners(event),
-		]) as Listener[][];
+		const before = events.map((event) => listenersOf(event));
 		shutdownHandleCreate({ intakes: [], resources: [] });
 		const own = added(before);
 		for (const [index, event] of events.entries()) {
 			for (const listener of own[index] ?? []) {
-				process.off(event, listener as Listener);
+				process.off(event, listener);
 			}
 		}
 
