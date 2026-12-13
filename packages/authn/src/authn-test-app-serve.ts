@@ -4,7 +4,7 @@ import { authnTestServerCreate } from "./authn-test-server.ts";
 export const authnTestAppServe = async (): Promise<
 	Awaited<ReturnType<typeof authnTestServerCreate>> & {
 		fetchApp: typeof fetch;
-		requests: Request[];
+		requests: readonly Request[];
 	}
 > => {
 	const served = await authnTestServerCreate();
