@@ -1,13 +1,8 @@
 // The http README's diagram: a request through the app's stages to a response, with every refusal
 // and failure leaving as one application/problem+json body.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 390;
 const period = 8;
@@ -43,7 +38,7 @@ const problemLeft = left;
 const problemWidth = 5 * stride + boxWidth;
 
 const stageBoxes = stages.map((stage, index) =>
-	svgBox({
+	svgKit.box({
 		className: `stage stage${index}`,
 		height: boxHeight,
 		label: stage.label,
@@ -65,7 +60,7 @@ const drops = refusals.map(({ at, text }) => {
 	const x = middle(at);
 	return [
 		`<path d="M${x} ${mainTop + boxHeight} V${problemTop - 2}" stroke="${theme.fail}" stroke-width="1.5" stroke-dasharray="4 4"/>`,
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: "mono fail",
 			fontSize: 11,
@@ -80,7 +75,7 @@ const drops = refusals.map(({ at, text }) => {
 const notFoundX = middle(0);
 const notFound = [
 	`<path d="M${notFoundX} ${mainTop + boxHeight} V${problemTop - 2}" stroke="${theme.fail}" stroke-width="1.5" stroke-dasharray="4 4"/>`,
-	svgText({
+	svgKit.text({
 		anchor: "middle",
 		className: "mono fail",
 		fontSize: 11,
@@ -99,16 +94,16 @@ const timeAt = (index: number) =>
 const stageGlows = stages
 	.map((_, index) => {
 		const at = timeAt(index);
-		return `@keyframes stage${index}{0%,${keyframePercent(at - 0.3, period)},${keyframePercent(at + 0.9, period)},100%{stroke:${theme.line}}${keyframePercent(at, period)},${keyframePercent(at + 0.5, period)}{stroke:${theme.accent}}}.stage${index} rect{animation:stage${index} ${period}s linear infinite}`;
+		return `@keyframes stage${index}{0%,${svgKit.keyframePercent(at - 0.3, period)},${svgKit.keyframePercent(at + 0.9, period)},100%{stroke:${theme.line}}${svgKit.keyframePercent(at, period)},${svgKit.keyframePercent(at + 0.5, period)}{stroke:${theme.accent}}}.stage${index} rect{animation:stage${index} ${period}s linear infinite}`;
 	})
 	.join("\n");
 
 const travel = middle(5) - middle(0);
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "A request through the app, and how every failure answers",
@@ -116,7 +111,7 @@ export default svgDocument({
 			x: 30,
 			y: 40,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11,
 			text: "httpErrorHandle and httpNotFoundHandle turn thrown errors and unknown paths into the same body",
@@ -128,7 +123,7 @@ export default svgDocument({
 		...drops,
 		notFound,
 		`<circle class="moving" cx="${middle(0)}" cy="${mainTop + boxHeight + 14}" r="4" fill="${theme.accent}"><animateTransform attributeName="transform" type="translate" dur="${period}s" repeatCount="indefinite" values="0 0;0 0;${travel} 0;${travel} 0" keyTimes="0;${(walkFrom / period).toFixed(3)};${(walkUntil / period).toFixed(3)};1" calcMode="linear"/></circle>`,
-		svgBox({
+		svgKit.box({
 			className: "problem",
 			fill: theme.panel,
 			height: problemHeight,
@@ -140,14 +135,14 @@ export default svgDocument({
 			x: problemLeft,
 			y: problemTop,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: 'A QUERY route that sets "x-query-get": true is also answered as a GET:',
 			x: 30,
 			y: 336,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "same fields in the query string, same schema, same handler.",

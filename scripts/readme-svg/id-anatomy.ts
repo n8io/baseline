@@ -1,14 +1,8 @@
 // A prefixed id and the UUID it carries: the id types itself, idToUuid turns it into the
 // Postgres uuid, and idFromUuid turns it back. Serves packages/id/README.md.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
-import { svgTypedText } from "./parts/svg-typed-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 300;
 const period = 9;
@@ -42,7 +36,7 @@ const pulse = ({
 	const [y1, y2] = down ? [idY + 50, uuidY - 34] : [uuidY - 34, idY + 50];
 	const start = from / period;
 	const end = (from + 0.6) / period;
-	return svgMovingDot({
+	return svgKit.movingDot({
 		color: theme.accent,
 		end,
 		hideAfter: 0.02,
@@ -54,10 +48,10 @@ const pulse = ({
 	});
 };
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: 'idCreate("foo")',
@@ -65,7 +59,7 @@ export default svgDocument({
 			x: 30,
 			y: 40,
 		}),
-		svgTypedText({
+		svgKit.typedText({
 			fontSize: size,
 			id: "id-typed",
 			period,
@@ -78,7 +72,7 @@ export default svgDocument({
 		}),
 		'<g class="idmarks">',
 		bracket({ from: left, to: left + 3 * char, y: idY + 12 }),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11,
 			text: "prefix",
@@ -86,7 +80,7 @@ export default svgDocument({
 			y: idY + 34,
 		}),
 		bracket({ from: left + 4 * char, to: left + 30 * char, y: idY + 12 }),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11,
 			text: "the UUID in 26 characters of base32",
@@ -94,14 +88,14 @@ export default svgDocument({
 			y: idY + 34,
 		}),
 		"</g>",
-		svgText({
+		svgKit.text({
 			className: "mono",
 			fontSize: 13,
 			text: 'Id<"foo">',
 			x: 640,
 			y: idY - 6,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11,
 			text: "in code: a bar id never passes",
@@ -109,7 +103,7 @@ export default svgDocument({
 			y: idY + 12,
 		}),
 		arrow({ down: true, x: 200 }),
-		svgText({
+		svgKit.text({
 			className: "mono accent",
 			fontSize: 12,
 			text: "idToUuid(id)",
@@ -117,7 +111,7 @@ export default svgDocument({
 			y: 170,
 		}),
 		arrow({ down: false, x: 470 }),
-		svgText({
+		svgKit.text({
 			className: "mono accent",
 			fontSize: 12,
 			text: 'idFromUuid("foo", uuid)',
@@ -125,7 +119,7 @@ export default svgDocument({
 			y: 170,
 		}),
 		pulse({ down: true, from: 2.1, x: 200 }),
-		svgTypedText({
+		svgKit.typedText({
 			fontSize: size,
 			id: "uuid-typed",
 			period,
@@ -138,7 +132,7 @@ export default svgDocument({
 		pulse({ down: false, from: 5.4, x: 470 }),
 		'<g class="uuidmarks">',
 		bracket({ from: left, to: left + 13 * char, y: uuidY + 12 }),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11,
 			text: "48 bits of time: ids sort by when they were made",
@@ -146,21 +140,21 @@ export default svgDocument({
 			y: uuidY + 34,
 		}),
 		"</g>",
-		svgText({
+		svgKit.text({
 			className: "mono",
 			fontSize: 13,
 			text: "uuid",
 			x: 640,
 			y: uuidY - 6,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11,
 			text: "in Postgres: 16 bytes, UUIDv7",
 			x: 640,
 			y: uuidY + 12,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A bad prefix, id or UUID throws a TypeError.",
@@ -175,7 +169,7 @@ export default svgDocument({
 	]
 		.map(
 			({ name, shown }) =>
-				`@keyframes ${name}{0%,${keyframePercent(shown, period)},97%,100%{opacity:0}${keyframePercent(shown + 0.4, period)},92%{opacity:1}}.${name}{animation:${name} ${period}s linear infinite}`,
+				`@keyframes ${name}{0%,${svgKit.keyframePercent(shown, period)},97%,100%{opacity:0}${svgKit.keyframePercent(shown + 0.4, period)},92%{opacity:1}}.${name}{animation:${name} ${period}s linear infinite}`,
 		)
 		.join("\n"),
 	theme,

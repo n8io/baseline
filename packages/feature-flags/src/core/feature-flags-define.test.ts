@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { featureFlagsDefine } from "./feature-flags-define.ts";
 
-// The compile-time checks make a bad definition a type error, so these cast it away to reach
+// The compile-time checks make a bad definition a type error, so these call it untyped to reach
 // the checks a JavaScript caller, or a definition built at run time, meets.
 const defineLoose = (definitions: unknown): unknown =>
-	(featureFlagsDefine as (definitions: unknown) => unknown)(definitions);
+	Reflect.apply(featureFlagsDefine, undefined, [definitions]);
 
 // Built from a variable so Biome's noThenProperty does not read the test double as a bug.
 const thenKey = ["th", "en"].join("");

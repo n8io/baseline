@@ -1,14 +1,8 @@
 // A cache read, three times over: a hit the schema accepts, an entry in an older shape the
 // schema refuses, and a store that is down. Serves packages/cache/README.md.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 300;
 const period = 12;
@@ -61,7 +55,7 @@ const glowRule = ({
 	const peaks = moments
 		.map(
 			(seconds) =>
-				`${keyframePercent(seconds - 0.3, period)},${keyframePercent(seconds + 0.7, period)}{stroke:${theme.line}}${keyframePercent(seconds, period)}{stroke:${theme.accent}}`,
+				`${svgKit.keyframePercent(seconds - 0.3, period)},${svgKit.keyframePercent(seconds + 0.7, period)}{stroke:${theme.line}}${svgKit.keyframePercent(seconds, period)}{stroke:${theme.accent}}`,
 		)
 		.join("");
 	return `@keyframes ${name}{0%,100%{stroke:${theme.line}}${peaks}}.${name} rect{animation:${name} ${period}s linear infinite}`;
@@ -81,7 +75,7 @@ const motionCss = [
 const dot = (read: Read): string => {
 	const start = read.from / period;
 	const end = read.until / period;
-	return svgMovingDot({
+	return svgKit.movingDot({
 		color: read.color,
 		end,
 		hideAfter: 0.04,
@@ -104,7 +98,7 @@ const outcome = ({
 	sublabel: string;
 	y: number;
 }): string =>
-	svgBox({
+	svgKit.box({
 		height: 52,
 		label,
 		stroke,
@@ -115,10 +109,10 @@ const outcome = ({
 		y: y - 26,
 	});
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "fooCache.get(id)",
@@ -130,7 +124,7 @@ export default svgDocument({
 			(read) =>
 				`<path d="${read.path}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`,
 		),
-		svgBox({
+		svgKit.box({
 			className: "get",
 			height: 56,
 			label: "get(id)",
@@ -140,7 +134,7 @@ export default svgDocument({
 			x: 30,
 			y: rowY - 28,
 		}),
-		svgBox({
+		svgKit.box({
 			className: "store",
 			height: 56,
 			label: "CacheStore",
@@ -150,7 +144,7 @@ export default svgDocument({
 			x: storeX - 95,
 			y: rowY - 28,
 		}),
-		svgBox({
+		svgKit.box({
 			className: "schema",
 			height: 56,
 			label: "schema",
@@ -179,7 +173,7 @@ export default svgDocument({
 			y: 220,
 		}),
 		...reads.map(dot),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A store that fails or times out reads as a miss and counts on baseline.cache.store_errors.",

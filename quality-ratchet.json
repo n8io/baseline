@@ -42,19 +42,19 @@
 		"warnings": 0
 	},
 	"packages/feature-flags": {
-		"casts": 11,
+		"casts": 5,
 		"complexity": 0,
-		"duplicatedLines": 30,
+		"duplicatedLines": 6,
 		"warnings": 0
 	},
 	"packages/feature-flags-browser": {
-		"casts": 10,
+		"casts": 2,
 		"complexity": 0,
-		"duplicatedLines": 14,
+		"duplicatedLines": 0,
 		"warnings": 0
 	},
 	"packages/feature-flags-react": {
-		"casts": 3,
+		"casts": 2,
 		"complexity": 0,
 		"duplicatedLines": 0,
 		"warnings": 0
@@ -62,7 +62,7 @@
 	"packages/feature-flags-server": {
 		"casts": 2,
 		"complexity": 0,
-		"duplicatedLines": 42,
+		"duplicatedLines": 0,
 		"warnings": 0
 	},
 	"packages/health": {
@@ -152,8 +152,8 @@
 	"scripts": {
 		"casts": 0,
 		"complexity": 0,
-		"duplicatedLines": 267,
-		"warnings": 1
+		"duplicatedLines": 6,
+		"warnings": 0
 	},
 	"site": {
 		"casts": 0,
@@ -165,7 +165,7 @@
 		"casts": 0,
 		"complexity": 0,
 		"duplicatedLines": 0,
-		"warnings": 1
+		"warnings": 0
 	},
 	"other": {
 		"casts": 0,

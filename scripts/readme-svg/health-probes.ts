@@ -1,12 +1,8 @@
 // The health README's diagram: what /livez and /readyz answer across a process's life, from
 // boot through ready() to the shutdown drain, with a playhead that walks the phases.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 320;
 const period = 10;
@@ -64,7 +60,7 @@ const cell = ({
 	const look = fills[answer];
 	return [
 		`<rect x="${x + 2}" y="${top}" width="${cellWidth - 4}" height="${rowHeight}" rx="${theme.radius}" fill="${look.fill}" fill-opacity="${look.opacity}" stroke="${theme.line}" stroke-opacity="0.5"/>`,
-		svgText({
+		svgKit.text({
 			anchor: "middle",
 			className: textClass[answer],
 			fontSize: 12,
@@ -86,17 +82,17 @@ const phaseGlows = phases
 	.map((phase, index) => {
 		const from = atX(phaseLefts[index] ?? left);
 		const until = atX((phaseLefts[index] ?? left) + phase.width);
-		return `@keyframes phase${index}{0%,${keyframePercent(from - 0.05, period)},${keyframePercent(until + 0.05, period)},100%{fill:${theme.dim}}${keyframePercent(from + 0.1, period)},${keyframePercent(until - 0.1, period)}{fill:${theme.accent}}}.phase${index}{animation:phase${index} ${period}s linear infinite}`;
+		return `@keyframes phase${index}{0%,${svgKit.keyframePercent(from - 0.05, period)},${svgKit.keyframePercent(until + 0.05, period)},100%{fill:${theme.dim}}${svgKit.keyframePercent(from + 0.1, period)},${svgKit.keyframePercent(until - 0.1, period)}{fill:${theme.accent}}}.phase${index}{animation:phase${index} ${period}s linear infinite}`;
 	})
 	.join("\n");
 
 const playheadTop = rows[0].top - 8;
 const playheadBottom = rows[1].top + rowHeight + 8;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "What the probes answer, from boot to exit",
@@ -105,7 +101,7 @@ export default svgDocument({
 			y: 44,
 		}),
 		...phases.map((phase, index) =>
-			svgText({
+			svgKit.text({
 				anchor: "middle",
 				className: `mono dim phase${index}`,
 				fontSize: 12,
@@ -117,7 +113,7 @@ export default svgDocument({
 		),
 		...rows.map((row) =>
 			[
-				svgText({
+				svgKit.text({
 					className: "mono",
 					fontSize: 13,
 					text: row.name,
@@ -139,7 +135,7 @@ export default svgDocument({
 			const x = phaseLefts[index + 1] ?? right;
 			return [
 				`<path d="M${x} ${playheadTop} V${playheadBottom + 14}" stroke="${theme.line}" stroke-width="1" stroke-dasharray="3 4"/>`,
-				svgText({
+				svgKit.text({
 					anchor: "middle",
 					className: "mono accent",
 					fontSize: 11,
@@ -150,14 +146,14 @@ export default svgDocument({
 			].join("");
 		}),
 		`<path class="moving" d="M${left} ${playheadTop} V${playheadBottom}" stroke="${theme.accent}" stroke-width="2"><animateTransform attributeName="transform" type="translate" dur="${period}s" repeatCount="indefinite" values="0 0;0 0;${right - left} 0;${right - left} 0" keyTimes="0;${(walkFrom / period).toFixed(3)};${(walkUntil / period).toFixed(3)};1" calcMode="linear"/></path>`,
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "Liveness asks only isAlive(). Readiness waits for ready() and turns 503 at SIGTERM,",
 			x: 40,
 			y: height - 40,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "so the pod leaves the load balancer before it stops serving. On its own port, a busy app never hides it.",

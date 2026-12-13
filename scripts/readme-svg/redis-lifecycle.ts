@@ -1,15 +1,9 @@
 // redisClientCreate's two rules: at startup the connect either succeeds within 3 s or throws,
 // never retrying; once connected, a dropped connection reconnects for good, every
 // min(retries × 100 ms, 2 s). Serves packages/redis/README.md.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 300;
 const period = 9;
@@ -34,7 +28,7 @@ const startups = [
 const dot = (run: (typeof startups)[number]): string => {
 	const start = run.from / period;
 	const end = run.until / period;
-	return svgMovingDot({
+	return svgKit.movingDot({
 		color: run.color,
 		end,
 		hideAfter: 0.05,
@@ -67,16 +61,16 @@ const bars = Array.from({ length: retries }, (_, index) => {
 
 const barMotion = Array.from({ length: retries }, (_, index) => {
 	const shown = barShownAt(index);
-	return `@keyframes bar${index}{0%,${keyframePercent(shown, period)}{transform:scaleY(0)}${keyframePercent(shown + 0.25, period)},${keyframePercent(barsClear, period)}{transform:scaleY(1)}${keyframePercent(barsClear + 0.4, period)},100%{transform:scaleY(0)}}.bar${index}{animation:bar${index} ${period}s ease-out infinite}`;
+	return `@keyframes bar${index}{0%,${svgKit.keyframePercent(shown, period)}{transform:scaleY(0)}${svgKit.keyframePercent(shown + 0.25, period)},${svgKit.keyframePercent(barsClear, period)}{transform:scaleY(1)}${svgKit.keyframePercent(barsClear + 0.4, period)},100%{transform:scaleY(0)}}.bar${index}{animation:bar${index} ${period}s ease-out infinite}`;
 }).join("\n");
 
 const capY = barsBottom - capHeight;
 const barsRight = barsLeft + retries * (barWidth + barGap) - barGap;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "redisClientCreate({ url })",
@@ -84,7 +78,7 @@ export default svgDocument({
 			x: 30,
 			y: 40,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "At startup",
@@ -95,7 +89,7 @@ export default svgDocument({
 			(run) =>
 				`<path d="${run.path}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`,
 		),
-		svgBox({
+		svgKit.box({
 			height: 56,
 			label: "connect",
 			sublabel: "handshake within 3 s",
@@ -104,7 +98,7 @@ export default svgDocument({
 			x: 30,
 			y: connectY - 28,
 		}),
-		svgBox({
+		svgKit.box({
 			height: 50,
 			label: "connected",
 			stroke: theme.ok,
@@ -114,7 +108,7 @@ export default svgDocument({
 			x: 250,
 			y: 70,
 		}),
-		svgBox({
+		svgKit.box({
 			height: 50,
 			label: "throws",
 			stroke: theme.fail,
@@ -125,7 +119,7 @@ export default svgDocument({
 			y: 180,
 		}),
 		...startups.map(dot),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "Once connected, a drop reconnects for good",
@@ -133,7 +127,7 @@ export default svgDocument({
 			y: 76,
 		}),
 		`<path d="M${barsLeft} ${capY} H${barsRight}" stroke="${theme.accent}" stroke-width="1" stroke-dasharray="3 4"/>`,
-		svgText({
+		svgKit.text({
 			className: "mono accent",
 			fontSize: 11,
 			text: "2 s",
@@ -142,14 +136,14 @@ export default svgDocument({
 		}),
 		...bars,
 		`<path d="M${barsLeft} ${barsBottom + 1} H${barsRight}" stroke="${theme.dim}" stroke-width="1"/>`,
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 11,
 			text: "wait after n failed tries: min(n × 100 ms, 2 s)",
 			x: barsLeft,
 			y: barsBottom + 20,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "The client's error event is always listened to and logged, never with the URL.",

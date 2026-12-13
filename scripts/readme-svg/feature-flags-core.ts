@@ -1,15 +1,9 @@
 // The feature-flags (core) README's diagram: one flagDefs declaration (typed names, fallbacks and
 // kinds) feeds the typed server client, the browser client, the React hook and the memory and
 // fallback stand-ins, so the same types read the same way everywhere.
-import { keyframePercent } from "./parts/keyframe-percent.ts";
-import { readmeSvgThemes } from "./parts/readme-svg-themes.ts";
-import { svgBox } from "./parts/svg-box.ts";
-import { svgDocument } from "./parts/svg-document.ts";
-import { svgGrid } from "./parts/svg-grid.ts";
-import { svgMovingDot } from "./parts/svg-moving-dot.ts";
-import { svgText } from "./parts/svg-text.ts";
+import { svgKit } from "./parts/svg-kit.ts";
 
-const theme = readmeSvgThemes.blueprint;
+const theme = svgKit.themes.blueprint;
 const width = 880;
 const height = 440;
 const period = 10;
@@ -44,7 +38,7 @@ const pathOf = (index: number) => {
 };
 
 // The declaration glows as each dot leaves it, so the eye goes from one source to every use.
-const glow = `@keyframes glow{0%,${keyframePercent(0.4, period)}{opacity:0.25}${keyframePercent(1.2, period)},${keyframePercent(8.6, period)}{opacity:1}100%{opacity:0.25}}.glow{animation:glow ${period}s linear infinite}`;
+const glow = `@keyframes glow{0%,${svgKit.keyframePercent(0.4, period)}{opacity:0.25}${svgKit.keyframePercent(1.2, period)},${svgKit.keyframePercent(8.6, period)}{opacity:1}100%{opacity:0.25}}.glow{animation:glow ${period}s linear infinite}`;
 
 const defRows = [
 	{ name: "checkoutRedesign", type: "boolean", fallback: "false" },
@@ -52,10 +46,10 @@ const defRows = [
 	{ name: "heroCopy", type: '"plain" | "bold"', fallback: '"plain"' },
 ] as const;
 
-export default svgDocument({
+export default svgKit.document({
 	body: [
-		svgGrid({ height, theme, width }),
-		svgText({
+		svgKit.grid({ height, theme, width }),
+		svgKit.text({
 			className: "display",
 			fontSize: 15,
 			text: "One declaration, the same types everywhere",
@@ -63,7 +57,7 @@ export default svgDocument({
 			x: 40,
 			y: 44,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "Each flag is named, typed and given its fallback once. Every surface reads that.",
@@ -74,7 +68,7 @@ export default svgDocument({
 			(_, index) =>
 				`<path d="${pathOf(index)}" fill="none" stroke="${theme.line}" stroke-width="1.5" stroke-dasharray="4 5"/>`,
 		),
-		`<g class="glow"><rect x="${defX}" y="${defY}" width="${defWidth}" height="${defHeight}" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.accent}" stroke-width="2"/>${svgText(
+		`<g class="glow"><rect x="${defX}" y="${defY}" width="${defWidth}" height="${defHeight}" rx="${theme.radius}" fill="${theme.panel}" stroke="${theme.accent}" stroke-width="2"/>${svgKit.text(
 			{
 				className: "mono accent",
 				fontSize: 12,
@@ -85,14 +79,14 @@ export default svgDocument({
 		)}${defRows
 			.map(
 				(row, index) =>
-					svgText({
+					svgKit.text({
 						className: "mono",
 						fontSize: 12,
 						text: `${row.name}: ${row.fallback}`,
 						x: defX + 28,
 						y: defY + 54 + index * 34,
 					}) +
-					svgText({
+					svgKit.text({
 						className: "mono dim",
 						fontSize: 11,
 						text: row.type,
@@ -100,7 +94,7 @@ export default svgDocument({
 						y: defY + 70 + index * 34,
 					}),
 			)
-			.join("")}${svgText({
+			.join("")}${svgKit.text({
 			className: "mono accent",
 			fontSize: 12,
 			text: "});",
@@ -108,7 +102,7 @@ export default svgDocument({
 			y: defY + defHeight - 14,
 		})}</g>`,
 		...consumers.map((consumer, index) =>
-			svgBox({
+			svgKit.box({
 				fontSize: 12,
 				height: useHeight,
 				label: consumer.label,
@@ -121,7 +115,7 @@ export default svgDocument({
 			}),
 		),
 		...consumers.map((_, index) =>
-			svgMovingDot({
+			svgKit.movingDot({
 				color: theme.accent,
 				end: 0.4 + index * 0.1,
 				path: pathOf(index),
@@ -130,14 +124,14 @@ export default svgDocument({
 				start: 0.1 + index * 0.1,
 			}),
 		),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "A typo in a name does not compile, and no surface restates a key or a fallback.",
 			x: 40,
 			y: height - 40,
 		}),
-		svgText({
+		svgKit.text({
 			className: "mono dim",
 			fontSize: 12,
 			text: "Each surface is its own Package; this one holds the declarations, the fallback flags and the memory stand-ins.",
