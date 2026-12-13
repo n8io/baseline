@@ -6,7 +6,7 @@ const globLists = (source: string): string[] =>
 		.map((list) => list.replace(/\s+/g, ""))
 		.sort();
 
-export const testsWeakenedConfigChanged = ({
+export const testsWeakenedConfigIsChanged = ({
 	base,
 	head,
 }: {

@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { argsParse } from "../apps/app/scripts/args.ts";
 import { testsWeakenedCheck } from "./tests-weakened-check.ts";
-import { testsWeakenedConfigChanged } from "./tests-weakened-config-changed.ts";
+import { testsWeakenedConfigIsChanged } from "./tests-weakened-config-is-changed.ts";
 import { testsWeakenedConfigPattern } from "./tests-weakened-config-pattern.ts";
 import { testsWeakenedExpectsCount } from "./tests-weakened-expects-count.ts";
 import { testsWeakenedFilePattern } from "./tests-weakened-file-pattern.ts";
@@ -62,7 +62,7 @@ if (import.meta.main) {
 		const configs = changes
 			.filter(({ basePath }) => testsWeakenedConfigPattern.test(basePath))
 			.filter(({ basePath, headPath }) =>
-				testsWeakenedConfigChanged({
+				testsWeakenedConfigIsChanged({
 					base: show(base, basePath),
 					head: headPath === undefined ? "" : show("HEAD", headPath),
 				}),

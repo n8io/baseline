@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { testsWeakenedCheck } from "./tests-weakened-check.ts";
-import { testsWeakenedConfigChanged } from "./tests-weakened-config-changed.ts";
+import { testsWeakenedConfigIsChanged } from "./tests-weakened-config-is-changed.ts";
 import { testsWeakenedConfigPattern } from "./tests-weakened-config-pattern.ts";
 import { testsWeakenedExpectsCount } from "./tests-weakened-expects-count.ts";
 import { testsWeakenedRemovedSection } from "./tests-weakened-removed-section.ts";
@@ -59,12 +59,12 @@ describe("tests-weakened", () => {
 	it("flags a Vitest config whose include or exclude globs changed", () => {
 		const base = 'export default { test: { include: ["a/**"], exclude: [] } };';
 		expect(
-			testsWeakenedConfigChanged({
+			testsWeakenedConfigIsChanged({
 				base,
 				head: base.replace("exclude: []", 'exclude: ["a/**"]'),
 			}),
 		).toBe(true);
-		expect(testsWeakenedConfigChanged({ base, head: base })).toBe(false);
+		expect(testsWeakenedConfigIsChanged({ base, head: base })).toBe(false);
 		expect(
 			testsWeakenedCheck({
 				body: "",
