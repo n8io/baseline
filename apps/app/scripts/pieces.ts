@@ -1,3 +1,4 @@
+// legacy: do not copy, see #999
 // The Pieces of the stack: each one's identity once, and what removing it does. pnpm piece-remove
 // (scripts/piece-remove.ts) is the command; piece-check, template-upgrade, model-create,
 // context-create and structure.test.ts import from here. Not a command: importing it runs nothing.

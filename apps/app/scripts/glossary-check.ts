@@ -1,3 +1,4 @@
+// legacy: do not copy, see #999
 // pnpm glossary-check [map] [tree]: fails on words the glossaries rule out, in lines added against
 // origin/main under the tree (default "."). The map (default CONTEXT-MAP.md) lists the app's
 // glossaries: CONTEXT.md, the architecture terms every file shares, and each bounded context's

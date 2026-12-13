@@ -1,0 +1,9 @@
+// A file re-exports only as a Package entry point (a file in a Package's `exports` map or `index.ts`) or a bounded context's `index.ts`. A re-export anywhere else hides where a name lives from grep: import the name from the file that defines it.
+language js
+
+or {
+	JsExportFromClause(),
+	JsExportNamedFromClause()
+} as $clause where {
+	register_diagnostic(span=$clause, message="re-export: only a Package entry point or an index.ts re-exports; import the name from the file that defines it", severity="error")
+}

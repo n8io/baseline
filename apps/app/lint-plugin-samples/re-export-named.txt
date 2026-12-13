@@ -1,0 +1,4 @@
+// re-export: a file that is not an entry point re-exports a name
+// expect: re-export: only a Package entry point or an index.ts re-exports
+// @file src/demo.ts
+export { demo } from "./demo-name.ts";
