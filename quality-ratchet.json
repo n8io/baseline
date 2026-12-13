@@ -6,21 +6,21 @@
 		"warnings": 0
 	},
 	"packages/authn": {
-		"casts": 34,
-		"complexity": 2,
-		"duplicatedLines": 40,
+		"casts": 7,
+		"complexity": 0,
+		"duplicatedLines": 0,
 		"warnings": 0
 	},
 	"packages/authn-client": {
-		"casts": 6,
+		"casts": 2,
 		"complexity": 0,
 		"duplicatedLines": 0,
 		"warnings": 0
 	},
 	"packages/authn-server": {
-		"casts": 15,
-		"complexity": 1,
-		"duplicatedLines": 63,
+		"casts": 3,
+		"complexity": 0,
+		"duplicatedLines": 9,
 		"warnings": 0
 	},
 	"packages/cache": {

@@ -1,7 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { type Actor, authnCreate } from "@n8io/baseline-authn";
 import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
-import { context, ROOT_CONTEXT, type Span, trace } from "@opentelemetry/api";
+import {
+	context,
+	INVALID_SPAN_CONTEXT,
+	ROOT_CONTEXT,
+	trace,
+} from "@opentelemetry/api";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { authnServerMiddlewareCreate } from "./authn-server-middleware.ts";
@@ -54,11 +59,11 @@ describe("authnServerMiddlewareCreate with the bearer token", () => {
 
 	it("puts only the actor's id on the request span as user.id", async () => {
 		const attributes: [string, unknown][] = [];
-		const span = {
+		const span = Object.assign(trace.wrapSpanContext(INVALID_SPAN_CONTEXT), {
 			setAttribute: (key: string, value: unknown) => {
 				attributes.push([key, value]);
 			},
-		} as unknown as Span;
+		});
 		const { app, authn } = await authnServerTestAppCreate();
 		const token = await authnTestTokenCreate({ actor: machine, authn });
 		await context.with(trace.setSpan(context.active(), span), () =>
@@ -276,38 +281,28 @@ describe("authnServerMiddlewareCreate bearer header", () => {
 	});
 });
 
+const expiringRequest = async (method: string): Promise<Response> => {
+	const { app } = await authnServerTestAppCreate();
+	const cookie = await authnServerTestCookieForge({
+		actor: dev,
+		expiresInSeconds: 5,
+	});
+	return app.request(new URL("/foos", authnServerTestOrigin).href, {
+		headers: { Cookie: cookie },
+		method,
+	});
+};
+
 describe("authnServerMiddlewareCreate expiring cookie", () => {
 	it.each(["GET", "HEAD"])("sends a %s to refresh first", async (method) => {
-		const { app } = await authnServerTestAppCreate();
-		const cookie = await authnServerTestCookieForge({
-			actor: dev,
-			expiresInSeconds: 5,
-		});
-		const res = await app.request(
-			new URL("/foos", authnServerTestOrigin).href,
-			{
-				headers: { Cookie: cookie },
-				method,
-			},
-		);
+		const res = await expiringRequest(method);
 
 		expect(res.status).toBe(302);
 		expect(res.headers.get("Location")).toBe("/auth/refresh?returnTo=%2Ffoos");
 	});
 
 	it("sends a POST to sign-in instead", async () => {
-		const { app } = await authnServerTestAppCreate();
-		const cookie = await authnServerTestCookieForge({
-			actor: dev,
-			expiresInSeconds: 5,
-		});
-		const res = await app.request(
-			new URL("/foos", authnServerTestOrigin).href,
-			{
-				headers: { Cookie: cookie },
-				method: "POST",
-			},
-		);
+		const res = await expiringRequest("POST");
 
 		expect(res.headers.get("Location")).toBe("/auth/sign-in?returnTo=%2Ffoos");
 	});
