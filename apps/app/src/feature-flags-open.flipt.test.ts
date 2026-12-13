@@ -3,6 +3,7 @@
 // run, so a run leaves nothing a later one reads.
 import { httpErrorHandle, httpRouterCreate } from "@n8io/baseline-http";
 import { beforeAll, describe, expect, it } from "vitest";
+import config from "../deploy/flipt/default.yml?raw";
 import { integrationFliptFlagSet } from "../test/integration/integration-flipt-flag-set.ts";
 import { integrationFliptUrl } from "../test/integration/integration-flipt-url.ts";
 import { featureFlagsForActor } from "./feature-flags-for-actor.ts";
@@ -97,5 +98,11 @@ describe("the same-origin route against Flipt", () => {
 		} finally {
 			controller.abort();
 		}
+	});
+});
+
+describe("deploy/flipt/default.yml", () => {
+	it("leaves off the release check, which holds Flipt's startup on GitHub with no timeout", () => {
+		expect(config).toMatch(/^meta:\n {2}check_for_updates: false$/m);
 	});
 });

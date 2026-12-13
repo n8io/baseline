@@ -2,6 +2,11 @@
 # The tokens below are for this machine only and are committed on purpose: a Flipt anyone can reach
 # needs its own, in a Secret (deploy/flipt/kubernetes.yaml), never these. src/feature-flags-open.ts
 # reads FLIPT_TOKEN and FLIPT_BROWSER_TOKEN, which a developer sets in .env.development.local.
+# No release check: Flipt asks GitHub before it starts listening, with no timeout, so a GitHub that
+# never answers leaves it unhealthy.
+meta:
+  check_for_updates: false
+
 authentication:
   required: true
   methods:
