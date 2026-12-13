@@ -411,7 +411,8 @@ describe("liveStreamCreate", () => {
 			id: "foo_1",
 			liveHub,
 		});
-		const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+		if (!response.body) throw new Error("expected a streaming body");
+		const reader = response.body.getReader();
 		const encoder = new TextEncoder();
 		// The size of an update is set by the length of its type.
 		const update = (typeLength: number) => ({
