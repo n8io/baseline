@@ -1,4 +1,3 @@
-// @ts-nocheck
 import type { Actor } from "@n8io/baseline-authn";
 import { describe, expect, it } from "vitest";
 import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
