@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { queueEventsPublisherMemoryCreate } from "./index.ts";
+import { queueField } from "./queue-field.ts";
 
 type Events = { "foo.created": { n: number }; "foo.deleted": { n: number } };
 
@@ -36,7 +37,7 @@ describe("queueEventsPublisherMemoryCreate properties", () => {
 							.map((event) => event.n);
 						const actual = published
 							.filter((event) => event.key === key)
-							.map((event) => (event.data as { n: number }).n);
+							.map((event) => queueField(event.data, "n"));
 
 						expect(actual).toEqual(expected);
 					}

@@ -1,6 +1,7 @@
 import { sharedIntegerAssert } from "@n8io/baseline-shared";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
 import { type ConstructorOptions, PgBoss } from "pg-boss";
+import { queueField } from "./queue-field.ts";
 import { queueInboxPruneStart } from "./queue-inbox.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
 import {
@@ -266,7 +267,9 @@ export const queueErrorWrap = (error: unknown): Error => {
 	if (error instanceof Error) {
 		return error;
 	}
-	const { code, message, stack } = (error ?? {}) as Record<string, unknown>;
+	const code = queueField(error, "code");
+	const message = queueField(error, "message");
+	const stack = queueField(error, "stack");
 	const wrapped: Error & { code?: unknown } = new Error(
 		typeof message === "string" ? message : "Queue error",
 		{ cause: error },
@@ -290,7 +293,8 @@ const queueErrorLogEveryMs = 30_000;
 const queueErrorHandleCreate = (boss: PgBoss) => {
 	const loggedAt = new Map<string, number>();
 	return (error: unknown): void => {
-		const { code, queue } = (error ?? {}) as Record<string, unknown>;
+		const code = queueField(error, "code");
+		const queue = queueField(error, "queue");
 		const name = typeof queue === "string" ? queue : undefined;
 		if (code === queueGoneCode && name !== undefined) {
 			logger().warn(

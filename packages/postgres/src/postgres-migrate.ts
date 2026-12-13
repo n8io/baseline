@@ -104,7 +104,14 @@ export const postgresMigrate = async (
 				postgresMigrateLockKey,
 			]);
 		} catch (error) {
-			if ((error as { code?: unknown }).code !== lockNotAvailable) throw error;
+			if (
+				typeof error !== "object" ||
+				error === null ||
+				!("code" in error) ||
+				error.code !== lockNotAvailable
+			) {
+				throw error;
+			}
 			throw new Error(
 				`postgresMigrate waited ${lockWaitMs} ms for the migrate lock (advisory lock ${postgresMigrateLockKey}) and gave up: another migrate is still running, or one that ran through a connection pooler left the lock on a pooled connection. Find the holder in pg_locks (locktype 'advisory') and end that session`,
 				{ cause: error },

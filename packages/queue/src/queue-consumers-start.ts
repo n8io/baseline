@@ -9,6 +9,7 @@ import type { JobResult, PgBoss } from "pg-boss";
 import { type Queue, queueBossGet, queueConcurrencyGet } from "./queue.ts";
 import type { Consumer } from "./queue-consumer.ts";
 import { queueConsumersSubscribe } from "./queue-consumers-subscribe.ts";
+import { queueField } from "./queue-field.ts";
 import { queueJobRun } from "./queue-job-run.ts";
 import { queueOrderedName } from "./queue-ordered.ts";
 import { type QueueSlots, queueSlotsGet } from "./queue-slots.ts";
@@ -46,17 +47,72 @@ const consumerTraceContexts = async (
 		)
 		.catch(() => ({ rows: [] }));
 	return new Map(
-		(rows as { id: string; trace_context: unknown }[]).map((row) => [
-			row.id,
-			propagator.extract(
-				ROOT_CONTEXT,
-				typeof row.trace_context === "string"
-					? JSON.parse(row.trace_context)
-					: (row.trace_context ?? {}),
-				defaultTextMapGetter,
-			),
-		]),
+		rows.map((row: unknown) => {
+			const traceContext = queueField(row, "trace_context");
+			return [
+				String(queueField(row, "id")),
+				propagator.extract(
+					ROOT_CONTEXT,
+					typeof traceContext === "string"
+						? JSON.parse(traceContext)
+						: (traceContext ?? {}),
+					defaultTextMapGetter,
+				),
+			];
+		}),
 	);
+};
+
+type ConsumerJob = {
+	data: unknown;
+	id: string;
+	retryCount: number;
+	singletonKey: string | null;
+	sourceRootId: string | null;
+};
+
+// Runs one job in its Event's trace and gives its result; a throw is the job's failure, never this one's.
+const consumerJobExecute = async ({
+	consumer,
+	job,
+	traceContext,
+}: {
+	consumer: Consumer;
+	job: ConsumerJob;
+	traceContext: Context | undefined;
+}): Promise<JobResult> => {
+	const run = (): Promise<void> =>
+		queueJobRun({
+			job: { key: job.singletonKey, retryCount: job.retryCount },
+			queueName: consumer.queueName,
+			work: () =>
+				consumer.run(job.data, {
+					consumer: consumer.queueName,
+					eventId: consumerEventId(job),
+				}),
+		});
+	try {
+		await (traceContext ? context.with(traceContext, run) : run());
+		return { id: job.id, status: "completed" };
+	} catch (error) {
+		return { id: job.id, output: error, status: "failed" };
+	}
+};
+
+// Settles a job at once, so its key moves on; a failed settle is left to the results.
+const consumerJobSettle = async ({
+	boss,
+	name,
+	result,
+}: {
+	boss: PgBoss;
+	name: string;
+	result: JobResult;
+}): Promise<void> => {
+	await (result.status === "completed"
+		? boss.complete(name, result.id)
+		: boss.fail(name, result.id, result.output)
+	).catch(() => undefined);
 };
 
 // Works one queue for a Consumer. Up to `lanes` jobs of a fetch run at once, each holding one of
@@ -96,35 +152,19 @@ const consumerWork = async ({
 			const lane = async (): Promise<void> => {
 				for (let job = waiting.shift(); job; job = waiting.shift()) {
 					const { id } = job;
-					const run = (): Promise<void> =>
-						queueJobRun({
-							job: { key: job.singletonKey, retryCount: job.retryCount },
-							queueName: consumer.queueName,
-							work: () =>
-								consumer.run(job.data, {
-									consumer: consumer.queueName,
-									eventId: consumerEventId(job),
-								}),
-						});
 					const traceContext = traceContexts.get(id);
 					// A job pg-boss gave up while it waited for a slot (the fetch ran out of time, or the
 					// worker is stopping) has been failed for a retry already: it is not started here.
 					await slots.run(job.signal, async () => {
-						try {
-							await (traceContext ? context.with(traceContext, run) : run());
-							results.push({ id, status: "completed" });
-							running -= 1;
-							if (running > 0) {
-								await boss.complete(name, id).catch(() => undefined);
-							}
-						} catch (error) {
-							results.push({ id, output: error, status: "failed" });
-							running -= 1;
-							if (running > 0) {
-								await boss
-									.fail(name, id, error as Error)
-									.catch(() => undefined);
-							}
+						const result = await consumerJobExecute({
+							consumer,
+							job,
+							traceContext,
+						});
+						results.push(result);
+						running -= 1;
+						if (running > 0) {
+							await consumerJobSettle({ boss, name, result });
 						}
 					});
 				}

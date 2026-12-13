@@ -71,11 +71,8 @@ describe("postgresKeysetCreate", () => {
 		});
 
 		it("orders by each sort in turn, and the id runs as the last sort does", () => {
-			const sorts = [
-				sortOf("date", item.at, true),
-				nameAsc,
-				sortOf("integer", item.score, true),
-			];
+			const dateDesc = sortOf("date", item.at, true);
+			const sorts = [dateDesc, nameAsc, sortOf("integer", item.score, true)];
 
 			expect(
 				keysetOf(sorts).orderBy.map((order) => rendered(order).sql),
@@ -86,7 +83,7 @@ describe("postgresKeysetCreate", () => {
 				'"item"."id" DESC',
 			]);
 			expect(
-				keysetOf([sorts[0] as PostgresKeysetSort, nameAsc]).orderBy.map(
+				keysetOf([dateDesc, nameAsc]).orderBy.map(
 					(order) => rendered(order).sql,
 				)[2],
 			).toBe('"item"."id" ASC');
