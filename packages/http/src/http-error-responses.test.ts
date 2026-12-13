@@ -1,27 +1,15 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { describe, expect, it } from "vitest";
+import { httpTestFooErrorStatus } from "./http-test-foo-error.ts";
 import {
-	type HttpErrorStatus,
 	httpErrorBodyCreate,
 	httpErrorResponsesCreate,
 	httpProblemHeaders,
 } from "./index.ts";
 
-type FooError =
-	| { type: "FooNotFound" }
-	| { type: "FooNameTaken" }
-	| { type: "FooForbidden" }
-	| { type: "FooArchived" };
-const fooErrorStatus = {
-	FooArchived: 409,
-	FooForbidden: 403,
-	FooNameTaken: 409,
-	FooNotFound: 404,
-} as const satisfies HttpErrorStatus<FooError>;
-
 describe("httpErrorResponsesCreate", () => {
 	it("builds one problem+json entry per status, listing the types that answer with it", () => {
-		const responses = httpErrorResponsesCreate(fooErrorStatus, [
+		const responses = httpErrorResponsesCreate(httpTestFooErrorStatus, [
 			"FooNameTaken",
 			"FooArchived",
 			"FooNotFound",
@@ -40,7 +28,7 @@ describe("httpErrorResponsesCreate", () => {
 			path: "/foos",
 			responses: {
 				201: { description: "Created" },
-				...httpErrorResponsesCreate(fooErrorStatus, ["FooNameTaken"]),
+				...httpErrorResponsesCreate(httpTestFooErrorStatus, ["FooNameTaken"]),
 			},
 		});
 		const app = new OpenAPIHono().openapi(route, (c) => c.body(null, 201));
@@ -73,13 +61,15 @@ describe("httpErrorResponsesCreate", () => {
 		const types = ["FooNameTaken", "FooNotFound"] as const;
 
 		expect(
-			Object.keys(httpErrorResponsesCreate(fooErrorStatus, types)),
+			Object.keys(httpErrorResponsesCreate(httpTestFooErrorStatus, types)),
 		).toStrictEqual(["404", "409"]);
 	});
 
 	it("type-checks the listed types against the status table", () => {
-		// @ts-expect-error "FooNameTakn" is not a key of the table
-		const responses = httpErrorResponsesCreate(fooErrorStatus, ["FooNameTakn"]);
+		const responses = httpErrorResponsesCreate(httpTestFooErrorStatus, [
+			// @ts-expect-error "FooNameTakn" is not a key of the table
+			"FooNameTakn",
+		]);
 
 		expect(Object.keys(responses)).toStrictEqual(["undefined"]);
 	});
@@ -94,7 +84,7 @@ describe("httpErrorResponsesCreate", () => {
 					content: { "application/json": { schema: z.object({}) } },
 					description: "Created",
 				},
-				...httpErrorResponsesCreate(fooErrorStatus, [
+				...httpErrorResponsesCreate(httpTestFooErrorStatus, [
 					"FooNameTaken",
 					"FooNotFound",
 				]),
@@ -102,7 +92,7 @@ describe("httpErrorResponsesCreate", () => {
 		});
 		const error = { type: "FooNameTaken" } as const;
 		const app = new OpenAPIHono().openapi(route, (c) => {
-			const status = fooErrorStatus[error.type];
+			const status = httpTestFooErrorStatus[error.type];
 			return c.json(
 				httpErrorBodyCreate(error, status),
 				status,

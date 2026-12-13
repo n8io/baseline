@@ -9,6 +9,19 @@ export type HttpQueryGetText = Readonly<
 	Record<string, string | readonly string[]>
 >;
 
+/** Whether `value` is a query as Hono reads it: an object whose values are text or lists of text. */
+export const httpQueryGetInputIsText = (
+	value: unknown,
+): value is HttpQueryGetText =>
+	typeof value === "object" &&
+	value !== null &&
+	!Array.isArray(value) &&
+	Object.values(value).every(
+		(item) =>
+			typeof item === "string" ||
+			(Array.isArray(item) && item.every((text) => typeof text === "string")),
+	);
+
 const nodeIs = (value: unknown): value is Node =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -60,10 +73,11 @@ export const httpQueryGetInputCreate = (
 ):
 	| ((query: HttpQueryGetText) => Readonly<Record<string, unknown>>)
 	| undefined => {
-	const { properties } = z.toJSONSchema(schema, {
+	const json = z.toJSONSchema(schema, {
 		io: "input",
 		unrepresentable: "any",
-	}) as Node;
+	});
+	const properties = nodeIs(json) ? json["properties"] : undefined;
 	if (!nodeIs(properties)) return undefined;
 	const entries = Object.entries(properties).map(
 		([name, property]) => [name, fieldRead(property)] as const,

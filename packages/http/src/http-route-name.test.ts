@@ -21,15 +21,25 @@ context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
 const spanFake = () => {
 	const attributes: [string, unknown][] = [];
 	const names: string[] = [];
-	const span = {
+	const span: Span & { attributes: typeof attributes; names: typeof names } = {
 		attributes,
 		names,
+		addEvent: () => span,
+		addLink: () => span,
+		addLinks: () => span,
+		end: () => undefined,
+		isRecording: () => true,
+		recordException: () => undefined,
+		setAttributes: () => span,
+		setStatus: () => span,
 		setAttribute: (key: string, value: unknown) => {
 			attributes.push([key, value]);
+			return span;
 		},
 		spanContext: () => INVALID_SPAN_CONTEXT,
 		updateName: (name: string) => {
 			names.push(name);
+			return span;
 		},
 	};
 	return span;
@@ -54,10 +64,7 @@ const appCreate = (span: ReturnType<typeof spanFake> | null = null) => {
 	// What the HTTP instrumentation does for a traced request: the handler runs inside its span.
 	if (span !== null) {
 		app.use((_c, next) =>
-			context.with(
-				trace.setSpan(context.active(), span as unknown as Span),
-				next,
-			),
+			context.with(trace.setSpan(context.active(), span), next),
 		);
 	}
 	app.use(httpRouteName);

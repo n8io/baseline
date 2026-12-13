@@ -6,10 +6,11 @@ import { liveLoggerDefault } from "./live-logger-default.ts";
 const update = { id: "foo_1", type: "foo.updated" };
 
 const fakeRedisClientCreate = () => {
+	const signals: AbortSignal[] = [];
 	const state = {
 		failing: true,
 		publishes: 0,
-		signals: [] as AbortSignal[],
+		signals,
 	};
 	const client = {
 		close: async () => undefined,
@@ -35,13 +36,34 @@ const fakeRedisClientCreate = () => {
 // Runs `body` with every timer firing on the next tick, so a 1 s command timeout passes at once.
 const timersHurried = async (body: () => Promise<void>): Promise<void> => {
 	const real = globalThis.setTimeout;
-	globalThis.setTimeout = ((run: () => void) =>
-		real(run, 0)) as unknown as typeof setTimeout;
+	globalThis.setTimeout = Object.assign(
+		(run: () => void) => real(run, 0),
+		real,
+	);
 	try {
 		await body();
 	} finally {
 		globalThis.setTimeout = real;
 	}
+};
+
+// A hub over a Redis that is down, and the clock it reads, which the test moves by hand.
+const breakerHubCreate = () => {
+	const clock = { at: 0 };
+	const { client, state } = fakeRedisClientCreate();
+	const liveHub = liveHubRedisCreate({
+		now: () => clock.at,
+		redisClient: client,
+	});
+	return { clock, liveHub, state };
+};
+
+// Sends the update `times` times in a row, each after the last has settled.
+const sendTimes = async (
+	liveHub: ReturnType<typeof breakerHubCreate>["liveHub"],
+	times: number,
+): Promise<void> => {
+	for (let i = 0; i < times; i += 1) await liveHub.send("foo", update);
 };
 
 describe("liveHubRedisCreate send breaker", () => {
@@ -50,21 +72,15 @@ describe("liveHubRedisCreate send breaker", () => {
 			logger: liveLoggerDefault(),
 			method: "warn",
 		});
-		let clock = 0;
-		const { client, state } = fakeRedisClientCreate();
-		const liveHub = liveHubRedisCreate({
-			now: () => clock,
-			redisClient: client,
-		});
+		const { clock, liveHub, state } = breakerHubCreate();
 
-		for (let i = 0; i < 5; i += 1) await liveHub.send("foo", update);
+		await sendTimes(liveHub, 5);
 		expect(state.publishes).toBe(5);
 
-		await liveHub.send("foo", update);
-		await liveHub.send("foo", update);
+		await sendTimes(liveHub, 2);
 		expect(state.publishes).toBe(5);
 
-		clock = 5000;
+		clock.at = 5000;
 		state.failing = false;
 		await liveHub.send("foo", update);
 		expect(state.publishes).toBe(6);
@@ -79,17 +95,11 @@ describe("liveHubRedisCreate send breaker", () => {
 			logger: liveLoggerDefault(),
 			method: "warn",
 		});
-		let clock = 0;
-		const { client, state } = fakeRedisClientCreate();
-		const liveHub = liveHubRedisCreate({
-			now: () => clock,
-			redisClient: client,
-		});
-		for (let i = 0; i < 5; i += 1) await liveHub.send("foo", update);
+		const { clock, liveHub, state } = breakerHubCreate();
+		await sendTimes(liveHub, 5);
 
-		clock = 5000;
-		await liveHub.send("foo", update);
-		await liveHub.send("foo", update);
+		clock.at = 5000;
+		await sendTimes(liveHub, 2);
 
 		expect(state.publishes).toBe(6);
 	});

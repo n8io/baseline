@@ -1,7 +1,7 @@
 import { type RouteConfig, z } from "@hono/zod-openapi";
 import {
-	type HttpQueryGetText,
 	httpQueryGetInputCreate,
+	httpQueryGetInputIsText,
 } from "./http-query-get-input.ts";
 
 const bodySchemaRead = (route: RouteConfig): z.ZodType | undefined => {
@@ -39,7 +39,10 @@ export const httpQueryGetRouteCreate = (
 		method: "get",
 		request: {
 			...request,
-			query: z.preprocess((query) => read(query as HttpQueryGetText), schema),
+			query: z.preprocess(
+				(query) => (httpQueryGetInputIsText(query) ? read(query) : query),
+				schema,
+			),
 		},
 	};
 };

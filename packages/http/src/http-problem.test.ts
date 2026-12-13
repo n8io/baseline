@@ -4,21 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it } from "vitest";
-import { type HttpErrorStatus, httpErrorResponsesCreate } from "./index.ts";
+import { httpTestFooErrorStatus } from "./http-test-foo-error.ts";
+import { httpErrorResponsesCreate } from "./index.ts";
 
-type FooError =
-	| { type: "FooNotFound" }
-	| { type: "FooNameTaken" }
-	| { type: "FooForbidden" }
-	| { type: "FooArchived" };
-const fooErrorStatus = {
-	FooArchived: 409,
-	FooForbidden: 403,
-	FooNameTaken: 409,
-	FooNotFound: 404,
-} as const satisfies HttpErrorStatus<FooError>;
-
-const documentCreate = (types: (keyof typeof fooErrorStatus)[]) =>
+const documentCreate = (types: (keyof typeof httpTestFooErrorStatus)[]) =>
 	new OpenAPIHono()
 		.openapi(
 			createRoute({
@@ -26,7 +15,7 @@ const documentCreate = (types: (keyof typeof fooErrorStatus)[]) =>
 				path: "/foos",
 				responses: {
 					201: { description: "Created" },
-					...httpErrorResponsesCreate(fooErrorStatus, types),
+					...httpErrorResponsesCreate(httpTestFooErrorStatus, types),
 				},
 			}),
 			(c) => c.body(null, 201),

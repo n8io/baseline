@@ -19,26 +19,18 @@ cacheStoreContract(
 	},
 );
 
-it("a null ttlMs and onStoreError take the defaults", async () => {
-	const cache = cacheCreate(cacheStoreMemoryCreate({ now }), {
-		now,
-		onStoreError: null,
-		prefix: "foo",
-		schema: z.string(),
-		ttlMs: null,
-	});
-	await cache.fill("foo_1", "First");
-	advance(59_999);
-	expect(await cache.get("foo_1")).toBe("First");
-	advance(1);
-	expect(await cache.get("foo_1")).toBeUndefined();
-});
-
-it("entries expire after 60 s by default", async () => {
+it.each([
+	[
+		"a null ttlMs and onStoreError take the defaults",
+		{ onStoreError: null, ttlMs: null },
+	],
+	["entries expire after 60 s by default", {}],
+])("%s", async (_, options) => {
 	const cache = cacheCreate(cacheStoreMemoryCreate({ now }), {
 		now,
 		prefix: "foo",
 		schema: z.string(),
+		...options,
 	});
 	await cache.fill("foo_1", "First");
 	advance(59_999);

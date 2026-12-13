@@ -41,8 +41,10 @@ const clientAnswering = () => {
 // Runs `body` with every timer firing on the next tick, so a 1 s command timeout passes at once.
 const timersHurried = async (body: () => Promise<void>): Promise<void> => {
 	const real = globalThis.setTimeout;
-	globalThis.setTimeout = ((run: () => void) =>
-		real(run, 0)) as unknown as typeof setTimeout;
+	globalThis.setTimeout = Object.assign(
+		(run: () => void) => real(run, 0),
+		real,
+	);
 	try {
 		await body();
 	} finally {

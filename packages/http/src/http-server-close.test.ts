@@ -1,5 +1,4 @@
 import { Agent, createServer, request, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { httpServerClose } from "./index.ts";
 
@@ -31,7 +30,11 @@ const serverListen = async (
 const get = (server: Server, path: string): Promise<string> => {
 	const agent = new Agent({ keepAlive: true });
 	agents.push(agent);
-	const { port } = server.address() as AddressInfo;
+	const address = server.address();
+	if (address === null || typeof address === "string") {
+		throw new Error("The server is not listening on a port");
+	}
+	const { port } = address;
 	return new Promise((resolve, reject) => {
 		request({ agent, host: "127.0.0.1", path, port }, (res) => {
 			let body = "";
