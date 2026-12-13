@@ -1,11 +1,11 @@
 import { Console } from "node:console";
 import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { PassThrough } from "node:stream";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
 import { telemetrySpanRun } from "@n8io/baseline-telemetry/span";
 import { expect, it } from "vitest";
 import { sdkFetchCreate } from "./sdk-fetch.ts";
+import { sdkTestPortRead } from "./sdk-test-port.ts";
 
 // The SDK has no trace code: telemetry's fetch instrumentation adds the header. This proves it
 // does for a call made through sdkFetch inside a span. It runs in this process and imports the
@@ -15,11 +15,11 @@ import { sdkFetchCreate } from "./sdk-fetch.ts";
 it("sends traceparent when telemetry is started and a span is active", async () => {
 	const headers: (string | undefined)[] = [];
 	const server = createServer((request, response) => {
-		headers.push(request.headers["traceparent"] as string | undefined);
+		headers.push(request.headers["traceparent"]?.toString());
 		response.writeHead(204).end();
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-	const { port } = server.address() as AddressInfo;
+	const port = sdkTestPortRead(server);
 	const env = {
 		OTEL_LOGS_EXPORTER: "none",
 		OTEL_METRICS_EXPORTER: "none",

@@ -44,36 +44,57 @@ export const sharedBreakerCreate = ({
 		epoch += 1;
 	};
 
+	const succeeded = ({
+		probe,
+		startedIn,
+	}: {
+		probe: boolean;
+		startedIn: number;
+	}) => {
+		if (probe) {
+			failures = 0;
+			epoch += 1;
+		} else if (startedIn === epoch) {
+			failures = 0;
+		}
+	};
+
+	const failed = ({
+		probe,
+		startedIn,
+	}: {
+		probe: boolean;
+		startedIn: number;
+	}) => {
+		if (probe) {
+			trip();
+		} else if (startedIn === epoch) {
+			failures += 1;
+			if (failures >= failureThreshold) trip();
+		}
+	};
+
+	const openError = (): Error => {
+		const error = new Error("Circuit breaker is open");
+		error.name = "BreakerOpenError";
+		return error;
+	};
+
 	return {
 		run: async (work) => {
 			const before = state();
-			if (before === "open" || probing) {
-				const error = new Error("Circuit breaker is open");
-				error.name = "BreakerOpenError";
-				throw error;
-			}
-			const probe = before === "half-open";
-			const startedIn = epoch;
-			probing = probe;
+			if (before === "open" || probing) throw openError();
+			const attempt = { probe: before === "half-open", startedIn: epoch };
+			probing = attempt.probe;
 			try {
 				const value = await work();
-				if (probe) {
-					failures = 0;
-					epoch += 1;
-				} else if (startedIn === epoch) {
-					failures = 0;
-				}
+				succeeded(attempt);
 				return value;
 			} catch (error) {
-				if (probe) {
-					trip();
-				} else if (startedIn === epoch) {
-					failures += 1;
-					if (failures >= failureThreshold) trip();
-				}
+				failed(attempt);
 				throw error;
 			} finally {
-				if (probe) probing = false;
+				if (attempt.probe) probing = false;
 			}
 		},
 		state,

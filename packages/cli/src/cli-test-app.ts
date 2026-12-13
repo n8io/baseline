@@ -1,5 +1,7 @@
 // A CLI over a fixture document and fake operations, run as its own process by the tests:
 // `node src/cli-test-app.ts <args>`. Each operation answers with the arguments it was called with.
+
+import { cliRecordOf } from "./cli-record.ts";
 import type { Cli, CliDocument, CliOperation } from "./index.ts";
 import { cliCreate } from "./index.ts";
 
@@ -119,7 +121,7 @@ export const cliTestDocument: CliDocument = {
 
 export const cliTestOperations: Record<string, CliOperation> = {
 	fooCreate: async (...args: readonly unknown[]) =>
-		(args[0] as { name?: string } | undefined)?.name === "taken"
+		cliRecordOf(args[0])["name"] === "taken"
 			? {
 					data: {
 						code: "FooNameTaken",

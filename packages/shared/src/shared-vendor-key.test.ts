@@ -31,7 +31,7 @@ describe("sharedVendorKeyRefused", () => {
 	});
 
 	it("does not treat an inherited property as a key", () => {
-		const fake = Object.create({ host: "a.example" }) as object;
+		const fake: object = Object.create({ host: "a.example" });
 
 		expect(
 			sharedVendorKeyRefused({ allowed: [], vendor: fake }),
