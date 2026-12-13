@@ -1,4 +1,3 @@
-import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import { describe, expect, it } from "vitest";
 import { SimpleSpanProcessorFlushed } from "./simple-span-processor-flushed.ts";
 import { telemetryExporterRecord as exporterRecord } from "./telemetry-test-fixtures/telemetry-exporter-record.ts";
@@ -9,10 +8,12 @@ describe("SimpleSpanProcessorFlushed", () => {
 		processor: SimpleSpanProcessorFlushed,
 		resource: unknown,
 	): void => {
-		processor.onEnd({
-			resource,
-			spanContext: () => ({ spanId: "1", traceFlags: 1, traceId: "1" }),
-		} as unknown as ReadableSpan);
+		Reflect.apply(processor.onEnd, processor, [
+			{
+				resource,
+				spanContext: () => ({ spanId: "1", traceFlags: 1, traceId: "1" }),
+			},
+		]);
 	};
 
 	it("exports a span still waiting on the resource before it stops the exporter", async () => {

@@ -60,6 +60,59 @@ const insertRows = (
 		.values(values.map((row) => ({ ...row, id: idCreate("item") })))
 		.returning();
 
+const hostile = "'); DROP TABLE item; --";
+
+// The second sort runs against the first when `second` is set: a mixed page.
+const hostileSorts = ({
+	descending,
+	second,
+}: {
+	descending: boolean;
+	second: boolean;
+}): PostgresKeysetSort[] => [
+	{ column: item.name, descending, kind: "text" },
+	...(second
+		? [
+				{
+					column: item.score,
+					descending: !descending,
+					kind: "integer",
+				} as const,
+			]
+		: []),
+];
+
+// The rows after the cursor, found by walking its tuple: the first part that differs decides, in
+// its own direction. The id runs as the last sort does.
+const hostileRowsAfter = ({
+	afterId,
+	descending,
+	inserted,
+	second,
+}: {
+	afterId: Id<"item">;
+	descending: boolean;
+	inserted: Item[];
+	second: boolean;
+}): Item[] => {
+	const parts = (row: Item) => [
+		{ a: row.name, b: hostile, descending },
+		...(second ? [{ a: row.score, b: 0, descending: !descending }] : []),
+		{
+			a: idToUuid(row.id),
+			b: idToUuid(afterId),
+			descending: second ? !descending : descending,
+		},
+	];
+	return inserted.filter((row) => {
+		const differing = parts(row).find(({ a, b }) => compare(a, b) !== 0);
+		return (
+			differing !== undefined &&
+			compare(differing.a, differing.b) > 0 !== differing.descending
+		);
+	});
+};
+
 // Pages two rows at a time with the keyset, from `sorts`, and gives every row it met in order.
 const pagesRead = async ({
 	db,
@@ -160,7 +213,7 @@ describe("postgresKeysetCreate", () => {
 		const names = ["a", "B", "b", "A", "ab"];
 		const manyRows = Array.from({ length: 45 }, (_, index) => ({
 			at: at((index * 7) % 3),
-			name: names[(index * 3) % names.length] as string,
+			name: names[(index * 3) % names.length] ?? "",
 			score: (index * 5) % 4,
 		}));
 		const fields = [
@@ -180,14 +233,15 @@ describe("postgresKeysetCreate", () => {
 				value: (row: Item) => row.at.toISOString(),
 			},
 		] as const;
-		const sortSets = [
+		const orders: (0 | 1 | 2)[][] = [
 			[0, 1],
 			[2, 0],
 			[1, 2],
 			[0, 1, 2],
 			[2, 0, 1],
 			[1, 2, 0],
-		].flatMap((order) =>
+		];
+		const sortSets = orders.flatMap((order) =>
 			Array.from({ length: 2 ** order.length }, (_, mask) => ({
 				directions: order.map((_field, place) => ((mask >> place) & 1) === 1),
 				order,
@@ -203,7 +257,7 @@ describe("postgresKeysetCreate", () => {
 			await insertRows(db, manyRows);
 			for (const { directions, order } of sortSets) {
 				const picked = order.map((index, place) => ({
-					field: fields[index] as (typeof fields)[number],
+					field: fields[index],
 					descending: directions[place] ?? false,
 				}));
 				const sorts = picked.map(({ descending, field }) => ({
@@ -234,8 +288,6 @@ describe("postgresKeysetCreate", () => {
 	});
 
 	describe("a hostile text cursor", () => {
-		const hostile = "'); DROP TABLE item; --";
-
 		it("stays data: the table is whole and the page is the rows after that string", async () => {
 			await using pgPool = postgresPoolCreate({
 				databaseUrl: await postgresTestDatabaseCreate(),
@@ -251,19 +303,7 @@ describe("postgresKeysetCreate", () => {
 			const afterId = idCreate("item");
 			for (const descending of [false, true]) {
 				for (const second of [false, true]) {
-					// The second sort runs against the first when `second` is set: a mixed page.
-					const sorts: PostgresKeysetSort[] = [
-						{ column: item.name, descending, kind: "text" },
-						...(second
-							? [
-									{
-										column: item.score,
-										descending: !descending,
-										kind: "integer",
-									} as const,
-								]
-							: []),
-					];
+					const sorts = hostileSorts({ descending, second });
 					const keyset = postgresKeysetCreate({
 						after: { id: afterId, values: second ? [hostile, 0] : [hostile] },
 						idColumn: item.id,
@@ -276,27 +316,11 @@ describe("postgresKeysetCreate", () => {
 						.where(keyset.where)
 						.orderBy(...keyset.orderBy);
 
-					// The rows after the cursor, found by walking its tuple: the first part that differs
-					// decides, in its own direction. The id runs as the last sort does.
-					const parts = (row: Item) => [
-						{ a: row.name, b: hostile, descending },
-						...(second
-							? [{ a: row.score, b: 0, descending: !descending }]
-							: []),
-						{
-							a: idToUuid(row.id),
-							b: idToUuid(afterId),
-							descending: second ? !descending : descending,
-						},
-					];
-					const after = inserted.filter((row) => {
-						const differing = parts(row).find(
-							({ a, b }) => compare(a, b) !== 0,
-						);
-						return (
-							differing !== undefined &&
-							compare(differing.a, differing.b) > 0 !== differing.descending
-						);
+					const after = hostileRowsAfter({
+						afterId,
+						descending,
+						inserted,
+						second,
 					});
 					expect(found.map((row) => row.id).toSorted()).toEqual(
 						after.map((row) => row.id).toSorted(),

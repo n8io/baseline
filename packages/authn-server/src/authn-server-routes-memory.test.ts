@@ -598,7 +598,10 @@ describe("memory sign-in when the Project's mapping refuses the user", () => {
 	it("answers 500 rather than signing in", async () => {
 		const logged: unknown[][] = [];
 		const { app } = await authnServerTestAppCreate(
-			{ ...authnServerTestMemoryOptions, actorFromClaims: () => ({}) as never },
+			{
+				...authnServerTestMemoryOptions,
+				actorFromClaims: () => JSON.parse("{}"),
+			},
 			{ error: (...args: unknown[]) => void logged.push(args) },
 		);
 		const res = await app.request(

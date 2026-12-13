@@ -25,7 +25,7 @@ describe("queueCreate", () => {
 
 	it.each(["Worker", "", undefined, null])("refuses role %j", async (role) => {
 		await expect(
-			queueCreate({ pgPool, role: role as "worker" }),
+			Reflect.apply(queueCreate, undefined, [{ pgPool, role }]),
 		).rejects.toThrow(
 			new TypeError(
 				`queueCreate: role must be "publisher" or "worker", found ${JSON.stringify(role)}`,

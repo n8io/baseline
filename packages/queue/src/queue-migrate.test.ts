@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type QueueMigrateOptions, queueMigrate } from "./index.ts";
-
-type QueueMigrateVendorOptions = NonNullable<QueueMigrateOptions["vendor"]>;
+import { queueMigrate } from "./index.ts";
 
 // Each refusal comes before pg-boss opens its connection, so no Postgres is needed.
 describe("queueMigrate", () => {
@@ -19,11 +17,10 @@ describe("queueMigrate", () => {
 		"refuses vendor.%s, which the connection does not take from vendor",
 		async (key) => {
 			await expect(
-				queueMigrate({
-					databaseUrl: "postgres://localhost/db",
-					// An untyped caller (JavaScript, or a cast) can still pass it.
-					vendor: { [key]: 1 } as QueueMigrateVendorOptions,
-				}),
+				// An untyped caller (JavaScript, or a cast) can still pass it.
+				Reflect.apply(queueMigrate, undefined, [
+					{ databaseUrl: "postgres://localhost/db", vendor: { [key]: 1 } },
+				]),
 			).rejects.toThrow(
 				new TypeError(
 					`queueMigrate: vendor.${key} is not allowed: only application_name, options, ssl reach the connection`,
