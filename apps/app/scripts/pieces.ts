@@ -3,6 +3,7 @@
 // (scripts/piece-remove.ts) is the command; piece-check, template-upgrade, model-create,
 // context-create and structure.test.ts import from here. Not a command: importing it runs nothing.
 
+export { pieceScheduleLines } from "./piece-manifest.ts";
 export {
 	filesWalk,
 	pieceFilesRemove,
@@ -17,11 +18,7 @@ export {
 	pieces,
 } from "./pieces-names.ts";
 export { packagesInstalled } from "./pieces-package-edit.ts";
-export {
-	pieceDevWorker,
-	pieceRemovals,
-	pieceScheduleLines,
-} from "./pieces-removals.ts";
+export { pieceDevWorker, pieceRemovals } from "./pieces-removals.ts";
 export { pieceDevUi } from "./pieces-removals-ui.ts";
 export {
 	filesNamedIn,
