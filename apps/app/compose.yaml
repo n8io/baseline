@@ -86,7 +86,7 @@ services:
   # flipt`, then FLIPT_URL=http://localhost:8080 (FLIPT_HOST_PORT) in .env.development.local points the
   # Server at it (the dev tokens are in .env.development). `pnpm test:integration` starts it too.
   flipt:
-    image: docker.flipt.io/flipt/flipt:v2@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8
+    image: ghcr.io/flipt-io/flipt:v2@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8
     profiles: [flipt]
     ports:
       - "127.0.0.1:${FLIPT_HOST_PORT:-8080}:8080"
