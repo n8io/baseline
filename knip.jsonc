@@ -8,6 +8,8 @@
 				"scripts/*.ts",
 				"scripts/readme-svg/*.ts",
 				"test/**/*.test.ts",
+				// Run by .devcontainer/smoke.sh inside the container.
+				".devcontainer/smoke-api.mjs",
 				// Named by path in scripts/agent-hook-stop.ts.
 				"vitest.unit.config.ts"
 			],
