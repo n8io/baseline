@@ -2,7 +2,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 import { unitEnv } from "./test/unit-env.ts";
 
 // Stryker runs the context tests only, as vitest.config.ts's `unit-contexts` project does: they reach the
-// domain and application code through the context's interface on memory adapters and need no Docker.
+// Model, Use case and Rule code through the context's interface on memory adapters and need no Docker.
 export default defineConfig({
 	test: {
 		env: unitEnv,
