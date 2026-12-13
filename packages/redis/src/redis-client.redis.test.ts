@@ -1,12 +1,15 @@
 // The shared Redis global setup starts the Redis these tests use (vitest.config.ts).
 /// <reference path="../../../test/redis/redis-global-setup.ts" />
-import type { RedisClientType } from "redis";
 import { describe, expect, inject, it } from "vitest";
 import { type RedisClient, redisClientCreate } from "./index.ts";
 
 // The test reads node-redis's own commands, which the Package's RedisClient type leaves out on purpose.
-const nodeRedisOf = (client: RedisClient): RedisClientType =>
-	client as unknown as RedisClientType;
+const nodeRedisOf = (client: RedisClient) => ({
+	clientGetName: async (): Promise<unknown> =>
+		await Reflect.apply(Reflect.get(client, "clientGetName"), client, []),
+	ping: async (): Promise<unknown> =>
+		await Reflect.apply(Reflect.get(client, "ping"), client, []),
+});
 
 describe("redisClientCreate on Redis", () => {
 	it("connects before it resolves", async () => {

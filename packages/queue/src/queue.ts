@@ -8,8 +8,8 @@ import {
 	queueOrderedBlockedKeyGiveUp,
 	queueOrderedBlockedKeyRetry,
 	queueOrderedBlockedKeysList,
-	queueOrderedBlockedKeysWatch,
 } from "./queue-ordered.ts";
+import { queueOrderedBlockedKeysWatch } from "./queue-ordered-blocked-keys-watch.ts";
 import type { QueueSql } from "./queue-sql.ts";
 import { queueStopOptions } from "./queue-stop-options.ts";
 

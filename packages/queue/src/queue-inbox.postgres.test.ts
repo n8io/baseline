@@ -4,7 +4,6 @@ import {
 	postgresTransactionRun,
 } from "@n8io/baseline-postgres";
 import { err, ok } from "@n8io/baseline-result";
-import type { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test-database.ts";
 import { queueInboxInsert, queueMigrate } from "./index.ts";
@@ -92,7 +91,7 @@ describe("queueInboxPrune", () => {
 			statements += 1;
 			return pgPool.query(text, values);
 		};
-		const boss = { getDb: () => ({ executeSql }) } as unknown as PgBoss;
+		const boss = { getDb: () => ({ executeSql }) };
 
 		expect(await queueInboxPrune(boss)).toBe(25_000);
 		expect(statements).toBe(3);

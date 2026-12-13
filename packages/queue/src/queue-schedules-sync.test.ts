@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type QueueSchedulesSyncOptions, queueSchedulesSync } from "./index.ts";
+import { queueSchedulesSync } from "./index.ts";
 
 // Each refusal comes before pg-boss opens its connection, so no Postgres is needed.
 describe("queueSchedulesSync", () => {
@@ -15,12 +15,14 @@ describe("queueSchedulesSync", () => {
 
 	it("refuses a vendor key the connection does not take, as queueMigrate does", async () => {
 		await expect(
-			queueSchedulesSync({
-				databaseUrl: "postgres://localhost/db",
-				env: {},
-				schedules: [],
-				vendor: { max: 1 } as NonNullable<QueueSchedulesSyncOptions["vendor"]>,
-			}),
+			Reflect.apply(queueSchedulesSync, undefined, [
+				{
+					databaseUrl: "postgres://localhost/db",
+					env: {},
+					schedules: [],
+					vendor: { max: 1 },
+				},
+			]),
 		).rejects.toThrow(
 			new TypeError(
 				"queueSchedulesSync: vendor.max is not allowed: only application_name, options, ssl reach the connection",

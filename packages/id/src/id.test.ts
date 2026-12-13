@@ -7,6 +7,9 @@ import {
 	idToUuid,
 } from "./id.ts";
 
+// Takes any string, as a caller past the types would pass one (a method's parameters are checked both ways).
+const idToUuidLoose: { call(id: string): string } = { call: idToUuid };
+
 // Vectors from the TypeID spec's valid.yml, with a `foo` prefix where the spec has none.
 const vectors: [Id<string>, string][] = [
 	["foo_00000000000000000000000000", "00000000-0000-0000-0000-000000000000"],
@@ -98,7 +101,7 @@ describe("idToUuid and idFromUuid", () => {
 		"_foo_00000000000000000000000000",
 		"foo00000000000000000000000000",
 	])("idToUuid rejects %s", (id) => {
-		expect(() => idToUuid(id as Id<string>)).toThrow(
+		expect(() => idToUuidLoose.call(id)).toThrow(
 			new TypeError("idToUuid: id is not a valid id"),
 		);
 	});

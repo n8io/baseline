@@ -54,10 +54,13 @@ describe("postgresIdColumnCreate", () => {
 
 	it("refuses an id with another prefix cast past the types", async () => {
 		const db = postgresDatabaseCreate(pgPool);
-		const barId = idCreate("bar") as string as Id<"foo">;
+		const insert = db.insert(fooTable);
 
 		await expect(async () => {
-			await db.insert(fooTable).values({ id: barId, name: "two" });
+			// The `bar` id is one the types refuse; apply it past them.
+			await Reflect.apply(Reflect.get(insert, "values"), insert, [
+				{ id: idCreate("bar"), name: "two" },
+			]);
 		}).rejects.toThrow(
 			new TypeError("postgresIdColumnCreate: value must be a foo id"),
 		);
