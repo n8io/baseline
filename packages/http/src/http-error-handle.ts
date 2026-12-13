@@ -11,10 +11,8 @@ type HttpStatusError = { httpStatus: ContentfulStatusCode; type: string };
 // Only shared Packages throw errors that carry an `httpStatus` (authn's 401s).
 const httpStatusErrorIs = (error: unknown): error is HttpStatusError => {
 	if (typeof error !== "object" || error === null) return false;
-	const { httpStatus, type } = error as {
-		httpStatus?: unknown;
-		type?: unknown;
-	};
+	if (!("httpStatus" in error && "type" in error)) return false;
+	const { httpStatus, type } = error;
 	return (
 		typeof httpStatus === "number" &&
 		httpStatus >= 400 &&

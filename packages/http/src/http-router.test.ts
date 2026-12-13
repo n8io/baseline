@@ -329,10 +329,7 @@ describe("httpRouterCreate answering a QUERY route as a GET", () => {
 		});
 	const appCreate = (route = routeCreate()) => {
 		const app = httpRouterCreate().openapi(route, (c) =>
-			c.json(
-				{ ...(c.req.valid("json") as object), ...c.req.valid("param") },
-				200,
-			),
+			c.json(Object.assign({}, c.req.valid("json"), c.req.valid("param")), 200),
 		);
 		app.onError(httpErrorHandle);
 		return app;

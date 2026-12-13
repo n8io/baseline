@@ -87,7 +87,8 @@ const liveUpdateParse = (message: string): LiveUpdate | undefined => {
 	try {
 		const parsed: unknown = JSON.parse(message);
 		if (typeof parsed !== "object" || parsed === null) return undefined;
-		const { id, type } = parsed as Record<string, unknown>;
+		if (!("id" in parsed && "type" in parsed)) return undefined;
+		const { id, type } = parsed;
 		return typeof type === "string" && typeof id === "string"
 			? { id, type }
 			: undefined;

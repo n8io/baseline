@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { type Meter, metrics } from "@opentelemetry/api";
+import { createNoopMeter, metrics } from "@opentelemetry/api";
 import { describe, expect, it } from "vitest";
 import {
 	type LiveTransport,
@@ -21,6 +21,7 @@ metrics.setGlobalMeterProvider({
 	getMeter: (name: string) => {
 		asked.meter.push(name);
 		return {
+			...createNoopMeter(),
 			createCounter: (...args: unknown[]) => {
 				asked.counter.push(args);
 				return {
@@ -29,7 +30,7 @@ metrics.setGlobalMeterProvider({
 					},
 				};
 			},
-		} as unknown as Meter;
+		};
 	},
 });
 

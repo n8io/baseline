@@ -151,44 +151,24 @@ describe("healthServerCreate", () => {
 		},
 	);
 
-	it("answers a healthy probe as plain text", async () => {
+	it.each([
+		["answers a healthy probe as plain text", "content-type", "text/plain"],
+		[
+			"keeps an idle probe connection open for 65 s",
+			"keep-alive",
+			"timeout=65",
+		],
+	])("%s", async (_, header, value) => {
 		await using server = await serverStart({
 			alive: true,
 			shuttingDown: false,
 		});
 		await probeGet(server.port, "/livez");
 
-		const response = await fetch(
-			new URL(
-				"/livez",
-				Object.assign(new URL("http://127.0.0.1"), {
-					port: String(server.port),
-				}),
-			).href,
-		);
+		const response = await fetch(localUrl(server.port, "/livez"));
 		await response.text();
 
-		expect(response.headers.get("content-type")).toBe("text/plain");
-	});
-
-	it("keeps an idle probe connection open for 65 s", async () => {
-		await using server = await serverStart({
-			alive: true,
-			shuttingDown: false,
-		});
-		await probeGet(server.port, "/livez");
-
-		const response = await fetch(
-			new URL(
-				"/livez",
-				Object.assign(new URL("http://127.0.0.1"), {
-					port: String(server.port),
-				}),
-			).href,
-		);
-		await response.text();
-
-		expect(response.headers.get("keep-alive")).toBe("timeout=65");
+		expect(response.headers.get(header)).toBe(value);
 	});
 
 	it("close() does not wait for a connection that is open but not idle", async () => {

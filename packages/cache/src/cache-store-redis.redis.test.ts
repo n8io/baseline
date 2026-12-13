@@ -13,6 +13,7 @@ import {
 } from "vitest";
 import { z } from "zod";
 import { cacheStoreContract } from "./cache-store.contract.ts";
+import { cacheTestStoreFailingExpect } from "./cache-test-store-failing.ts";
 import { type Cache, cacheCreate, cacheStoreRedisCreate } from "./index.ts";
 
 describe("cacheStoreRedisCreate on Redis", () => {
@@ -121,8 +122,6 @@ describe("cacheStoreRedisCreate on Redis", () => {
 			schema: z.string(),
 		});
 
-		expect(await cache.get("foo_1")).toBeUndefined();
-		expect(await cache.fill("foo_1", "First")).toBeUndefined();
-		expect(await cache.invalidate("foo_1")).toBeUndefined();
+		await cacheTestStoreFailingExpect(cache);
 	});
 });
