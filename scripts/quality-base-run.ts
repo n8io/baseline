@@ -19,7 +19,13 @@ const git = (args: string[]): string => {
 		return execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
 	} catch (error) {
 		// git grep exits 1 with no match; git show fails on a file the ref lacks. Anything else is a broken run.
-		if (args[0] === "show" || (error as { status?: number }).status === 1) {
+		if (
+			args[0] === "show" ||
+			(typeof error === "object" &&
+				error !== null &&
+				"status" in error &&
+				error.status === 1)
+		) {
 			return "";
 		}
 		throw error;
