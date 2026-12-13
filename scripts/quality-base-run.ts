@@ -17,9 +17,12 @@ import {
 const git = (args: string[]): string => {
 	try {
 		return execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
-	} catch {
-		// git grep exits 1 with no match; git show fails on a file the ref lacks.
-		return "";
+	} catch (error) {
+		// git grep exits 1 with no match; git show fails on a file the ref lacks. Anything else is a broken run.
+		if (args[0] === "show" || (error as { status?: number }).status === 1) {
+			return "";
+		}
+		throw error;
 	}
 };
 const sources = ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.mjs"];
@@ -35,9 +38,9 @@ const side = (ref: string): QualityBaseSide => ({
 			.split("\n")
 			.filter((path) => /(^|\/)stryker[^/]*\.mjs$/.test(path))
 			.flatMap((path) => {
-				const found = git(["show", `${ref}:${path}`]).match(
-					/\bbreak\s*:\s*(\d+)/,
-				);
+				const found = git(["show", `${ref}:${path}`])
+					.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")
+					.match(/\bbreak\s*:\s*(\d+)/);
 				return found?.[1] === undefined ? [] : [[path, Number(found[1])]];
 			}),
 	),
@@ -56,6 +59,8 @@ if (import.meta.main) {
 		usage: "Usage: node scripts/quality-base-run.ts [--base <ref>]",
 	});
 	if (args !== undefined) {
+		// A base that does not resolve must fail the run, not read as an empty floor.
+		git(["rev-parse", "--verify", `${args.values.base}^{commit}`]);
 		const problems = [
 			...qualityBaseCompare({
 				base: side(args.values.base),

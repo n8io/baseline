@@ -24,7 +24,10 @@ export const testsWeakenedCheck = ({
 	configs = [],
 	files,
 }: TestsWeakenedInput): string[] => {
-	const excused = testsWeakenedRemovedSection(body);
+	// A file is named by its whole path as a word of the section, never as part of a longer path.
+	const named = new Set(
+		testsWeakenedRemovedSection(body).split(/[\s`"',():]+/),
+	);
 	return [
 		...files.flatMap(({ baseExpects, headExpects, path }) =>
 			headExpects === undefined
@@ -36,5 +39,5 @@ export const testsWeakenedCheck = ({
 					: [],
 		),
 		...configs.map((path) => `${path}: include or exclude globs changed`),
-	].filter((problem) => !excused.includes(problem.split(": ")[0] ?? ""));
+	].filter((problem) => !named.has(problem.split(": ")[0] ?? ""));
 };
