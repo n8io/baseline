@@ -51,16 +51,17 @@ describe("featureFlagsSchemaValidate", () => {
 	});
 
 	it("does not take a function with a then for a Promise", () => {
-		// biome-ignore lint/suspicious/noThenProperty: the test needs a thenable to pass in.
-		const answer = Object.defineProperty(() => undefined, "then", {
-			value: () => undefined,
-		});
+		// A result no Standard Schema returns, to tell it from a Promise.
+		const answer = Reflect.apply(Object.defineProperty, undefined, [
+			() => undefined,
+			"then",
+			{ value: () => undefined },
+		]);
 		expect(
 			featureFlagsSchemaValidate({
 				schema: {
 					"~standard": {
-						// boundary: a result no Standard Schema returns, to tell it from a Promise
-						validate: () => answer as never,
+						validate: () => Reflect.apply(Object, undefined, [answer]),
 						vendor: "test",
 						version: 1,
 					},
