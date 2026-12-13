@@ -13,7 +13,7 @@ const approveBody = /^\s*approve\s*$/i;
 // Whether the approver's last say on this head commit is an approval: an APPROVED review, or a review whose
 // body is `approve`. A later CHANGES_REQUESTED or DISMISSED review takes it back, and a review of an older
 // commit counts for nothing, so a push needs a new approval.
-export const guardrailApprovalFound = ({
+export const guardrailApprovalIsGiven = ({
 	approver,
 	head,
 	reviews,

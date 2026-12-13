@@ -4,7 +4,7 @@ name: guardrail-approval
 # any other pull request passes at once. Its own workflow, so the approval re-runs this check alone, not all of CI.
 # The checkout is the base branch, and the pull request's head is only fetched and diffed, never run: a pull request
 # cannot relax the check it is judged by. The approver's own pull request cannot get a GitHub approval, so a review
-# whose body is `approve` counts too (scripts/guardrail-approval-found.ts).
+# whose body is `approve` counts too (scripts/guardrail-approval-is-given.ts).
 # Projects call it from their own workflow with `approver` and `script`: `guardrail-approval / approval` is the check.
 on:
   pull_request:

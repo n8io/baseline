@@ -8,8 +8,8 @@ import { readFileSync } from "node:fs";
 import { argsParse } from "./args.ts";
 import {
 	type GuardrailReview,
-	guardrailApprovalFound,
-} from "./guardrail-approval-found.ts";
+	guardrailApprovalIsGiven,
+} from "./guardrail-approval-is-given.ts";
 import { guardrailPathsMatch } from "./guardrail-paths-match.ts";
 
 const git = (args: string[]): string =>
@@ -80,7 +80,7 @@ if (import.meta.main) {
 					),
 				) as GuardrailReview[][]
 			).flat();
-			if (guardrailApprovalFound({ approver, head, reviews })) {
+			if (guardrailApprovalIsGiven({ approver, head, reviews })) {
 				console.log(`${approver} approved ${head}.`);
 			} else {
 				for (const file of touched) console.log(`guardrail: ${file}`);

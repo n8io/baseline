@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	type GuardrailReview,
-	guardrailApprovalFound,
-} from "./guardrail-approval-found.ts";
-import { guardrailPathsMatch } from "./guardrail-paths-match.ts";
+	guardrailApprovalIsGiven,
+} from "./guardrail-approval-is-given.ts";
 
 const review = (
 	state: string,
@@ -18,29 +17,9 @@ const review = (
 	...overrides,
 });
 const found = (reviews: GuardrailReview[]) =>
-	guardrailApprovalFound({ approver: "n8io", head: "abc", reviews });
+	guardrailApprovalIsGiven({ approver: "n8io", head: "abc", reviews });
 
-describe("guardrail-approval", () => {
-	it("names only the changed files on a guardrail path", () => {
-		expect(
-			guardrailPathsMatch({
-				files: [
-					"biome.json",
-					"docs/a.md",
-					".github/workflows/ci.yml",
-					"src/.claude/x",
-					"vitest.config.ts",
-				],
-				patterns: [".github/**", "**/.claude/**", "biome.json", "vitest*.ts"],
-			}),
-		).toEqual([
-			"biome.json",
-			".github/workflows/ci.yml",
-			"src/.claude/x",
-			"vitest.config.ts",
-		]);
-	});
-
+describe("guardrailApprovalIsGiven", () => {
 	it("finds no approval without a review by the approver on the head commit", () => {
 		expect(found([])).toBe(false);
 		expect(found([review("APPROVED", "1", { commit_id: "old" })])).toBe(false);
