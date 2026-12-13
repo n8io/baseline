@@ -96,19 +96,19 @@
 		"warnings": 0
 	},
 	"packages/postgres": {
-		"casts": 21,
-		"complexity": 2,
+		"casts": 8,
+		"complexity": 1,
 		"duplicatedLines": 21,
 		"warnings": 0
 	},
 	"packages/queue": {
-		"casts": 34,
-		"complexity": 4,
+		"casts": 19,
+		"complexity": 3,
 		"duplicatedLines": 64,
 		"warnings": 0
 	},
 	"packages/redis": {
-		"casts": 5,
+		"casts": 3,
 		"complexity": 1,
 		"duplicatedLines": 0,
 		"warnings": 0

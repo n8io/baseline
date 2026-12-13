@@ -1,10 +1,10 @@
 import { getEventListeners } from "node:events";
 import { describe, expect, it } from "vitest";
-import type { Queue } from "./queue.ts";
+import { queueFake } from "./queue-fake.ts";
 import { queueSlotsGet } from "./queue-slots.ts";
 
 // A Queue that queueCreate did not make has the default concurrency: 4.
-const slotsOfFour = () => queueSlotsGet({} as Queue);
+const slotsOfFour = () => queueSlotsGet(queueFake());
 
 // A job that runs until `end` is called.
 const jobCreate = (started: string[], name: string) => {
@@ -24,7 +24,7 @@ const turn = (): Promise<void> =>
 
 describe("queueSlotsGet", () => {
 	it("gives one Queue the same slots every time", () => {
-		const queue = {} as Queue;
+		const queue = queueFake();
 
 		expect(queueSlotsGet(queue)).toBe(queueSlotsGet(queue));
 		expect(queueSlotsGet(queue)).not.toBe(slotsOfFour());

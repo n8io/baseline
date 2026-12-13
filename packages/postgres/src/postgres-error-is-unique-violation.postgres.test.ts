@@ -23,7 +23,9 @@ describe("postgresErrorIsUniqueViolation", () => {
 			.catch((caught: unknown) => caught);
 
 		expect(error).toBeInstanceOf(Error);
-		expect((error as Error).constructor.name).toBe("DrizzleQueryError");
+		expect(error instanceof Error ? error.constructor.name : undefined).toBe(
+			"DrizzleQueryError",
+		);
 		expect(postgresErrorIsUniqueViolation(error, "foo_name_key")).toBe(true);
 		expect(postgresErrorIsUniqueViolation(error, "foo_pkey")).toBe(false);
 	});
