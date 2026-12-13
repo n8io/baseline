@@ -29,6 +29,9 @@ const loginsRead = async (name: string): Promise<Record<string, CliLogin>> => {
 // The SDK's fetch, so the token request has the same timeouts; a POST is never retried.
 const { sdkFetch } = sdkFetchCreate();
 
+// HOME first, as homedir() reads it, but from this thread's env, so a test worker can set it.
+const userHome = (): string => process.env["HOME"] || homedir();
+
 const configDirectory = (): string => {
 	const xdg = process.env["XDG_CONFIG_HOME"];
 	if (xdg !== undefined && xdg !== "") return xdg;
@@ -36,9 +39,9 @@ const configDirectory = (): string => {
 		return process.env["APPDATA"] ?? join(homedir(), "AppData", "Roaming");
 	}
 	if (process.platform === "darwin") {
-		return join(homedir(), "Library", "Application Support");
+		return join(userHome(), "Library", "Application Support");
 	}
-	return join(homedir(), ".config");
+	return join(userHome(), ".config");
 };
 
 /** Where `<name> login` keeps its token. */

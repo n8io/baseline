@@ -11,7 +11,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { createServer } from "node:http";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type CliOperation, cliCreate } from "./cli.ts";
@@ -1223,23 +1223,31 @@ describe("login in process", () => {
 	});
 
 	it("keeps its file in XDG_CONFIG_HOME, else under the home directory", async () => {
-		// A name of its own, so the real home directory gets a directory this test removes.
-		const name = `cli-inprocess-${process.pid}`;
-		const where = join(homedir(), ".config", name);
+		// A home of its own: a test never writes in the real one, which an agent's sandbox refuses.
+		const home = await mkdtemp(join(tmpdir(), "cli-home-"));
+		const homeBefore = process.env["HOME"];
+		process.env["HOME"] = home;
+		const name = "cli-inprocess";
+		const where =
+			process.platform === "darwin"
+				? join(home, "Library", "Application Support", name)
+				: join(home, ".config", name);
 		try {
 			const run = await cliRun(["login", "--client-id", "ci"], {
-				env: { [`${cliEnvPrefix(name)}_URL`]: base, XDG_CONFIG_HOME: "" },
+				env: {
+					[`${cliEnvPrefix(name)}_URL`]: base,
+					XDG_CONFIG_HOME: "",
+				},
 				name,
 			});
-			if (process.platform === "linux") {
-				expect(run.stderr).toBe(
-					`Logged in. The token is in ${join(where, "login.json")}\n`,
-				);
-			} else {
-				expect(run.code).toBe(0);
-			}
+			expect(run.code).toBe(0);
+			expect(run.stderr).toBe(
+				`Logged in. The token is in ${join(where, "login.json")}\n`,
+			);
 		} finally {
-			await rm(where, { force: true, recursive: true });
+			if (homeBefore === undefined) delete process.env["HOME"];
+			else process.env["HOME"] = homeBefore;
+			await rm(home, { force: true, recursive: true });
 		}
 	});
 });
