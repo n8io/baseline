@@ -15,4 +15,4 @@ Regenerate a generated file with its script. Change the lockfile with `pnpm`. Ch
 
 ## Pull request guards
 
-The `tests-weakened` and `pr-size` jobs in the shared CI (`app-ci.yml`) fail a pull request that deletes or thins tests without a `## Removed tests` section in its body, or changes more than 1,500 non-generated lines. Both are part of the one required `ci / gate` check, so a red one cannot merge.
+The `tests-weakened` and `pr-size` jobs in the shared CI (`app-ci.yml`) fail a pull request that deletes, renames out of the test pattern or thins tests, or changes a Vitest `include`/`exclude`, unless its `## Removed tests` section names that file's path with a reason; they also fail one that changes more than 1,500 non-generated lines. Both run the base branch's copy of the script, so a pull request cannot relax its own guard. The gate fails on any rerun (`run_attempt` above 1): push a fix, never retry to green. Both are part of the one required `ci / gate` check, so a red one cannot merge.

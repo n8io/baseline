@@ -1,11 +1,12 @@
 // Template script: part of the agent workflow every Project starts with.
-// Decides whether a diff weakened the tests: a test file deleted, or fewer `expect(` calls in one that stays.
-// A `## Removed tests` section in the pull request body, with the reason under it, excuses the change.
+// Decides whether a diff weakened the tests: a test file deleted or moved out of the test pattern, fewer
+// `expect(` calls in one that stays, or a Vitest config whose `include`/`exclude` globs changed.
+// A `## Removed tests` section in the pull request body excuses only the files it names, with the reason.
 
-import { testsWeakenedHasRemovedSection } from "./tests-weakened-has-removed-section.ts";
+import { testsWeakenedRemovedSection } from "./tests-weakened-removed-section.ts";
 
 export type TestsWeakenedFile = {
-	// Undefined when the file is gone at head.
+	// Undefined when the file is gone at head, or moved to a path the test pattern no longer matches.
 	headExpects: number | undefined;
 	// The path at head, or at base when the file was deleted.
 	path: string;
@@ -13,21 +14,27 @@ export type TestsWeakenedFile = {
 
 export type TestsWeakenedInput = {
 	body: string;
+	// Vitest configs whose include or exclude globs changed.
+	configs?: string[];
 	files: Array<TestsWeakenedFile & { baseExpects: number }>;
 };
 
 export const testsWeakenedCheck = ({
 	body,
+	configs = [],
 	files,
-}: TestsWeakenedInput): string[] =>
-	testsWeakenedHasRemovedSection(body)
-		? []
-		: files.flatMap(({ baseExpects, headExpects, path }) =>
-				headExpects === undefined
-					? [`${path}: test file deleted`]
-					: headExpects < baseExpects
-						? [
-								`${path}: expect( calls went from ${baseExpects} to ${headExpects}`,
-							]
-						: [],
-			);
+}: TestsWeakenedInput): string[] => {
+	const excused = testsWeakenedRemovedSection(body);
+	return [
+		...files.flatMap(({ baseExpects, headExpects, path }) =>
+			headExpects === undefined
+				? [`${path}: test file deleted or moved out of the test pattern`]
+				: headExpects < baseExpects
+					? [
+							`${path}: expect( calls went from ${baseExpects} to ${headExpects}`,
+						]
+					: [],
+		),
+		...configs.map((path) => `${path}: include or exclude globs changed`),
+	].filter((problem) => !excused.includes(problem.split(": ")[0] ?? ""));
+};

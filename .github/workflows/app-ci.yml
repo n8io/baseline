@@ -434,7 +434,13 @@ jobs:
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: node scripts/tests-weakened-run.ts --base "$BASE" --body "$PR_BODY"
+        run: |
+          guard="$RUNNER_TEMP/guard"
+          git worktree add --detach "$guard" "$BASE"
+          # The guard runs from the base branch's copy, so this pull request cannot relax the check on itself.
+          # A pull request that adds the script has no base copy yet and uses its own, once.
+          [ -f "$guard/scripts/tests-weakened-run.ts" ] || guard="$PWD"
+          node "$guard/scripts/tests-weakened-run.ts" --base "$BASE" --body "$PR_BODY"
 
   # A pull request a reviewer cannot read gets no real review: more than 1,500 changed lines fails (lockfiles,
   # changelogs and generated files do not count). Always runs, so the gate sees a result; only a pull request has a base to compare with (not baseline's render, which passes an artifact).
@@ -455,7 +461,13 @@ jobs:
       - if: github.event_name == 'pull_request' && inputs.artifact == ''
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
-        run: node scripts/pr-size-run.ts --base "$BASE"
+        run: |
+          guard="$RUNNER_TEMP/guard"
+          git worktree add --detach "$guard" "$BASE"
+          # The guard runs from the base branch's copy, so this pull request cannot relax the check on itself.
+          # A pull request that adds the script has no base copy yet and uses its own, once.
+          [ -f "$guard/scripts/pr-size-run.ts" ] || guard="$PWD"
+          node "$guard/scripts/pr-size-run.ts" --base "$BASE"
 
   # The one required check (`ci / gate`): a Project's ruleset names only this job, so no job of this
   # file can be red and still merge, and a new job joins `needs` here instead of the ruleset.
@@ -482,13 +494,16 @@ jobs:
       # A skip passes only where this file skips on purpose: `changes` in artifact mode, the code jobs
       # when changes found no code (a Markdown-only diff), `piece` also when no piece marker moved.
       # Any other skip, a failure or a cancel fails the gate.
+      # A rerun never turns the gate green (no retry-to-green): push a fix, or find the flake's root cause.
       - env:
           ARTIFACT: ${{ inputs.artifact }}
+          ATTEMPT: ${{ github.run_attempt }}
           CODE: ${{ needs.changes.outputs.code }}
           NEEDS: ${{ toJSON(needs) }}
           PIECES: ${{ needs.changes.outputs.pieces }}
           SKIP: ${{ inputs.skip }}
         run: |
+          if [ "$ATTEMPT" -gt 1 ]; then echo "::error::Run attempt $ATTEMPT: a rerun cannot pass the gate. Fix the cause and push."; exit 1; fi
           if [ "$SKIP" = true ]; then exit 0; fi
           failed=$(jq -r --arg artifact "$ARTIFACT" --arg code "$CODE" --arg pieces "$PIECES" '
             to_entries[]
