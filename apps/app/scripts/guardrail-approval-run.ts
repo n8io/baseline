@@ -67,15 +67,17 @@ if (import.meta.main) {
 		const files = git([
 			"diff",
 			"--name-only",
+			"-z",
 			"--no-renames",
 			`${base}...${head}`,
 		])
-			.split("\n")
+			.split("\0")
 			.filter(Boolean);
 		const touched = guardrailPathsMatch({
 			files,
 			patterns: patternsRead({
 				base: base ?? "origin/main",
+				head,
 				paths: paths ?? "",
 			}),
 		});
