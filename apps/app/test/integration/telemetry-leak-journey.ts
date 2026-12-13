@@ -30,7 +30,7 @@ export type TelemetryLeakJourney = {
 
 // The shared start of the telemetry-leak tests: an OTLP receiver, a database and the production build
 // sending to it, a signed-in session, then `run`'s requests, then SIGTERM, which ends with telemetryShutdown and
-// flushes every signal. It all runs once before the file's tests, which then read what it left behind. A boot on a
+// flushes every kind of telemetry. It all runs once before the file's tests, which then read what it left behind. A boot on a
 // busy runner takes up to productionServerBootMs; the requests and the flush get 10 s more.
 export const telemetryLeakJourneyUse = ({
 	clientSecret,
