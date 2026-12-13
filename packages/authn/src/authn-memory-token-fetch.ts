@@ -25,13 +25,16 @@ export type AuthnMemoryTokenFetchOptions = {
 const tokenResponseRead = (
 	body: unknown,
 ): { access_token: string; expires_in: number } => {
-	const { access_token, expires_in } = (body ?? {}) as Record<string, unknown>;
-	if (typeof access_token !== "string" || typeof expires_in !== "number") {
+	const record = typeof body === "object" && body !== null ? body : {};
+	const accessToken =
+		"access_token" in record ? record.access_token : undefined;
+	const expiresIn = "expires_in" in record ? record.expires_in : undefined;
+	if (typeof accessToken !== "string" || typeof expiresIn !== "number") {
 		throw new TypeError(
 			"authnMemoryTokenFetch: the token response has no access_token",
 		);
 	}
-	return { access_token, expires_in };
+	return { access_token: accessToken, expires_in: expiresIn };
 };
 
 /**

@@ -2,14 +2,19 @@ import type { Actor } from "@n8io/baseline-authn";
 import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { authnServerTestAppCreate } from "./authn-server-test-app.ts";
 import { authnServerTestCookieForge } from "./authn-server-test-forge.ts";
 import {
+	authnServerTestAccessTokenRead,
 	authnServerTestCookieJarCreate,
+	authnServerTestExpiresAtRead,
 	authnServerTestMemoryOptions,
 	authnServerTestOrigin,
 	authnServerTestPageBodyRead,
 	authnServerTestSetCookieLine,
+	authnServerTestWhoami,
+	authnServerTestWhoamiBodyRead,
 } from "./authn-server-test-helpers.ts";
 
 type App = Awaited<ReturnType<typeof authnServerTestAppCreate>>["app"];
@@ -20,14 +25,19 @@ const tokenRequest = (app: App, form: Record<string, string>) =>
 		method: "POST",
 	});
 
-const whoami = async (app: App, token: string) => {
-	const res = await app.request(
-		new URL("/api/v1/whoami", authnServerTestOrigin).href,
-		{
-			headers: { Authorization: `Bearer ${token}` },
+const whoami = authnServerTestWhoami;
+
+const expiredRequest = async (method: string): Promise<Response> => {
+	const { app } = await authnServerTestAppCreate();
+	return app.request(new URL("/foos", authnServerTestOrigin).href, {
+		headers: {
+			Cookie: await authnServerTestCookieForge({
+				actor: dev,
+				expiresInSeconds: -60,
+			}),
 		},
-	);
-	return { body: (await res.json()) as { actor: Actor | null }, res };
+		method,
+	});
 };
 
 const signIn = async (who: string, returnTo = "/foos") => {
@@ -265,36 +275,13 @@ describe("authnServerMiddlewareCreate with the cookie", () => {
 	});
 
 	it("redirects a page GET with an expired token to /auth/refresh", async () => {
-		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(
-			new URL("/foos", authnServerTestOrigin).href,
-			{
-				headers: {
-					Cookie: await authnServerTestCookieForge({
-						actor: dev,
-						expiresInSeconds: -60,
-					}),
-				},
-			},
-		);
+		const res = await expiredRequest("GET");
 
 		expect(res.headers.get("Location")).toBe("/auth/refresh?returnTo=%2Ffoos");
 	});
 
 	it("sends a post with an expired token to sign-in", async () => {
-		const { app } = await authnServerTestAppCreate();
-		const res = await app.request(
-			new URL("/foos", authnServerTestOrigin).href,
-			{
-				headers: {
-					Cookie: await authnServerTestCookieForge({
-						actor: dev,
-						expiresInSeconds: -60,
-					}),
-				},
-				method: "POST",
-			},
-		);
+		const res = await expiredRequest("POST");
 
 		expect(res.status).toBe(302);
 		expect(res.headers.get("Location")).toBe("/auth/sign-in?returnTo=%2Ffoos");
@@ -351,9 +338,7 @@ describe("/auth/refresh", () => {
 
 		expect(res.status).toBe(200);
 		expect(res.headers.get("Cache-Control")).toBe("no-store");
-		expect(
-			((await res.json()) as { expiresAt: number }).expiresAt,
-		).toBeGreaterThan(Date.now());
+		expect(await authnServerTestExpiresAtRead(res)).toBeGreaterThan(Date.now());
 	});
 
 	it("answers the client's fetch 401 without a refresh cookie", async () => {
@@ -490,7 +475,9 @@ describe("POST /auth/token, client credentials", () => {
 			client_id: "feed",
 			grant_type: "client_credentials",
 		});
-		const body = (await res.json()) as Record<string, unknown>;
+		const body: Record<string, unknown> = z
+			.record(z.string(), z.unknown())
+			.parse(await res.json());
 
 		expect(res.status).toBe(200);
 		expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -511,9 +498,9 @@ describe("POST /auth/token, client credentials", () => {
 			grant_type: "client_credentials",
 			scope: "foo:read",
 		});
-		const { access_token } = (await res.json()) as { access_token: string };
+		const accessToken = await authnServerTestAccessTokenRead(res);
 
-		expect((await whoami(app, access_token)).body.actor?.scopes).toStrictEqual([
+		expect((await whoami(app, accessToken)).body.actor?.scopes).toStrictEqual([
 			"foo:read",
 		]);
 	});
@@ -592,17 +579,17 @@ describe("memory token endpoint, request edges", () => {
 			grant_type: "client_credentials",
 			scope: "",
 		});
-		const { access_token } = (await res.json()) as { access_token: string };
+		const accessToken = await authnServerTestAccessTokenRead(res);
 		const whoami = await app.request(
 			new URL("/api/v1/whoami", authnServerTestOrigin).href,
 			{
-				headers: { Authorization: `Bearer ${access_token}` },
+				headers: { Authorization: `Bearer ${accessToken}` },
 			},
 		);
 
 		expect(res.status).toBe(200);
 		expect(
-			((await whoami.json()) as { actor: { scopes: string[] } }).actor.scopes,
+			(await authnServerTestWhoamiBodyRead(whoami)).actor?.scopes,
 		).toStrictEqual([]);
 	});
 });
