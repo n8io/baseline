@@ -133,6 +133,15 @@ describe("env files", () => {
 		expect(undeclared).toEqual([]);
 	});
 
+	it("read the dev Infisical environment unless a deploy sets another", () => {
+		const schema = fileRead(".env.schema");
+		expect(schema).toContain("environment=$INFISICAL_ENVIRONMENT");
+		expect(parseEnv(schema).INFISICAL_ENVIRONMENT).toBe("dev");
+		expect(Object.keys(parseEnv(fileRead(".env.production")))).not.toContain(
+			"INFISICAL_ENVIRONMENT",
+		);
+	});
+
 	// Shows only the text before "=", never a value.
 	it("give production only infisical() references", () => {
 		const notReferences = fileRead(".env.production")
