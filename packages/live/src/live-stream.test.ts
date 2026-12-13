@@ -26,6 +26,36 @@ const open = async (
 	return { response, sse };
 };
 
+// A stream on `liveHub` that its request can abort, read up to its ready event.
+const abortableOpen = async (liveHub: LiveHub) => {
+	const request = new AbortController();
+	const sse = liveTestSseRead({
+		response: liveStreamCreate({
+			channel: "foo",
+			expiresAt: Number.POSITIVE_INFINITY,
+			id: "foo_1",
+			liveHub,
+			signal: request.signal,
+		}),
+	});
+	await sse.until("event: ready");
+	return { request, sse };
+};
+
+// How many tracked streams have ended: wraps `streams.track` to count each untrack.
+const untrackedCount = (streams: ReturnType<typeof liveHubStreams>) => {
+	const track = streams.track;
+	const counter = { count: 0 };
+	streams.track = (end) => {
+		const untrack = track(end);
+		return () => {
+			counter.count += 1;
+			untrack();
+		};
+	};
+	return counter;
+};
+
 describe("liveStreamCreate", () => {
 	it("answers an SSE response that sends ready once subscribed", async () => {
 		await using liveHub = liveHubMemoryCreate();
@@ -188,17 +218,7 @@ describe("liveStreamCreate", () => {
 
 	it("an aborted request ends the stream and no longer holds close()", async () => {
 		const liveHub = liveHubMemoryCreate();
-		const request = new AbortController();
-		const sse = liveTestSseRead({
-			response: liveStreamCreate({
-				channel: "foo",
-				expiresAt: Number.POSITIVE_INFINITY,
-				id: "foo_1",
-				liveHub,
-				signal: request.signal,
-			}),
-		});
-		await sse.until("event: ready");
+		const { request, sse } = await abortableOpen(liveHub);
 
 		request.abort();
 
@@ -337,27 +357,9 @@ describe("liveStreamCreate", () => {
 			subscribe: async () => {},
 		});
 		const streams = liveHubStreams(liveHub, "liveStreamCreate");
-		const track = streams.track;
-		let untracked = 0;
-		streams.track = (end) => {
-			const untrack = track(end);
-			return () => {
-				untracked += 1;
-				untrack();
-			};
-		};
+		const untracked = untrackedCount(streams);
 		const baseline = timersOpen();
-		const request = new AbortController();
-		const sse = liveTestSseRead({
-			response: liveStreamCreate({
-				channel: "foo",
-				expiresAt: Number.POSITIVE_INFINITY,
-				id: "foo_1",
-				liveHub,
-				signal: request.signal,
-			}),
-		});
-		await sse.until("event: ready");
+		const { request, sse } = await abortableOpen(liveHub);
 		// A resync pending, a heartbeat running and the lifetime ticking: three timers.
 		lost();
 		expect(timersOpen()).toBe(baseline + 3);
@@ -369,23 +371,13 @@ describe("liveStreamCreate", () => {
 		await sse.end();
 
 		expect(timersOpen()).toBe(baseline);
-		expect(untracked).toBe(1);
+		expect(untracked.count).toBe(1);
 		await liveHub.close();
 	});
 
 	it("takes the abort listener off when the stream ends on its own", async () => {
 		const liveHub = liveHubMemoryCreate();
-		const request = new AbortController();
-		const sse = liveTestSseRead({
-			response: liveStreamCreate({
-				channel: "foo",
-				expiresAt: Number.POSITIVE_INFINITY,
-				id: "foo_1",
-				liveHub,
-				signal: request.signal,
-			}),
-		});
-		await sse.until("event: ready");
+		const { request, sse } = await abortableOpen(liveHub);
 
 		await liveHub.close();
 		await sse.end();
@@ -396,15 +388,7 @@ describe("liveStreamCreate", () => {
 	it("drops a page whose unread updates fill 64 KiB exactly, and not one byte sooner", async () => {
 		await using liveHub = liveHubMemoryCreate();
 		const streams = liveHubStreams(liveHub, "liveStreamCreate");
-		const track = streams.track;
-		let untracked = 0;
-		streams.track = (end) => {
-			const untrack = track(end);
-			return () => {
-				untracked += 1;
-				untrack();
-			};
-		};
+		const untracked = untrackedCount(streams);
 		const response = liveStreamCreate({
 			channel: "foo",
 			expiresAt: Number.POSITIVE_INFINITY,
@@ -441,11 +425,11 @@ describe("liveStreamCreate", () => {
 		if (rest > 0) await liveHub.send("foo", update(rest - (smallest - 1)));
 		// The stream is still running: nothing has taken it off the hub's list yet.
 		await sleep(50);
-		expect(untracked).toBe(0);
+		expect(untracked.count).toBe(0);
 
 		await liveHub.send("foo", update(1));
 
-		await expect.poll(() => untracked).toBe(1);
+		await expect.poll(() => untracked.count).toBe(1);
 		let text = "";
 		let bytes = 0;
 		for (;;) {
