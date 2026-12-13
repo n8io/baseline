@@ -42,7 +42,7 @@
 		"warnings": 0
 	},
 	"packages/feature-flags": {
-		"casts": 15,
+		"casts": 11,
 		"complexity": 0,
 		"duplicatedLines": 71,
 		"warnings": 0
@@ -54,7 +54,7 @@
 		"warnings": 0
 	},
 	"packages/feature-flags-react": {
-		"casts": 4,
+		"casts": 3,
 		"complexity": 0,
 		"duplicatedLines": 0,
 		"warnings": 0
@@ -84,7 +84,7 @@
 		"warnings": 0
 	},
 	"packages/live": {
-		"casts": 12,
+		"casts": 11,
 		"complexity": 0,
 		"duplicatedLines": 57,
 		"warnings": 0
