@@ -55,9 +55,7 @@ describe("service image bump", () => {
 
 	it("reads an image under a registry host and path", () => {
 		expect(
-			serviceImagesRead(
-				`image: ghcr.io/flipt-io/flipt:v2@sha256:${oldDigest}`,
-			),
+			serviceImagesRead(`image: ghcr.io/flipt-io/flipt:v2@sha256:${oldDigest}`),
 		).toEqual([
 			{ digest: oldDigest, name: "ghcr.io/flipt-io/flipt", tag: "v2" },
 		]);

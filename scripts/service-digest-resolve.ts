@@ -10,7 +10,9 @@ export const serviceDigestResolve = async ({
 	tag: string;
 }): Promise<string> => {
 	const isGhcr = name.startsWith("ghcr.io/");
-	const registry = isGhcr ? "https://ghcr.io/" : "https://registry-1.docker.io/";
+	const registry = isGhcr
+		? "https://ghcr.io/"
+		: "https://registry-1.docker.io/";
 	const repository = isGhcr
 		? name.replace(/^ghcr\.io\//, "")
 		: name.includes("/")
