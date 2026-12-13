@@ -3,7 +3,7 @@ import { authnClientRefreshMiddlewareCreate } from "./browser.ts";
 
 type Middleware = ReturnType<typeof authnClientRefreshMiddlewareCreate>;
 
-const args = {} as Parameters<Middleware>[0];
+const args: Parameters<Middleware>[0] = JSON.parse("{}");
 const next = () => Promise.resolve({});
 
 type FetchCall = { init: RequestInit | undefined; input: unknown };
@@ -149,9 +149,8 @@ describe("authnClientRefreshMiddleware", () => {
 			expiresAt: Date.now() + 30_000,
 			fetch: () => Promise.reject(new TypeError("offline")),
 		});
-		const result = await middleware(
-			args,
-			async () => ({ root: { type: "data", result: 1 } }) as never,
+		const result = await middleware(args, async () =>
+			JSON.parse('{"root":{"type":"data","result":1}}'),
 		);
 
 		expect(result).toStrictEqual({ root: { result: 1, type: "data" } });

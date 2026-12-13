@@ -1,4 +1,3 @@
-import type { ReadWriteLogRecord } from "@opentelemetry/sdk-logs";
 import { describe, expect, it } from "vitest";
 import { SimpleLogRecordProcessorFlushed } from "./simple-log-record-processor-flushed.ts";
 import { telemetryExporterRecord as exporterRecord } from "./telemetry-test-fixtures/telemetry-exporter-record.ts";
@@ -9,7 +8,7 @@ describe("SimpleLogRecordProcessorFlushed", () => {
 		const { events, exporter } = exporterRecord();
 		const processor = new SimpleLogRecordProcessorFlushed({ exporter });
 		const { resolve, resource } = resourcePending();
-		processor.onEmit({ resource } as unknown as ReadWriteLogRecord);
+		Reflect.apply(processor.onEmit, processor, [{ resource }]);
 		const shutdown = processor.shutdown();
 		resolve();
 		await shutdown;

@@ -1,9 +1,8 @@
-import { Console } from "node:console";
-import { PassThrough } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { logs, trace } from "@opentelemetry/api";
 import { describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
+import { telemetryConsoleCapture } from "./telemetry-test-fixtures/telemetry-console-capture.ts";
 
 // Its own file, so the SDK starts here for the first time in this worker: the resource's async
 // attributes are still pending when the span or log ends, which is when a short script ends too.
@@ -21,22 +20,16 @@ const consoleRun = async ({
 }): Promise<string> => {
 	const saved = { ...process.env };
 	Object.assign(process.env, env);
-	const sink = new PassThrough();
-	let output = "";
-	sink.on("data", (chunk: Buffer) => {
-		output += chunk.toString();
-	});
-	const consoleOriginal = globalThis.console;
-	globalThis.console = new Console(sink);
+	const capture = telemetryConsoleCapture();
 	try {
 		telemetryStart();
 		emit();
 		await telemetryShutdown();
 		afterShutdown();
 		await sleep(0);
-		return output;
+		return capture.output();
 	} finally {
-		globalThis.console = consoleOriginal;
+		capture.restore();
 		for (const name of Object.keys(env)) {
 			if (saved[name] === undefined) {
 				delete process.env[name];

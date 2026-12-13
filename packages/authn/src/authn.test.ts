@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { authnState } from "./authn.ts";
 import { authnTestMemoryOptions } from "./authn-test-helpers.ts";
-import { type Actor, type Authn, authnCreate } from "./index.ts";
+import { type Actor, authnCreate } from "./index.ts";
 
 const verify = async (
 	options: Partial<typeof authnTestMemoryOptions>,
@@ -18,7 +18,9 @@ const verify = async (
 
 describe("authnCreate", () => {
 	it("makes the only Authn the other functions accept", () => {
-		expect(() => authnState({} as Authn, "authnServerRoutesCreate")).toThrow(
+		expect(() =>
+			authnState(JSON.parse("{}"), "authnServerRoutesCreate"),
+		).toThrow(
 			new TypeError(
 				"authnServerRoutesCreate: authn must come from authnCreate",
 			),
@@ -81,7 +83,7 @@ describe("authnCreate", () => {
 		await expect(
 			authnCreate({
 				...authnTestMemoryOptions,
-				audienceClaim: "clientId" as "aud",
+				...Object.fromEntries([["audienceClaim", "clientId"]]),
 			}),
 		).rejects.toThrow(
 			'authnCreate: audienceClaim must be "aud" or "client_id", found "clientId"',
