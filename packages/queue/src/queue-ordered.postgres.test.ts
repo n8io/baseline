@@ -269,7 +269,7 @@ const retryFast = (consumer: string, retryLimit: number): Promise<void> =>
 	});
 
 describe("order per key", () => {
-	it("12 workers keep 80 Events over 20 keys in order, each handled once, with a retry on every key", async () => {
+	describe("12 workers", () => {
 		const names = { eventName: "foo.moved", queueName: "ledger.foo-moved" };
 		const failedOnce = new Set<string>();
 		// The third Event of every key fails its first attempt, on whichever worker runs it.
@@ -280,45 +280,51 @@ describe("order per key", () => {
 			failedOnce.add(key);
 			return true;
 		};
-		// Each worker's Consumer runs on that worker's pool, as in a Worker process, so the 20
-		// publishers below never hold its Events back in a queue for the publishers' pool.
-		await Promise.all(
-			Array.from({ length: 12 }, async () => {
-				const { queue, workerPool } = await workerCreate(3);
-				await queueEventsCreate(queue).consumersStart([
-					consumerCreate({ ...names, fail, runPool: workerPool }),
-				]);
-			}),
-		);
-		// After the workers start: each start applies the queue's own retry settings again.
-		await retryFast(names.queueName, 4);
 
-		// Each key's Events one after another, each in its own transaction; the keys beside each other.
-		await Promise.all(
-			Array.from({ length: 20 }, async (_, key) => {
-				for (let seq = 1; seq <= 4; seq += 1) {
-					await publish(names.eventName, [{ key: `foo_${key}`, seq }], {
-						wake: false,
-					});
-				}
-			}),
-		);
-		await handledWaitBusy(names.queueName, 80);
+		// The workers start before the timed test, so the test times the Events and not the 12 starts.
+		beforeAll(async () => {
+			// Each worker's Consumer runs on that worker's pool, as in a Worker process, so the 20
+			// publishers below never hold its Events back in a queue for the publishers' pool.
+			await Promise.all(
+				Array.from({ length: 12 }, async () => {
+					const { queue, workerPool } = await workerCreate(3);
+					await queueEventsCreate(queue).consumersStart([
+						consumerCreate({ ...names, fail, runPool: workerPool }),
+					]);
+				}),
+			);
+			// After the workers start: each start applies the queue's own retry settings again.
+			await retryFast(names.queueName, 4);
+		});
 
-		const early = await pgPool.query(
-			`SELECT key, seq FROM (
+		it("keep 80 Events over 20 keys in order, each handled once, with a retry on every key", async () => {
+			// Each key's Events one after another, each in its own transaction; the keys beside each other.
+			await Promise.all(
+				Array.from({ length: 20 }, async (_, key) => {
+					for (let seq = 1; seq <= 4; seq += 1) {
+						await publish(names.eventName, [{ key: `foo_${key}`, seq }], {
+							wake: false,
+						});
+					}
+				}),
+			);
+			await handledWaitBusy(names.queueName, 80);
+
+			const early = await pgPool.query(
+				`SELECT key, seq FROM (
 				SELECT key, seq, max(seq) OVER (PARTITION BY key ORDER BY at ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS before
 				FROM handled WHERE consumer = $1
 			) ordered WHERE seq < before`,
-			[names.queueName],
-		);
-		expect(early.rows).toEqual([]);
-		const distinct = await pgPool.query(
-			"SELECT count(DISTINCT (key, seq))::int AS count FROM handled WHERE consumer = $1",
-			[names.queueName],
-		);
-		expect(distinct.rows).toEqual([{ count: 80 }]);
-		expect(failedOnce.size).toBe(20);
+				[names.queueName],
+			);
+			expect(early.rows).toEqual([]);
+			const distinct = await pgPool.query(
+				"SELECT count(DISTINCT (key, seq))::int AS count FROM handled WHERE consumer = $1",
+				[names.queueName],
+			);
+			expect(distinct.rows).toEqual([{ count: 80 }]);
+			expect(failedOnce.size).toBe(20);
+		});
 	});
 
 	it("one worker drains a single busy key, in order", async () => {

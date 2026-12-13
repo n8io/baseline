@@ -1,4 +1,5 @@
 import type { Actor, AuthnClaims, AuthnOptions } from "@n8io/baseline-authn";
+import { z } from "zod";
 
 // Copied from packages/authn/src/authn-test-helpers.ts (the secret, the claims mapping and the
 // memory options); keep the two in step. test/copies-in-step.test.ts fails when they drift.
@@ -71,13 +72,62 @@ export const authnServerTestSetCookieLine = (
 ): string | undefined =>
 	res.headers.getSetCookie().find((line) => line.startsWith(`${name}=`));
 
+const actorSchema: z.ZodType<Actor> = z.object({
+	id: z.string(),
+	kind: z.enum(["user", "client"]),
+	scopes: z.array(z.string()),
+});
+
 export type AuthnServerTestPageBody = {
 	actor: Actor | null;
 	expiresAt: number | null;
 };
 
+const pageBodySchema: z.ZodType<AuthnServerTestPageBody> = z.object({
+	actor: actorSchema.nullable(),
+	expiresAt: z.number().nullable(),
+});
+
 /** The test page route's JSON: what `authnServerMiddlewareCreate` set. */
 export const authnServerTestPageBodyRead = async (
 	res: Response,
-): Promise<AuthnServerTestPageBody> =>
-	(await res.json()) as AuthnServerTestPageBody;
+): Promise<AuthnServerTestPageBody> => pageBodySchema.parse(await res.json());
+
+/** The whoami route's JSON: the actor the bearer token maps to, or null (also for a refusal, which sends none). */
+export const authnServerTestWhoamiBodyRead = async (
+	res: Response,
+): Promise<{ actor: Actor | null }> => {
+	const { actor } = z
+		.object({ actor: actorSchema.nullish() })
+		.parse(await res.json());
+	return { actor: actor ?? null };
+};
+
+/** The refresh route's JSON: when the new access token expires. */
+export const authnServerTestExpiresAtRead = async (
+	res: Response,
+): Promise<number> =>
+	z.object({ expiresAt: z.number() }).parse(await res.json()).expiresAt;
+
+/** The token route's JSON: a bare access token. */
+export const authnServerTestAccessTokenRead = async (
+	res: Response,
+): Promise<string> =>
+	z.object({ access_token: z.string() }).parse(await res.json()).access_token;
+
+/** Calls the whoami route with a bearer token: the status and the actor it maps to. */
+export const authnServerTestWhoami = async (
+	app: {
+		request: (
+			input: string,
+			init?: RequestInit,
+		) => Response | Promise<Response>;
+	},
+	token: string,
+): Promise<{ body: { actor: Actor | null }; res: Response }> => {
+	const res = await app.request(
+		new URL("/api/v1/whoami", authnServerTestOrigin).href,
+		{ headers: { Authorization: `Bearer ${token}` } },
+	);
+	return { body: await authnServerTestWhoamiBodyRead(res), res };
+};

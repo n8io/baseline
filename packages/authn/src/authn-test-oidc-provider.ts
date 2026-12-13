@@ -4,6 +4,27 @@ import { exportJWK, generateKeyPair, type JWTPayload, SignJWT } from "jose";
 /** The issuer `authnTestOidcProviderCreate` serves; pass it as `issuerUrl`. */
 export const authnTestIdpOrigin: string = "https://idp.test";
 
+// The discovery document; each flag leaves one endpoint out of it.
+const discoveryCreate = (flags: {
+	noEndSession: boolean;
+	noJwksUri: boolean;
+	noRevocation: boolean;
+}): Response =>
+	Response.json({
+		authorization_endpoint: new URL("/authorize", authnTestIdpOrigin).href,
+		...(flags.noEndSession
+			? {}
+			: { end_session_endpoint: new URL("/logout", authnTestIdpOrigin).href }),
+		issuer: authnTestIdpOrigin,
+		...(flags.noJwksUri
+			? {}
+			: { jwks_uri: new URL("/jwks", authnTestIdpOrigin).href }),
+		...(flags.noRevocation
+			? {}
+			: { revocation_endpoint: new URL("/revoke", authnTestIdpOrigin).href }),
+		token_endpoint: new URL("/token", authnTestIdpOrigin).href,
+	});
+
 type Grant = { challenge: string; nonce: string; sub: string; scope: string };
 
 /** What `authnTestOidcProviderCreate` takes. */
@@ -121,61 +142,47 @@ export const authnTestOidcProviderCreate = async ({
 		};
 	};
 
-	const discovery = () =>
-		Response.json({
-			authorization_endpoint: new URL("/authorize", authnTestIdpOrigin).href,
-			...(options.noEndSession
-				? {}
-				: {
-						end_session_endpoint: new URL("/logout", authnTestIdpOrigin).href,
-					}),
-			issuer: authnTestIdpOrigin,
-			...(options.noJwksUri
-				? {}
-				: { jwks_uri: new URL("/jwks", authnTestIdpOrigin).href }),
-			...(options.noRevocation
-				? {}
-				: { revocation_endpoint: new URL("/revoke", authnTestIdpOrigin).href }),
-			token_endpoint: new URL("/token", authnTestIdpOrigin).href,
-		});
 	const keySet = () =>
 		options.jwksFails
 			? Response.json({ error: "unavailable" }, { status: 503 })
 			: Response.json({ keys: [jwk] });
 	const invalidGrant = () =>
 		Response.json({ error: "invalid_grant" }, { status: 400 });
-	const token = async (body: URLSearchParams) => {
-		if (body.get("grant_type") === "authorization_code") {
-			const code = body.get("code") ?? "";
-			const grant = grants.get(code);
-			grants.delete(code);
-			const challenge = createHash("sha256")
-				.update(body.get("code_verifier") ?? "")
-				.digest("base64url");
-			if (grant === undefined || grant.challenge !== challenge) {
-				return invalidGrant();
-			}
-			const issued = await tokens(grant, !options.noIdToken);
-			if (!options.noRefreshToken) return Response.json(issued);
-			refreshTokens.delete(issued.refresh_token);
-			const { refresh_token: _, ...withoutRefresh } = issued;
-			return Response.json(withoutRefresh);
+	const tokenByCode = async (body: URLSearchParams) => {
+		const code = body.get("code") ?? "";
+		const grant = grants.get(code);
+		grants.delete(code);
+		const challenge = createHash("sha256")
+			.update(body.get("code_verifier") ?? "")
+			.digest("base64url");
+		if (grant === undefined || grant.challenge !== challenge) {
+			return invalidGrant();
 		}
-		if (body.get("grant_type") === "refresh_token") {
-			const presented = body.get("refresh_token") ?? "";
-			if (!refreshTokens.has(presented)) return invalidGrant();
-			const fresh = await tokens(
-				{ nonce: "", scope: "foo:read", sub: "user-1" },
-				false,
-			);
-			if (!options.rotate) {
-				refreshTokens.delete(fresh.refresh_token);
-				const { refresh_token: _, ...rest } = fresh;
-				return Response.json(rest);
-			}
-			refreshTokens.delete(presented);
-			return Response.json(fresh);
+		const issued = await tokens(grant, !options.noIdToken);
+		if (!options.noRefreshToken) return Response.json(issued);
+		refreshTokens.delete(issued.refresh_token);
+		const { refresh_token: _, ...withoutRefresh } = issued;
+		return Response.json(withoutRefresh);
+	};
+	const tokenByRefresh = async (body: URLSearchParams) => {
+		const presented = body.get("refresh_token") ?? "";
+		if (!refreshTokens.has(presented)) return invalidGrant();
+		const fresh = await tokens(
+			{ nonce: "", scope: "foo:read", sub: "user-1" },
+			false,
+		);
+		if (!options.rotate) {
+			refreshTokens.delete(fresh.refresh_token);
+			const { refresh_token: _, ...rest } = fresh;
+			return Response.json(rest);
 		}
+		refreshTokens.delete(presented);
+		return Response.json(fresh);
+	};
+	const token = (body: URLSearchParams) => {
+		const grantType = body.get("grant_type");
+		if (grantType === "authorization_code") return tokenByCode(body);
+		if (grantType === "refresh_token") return tokenByRefresh(body);
 		return Response.json({ error: "unsupported_grant_type" }, { status: 400 });
 	};
 	const revoke = (body: URLSearchParams) => {
@@ -190,7 +197,8 @@ export const authnTestOidcProviderCreate = async ({
 	const app = {
 		fetch: async (request: Request): Promise<Response> => {
 			const route = `${request.method} ${new URL(request.url).pathname}`;
-			if (route === "GET /.well-known/openid-configuration") return discovery();
+			if (route === "GET /.well-known/openid-configuration")
+				return discoveryCreate(options);
 			if (route === "GET /jwks") return keySet();
 			if (route === "POST /token") {
 				return token(new URLSearchParams(await request.text()));

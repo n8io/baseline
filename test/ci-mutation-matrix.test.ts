@@ -1,12 +1,13 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { workflowRead } from "./workflow-read.ts";
 
 // ci.yml's mutation job lists its Packages by hand. A Package with a stryker.config.mjs that the list
 // leaves out would never have its floor checked, so this compares the list with the folders.
 
 const root = resolve(import.meta.dirname, "..");
-const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+const ci = workflowRead("ci.yml");
 
 // The `package: [a, b]` list of the mutation job's matrix, wrapped over lines included.
 const matrixRead = (): string[] => {

@@ -70,6 +70,18 @@ const bearerMiddleware =
 		return next();
 	};
 
+const authnNearExpiry = (expiresAt: number): boolean =>
+	expiresAt - Date.now() < refreshWindowMs;
+
+const authnExpiringRespond = (c: Context): Response => {
+	if (c.req.method === "GET" || c.req.method === "HEAD") {
+		return authnPageRedirect(c, "/auth/refresh");
+	}
+	// A form post without JavaScript cannot be replayed after a refresh (accepted).
+	authnServerCookieClear(c, "access");
+	return authnPageRedirect(c, "/auth/sign-in");
+};
+
 const cookieMiddleware =
 	(authn: AuthnState): MiddlewareHandler =>
 	async (c, next) => {
@@ -94,16 +106,8 @@ const cookieMiddleware =
 			authnServerCookieClear(c, "refresh");
 			return authnPageRedirect(c, "/auth/sign-in");
 		}
-		const expiring =
-			verified.status === "expired" ||
-			verified.expiresAt - Date.now() < refreshWindowMs;
-		if (expiring) {
-			if (c.req.method === "GET" || c.req.method === "HEAD") {
-				return authnPageRedirect(c, "/auth/refresh");
-			}
-			// A form post without JavaScript cannot be replayed after a refresh (accepted).
-			authnServerCookieClear(c, "access");
-			return authnPageRedirect(c, "/auth/sign-in");
+		if (verified.status === "expired" || authnNearExpiry(verified.expiresAt)) {
+			return authnExpiringRespond(c);
 		}
 		authnSignedIn(c, verified);
 		return next();

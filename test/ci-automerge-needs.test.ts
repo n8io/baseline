@@ -1,12 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { workflowRead } from "./workflow-read.ts";
 
 // dependabot-automerge.yml runs "after every CI job passes". A job that ci.yml's automerge does not
 // need can still be running when automerge merges, so this lists the jobs and fails on a miss.
 
-const root = resolve(import.meta.dirname, "..");
-const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+const ci = workflowRead("ci.yml");
 
 // Job names under `jobs:`: two-space keys, comment lines ignored.
 const jobsRead = (workflow: string): string[] => {

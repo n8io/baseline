@@ -25,6 +25,88 @@ const readonlyArrayPattern =
 const mutablePattern =
 	/\[\]|\bArray\s*<|\bMap\s*<|\bSet\s*<|\bRecord\s*<[^>]*\[\]/g;
 
+type Scan = { arrow: boolean; depth: number; inType: number };
+
+type ScanStep = { end: number } | { scan: Scan };
+
+// A character at the top level of a signature: where the signature ends there, or null when it goes on.
+const topLevelEnd = ({
+	c,
+	index,
+	kind,
+	rest,
+	scan,
+}: {
+	c: string;
+	index: number;
+	kind: string | undefined;
+	rest: string;
+	scan: Scan;
+}): ScanStep | null => {
+	if (c === "=" && rest[index + 1] === ">") return { end: index };
+	if (kind === "const" && c === "=" && !scan.arrow) {
+		// The value after `=` is only a signature when it is a function.
+		return /^=\s*(?:async\s*)?[(<]/.test(rest.slice(index))
+			? { scan: { ...scan, arrow: true } }
+			: { end: index };
+	}
+	if (c === "{" && kind !== "const") {
+		// A `{` after `:`, `|` or `&` opens an object type in the return type, not the body.
+		return /[:|&]\s*$/.test(rest.slice(0, index))
+			? {
+					scan: { ...scan, depth: scan.depth + 1, inType: scan.inType + 1 },
+				}
+			: { end: index };
+	}
+	return null;
+};
+
+// One character of a signature: where the signature ends there, or the scan's state after it.
+const scanStep = ({
+	index,
+	kind,
+	rest,
+	scan,
+}: {
+	index: number;
+	kind: string | undefined;
+	rest: string;
+	scan: Scan;
+}): ScanStep => {
+	const c = rest[index] ?? "";
+	const { depth, inType } = scan;
+	if ("([<".includes(c) && !(c === "<" && rest[index - 1] === "=")) {
+		return { scan: { ...scan, depth: depth + 1 } };
+	}
+	if (")]>".includes(c) && rest[index - 1] !== "=") {
+		return { scan: { ...scan, depth: depth - 1 } };
+	}
+	const top = depth <= 0 ? topLevelEnd({ c, index, kind, rest, scan }) : null;
+	if (top !== null) return top;
+	if (c === "}" && inType > 0) {
+		return { scan: { ...scan, depth: depth - 1, inType: inType - 1 } };
+	}
+	return { scan };
+};
+
+// Where a function or const signature ends in the text from its `export`: before its body, before
+// the `=>` of an arrow function, before a value that is no function; a fixed stretch when none shows.
+const signatureEndFind = ({
+	kind,
+	rest,
+}: {
+	kind: string | undefined;
+	rest: string;
+}): number => {
+	let scan: Scan = { arrow: false, depth: 0, inType: 0 };
+	for (let index = 0; index < rest.length; index++) {
+		const step = scanStep({ index, kind, rest, scan });
+		if ("end" in step) return step.end;
+		scan = step.scan;
+	}
+	return Math.min(400, rest.length);
+};
+
 // The text of each exported declaration that other code sees: a type or interface in full, a
 // function or const up to the start of its body.
 const signaturesOf = (code: string) =>
@@ -40,38 +122,7 @@ const signaturesOf = (code: string) =>
 			const end = rest.search(/\n(?=\S)/);
 			return { start, text: end === -1 ? rest : rest.slice(0, end) };
 		}
-		let depth = 0;
-		let arrow = false;
-		let inType = 0;
-		for (let i = 0; i < rest.length; i++) {
-			const c = rest[i] ?? "";
-			const next = rest[i + 1];
-			if ("([<".includes(c) && !(c === "<" && rest[i - 1] === "=")) {
-				depth += 1;
-			} else if (")]>".includes(c) && rest[i - 1] !== "=") {
-				depth -= 1;
-			} else if (depth <= 0 && c === "=" && next === ">") {
-				return { start, text: rest.slice(0, i) };
-			} else if (depth <= 0 && kind === "const" && c === "=" && !arrow) {
-				// The value after `=` is only a signature when it is a function.
-				if (!/^=\s*(?:async\s*)?[(<]/.test(rest.slice(i))) {
-					return { start, text: rest.slice(0, i) };
-				}
-				arrow = true;
-			} else if (depth <= 0 && c === "{" && kind !== "const") {
-				// A `{` after `:`, `|` or `&` opens an object type in the return type, not the body.
-				if (/[:|&]\s*$/.test(rest.slice(0, i))) {
-					depth += 1;
-					inType += 1;
-					continue;
-				}
-				return { start, text: rest.slice(0, i) };
-			} else if (c === "}" && inType > 0) {
-				depth -= 1;
-				inType -= 1;
-			}
-		}
-		return { start, text: rest.slice(0, 400) };
+		return { start, text: rest.slice(0, signatureEndFind({ kind, rest })) };
 	});
 
 const mutableTypesFind = (file: string, source: string): string[] => {

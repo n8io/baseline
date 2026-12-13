@@ -6,6 +6,8 @@ import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cliLoginRun } from "./cli-login.ts";
 import { cliTestRunCreate, cliTestUrl } from "./cli-test-run.ts";
+import { cliTestServerClosedUrl } from "./cli-test-server-closed-url.ts";
+import { cliTestServerListen } from "./cli-test-server-listen.ts";
 
 const app = join(import.meta.dirname, "cli-test-app.ts");
 const url = cliTestUrl;
@@ -34,13 +36,7 @@ describe("login", () => {
 	let base: string;
 
 	beforeAll(async () => {
-		await new Promise<void>((resolve) =>
-			server.listen(0, "127.0.0.1", resolve),
-		);
-		const address = server.address();
-		base = Object.assign(new URL("http://127.0.0.1"), {
-			port: String(typeof address === "object" && address ? address.port : 0),
-		}).origin;
+		base = await cliTestServerListen(server);
 	});
 
 	afterAll(async () => {
@@ -269,13 +265,7 @@ describe("login without an answer", () => {
 	let base: string;
 
 	beforeAll(async () => {
-		await new Promise<void>((resolve) =>
-			silent.listen(0, "127.0.0.1", resolve),
-		);
-		const address = silent.address();
-		base = Object.assign(new URL("http://127.0.0.1"), {
-			port: String(typeof address === "object" && address ? address.port : 0),
-		}).origin;
+		base = await cliTestServerListen(silent);
 	});
 
 	afterAll(async () => {
@@ -284,16 +274,7 @@ describe("login without an answer", () => {
 	});
 
 	it("exits 1 with the reason when nothing listens at the URL", async () => {
-		const closed = createServer();
-		await new Promise<void>((resolve) =>
-			closed.listen(0, "127.0.0.1", resolve),
-		);
-		const address = closed.address();
-		const port = typeof address === "object" && address ? address.port : 0;
-		await new Promise((resolve) => closed.close(resolve));
-		const closedUrl = Object.assign(new URL("http://127.0.0.1"), {
-			port: String(port),
-		});
+		const closedUrl = await cliTestServerClosedUrl();
 		const { code, stderr } = await cli.run(["login", "--client-id", "ci"], {
 			env: {
 				ACME_APP_URL: closedUrl.origin,

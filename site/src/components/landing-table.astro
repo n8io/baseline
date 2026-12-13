@@ -2,10 +2,12 @@
 import LandingText from "./landing-text.astro";
 
 // A README table as a plain table: its column titles and rows of README text.
-const { columns, rows } = Astro.props as {
+interface Props {
 	columns: string[];
 	rows: string[][];
-};
+}
+
+const { columns, rows } = Astro.props;
 ---
 
 <div class="wrap">
