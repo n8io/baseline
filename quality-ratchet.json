@@ -146,7 +146,7 @@
 	"apps/app": {
 		"casts": 0,
 		"complexity": 0,
-		"duplicatedLines": 757,
+		"duplicatedLines": 618,
 		"warnings": 0
 	},
 	"scripts": {

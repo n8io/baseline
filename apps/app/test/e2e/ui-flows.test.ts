@@ -1,13 +1,9 @@
-import {
-	type Browser,
-	type BrowserContext,
-	chromium,
-	type Page,
-} from "playwright";
+import type { Browser, BrowserContext, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
+import type { UiServer } from "../../scripts/ui-server.ts";
 import { axeBlocking } from "./axe-blocking.ts";
-import { teardownLane, teardownRun } from "./teardown.ts";
+import { uiBrowserStart, uiBrowserStop } from "./ui-browser.ts";
+import { uiSignIn } from "./ui-sign-in.ts";
 
 // Click-through flows of the UI pieces: sign-in, the home redirect, the list and detail pages, and one
 // create and one edit. One Server and one browser serve every flow; each flow signs in in a context of
@@ -18,16 +14,10 @@ let server: UiServer;
 let browser: Browser;
 
 beforeAll(async () => {
-	server = await uiServerStart();
-	browser = await chromium.launch();
+	({ browser, server } = await uiBrowserStart());
 });
 
-afterAll(async () => {
-	await teardownRun([
-		teardownLane("browser", () => browser?.close()),
-		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
-	]);
-});
+afterAll(() => uiBrowserStop({ browser, server }));
 
 // A page in a context of its own, with the page's console errors collected.
 const pageOpen = async (): Promise<{
@@ -47,12 +37,7 @@ const pageOpen = async (): Promise<{
 	return { consoleErrors, context, page };
 };
 
-// Signs in as the Dev user through the sign-in page's button and waits until the app has left /auth.
-const signIn = async (page: Page) => {
-	await page.goto(new URL("/auth/sign-in", server.url).href);
-	await page.getByRole("button", { name: "Dev user" }).click();
-	await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
-};
+const signIn = (page: Page) => uiSignIn(page, server);
 
 // The home page redirects to the list, whose form is the Name field and a Create button.
 const listOpen = async (page: Page) => {

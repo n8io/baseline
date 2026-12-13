@@ -1,25 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { integrationDatabaseCreate } from "./integration-database.ts";
+import { integrationServerStart } from "./integration-server.ts";
 import { integrationSignIn } from "./integration-sign-in.ts";
-import {
-	type ProductionServer,
-	productionServerStart,
-} from "./production-server.ts";
+import type { ProductionServer } from "./production-server.ts";
 
 let server: ProductionServer;
-let drop: () => Promise<void>;
 
 beforeAll(async () => {
-	const database = await integrationDatabaseCreate();
-	drop = database.drop;
-	server = await productionServerStart({
-		databaseUrl: database.databaseUrl,
-	});
+	server = await integrationServerStart();
 });
 
 afterAll(async () => {
 	await server?.stop();
-	await drop?.();
 });
 
 describe("server-rendered pages on the production build", () => {

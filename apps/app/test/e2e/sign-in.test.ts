@@ -1,8 +1,8 @@
-import { type Browser, chromium, type Page } from "playwright";
+import type { Browser, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type UiServer, uiServerStart } from "../../scripts/ui-server.ts";
+import type { UiServer } from "../../scripts/ui-server.ts";
 import { axeBlocking } from "./axe-blocking.ts";
-import { teardownLane, teardownRun } from "./teardown.ts";
+import { uiBrowserStart, uiBrowserStop } from "./ui-browser.ts";
 
 // The sign-in page is the memory issuer's, in development and test. One Server and one browser serve
 // every test here; Playwright records no trace unless a test starts one.
@@ -12,16 +12,10 @@ let page: Page;
 let consoleErrors: string[];
 
 beforeAll(async () => {
-	server = await uiServerStart();
-	browser = await chromium.launch();
+	({ browser, server } = await uiBrowserStart());
 });
 
-afterAll(async () => {
-	await teardownRun([
-		teardownLane("browser", () => browser?.close()),
-		teardownLane("stop", () => server?.[Symbol.asyncDispose]()),
-	]);
-});
+afterAll(() => uiBrowserStop({ browser, server }));
 
 describe("sign-in page", () => {
 	beforeAll(async () => {

@@ -1,26 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cspNonce } from "./csp-nonce.ts";
-import { integrationDatabaseCreate } from "./integration-database.ts";
+import { integrationServerStart } from "./integration-server.ts";
 import { integrationSignIn } from "./integration-sign-in.ts";
-import {
-	type ProductionServer,
-	productionServerStart,
-} from "./production-server.ts";
+import type { ProductionServer } from "./production-server.ts";
 
 let server: ProductionServer;
-let drop: () => Promise<void>;
 
 beforeAll(async () => {
-	const database = await integrationDatabaseCreate();
-	drop = database.drop;
-	server = await productionServerStart({
-		databaseUrl: database.databaseUrl,
-	});
+	server = await integrationServerStart();
 });
 
 afterAll(async () => {
 	await server?.stop();
-	await drop?.();
 });
 
 // Uses only pages and paths every project has; foo-csp.test.ts covers the foo pages.
