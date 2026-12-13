@@ -21,14 +21,12 @@ import {
 } from "@opentelemetry/api";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
-import {
-	otlpAttribute as attribute,
-	type OtlpSpan,
-	otlpMetricNamesDecode,
-	otlpSpansDecode,
-	requestBodyRead,
-} from "./telemetry-test-fixtures/otlp.ts";
-import { serverPort } from "./telemetry-test-fixtures/server-port.ts";
+import { telemetryOtlpAttribute as attribute } from "./telemetry-test-fixtures/telemetry-otlp-attribute.ts";
+import { telemetryOtlpMetricNamesDecode as otlpMetricNamesDecode } from "./telemetry-test-fixtures/telemetry-otlp-metric-names-decode.ts";
+import type { TelemetryOtlpSpan as OtlpSpan } from "./telemetry-test-fixtures/telemetry-otlp-span.ts";
+import { telemetryOtlpSpansDecode as otlpSpansDecode } from "./telemetry-test-fixtures/telemetry-otlp-spans-decode.ts";
+import { telemetryRequestBodyRead as requestBodyRead } from "./telemetry-test-fixtures/telemetry-request-body-read.ts";
+import { telemetryServerPort as serverPort } from "./telemetry-test-fixtures/telemetry-server-port.ts";
 
 type Collector = {
 	// Raw log request bodies, kept as latin1 text: protobuf stores strings as raw bytes.

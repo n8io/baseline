@@ -5,8 +5,8 @@ import { createServer } from "node:net";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
 import { telemetrySpanRun } from "@n8io/baseline-telemetry/span";
 import { createClient } from "redis";
-import { serverPort } from "./server-port.ts";
 import { telemetryFixtureGoWait } from "./telemetry-fixture-go-wait.ts";
+import { telemetryServerPort } from "./telemetry-server-port.ts";
 
 await telemetryFixtureGoWait();
 
@@ -19,7 +19,7 @@ const server = createServer((socket) => {
 });
 
 server.listen(0, "127.0.0.1", async () => {
-	const port = serverPort(server);
+	const port = telemetryServerPort(server);
 	const client = createClient({
 		url: Object.assign(new URL("redis://127.0.0.1"), { port: String(port) })
 			.href,

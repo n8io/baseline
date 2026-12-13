@@ -3,13 +3,11 @@ import { createServer, type Server } from "node:http";
 import type { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import {
-	otlpAttribute as attribute,
-	type OtlpSpan,
-	otlpSpansDecode,
-	requestBodyRead,
-} from "./telemetry-test-fixtures/otlp.ts";
-import { serverPort } from "./telemetry-test-fixtures/server-port.ts";
+import { telemetryOtlpAttribute as attribute } from "./telemetry-test-fixtures/telemetry-otlp-attribute.ts";
+import type { TelemetryOtlpSpan as OtlpSpan } from "./telemetry-test-fixtures/telemetry-otlp-span.ts";
+import { telemetryOtlpSpansDecode as otlpSpansDecode } from "./telemetry-test-fixtures/telemetry-otlp-spans-decode.ts";
+import { telemetryRequestBodyRead as requestBodyRead } from "./telemetry-test-fixtures/telemetry-request-body-read.ts";
+import { telemetryServerPort as serverPort } from "./telemetry-test-fixtures/telemetry-server-port.ts";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const spanKindServer = 2;

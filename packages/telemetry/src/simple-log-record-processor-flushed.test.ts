@@ -1,10 +1,8 @@
 import type { ReadWriteLogRecord } from "@opentelemetry/sdk-logs";
 import { describe, expect, it } from "vitest";
 import { SimpleLogRecordProcessorFlushed } from "./simple-log-record-processor-flushed.ts";
-import {
-	exporterRecord,
-	resourcePending,
-} from "./telemetry-test-fixtures/exporter-record.ts";
+import { telemetryExporterRecord as exporterRecord } from "./telemetry-test-fixtures/telemetry-exporter-record.ts";
+import { telemetryResourcePending as resourcePending } from "./telemetry-test-fixtures/telemetry-resource-pending.ts";
 
 describe("SimpleLogRecordProcessorFlushed", () => {
 	it("exports a log record still waiting on the resource before it stops the exporter", async () => {

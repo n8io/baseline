@@ -1,10 +1,8 @@
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import { describe, expect, it } from "vitest";
 import { SimpleSpanProcessorFlushed } from "./simple-span-processor-flushed.ts";
-import {
-	exporterRecord,
-	resourcePending,
-} from "./telemetry-test-fixtures/exporter-record.ts";
+import { telemetryExporterRecord as exporterRecord } from "./telemetry-test-fixtures/telemetry-exporter-record.ts";
+import { telemetryResourcePending as resourcePending } from "./telemetry-test-fixtures/telemetry-resource-pending.ts";
 
 describe("SimpleSpanProcessorFlushed", () => {
 	const spanEnd = (

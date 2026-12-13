@@ -4,13 +4,11 @@ import { createServer as createNetServer } from "node:net";
 import { context, logs, metrics, propagation, trace } from "@opentelemetry/api";
 import { describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
-import {
-	otlpAttribute as attribute,
-	type OtlpSpan,
-	otlpSpansDecode,
-	requestBodyRead,
-} from "./telemetry-test-fixtures/otlp.ts";
-import { serverPort } from "./telemetry-test-fixtures/server-port.ts";
+import { telemetryOtlpAttribute as attribute } from "./telemetry-test-fixtures/telemetry-otlp-attribute.ts";
+import type { TelemetryOtlpSpan as OtlpSpan } from "./telemetry-test-fixtures/telemetry-otlp-span.ts";
+import { telemetryOtlpSpansDecode as otlpSpansDecode } from "./telemetry-test-fixtures/telemetry-otlp-spans-decode.ts";
+import { telemetryRequestBodyRead as requestBodyRead } from "./telemetry-test-fixtures/telemetry-request-body-read.ts";
+import { telemetryServerPort as serverPort } from "./telemetry-test-fixtures/telemetry-server-port.ts";
 
 // Its own file, so the SDK starts here for the first or second time in this worker. Every
 // telemetryStart adds require and import hooks that its shutdown never takes off (OpenTelemetry's
