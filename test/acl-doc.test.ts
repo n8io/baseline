@@ -10,12 +10,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contextFilesCreate } from "../apps/app/scripts/context-create.ts";
-import { modelFilesCreate } from "../apps/app/scripts/model-create.ts";
+import { modelFilesCreate } from "../apps/app/scripts/model-create-build.ts";
 import {
 	filesRead,
 	filesWrite,
 	templateFilesRender,
-} from "../apps/app/scripts/template-render.ts";
+} from "../apps/app/scripts/template-render-tree.ts";
 
 // apps/app/docs/agents/acl.md quotes the render test's invoice-line context. Each ts block
 // starts with `// <path>` and must appear in that file: in the second-context fixture's files when

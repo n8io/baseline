@@ -14,11 +14,8 @@ import {
 	linesAt,
 	upstreamTestBuild,
 } from "./model-create-reads-edit.ts";
-import {
-	lineIsFoo,
-	type NameForms,
-	type TemplateFile,
-} from "./template-render.ts";
+import { lineIsFoo } from "./template-render-scan.ts";
+import type { NameForms, TemplateFile } from "./template-render-types.ts";
 
 // --reads: an anti-corruption layer (ACL) per upstream context, written in foo's names before the
 // rename. The ACL belongs to the context, so context-create writes it; model-create passes the

@@ -1,12 +1,7 @@
-import {
-	fooPathRename,
-	fooRename,
-	lineIsFoo,
-	linesBlocksFind,
-	linesRemove,
-	type NameForms,
-	type TemplateFile,
-} from "./template-render.ts";
+import { linesBlocksFind, linesRemove } from "./template-render-blocks.ts";
+import { fooPathRename, fooRename } from "./template-render-names.ts";
+import { lineIsFoo } from "./template-render-scan.ts";
+import type { NameForms, TemplateFile } from "./template-render-types.ts";
 
 export const kebabPattern = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 // Where renamed lines go; contexts-start and contexts-end only delimit.

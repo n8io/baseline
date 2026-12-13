@@ -50,7 +50,7 @@ export const templateFilesRender = (
 	answers: TemplateAnswers,
 ): TemplateFile[] => {
 	// README.md names the release package.json holds. It skips the foo-line removal: the leftovers
-	// test in template-render.test.ts holds it free of foo.
+	// test in template-render-tree.test.ts holds it free of foo.
 	const manifest = files.find((file) => file.path === "package.json");
 	const { version } = JSON.parse(manifest?.text ?? "{}") as {
 		version?: string;

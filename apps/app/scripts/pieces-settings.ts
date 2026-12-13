@@ -5,7 +5,7 @@ import { pieceIsKnown, pieceNames } from "./pieces-names.ts";
 
 // What `.template.json` says about Pieces: `piecesKept`, the Pieces this Project keeps, and
 // `pieceFiles`, the Project's own paths that go with a Piece, such as a test that exercises it.
-// They live there, not in pieceRemovals, so scripts/pieces.ts stays the Template's and upgrades never conflict on them.
+// They live there, not in pieceRemovals, so scripts/pieces-names.ts stays the Template's and upgrades never conflict on them.
 export type PieceSettings = { files: Record<string, string[]>; kept: string[] };
 
 export const pieceSettingsRead = (directory: string): PieceSettings => {

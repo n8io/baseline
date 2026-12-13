@@ -22,13 +22,11 @@ import {
 	contextFilesCreate,
 	contextRefusal,
 } from "../../apps/app/scripts/context-create.ts";
-import {
-	modelFilesCreate,
-	modelRefusal,
-} from "../../apps/app/scripts/model-create.ts";
-import type { Piece } from "../../apps/app/scripts/pieces.ts";
+import { modelFilesCreate } from "../../apps/app/scripts/model-create-build.ts";
+import { modelRefusal } from "../../apps/app/scripts/model-create-names.ts";
+import type { Piece } from "../../apps/app/scripts/pieces-names.ts";
 import { gitRun, processRun } from "../../apps/app/scripts/process-run.ts";
-import { filesWrite } from "../../apps/app/scripts/template-render.ts";
+import { filesWrite } from "../../apps/app/scripts/template-render-tree.ts";
 import { answersWrite } from "../../scripts/answers-write.ts";
 import { appRender } from "../../scripts/app-render.ts";
 import { gitCommitAll } from "../../scripts/git-commit-all.ts";

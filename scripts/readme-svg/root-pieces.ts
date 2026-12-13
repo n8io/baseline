@@ -11,7 +11,7 @@ import { svgText } from "./parts/svg-text.ts";
 const theme = readmeSvgThemes.marquee;
 const width = 880;
 const height = 428;
-// Every piece in apps/app/scripts/pieces.ts pieceNames, in the README's order.
+// Every piece in apps/app/scripts/pieces-names.ts pieceNames, in the README's order.
 const pieces = [
 	"ui",
 	"api-reference",

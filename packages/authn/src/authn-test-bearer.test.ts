@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authnState } from "./authn.ts";
+import { authnState } from "./authn-state.ts";
 import {
 	authnTestMemoryOptions,
 	authnTestOrigin,

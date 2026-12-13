@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { kebabPattern } from "./model-create-foo.ts";
-import { lineIsFoo, type NameForms } from "./template-render.ts";
+import { lineIsFoo } from "./template-render-scan.ts";
+import type { NameForms } from "./template-render-types.ts";
 
 // Names
 

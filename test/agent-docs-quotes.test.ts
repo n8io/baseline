@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { templateFileRender } from "../apps/app/scripts/template-render.ts";
+import { templateFileRender } from "../apps/app/scripts/template-render-files.ts";
 
 // These apps/app/docs/agents pages quote the Template's Foo renamed to a `baz` context (not `bar`: that is the
 // Template's real second Model), because the

@@ -4,15 +4,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { conflictOwnLines } from "./conflict-report.ts";
 import { contextMapKeep } from "./context-map-keep.ts";
-import { piecesRemovedFind } from "./pieces.ts";
+import { piecesRemovedFind } from "./pieces-signs.ts";
 import { gitRun } from "./process-run.ts";
 import {
-	filesRead,
-	type TemplateAnswers,
-	type TemplateFile,
 	templateAnswers,
 	templateJsonRead,
-} from "./template-render.ts";
+} from "./template-render-release.ts";
+import { filesRead } from "./template-render-tree.ts";
+import type { TemplateAnswers, TemplateFile } from "./template-render-types.ts";
 import { templateMerge, type UpgradeTools } from "./template-upgrade-commit.ts";
 import {
 	type DroppedImport,

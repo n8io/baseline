@@ -1,51 +1,8 @@
-// legacy: do not copy, see #999
 // pnpm model-create <context> <model> [--plural <p>] [--bare] [options]: copies Foo, the
 // Template's Model, into an existing context under a new name, and wires it in at every
 // `wiring:` marker, in the context's own files and in the entry points. --bare copies only
 // Foo's core and the options named. Writes no migration and never commits. pnpm context-create makes
 // the context first; `pnpm model-create --help` lists the options.
-
-export { modelFilesCreate } from "./model-create-build.ts";
-export {
-	barRemove,
-	blocksOf,
-	contextFilePaths,
-	contextModelPathRename,
-	contextModelRename,
-	kebabPattern,
-	lineIsBar,
-	lineIsModel,
-} from "./model-create-foo.ts";
-export {
-	contextReadsFind,
-	modelRefusal,
-	nameRefusal,
-	nameTerm,
-} from "./model-create-names.ts";
-export {
-	type ModelOption,
-	modelOptions,
-	optionsApply,
-	templateWithoutPieces,
-	wiringOptionOf,
-} from "./model-create-options.ts";
-export { aclPath, readsApply, readsRefusal } from "./model-create-reads.ts";
-export {
-	filesFormat,
-	filesWriteAll,
-	modelChecksRun,
-	modelNextStepsText,
-	modelOptionsRefusal,
-	optionsAvailableFind,
-	templateOf,
-} from "./model-create-run.ts";
-export {
-	contextsPairsFill,
-	fileHasEmptyFillablePair,
-	type PairWanted,
-	pairOptionOf,
-	wiringInsert,
-} from "./model-create-wiring.ts";
 
 import { argsFail, argsParse, argsUsageFail } from "./args.ts";
 import { modelFilesCreate } from "./model-create-build.ts";
@@ -61,7 +18,7 @@ import {
 	optionsAvailableFind,
 	templateOf,
 } from "./model-create-run.ts";
-import type { NameForms, TemplateFile } from "./template-render.ts";
+import type { NameForms, TemplateFile } from "./template-render-types.ts";
 
 const usage = `Usage: pnpm model-create <context> <model> [--plural <plural>] [--bare] [options]
 

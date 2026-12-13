@@ -24,14 +24,11 @@ import {
 	type PairWanted,
 	wiringInsert,
 } from "./model-create-wiring.ts";
-import { piecesRemovedFind } from "./pieces.ts";
-import {
-	contextsPairsFind,
-	fooPathRename,
-	lineIsFoo,
-	type NameForms,
-	type TemplateFile,
-} from "./template-render.ts";
+import { piecesRemovedFind } from "./pieces-signs.ts";
+import { contextsPairsFind } from "./template-render-files.ts";
+import { fooPathRename } from "./template-render-names.ts";
+import { lineIsFoo } from "./template-render-scan.ts";
+import type { NameForms, TemplateFile } from "./template-render-types.ts";
 
 // Building the Model
 

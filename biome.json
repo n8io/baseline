@@ -72,7 +72,6 @@
 			"includes": [
 				"**",
 				"!**/index.ts",
-				"!packages/authn/src/authn.ts",
 				"!packages/authn/src/adapter.ts",
 				"!packages/authn/src/testing.ts",
 				"!packages/analytics/src/openpanel.ts",

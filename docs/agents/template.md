@@ -4,7 +4,7 @@ Read when changing anything under `apps/app` in baseline. `apps/app/AGENTS.md` h
 
 ## What the render does
 
-`app-create` renders `apps/app` with `apps/app/scripts/template-render.ts`. The `foo` context never renders and `CHANGELOG.md` is not copied. `scripts/` and `pnpm-lock.yaml` are copied as they are. In every other file except `CONTEXT.md` and `README.md`, a line that names `foo`, `Foo` or `FOO` is dropped, along with the statement around it in code.
+`app-create` renders `apps/app` with `apps/app/scripts/template-render-tree.ts` (with its `template-render-*.ts` siblings). The `foo` context never renders and `CHANGELOG.md` is not copied. `scripts/` and `pnpm-lock.yaml` are copied as they are. In every other file except `CONTEXT.md` and `README.md`, a line that names `foo`, `Foo` or `FOO` is dropped, along with the statement around it in code.
 
 - **Docs.** Write examples in an agent doc with an `invoice` context, or the line disappears from the Project's copy. The pages `test/agent-docs-quotes.test.ts` checks against the Template's code (it lists them) quote foo's files as `baz`, because `bar` is the Template's real second Model.
 - **Markers.** Never start a doc line or a changeset line with a marker comment (`piece-start:`, `piece-end:`, `wiring:`, `model-create-start:`, `model-create-end:`, after `//` or `#`): `piece-remove` cuts from it and `model-create` treats the file as wiring. Name a marker inside a sentence. `test/changelog-markers.test.ts` guards the changesets.

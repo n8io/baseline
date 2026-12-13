@@ -20,7 +20,7 @@ const markersPerFileAllowed: Record<string, number> = {
 	"apps/app/src/server.ts": 13,
 };
 
-// The marker line that scripts/pieces.ts deletes from; Markdown only describes markers.
+// The marker line that scripts/pieces-markers.ts deletes from; Markdown only describes markers.
 const markerCounts = (): [path: string, count: number][] =>
 	execFileSync(
 		"git",

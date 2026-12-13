@@ -3,7 +3,7 @@
 // side drops the Project's rows. Both renders carry the Project's rows instead: the one the Project
 // started from verbatim, the new one re-cut to the Template's new columns, so the merge brings the
 // column change in and leaves every row the Project has.
-import type { TemplateFile } from "./template-render.ts";
+import type { TemplateFile } from "./template-render-types.ts";
 
 type Table = {
 	cells: string[][];

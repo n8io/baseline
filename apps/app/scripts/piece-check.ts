@@ -16,13 +16,10 @@ import {
 	type PieceCheckJob,
 } from "./piece-check-jobs.ts";
 import { pieceCheckPlanCreate } from "./piece-check-plan.ts";
-import {
-	pieceIsKnown,
-	pieceNames,
-	pieceRemovals,
-	pieceSettingsRead,
-	pieceSignsFind,
-} from "./pieces.ts";
+import { pieceIsKnown, pieceNames } from "./pieces-names.ts";
+import { pieceRemovals } from "./pieces-removals.ts";
+import { pieceSettingsRead } from "./pieces-settings.ts";
+import { pieceSignsFind } from "./pieces-signs.ts";
 
 const usage = `Usage: pnpm piece-check [--skip-tree] [<piece>...]
 

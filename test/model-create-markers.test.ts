@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { modelOptions } from "../apps/app/scripts/model-create.ts";
+import { modelOptions } from "../apps/app/scripts/model-create-options.ts";
 import { repoRoot } from "./repo-root.ts";
 
 // Foo marks the lines of a model-create option (`--schedule`, `--seed`) that sit inside shared files

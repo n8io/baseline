@@ -2,7 +2,8 @@
 import { mkdtempDisposableSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { filesNamedIn, type Piece, pieceRemove, pnpmRun } from "./pieces.ts";
+import type { Piece } from "./pieces-names.ts";
+import { filesNamedIn, pieceRemove, pnpmRun } from "./pieces-run.ts";
 import { gitRun } from "./process-run.ts";
 
 // A checkout of HEAD that goes away with the scope; `path` is the app inside it. The folder's
