@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { repoFilesIn } from "./repo-files.ts";
 import { repoRoot } from "./repo-root.ts";
 
 // docs/agents/workflow.md: a pattern that must linger during a migration is marked
@@ -28,26 +28,9 @@ const legacyMarkerProblems = (
 const roots = [".github", "apps", "packages", "scripts", "test", "site"];
 const skipped = /(^|\/)(node_modules|dist|build|\.react-router)\//;
 
-// The files git knows (tracked or not ignored): walking the folders would read every file of node_modules, which
-// took longer than the test's timeout on a CI runner after an install.
 const filesRead = (): { name: string; text: string }[] =>
-	[
-		execFileSync(
-			"git",
-			[
-				"ls-files",
-				"--cached",
-				"--others",
-				"--exclude-standard",
-				"--",
-				...roots,
-			],
-			{ cwd: repoRoot, encoding: "utf8", maxBuffer: 1 << 28 },
-		)
-			.split("\n")
-			.filter(Boolean),
-	].flatMap((names) =>
-		names
+	roots.flatMap((root) =>
+		repoFilesIn(root)
 			.filter(
 				(name) =>
 					/\.(?:tsx?|mjs|ya?ml|sh)$/.test(name) &&
