@@ -509,7 +509,7 @@ jobs:
           key: stryker-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           path: packages/${{ matrix.package }}/.stryker-incremental.json
 
-  # The Template's Domain code (each context's Models, Use cases and Rules) has its own Stryker floor in
+  # The Template's context code (each context's Models, Use cases and Rules) has its own Stryker floor in
   # apps/app/stryker.config.mjs, set at the score the day it was added and only ever raised.
   mutation-template:
     needs: changes

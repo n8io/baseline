@@ -1,4 +1,4 @@
-// The Template's Domain code: each context's Models, Use cases and Rules. Packages share stryker.shared.mjs at
+// The Template's context code: each context's Models, Use cases and Rules. Packages share stryker.shared.mjs at
 // the repo root; the Template renders into a Project on its own, so it carries its own copy of the settings.
 // `break` is the floor and only goes up: a pull request that lowers it fails against the base branch.
 export default {
