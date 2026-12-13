@@ -1,36 +1,17 @@
 import { spawn } from "node:child_process";
 import { createServer, type Server } from "node:http";
-import type { AddressInfo, Socket } from "node:net";
+import type { Socket } from "node:net";
 import { fileURLToPath } from "node:url";
-import protobuf from "protobufjs";
 import { afterAll, describe, expect, it } from "vitest";
-
-type OtlpSpan = {
-	attributes: { key: string; value: { stringValue?: string } }[];
-	kind: number;
-	name: string;
-};
-
-type OtlpTraces = {
-	resourceSpans: { scopeSpans: { spans: OtlpSpan[] }[] }[];
-};
+import { telemetryOtlpAttribute as attribute } from "./telemetry-test-fixtures/telemetry-otlp-attribute.ts";
+import type { TelemetryOtlpSpan as OtlpSpan } from "./telemetry-test-fixtures/telemetry-otlp-span.ts";
+import { telemetryOtlpSpansDecode as otlpSpansDecode } from "./telemetry-test-fixtures/telemetry-otlp-spans-decode.ts";
+import { telemetryRequestBodyRead as requestBodyRead } from "./telemetry-test-fixtures/telemetry-request-body-read.ts";
+import { telemetryServerPort as serverPort } from "./telemetry-test-fixtures/telemetry-server-port.ts";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const spanKindServer = 2;
 const spanKindClient = 3;
-
-// The OTLP span fields the tests read; decoding skips every other field.
-const tracesData = protobuf
-	.parse(`
-syntax = "proto3";
-message AnyValue { string string_value = 1; }
-message KeyValue { string key = 1; AnyValue value = 2; }
-message Span { string name = 5; int32 kind = 6; repeated KeyValue attributes = 9; }
-message ScopeSpans { repeated Span spans = 2; }
-message ResourceSpans { repeated ScopeSpans scope_spans = 2; }
-message TracesData { repeated ResourceSpans resource_spans = 1; }
-`)
-	.root.lookupType("TracesData");
 
 // A small OTLP/HTTP protobuf receiver that keeps every span and log body it is sent.
 const receiverStart = async (): Promise<{
@@ -41,24 +22,13 @@ const receiverStart = async (): Promise<{
 	const logs: string[] = [];
 	const spans: OtlpSpan[] = [];
 	const server = createServer(async (request, response) => {
-		const chunks: Buffer[] = [];
-		for await (const chunk of request) {
-			chunks.push(chunk);
-		}
-		const body = Buffer.concat(chunks);
+		const body = await requestBodyRead(request);
 		if (request.url === "/v1/logs") {
 			// Protobuf keeps strings as raw bytes.
 			logs.push(body.toString("latin1"));
 		}
 		if (request.url === "/v1/traces") {
-			const traces = tracesData.toObject(tracesData.decode(body), {
-				arrays: true,
-			}) as OtlpTraces;
-			for (const resource of traces.resourceSpans) {
-				for (const scope of resource.scopeSpans) {
-					spans.push(...scope.spans);
-				}
-			}
+			spans.push(...otlpSpansDecode(body));
 		}
 		response.writeHead(200, { "content-type": "application/x-protobuf" }).end();
 	});
@@ -145,13 +115,18 @@ const pending: Promise<void>[] = [];
 // Starts `setup` while the file is collected, where no test or hook timeout applies, and returns a
 // getter for what it resolved to. The top-level await before the tests waits for every setup.
 const setupStart = <T>(setup: () => Promise<T>): (() => T) => {
-	let value: T | undefined;
+	let ready: { value: T } | undefined;
 	pending.push(
 		setup().then((resolved) => {
-			value = resolved;
+			ready = { value: resolved };
 		}),
 	);
-	return () => value as T;
+	return () => {
+		if (ready === undefined) {
+			throw new Error("setupStart: the setup has not finished");
+		}
+		return ready.value;
+	};
 };
 
 // Keeps a server (listening on a free port if it is not yet) until the file ends.
@@ -163,7 +138,7 @@ const serverListen = async (server: Server): Promise<number> => {
 			server.listen(0, "127.0.0.1", resolve),
 		);
 	}
-	return (server.address() as AddressInfo).port;
+	return serverPort(server);
 };
 
 const fixturesStop = async (): Promise<void> => {
@@ -179,9 +154,6 @@ const fixturesStop = async (): Promise<void> => {
 };
 
 afterAll(fixturesStop);
-
-const attribute = (span: OtlpSpan, key: string): string | undefined =>
-	span.attributes.find((item) => item.key === key)?.value.stringValue;
 
 const collectorSetup = setupStart(async () => {
 	const started = await receiverStart();
@@ -308,9 +280,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 			expect(servers.map((span) => attribute(span, "url.path"))).toEqual([
 				"/foos",
 			]);
-			expect(attribute(servers[0] as OtlpSpan, "url.query")).toBe(
-				"name=REDACTED",
-			);
+			expect(attribute(servers[0], "url.query")).toBe("name=REDACTED");
 			const clients = spans.filter((span) => span.kind === spanKindClient);
 			expect(clients.map((span) => attribute(span, "url.full"))).toContainEqual(
 				expect.stringMatching(

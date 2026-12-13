@@ -6,11 +6,11 @@ const stack = "Error\n    at fn (/app/file.js:1:2)";
 
 describe("errorTrackingExceptionsCreate", () => {
 	it("lists the innermost cause first and marks only the outermost handled", () => {
-		const err = {
+		const err: LoggerErr = {
 			cause: { stack, type: "TypeError" },
 			stack,
 			type: "Error",
-		} as LoggerErr;
+		};
 
 		const out = errorTrackingExceptionsCreate(err);
 
@@ -23,7 +23,7 @@ describe("errorTrackingExceptionsCreate", () => {
 	});
 
 	it("gives no frames when there is no stack", () => {
-		const out = errorTrackingExceptionsCreate({ type: "Error" } as LoggerErr);
+		const out = errorTrackingExceptionsCreate({ type: "Error" });
 
 		expect(out).toEqual([
 			{

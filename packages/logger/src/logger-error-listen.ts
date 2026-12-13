@@ -8,9 +8,16 @@ export type LoggerErrorListener = (error: unknown) => void;
 // Kept on globalThis, so a Project that ends up with two copies of this Package (one Package on an
 // older major) still hears the errors logged through either.
 const listenersKey = Symbol.for("@n8io/baseline-logger.errorListeners");
-const registry = globalThis as { [listenersKey]?: Set<LoggerErrorListener> };
-registry[listenersKey] ??= new Set();
-const listeners: Set<LoggerErrorListener> = registry[listenersKey];
+const listenersFind = (): Set<LoggerErrorListener> => {
+	const found: unknown = Reflect.get(globalThis, listenersKey);
+	if (found instanceof Set) {
+		return found;
+	}
+	const created = new Set<LoggerErrorListener>();
+	Reflect.set(globalThis, listenersKey, created);
+	return created;
+};
+const listeners = listenersFind();
 /** The listeners now registered, read by `loggerErrorEmit`. */
 export const loggerErrorListenRegistry: ReadonlySet<LoggerErrorListener> =
 	listeners;
