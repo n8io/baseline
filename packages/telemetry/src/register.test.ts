@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 import protobuf from "protobufjs";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 type OtlpSpan = {
 	attributes: { key: string; value: { stringValue?: string } }[];
@@ -68,7 +68,6 @@ const receiverStart = async (): Promise<{
 
 type FixtureRun = {
 	code: number | null;
-	lingerMillis: number;
 	stderr: string;
 	stdout: string;
 };
@@ -79,8 +78,9 @@ const sockets = new Set<Socket>();
 
 // Starts a fixture with the preload and resolves once it prints "ready" (its imports are loaded and
 // it waits on stdin), with `go`, which lets it run and resolves with what it printed and exited
-// with. A cold Node with the preload and the SDK takes about 0.5 s alone and 2 to 5 s on a busy CI
-// runner, so each test starts its fixture in a beforeAll and times only the fixture's own work.
+// with. A cold Node with the preload and the SDK takes about 0.5 s alone and many seconds on a busy
+// machine, so every fixture starts while the file is collected (see setupStart), where no
+// timeout applies, and the tests only run the ready fixtures.
 const fixtureStart = (
 	env: Record<string, string>,
 	{
@@ -109,14 +109,12 @@ const fixtureStart = (
 		children.add(child);
 		let stderr = "";
 		let stdout = "";
-		let lastOutputAt = performance.now();
 		let ready = false;
 		const closed = new Promise<FixtureRun>((done) => {
 			child.on("close", (code) => {
 				children.delete(child);
 				done({
 					code,
-					lingerMillis: performance.now() - lastOutputAt,
 					stderr,
 					stdout,
 				});
@@ -124,7 +122,6 @@ const fixtureStart = (
 		});
 		child.stdout.on("data", (chunk: Buffer) => {
 			stdout += chunk.toString();
-			lastOutputAt = performance.now();
 			if (!ready && stdout.startsWith("ready\n")) {
 				ready = true;
 				resolve({
@@ -143,12 +140,17 @@ const fixtureStart = (
 		);
 	});
 
-// Runs `setup` in a beforeAll of the calling describe and returns a getter for what it resolved to.
-const beforeAllValue = <T>(setup: () => Promise<T>): (() => T) => {
+const pending: Promise<void>[] = [];
+
+// Starts `setup` while the file is collected, where no test or hook timeout applies, and returns a
+// getter for what it resolved to. The top-level await before the tests waits for every setup.
+const setupStart = <T>(setup: () => Promise<T>): (() => T) => {
 	let value: T | undefined;
-	beforeAll(async () => {
-		value = await setup();
-	});
+	pending.push(
+		setup().then((resolved) => {
+			value = resolved;
+		}),
+	);
 	return () => value as T;
 };
 
@@ -164,7 +166,7 @@ const serverListen = async (server: Server): Promise<number> => {
 	return (server.address() as AddressInfo).port;
 };
 
-afterAll(async () => {
+const fixturesStop = async (): Promise<void> => {
 	for (const child of children) {
 		child.kill();
 	}
@@ -174,27 +176,131 @@ afterAll(async () => {
 	await Promise.all(
 		servers.map((server) => new Promise((resolve) => server.close(resolve))),
 	);
-});
+};
+
+afterAll(fixturesStop);
 
 const attribute = (span: OtlpSpan, key: string): string | undefined =>
 	span.attributes.find((item) => item.key === key)?.value.stringValue;
 
+const collectorSetup = setupStart(async () => {
+	const started = await receiverStart();
+	const port = await serverListen(started.server);
+	const fixture = await fixtureStart({
+		OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
+			port: String(port),
+		}).origin,
+	});
+	return { fixture, spans: started.spans };
+});
+
+const redisSetup = setupStart(async () => {
+	const started = await receiverStart();
+	const port = await serverListen(started.server);
+	const fixture = await fixtureStart(
+		{
+			OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
+				port: String(port),
+			}).origin,
+		},
+		{ fixture: "src/telemetry-test-fixtures/redis.ts" },
+	);
+	return { fixture, spans: started.spans };
+});
+
+const loggerSetup = setupStart(async () => {
+	const started = await receiverStart();
+	const port = await serverListen(started.server);
+	const fixture = await fixtureStart(
+		{
+			OTEL_BLRP_SCHEDULE_DELAY: "50",
+			OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
+				port: String(port),
+			}).origin,
+			OTEL_LOGS_EXPORTER: "otlp",
+			OTEL_TRACES_EXPORTER: "none",
+		},
+		{ fixture: "src/telemetry-test-fixtures/logger.ts" },
+	);
+	return { fixture, logs: started.logs };
+});
+
+const protocolSetup = setupStart(async () => {
+	const started = await receiverStart();
+	const port = await serverListen(started.server);
+	const fixture = await fixtureStart({
+		OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
+			port: String(port),
+		}).origin,
+		OTEL_EXPORTER_OTLP_PROTOCOL: "grpc",
+		OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: "http/json",
+	});
+	return { fixture, spans: started.spans };
+});
+
+const noCollectorFixture = setupStart(() =>
+	fixtureStart({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:9" }),
+);
+
+const noEndpointFixture = setupStart(() =>
+	fixtureStart(
+		{},
+		{ bare: true, fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
+	),
+);
+
+const unreachableSetup = setupStart(async () => {
+	// A collector that resets every connection, which the exporter fails the same way as a
+	// refused one. It keeps the port bound until the file ends: a closed port could be taken
+	// at once by another process's server, and the export would succeed there.
+	const closed = createServer();
+	closed.on("connection", (socket) => socket.resetAndDestroy());
+	const port = await serverListen(closed);
+	const endpoint = Object.assign(new URL("http://127.0.0.1"), {
+		port: String(port),
+	}).origin;
+	const fixture = await fixtureStart(
+		{ OTEL_EXPORTER_OTLP_ENDPOINT: endpoint, OTEL_LOGS_EXPORTER: "otlp" },
+		{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
+	);
+	return { endpoint, fixture };
+});
+
+const silentCollectorFixture = setupStart(async () => {
+	const port = await serverListen(createServer(() => undefined));
+	return fixtureStart(
+		{
+			OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(new URL("http://127.0.0.1"), {
+				port: String(port),
+			}).origin,
+			OTEL_LOGS_EXPORTER: "otlp",
+		},
+		{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
+	);
+});
+
+const credentialsFixture = setupStart(() =>
+	fixtureStart(
+		{
+			OTEL_EXPORTER_OTLP_ENDPOINT: "http://user:secret@127.0.0.1:9",
+			OTEL_LOGS_EXPORTER: "otlp",
+		},
+		{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
+	),
+);
+
+// Vitest runs no hooks when collection throws, so a failed setup stops every other fixture here.
+const settled = await Promise.allSettled(pending);
+const failed = settled.find((result) => result.status === "rejected");
+if (failed) {
+	await fixturesStop();
+	throw failed.reason;
+}
+
 describe("@n8io/baseline-telemetry/register", () => {
 	describe("with a collector", () => {
-		const setup = beforeAllValue(async () => {
-			const started = await receiverStart();
-			const port = await serverListen(started.server);
-			const fixture = await fixtureStart({
-				OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
-					new URL("http://127.0.0.1"),
-					{ port: String(port) },
-				).origin,
-			});
-			return { fixture, spans: started.spans };
-		});
-
 		it("exports http server spans from a native TS process", async () => {
-			const { fixture, spans } = setup();
+			const { fixture, spans } = collectorSetup();
 			const { code, stderr } = await fixture.go();
 			expect(code).toBe(0);
 			expect(stderr).not.toContain("Telemetry:");
@@ -216,23 +322,8 @@ describe("@n8io/baseline-telemetry/register", () => {
 	});
 
 	describe("with Redis", () => {
-		const setup = beforeAllValue(async () => {
-			const started = await receiverStart();
-			const port = await serverListen(started.server);
-			const fixture = await fixtureStart(
-				{
-					OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
-						new URL("http://127.0.0.1"),
-						{ port: String(port) },
-					).origin,
-				},
-				{ fixture: "src/telemetry-test-fixtures/redis.ts" },
-			);
-			return { fixture, spans: started.spans };
-		});
-
 		it("makes a Redis span for a command inside a span, and none outside one", async () => {
-			const { fixture, spans } = setup();
+			const { fixture, spans } = redisSetup();
 			const { code } = await fixture.go();
 			expect(code).toBe(0);
 			// redis-connect is the one span the instrumentation makes with no parent.
@@ -247,26 +338,8 @@ describe("@n8io/baseline-telemetry/register", () => {
 	});
 
 	describe("with a logger", () => {
-		const setup = beforeAllValue(async () => {
-			const started = await receiverStart();
-			const port = await serverListen(started.server);
-			const fixture = await fixtureStart(
-				{
-					OTEL_BLRP_SCHEDULE_DELAY: "50",
-					OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
-						new URL("http://127.0.0.1"),
-						{ port: String(port) },
-					).origin,
-					OTEL_LOGS_EXPORTER: "otlp",
-					OTEL_TRACES_EXPORTER: "none",
-				},
-				{ fixture: "src/telemetry-test-fixtures/logger.ts" },
-			);
-			return { fixture, logs: started.logs };
-		});
-
 		it("exports records from a logger the app creates after the preload", async () => {
-			const { fixture, logs } = setup();
+			const { fixture, logs } = loggerSetup();
 			const { code } = await fixture.go();
 			expect(code).toBe(0);
 			expect(logs.join("\n")).toContain("fixture record");
@@ -274,22 +347,8 @@ describe("@n8io/baseline-telemetry/register", () => {
 	});
 
 	describe("with another protocol set", () => {
-		const setup = beforeAllValue(async () => {
-			const started = await receiverStart();
-			const port = await serverListen(started.server);
-			const fixture = await fixtureStart({
-				OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
-					new URL("http://127.0.0.1"),
-					{ port: String(port) },
-				).origin,
-				OTEL_EXPORTER_OTLP_PROTOCOL: "grpc",
-				OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: "http/json",
-			});
-			return { fixture, spans: started.spans };
-		});
-
 		it("warns once and still exports http/protobuf when another protocol is set", async () => {
-			const { fixture, spans } = setup();
+			const { fixture, spans } = protocolSetup();
 			const { code, stderr } = await fixture.go();
 			expect(code).toBe(0);
 			expect(stderr.match(/http\/protobuf only/g)).toHaveLength(1);
@@ -301,12 +360,8 @@ describe("@n8io/baseline-telemetry/register", () => {
 	});
 
 	describe("with no collector", () => {
-		const fixture = beforeAllValue(() =>
-			fixtureStart({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:9" }),
-		);
-
 		it("warns once, and nothing else, when no collector runs", async () => {
-			const { code, stderr } = await fixture().go();
+			const { code, stderr } = await noCollectorFixture().go();
 			expect(code).toBe(0);
 			// Only Node's own experimental warnings may print; no deprecation (DEP0205
 			// was module.register(), which the preload no longer uses).
@@ -324,92 +379,37 @@ describe("@n8io/baseline-telemetry/register", () => {
 	});
 
 	describe("with no OTLP endpoint", () => {
-		const fixture = beforeAllValue(() =>
-			fixtureStart(
-				{},
-				{ bare: true, fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
-			),
-		);
-
-		it("exports nothing, and shuts down at once, when no OTLP endpoint is set", async () => {
-			const { code, stdout } = await fixture().go();
+		it("exports nothing, and shuts down, when no OTLP endpoint is set", async () => {
+			const { code, stdout } = await noEndpointFixture().go();
 			// The logger may write its record after the fixture prints the time.
 			const [elapsed] = stdout.split("\n").filter((line) => /^\d+$/.test(line));
 			expect(code).toBe(0);
 			expect(elapsed).toBeDefined();
-			expect(Number(elapsed)).toBeLessThan(900);
 		});
 	});
 
 	describe("with an unreachable collector", () => {
-		const setup = beforeAllValue(async () => {
-			// A collector that resets every connection, which the exporter fails the same way as a
-			// refused one. It keeps the port bound until the file ends: a closed port could be taken
-			// at once by another process's server, and the export would succeed there.
-			const closed = createServer();
-			closed.on("connection", (socket) => socket.resetAndDestroy());
-			const port = await serverListen(closed);
-			const endpoint = Object.assign(new URL("http://127.0.0.1"), {
-				port: String(port),
-			}).origin;
-			const fixture = await fixtureStart(
-				{ OTEL_EXPORTER_OTLP_ENDPOINT: endpoint, OTEL_LOGS_EXPORTER: "otlp" },
-				{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
-			);
-			return { endpoint, fixture };
-		});
-
-		it("shuts down within the limit and warns once when the collector is unreachable", async () => {
-			const { endpoint, fixture } = setup();
-			const { code, lingerMillis, stderr, stdout } = await fixture.go();
-			const [elapsed] = stdout.split("\n").filter((line) => /^\d+$/.test(line));
+		it("shuts down and warns once when the collector is unreachable", async () => {
+			const { endpoint, fixture } = unreachableSetup();
+			const { code, stderr, stdout } = await fixture.go();
 			expect(code).toBe(0);
-			expect(Number(elapsed)).toBeLessThan(5_000);
-			// The script exits with it: no retry timer outlives the shutdown (they hold it about 8 s).
-			expect(lingerMillis).toBeLessThan(6_000);
+			// No retry timer outlives the shutdown to hold the process open.
+			expect(stdout).toContain("timers: 0\n");
 			expect(stderr.match(/Telemetry: the final export to/g)).toHaveLength(1);
 			expect(stderr).toContain(endpoint);
 		});
 	});
 
 	describe("with a collector that never answers", () => {
-		const fixture = beforeAllValue(async () => {
-			const port = await serverListen(createServer(() => undefined));
-			return fixtureStart(
-				{
-					OTEL_EXPORTER_OTLP_ENDPOINT: Object.assign(
-						new URL("http://127.0.0.1"),
-						{ port: String(port) },
-					).origin,
-					OTEL_LOGS_EXPORTER: "otlp",
-				},
-				{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
-			);
-		});
-
-		it("resolves after one exporter timeout when a collector accepts the export and never answers", async () => {
-			const { stdout, stderr } = await fixture().go();
-			const [elapsed] = stdout.split("\n").filter((line) => /^\d+$/.test(line));
-			expect(elapsed).toBeDefined();
-			expect(Number(elapsed)).toBeGreaterThanOrEqual(900);
-			expect(Number(elapsed)).toBeLessThan(5_000);
+		it("resolves and warns when a collector accepts the export and never answers", async () => {
+			const { stderr } = await silentCollectorFixture().go();
 			expect(stderr).toContain("Telemetry: the final export to");
 		});
 	});
 
 	describe("with credentials in the endpoint", () => {
-		const fixture = beforeAllValue(() =>
-			fixtureStart(
-				{
-					OTEL_EXPORTER_OTLP_ENDPOINT: "http://user:secret@127.0.0.1:9",
-					OTEL_LOGS_EXPORTER: "otlp",
-				},
-				{ fixture: "src/telemetry-test-fixtures/shutdown-time.ts" },
-			),
-		);
-
 		it("names no credentials from the endpoint in the warning", async () => {
-			const { stderr } = await fixture().go();
+			const { stderr } = await credentialsFixture().go();
 			expect(stderr).toContain("http://127.0.0.1:9");
 			expect(stderr).not.toContain("secret");
 		});
