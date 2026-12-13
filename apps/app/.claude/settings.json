@@ -64,7 +64,7 @@
 		"excludedCommands": ["docker *"],
 		"failIfUnavailable": true,
 		"filesystem": {
-			"allowWrite": ["~/.cache", "~/.local/share/pnpm"],
+			"allowWrite": ["~/.cache", "~/.local/share/pnpm", "~/Library/pnpm", "/tmp/pnpm-store-operation-locks-501", "/private/tmp/pnpm-store-operation-locks-501"],
 			"denyRead": ["**/.env*.local", "~/.ssh", "~/.config/gh", "~/.npmrc"],
 			"denyWrite": [
 				"**/.claude/**",
@@ -86,7 +86,8 @@
 				"production.cloudflare.docker.com",
 				"registry-1.docker.io",
 				"registry.npmjs.org"
-			]
+			],
+			"allowLocalBinding": true
 		}
 	}
 }
