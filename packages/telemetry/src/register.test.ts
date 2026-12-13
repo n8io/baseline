@@ -166,7 +166,7 @@ const serverListen = async (server: Server): Promise<number> => {
 	return (server.address() as AddressInfo).port;
 };
 
-afterAll(async () => {
+const fixturesStop = async (): Promise<void> => {
 	for (const child of children) {
 		child.kill();
 	}
@@ -176,7 +176,9 @@ afterAll(async () => {
 	await Promise.all(
 		servers.map((server) => new Promise((resolve) => server.close(resolve))),
 	);
-});
+};
+
+afterAll(fixturesStop);
 
 const attribute = (span: OtlpSpan, key: string): string | undefined =>
 	span.attributes.find((item) => item.key === key)?.value.stringValue;
@@ -287,7 +289,13 @@ const credentialsFixture = setupStart(() =>
 	),
 );
 
-await Promise.all(pending);
+// Vitest runs no hooks when collection throws, so a failed setup stops every other fixture here.
+const settled = await Promise.allSettled(pending);
+const failed = settled.find((result) => result.status === "rejected");
+if (failed) {
+	await fixturesStop();
+	throw failed.reason;
+}
 
 describe("@n8io/baseline-telemetry/register", () => {
 	describe("with a collector", () => {
@@ -383,8 +391,10 @@ describe("@n8io/baseline-telemetry/register", () => {
 	describe("with an unreachable collector", () => {
 		it("shuts down and warns once when the collector is unreachable", async () => {
 			const { endpoint, fixture } = unreachableSetup();
-			const { code, stderr } = await fixture.go();
+			const { code, stderr, stdout } = await fixture.go();
 			expect(code).toBe(0);
+			// No retry timer outlives the shutdown to hold the process open.
+			expect(stdout).toContain("timers: 0\n");
 			expect(stderr.match(/Telemetry: the final export to/g)).toHaveLength(1);
 			expect(stderr).toContain(endpoint);
 		});
