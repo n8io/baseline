@@ -136,7 +136,7 @@ describe("env files", () => {
 	it("read the dev Infisical environment unless a deploy sets another", () => {
 		const schema = fileRead(".env.schema");
 		expect(schema).toContain("environment=$INFISICAL_ENVIRONMENT");
-		expect(parseEnv(schema).INFISICAL_ENVIRONMENT).toBe("dev");
+		expect(parseEnv(schema)["INFISICAL_ENVIRONMENT"]).toBe("dev");
 		expect(Object.keys(parseEnv(fileRead(".env.production")))).not.toContain(
 			"INFISICAL_ENVIRONMENT",
 		);
