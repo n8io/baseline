@@ -19,16 +19,13 @@ export const featureFlagsValueIsEqual = (a: unknown, b: unknown): boolean => {
 			a.every((item, index) => featureFlagsValueIsEqual(item, b[index]))
 		);
 	}
-	const keys = Object.keys(a);
+	const entries = Object.entries(a);
 	return (
-		keys.length === Object.keys(b).length &&
-		keys.every(
-			(key) =>
+		entries.length === Object.keys(b).length &&
+		entries.every(
+			([key, value]) =>
 				Object.hasOwn(b, key) &&
-				featureFlagsValueIsEqual(
-					(a as Record<string, unknown>)[key],
-					(b as Record<string, unknown>)[key],
-				),
+				featureFlagsValueIsEqual(value, Reflect.get(b, key)),
 		)
 	);
 };

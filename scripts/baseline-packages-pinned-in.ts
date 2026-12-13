@@ -12,12 +12,10 @@ export const baselinePackagesPinnedIn = (
 		cwd: directory,
 		exclude: (name) => name === "node_modules",
 	}).flatMap((path) => {
-		const manifest = JSON.parse(
-			readFileSync(join(directory, path), "utf8"),
-		) as {
+		const manifest: {
 			dependencies?: Record<string, string>;
 			devDependencies?: Record<string, string>;
-		};
+		} = JSON.parse(readFileSync(join(directory, path), "utf8"));
 		return baselinePackagesPinned(
 			JSON.stringify({
 				dependencies: {

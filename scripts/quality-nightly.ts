@@ -14,6 +14,12 @@ const title = "Tech debt: type casts, complexity, duplication";
 const gh = (args: string[]): string =>
 	execFileSync("gh", args, { encoding: "utf8" });
 
+// What the failed command wrote to stderr; empty when the error carries none.
+const errorStderr = (error: unknown): unknown =>
+	typeof error === "object" && error !== null && "stderr" in error
+		? error.stderr
+		: "";
+
 const [repository = "", summaryPath = ""] = process.argv.slice(2);
 const root = fileURLToPath(new URL("..", import.meta.url));
 const body = qualityReportWrite(await qualityMeasure(root));
@@ -36,11 +42,10 @@ try {
 	]);
 } catch (error) {
 	// 422: the label exists already.
-	if (!String((error as { stderr?: unknown }).stderr).includes("422"))
-		throw error;
+	if (!String(errorStderr(error)).includes("422")) throw error;
 }
 
-const open = JSON.parse(
+const open: { number: number; pull_request?: unknown }[] = JSON.parse(
 	gh([
 		"api",
 		"--method",
@@ -53,7 +58,7 @@ const open = JSON.parse(
 		"-f",
 		"per_page=100",
 	]),
-) as { number: number; pull_request?: unknown }[];
+);
 const issue = open.find((item) => item.pull_request === undefined);
 if (issue === undefined) {
 	gh([

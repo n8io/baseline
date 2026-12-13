@@ -18,12 +18,18 @@ import { type CliOperation, cliCreate } from "./cli.ts";
 import type { CliDocument } from "./cli-commands-read.ts";
 import { cliEnvPrefix } from "./cli-env-prefix.ts";
 import { cliTestDocument, cliTestOperations } from "./cli-test-app.ts";
+import {
+	type CliTestOutputCaptureResult,
+	cliTestOutputCapture,
+} from "./cli-test-output-capture.ts";
 import { cliTestUrl } from "./cli-test-run.ts";
+import { cliTestServerClosedUrl } from "./cli-test-server-closed-url.ts";
+import { cliTestServerListen } from "./cli-test-server-listen.ts";
 
 const url = cliTestUrl;
 let config: string;
 
-type RunResult = { code: number; stderr: string; stdout: string };
+type RunResult = CliTestOutputCaptureResult;
 
 /** Runs one command in this process, with `env` set and the CLI's output and exit code read back. */
 const cliRun = async (
@@ -44,32 +50,12 @@ const cliRun = async (
 	const before = Object.keys(set).map(
 		(key) => [key, process.env[key]] as const,
 	);
-	const out: string[] = [];
-	const err: string[] = [];
-	const { write: outWrite } = process.stdout;
-	const { write: errWrite } = process.stderr;
-	const codeBefore = process.exitCode;
 	for (const [key, value] of Object.entries(set)) process.env[key] = value;
-	process.exitCode = undefined;
-	process.stdout.write = ((chunk: string) => {
-		out.push(String(chunk));
-		return true;
-	}) as typeof process.stdout.write;
-	process.stderr.write = ((chunk: string) => {
-		err.push(String(chunk));
-		return true;
-	}) as typeof process.stderr.write;
 	try {
-		await cliCreate({ document, name, operations }).run(args);
-		return {
-			code: Number(process.exitCode ?? 0),
-			stderr: err.join(""),
-			stdout: out.join(""),
-		};
+		return await cliTestOutputCapture(() =>
+			cliCreate({ document, name, operations }).run(args),
+		);
 	} finally {
-		process.stdout.write = outWrite;
-		process.stderr.write = errWrite;
-		process.exitCode = codeBefore;
 		for (const [key, value] of before) {
 			if (value === undefined) delete process.env[key];
 			else process.env[key] = value;
@@ -873,13 +859,7 @@ describe("login in process", () => {
 	let base: string;
 
 	beforeAll(async () => {
-		await new Promise<void>((resolve) =>
-			server.listen(0, "127.0.0.1", resolve),
-		);
-		const address = server.address();
-		base = Object.assign(new URL("http://127.0.0.1"), {
-			port: String(typeof address === "object" && address ? address.port : 0),
-		}).origin;
+		base = await cliTestServerListen(server);
 	});
 
 	afterAll(async () => {
@@ -1108,16 +1088,7 @@ describe("login in process", () => {
 	});
 
 	it("exits 1 with the reason when nothing listens at the URL", async () => {
-		const closed = createServer();
-		await new Promise<void>((resolve) =>
-			closed.listen(0, "127.0.0.1", resolve),
-		);
-		const address = closed.address();
-		const port = typeof address === "object" && address ? address.port : 0;
-		await new Promise((resolve) => closed.close(resolve));
-		const closedUrl = Object.assign(new URL("http://127.0.0.1"), {
-			port: String(port),
-		});
+		const closedUrl = await cliTestServerClosedUrl();
 		const run = await cliRun(["login", "--client-id", "ci"], {
 			env: {
 				ACME_APP_URL: closedUrl.origin,

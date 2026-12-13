@@ -42,8 +42,7 @@ const patternResolve = (
 export const biomeConfigCreate = (input: {
 	patterns: string;
 	source: string;
-}): unknown =>
-	patternsResolve(
-		JSON.parse(input.source),
-		JSON.parse(input.patterns) as Record<string, Pattern>,
-	);
+}): unknown => {
+	const patterns: Record<string, Pattern> = JSON.parse(input.patterns);
+	return patternsResolve(JSON.parse(input.source), patterns);
+};

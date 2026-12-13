@@ -125,6 +125,13 @@ type OpenApiDocument = {
 	security?: unknown;
 };
 
+const openApiDocumentIs = (value: unknown): value is OpenApiDocument =>
+	typeof value === "object" &&
+	value !== null &&
+	"paths" in value &&
+	typeof value.paths === "object" &&
+	value.paths !== null;
+
 const guardFail = (what: string, res: Response) => {
 	throw new Error(
 		`the served API ${what}: ${res.status} ${JSON.stringify([...res.headers])}`,
@@ -289,7 +296,10 @@ const apiServe = async (directory: string) => {
 	const output = () => chunks.join("");
 	try {
 		const res = await openapiAwait({ output, port, server });
-		const doc = (await res.json()) as OpenApiDocument;
+		const doc: unknown = await res.json();
+		if (!openApiDocumentIs(doc)) {
+			throw new Error("the served API did not answer an OpenAPI document");
+		}
 		if (!("/api/v1/invoice-lines" in doc.paths)) {
 			throw new Error("the served API has no /api/v1/invoice-lines");
 		}
@@ -356,21 +366,16 @@ const casesOf = { all: 0, "all-serve": 0, "alone-1": 0, "alone-2": 0 };
 // removal reaches, so a single removal runs only the build.
 const buildOnly = ["build"];
 
-const main = async () => {
-	const directory = resolve(process.argv[2] ?? "");
-	const only = process.argv[3];
-	if (
-		process.argv[2] === undefined ||
-		existsSync(directory) ||
-		(only !== undefined && !(only in casesOf))
-	) {
-		throw new Error(
-			`usage: node test/render/api-only.ts <new directory> [${Object.keys(casesOf).join("|")}]`,
-		);
-	}
-	const run = (name: keyof typeof casesOf) =>
-		only === undefined || only === name;
-	const files = checkoutExport();
+type CaseRun = (name: keyof typeof casesOf) => boolean;
+
+// The checkout's api-only app, rendered, installed, checked and committed: where every case starts.
+const appPrepare = async ({
+	directory,
+	files,
+}: {
+	directory: string;
+	files: ReturnType<typeof checkoutExport>;
+}) => {
 	await appRender({ directory, files, answers });
 	answersWrite({ directory, answers: { ...answers, release: "checkout" } });
 	processRun({
@@ -384,8 +389,18 @@ const main = async () => {
 	contextAdd({ directory, files, names: customer });
 	pnpmInheritRun(directory, ["check"]);
 	gitCommitAll(directory, "Create api-only with customer");
-	const head = () => git(directory, ["rev-parse", "HEAD"]);
+};
 
+const head = (directory: string) => git(directory, ["rev-parse", "HEAD"]);
+
+// Each Piece removed alone passes its checks and reverts.
+const aloneEachRun = ({
+	directory,
+	run,
+}: {
+	directory: string;
+	run: CaseRun;
+}) => {
 	const alone = [
 		...(run("alone-1") ? (["ui", "live", "cache"] as const) : []),
 		...(run("alone-2")
@@ -398,91 +413,99 @@ const main = async () => {
 			: []),
 	];
 	for (const piece of alone) {
-		const before = head();
+		const before = head(directory);
 		pieceRemove({ directory, piece, scripts: buildOnly });
 		revertTo(directory, before);
 		console.log(
 			`api-only: ${piece} alone passes check, its reached tests and build, and reverts`,
 		);
 	}
+};
 
+// Pieces removed in a chain that one removal depends on, then reverted.
+const aloneChainRun = ({
+	directory,
+	pieces,
+	summary,
+}: {
+	directory: string;
+	pieces: Piece[];
+	summary: string;
+}) => {
+	const before = head(directory);
+	for (const piece of pieces) {
+		pieceRemove({ directory, piece, scripts: buildOnly });
+	}
+	revertTo(directory, before);
+	console.log(summary);
+};
+
+const aloneRun = ({ directory, run }: { directory: string; run: CaseRun }) => {
+	aloneEachRun({ directory, run });
 	if (run("alone-1")) {
 		// The cache and live updates follow each change through its Events: queue after both.
-		const queueBefore = head();
-		for (const piece of ["live", "cache", "queue"] as const) {
-			pieceRemove({ directory, piece, scripts: buildOnly });
-		}
-		revertTo(directory, queueBefore);
-		console.log(
-			"api-only: live, then cache, then queue pass check, their reached tests and build, and revert",
-		);
+		aloneChainRun({
+			directory,
+			pieces: ["live", "cache", "queue"],
+			summary:
+				"api-only: live, then cache, then queue pass check, their reached tests and build, and revert",
+		});
 	}
-
 	if (run("alone-2")) {
 		// The CLI runs on the SDK: cli alone, then sdk after it, each passing check, test and build.
-		const clientsBefore = head();
-		for (const piece of ["cli", "sdk"] as const) {
-			pieceRemove({ directory, piece, scripts: buildOnly });
-		}
-		revertTo(directory, clientsBefore);
-		console.log(
-			"api-only: cli alone, then sdk, pass check, their reached tests and build, and revert",
-		);
+		aloneChainRun({
+			directory,
+			pieces: ["cli", "sdk"],
+			summary:
+				"api-only: cli alone, then sdk, pass check, their reached tests and build, and revert",
+		});
 	}
+};
 
-	if (!run("all") && !run("all-serve")) return;
-
-	if (run("all")) {
-		const refused = spawnSync("pnpm", ["piece-remove", "redis"], {
-			cwd: directory,
-			encoding: "utf8",
-		});
-		if (refused.status === 0 || !refused.stderr.includes("Remove the cache")) {
-			throw new Error(`piece-remove redis was not refused:\n${refused.stderr}`);
-		}
-		treeCleanRequire(directory, "the refused piece-remove redis");
-		const queueRefused = spawnSync("pnpm", ["piece-remove", "queue"], {
-			cwd: directory,
-			encoding: "utf8",
-		});
-		if (
-			queueRefused.status === 0 ||
-			!queueRefused.stderr.includes("Remove the cache")
-		) {
-			throw new Error(
-				`piece-remove queue was not refused:\n${queueRefused.stderr}`,
-			);
-		}
-		treeCleanRequire(directory, "the refused piece-remove queue");
-		const sdkRefused = spawnSync("pnpm", ["piece-remove", "sdk"], {
-			cwd: directory,
-			encoding: "utf8",
-		});
-		if (
-			sdkRefused.status === 0 ||
-			!sdkRefused.stderr.includes("Remove the cli")
-		) {
-			throw new Error(
-				`piece-remove sdk was not refused:\n${sdkRefused.stderr}`,
-			);
-		}
-		treeCleanRequire(directory, "the refused piece-remove sdk");
-	}
-
-	const before = head();
-	const all: Piece[] = [
-		"live",
-		"ui",
-		"cache",
-		"redis",
-		"queue",
-		"analytics",
-		"error-tracking",
-		"feature-flags",
-		"api-reference",
-		"cli",
-		"sdk",
+// A removal out of order is refused and leaves the tree as it was.
+const refusalsRequire = (directory: string) => {
+	const refusals: { piece: string; says: string }[] = [
+		{ piece: "redis", says: "Remove the cache" },
+		{ piece: "queue", says: "Remove the cache" },
+		{ piece: "sdk", says: "Remove the cli" },
 	];
+	for (const { piece, says } of refusals) {
+		const refused = spawnSync("pnpm", ["piece-remove", piece], {
+			cwd: directory,
+			encoding: "utf8",
+		});
+		if (refused.status === 0 || !refused.stderr.includes(says)) {
+			throw new Error(
+				`piece-remove ${piece} was not refused:\n${refused.stderr}`,
+			);
+		}
+		treeCleanRequire(directory, `the refused piece-remove ${piece}`);
+	}
+};
+
+const allPieces: Piece[] = [
+	"live",
+	"ui",
+	"cache",
+	"redis",
+	"queue",
+	"analytics",
+	"error-tracking",
+	"feature-flags",
+	"api-reference",
+	"cli",
+	"sdk",
+];
+
+// Every Piece removed in turn; for the all case, reverted and checked.
+const allRemoveRun = ({
+	directory,
+	run,
+}: {
+	directory: string;
+	run: CaseRun;
+}): string => {
+	const before = head(directory);
 	// piece-remove already runs `pnpm check` on the tree it leaves, so a removal here adds no script:
 	// a second check on that same tree would prove nothing new.
 	// all checks every removal; all-serve checks the tree once, after all of them.
@@ -490,19 +513,30 @@ const main = async () => {
 	// clean tree, so a file the removal did not touch was already clean; the case's own check after the
 	// revert still runs Biome on the whole tree.
 	process.env["API_ONLY_LOOP"] = "1";
-	for (const piece of all) {
+	for (const piece of allPieces) {
 		pieceRemove({ checked: run("all"), directory, piece, scripts: [] });
 	}
 	delete process.env["API_ONLY_LOOP"];
-	const removed = head();
+	const removed = head(directory);
 	if (run("all")) {
 		revertTo(directory, before);
 		pnpmInheritRun(directory, ["check"]);
 		treeCleanRequire(directory, "check after the revert");
 		console.log("api-only: every piece removed, then reverted, passes check");
 	}
-	if (!run("all-serve")) return;
+	return removed;
+};
 
+// The removed tree, checked, tested in full and built once, then served.
+const allServeRun = async ({
+	directory,
+	files,
+	removed,
+}: {
+	directory: string;
+	files: ReturnType<typeof checkoutExport>;
+	removed: string;
+}) => {
 	git(directory, ["reset", "--hard", "--quiet", removed]);
 	// git ignores the types check generated after the revert; piece-remove ui deletes them.
 	rmSync(join(directory, ".react-router"), { force: true, recursive: true });
@@ -515,6 +549,29 @@ const main = async () => {
 	await apiServe(directory);
 	gitCommitAll(directory, "Add invoice-line");
 	console.log("api-only: check, test, build and the served API pass");
+};
+
+const main = async () => {
+	const directory = resolve(process.argv[2] ?? "");
+	const only = process.argv[3];
+	if (
+		process.argv[2] === undefined ||
+		existsSync(directory) ||
+		(only !== undefined && !(only in casesOf))
+	) {
+		throw new Error(
+			`usage: node test/render/api-only.ts <new directory> [${Object.keys(casesOf).join("|")}]`,
+		);
+	}
+	const run: CaseRun = (name) => only === undefined || only === name;
+	const files = checkoutExport();
+	await appPrepare({ directory, files });
+	aloneRun({ directory, run });
+	if (!run("all") && !run("all-serve")) return;
+	if (run("all")) refusalsRequire(directory);
+	const removed = allRemoveRun({ directory, run });
+	if (!run("all-serve")) return;
+	await allServeRun({ directory, files, removed });
 };
 
 await main();

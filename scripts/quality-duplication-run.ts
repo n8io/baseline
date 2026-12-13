@@ -58,9 +58,9 @@ export const qualityDuplicationRun = async ({
 		);
 		const [file] = await readdir(out);
 		if (file === undefined) return qualityDuplicationNone;
-		const report = JSON.parse(
+		const report: JscpdReport = JSON.parse(
 			await readFile(join(out, file), "utf8"),
-		) as JscpdReport;
+		);
 		return {
 			clones: report.duplicates.map((d) => ({
 				lines: d.firstFile.end - d.firstFile.start + 1,

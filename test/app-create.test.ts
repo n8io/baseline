@@ -6,7 +6,6 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -66,7 +65,10 @@ const registryServe = async (
 	});
 	server.listen(0, "127.0.0.1");
 	await once(server, "listening");
-	const { port } = server.address() as AddressInfo;
+	const address = server.address();
+	if (address === null || typeof address === "string")
+		throw new Error("the registry did not listen on a port");
+	const { port } = address;
 	return {
 		asked,
 		registry: Object.assign(new URL("http://127.0.0.1"), { port: String(port) })
@@ -464,8 +466,11 @@ describe("app-create", () => {
 									parameters: {
 										...r.parameters,
 										required_status_checks: [
-											...((r.parameters?.["required_status_checks"] ??
-												[]) as unknown[]),
+											...(Array.isArray(
+												r.parameters?.["required_status_checks"],
+											)
+												? r.parameters["required_status_checks"]
+												: []),
 										].reverse(),
 									},
 								}

@@ -10,6 +10,9 @@ import { authnServerTestSecret } from "./authn-server-test-helpers.ts";
 
 const key = authnCookieKey(authnServerTestSecret);
 
+const cookieNameIs = (name: string): name is keyof typeof authnCookieNames =>
+	Object.hasOwn(authnCookieNames, name);
+
 const appCreate = () => {
 	const app = new Hono();
 	app.get("/set-flow", async (c) => {
@@ -20,16 +23,13 @@ const appCreate = () => {
 		authnServerCookieClear(c, "refresh");
 		return c.body(null, 204);
 	});
-	app.get("/get/:name", async (c) =>
-		c.json({
-			value:
-				(await authnServerCookieGet({
-					c,
-					key,
-					name: c.req.param("name") as keyof typeof authnCookieNames,
-				})) ?? null,
-		}),
-	);
+	app.get("/get/:name", async (c) => {
+		const name = c.req.param("name");
+		if (!cookieNameIs(name)) return c.body(null, 404);
+		return c.json({
+			value: (await authnServerCookieGet({ c, key, name })) ?? null,
+		});
+	});
 	return app;
 };
 

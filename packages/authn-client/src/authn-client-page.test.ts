@@ -28,8 +28,9 @@ describe("authnClientPageActorRequire", () => {
 			thrown = error;
 		}
 
-		expect(thrown).toBeInstanceOf(Response);
-		const res = thrown as Response;
+		if (!(thrown instanceof Response))
+			throw new TypeError("expected a Response");
+		const res = thrown;
 		expect(res.status).toBe(302);
 		expect(res.headers.get("Location")).toBe(
 			"/auth/sign-in?returnTo=%2Ffoos%2Ffoo_1%3Ftab%3D2",

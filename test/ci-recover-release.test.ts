@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { workflowRead } from "./workflow-read.ts";
 
-const root = resolve(import.meta.dirname, "..");
-const read = (file: string) =>
-	readFileSync(join(root, ".github/workflows", file), "utf8");
+const read = workflowRead;
 
 describe("ci-recover.yml never reruns a failed run", () => {
 	const recover = read("ci-recover.yml");

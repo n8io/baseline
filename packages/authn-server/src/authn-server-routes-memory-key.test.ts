@@ -15,6 +15,7 @@ import {
 	authnServerTestPageBodyRead,
 	authnServerTestSecret,
 	authnServerTestSetCookieLine,
+	authnServerTestWhoami,
 } from "./authn-server-test-helpers.ts";
 
 const admin: Actor = {
@@ -23,18 +24,7 @@ const admin: Actor = {
 	scopes: ["foo:delete", "foo:update"],
 };
 
-const whoami = async (
-	app: Awaited<ReturnType<typeof authnServerTestAppCreate>>["app"],
-	token: string,
-) => {
-	const res = await app.request(
-		new URL("/api/v1/whoami", authnServerTestOrigin).href,
-		{
-			headers: { Authorization: `Bearer ${token}` },
-		},
-	);
-	return { body: (await res.json()) as { actor: Actor | null }, res };
-};
+const whoami = authnServerTestWhoami;
 
 // A Server's fetch: every sign-in goes to a fresh app with the same secret.
 const fetchApp = async (input: string | URL | Request, init?: RequestInit) =>

@@ -1,26 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { authnTestAppServe } from "./authn-test-app-serve.ts";
 import { authnTestOrigin, authnTestSecret } from "./authn-test-helpers.ts";
-import { authnTestServerCreate } from "./authn-test-server.ts";
 import { authnTestSignIn } from "./testing.ts";
-
-// Routes the helper's fetch to an in-process app, so no port is opened.
-const appServe = async () => {
-	const { app } = await authnTestServerCreate();
-	const requests: Request[] = [];
-	const fetchApp = async (
-		input: string | URL | Request,
-		init?: RequestInit,
-	) => {
-		const request = new Request(input, init);
-		requests.push(request);
-		return app.request(request);
-	};
-	return { app, fetchApp, requests };
-};
 
 describe("authnTestSignIn", () => {
 	it("signs in through the memory issuer's form and opens the access cookie", async () => {
-		const { app, fetchApp, requests } = await appServe();
+		const { app, fetchApp, requests } = await authnTestAppServe();
 
 		const signedIn = await authnTestSignIn({
 			fetch: fetchApp,
@@ -49,7 +34,7 @@ describe("authnTestSignIn", () => {
 	});
 
 	it("signs in the dev user when asked", async () => {
-		const { app, fetchApp } = await appServe();
+		const { app, fetchApp } = await authnTestAppServe();
 
 		const { authorization } = await authnTestSignIn({
 			fetch: fetchApp,
@@ -83,7 +68,7 @@ describe("authnTestSignIn", () => {
 	});
 
 	it("throws when the secret is not the server's", async () => {
-		const { fetchApp } = await appServe();
+		const { fetchApp } = await authnTestAppServe();
 
 		await expect(
 			authnTestSignIn({

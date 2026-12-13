@@ -1,7 +1,11 @@
 ---
 import type { LandingStart } from "../../scripts/landing-start.ts";
 
-const { commands } = Astro.props as { commands: LandingStart };
+interface Props {
+	commands: LandingStart;
+}
+
+const { commands } = Astro.props;
 ---
 
 <ul class="commands">
@@ -66,7 +70,10 @@ const { commands } = Astro.props as { commands: LandingStart };
 
 <script>
 	document.addEventListener('click', async (event) => {
-		const button = (event.target as Element).closest<HTMLButtonElement>('button[data-copy]');
+		const button =
+			event.target instanceof Element
+				? event.target.closest<HTMLButtonElement>('button[data-copy]')
+				: null;
 		if (!button) return;
 		await navigator.clipboard.writeText(button.dataset.copy ?? '');
 		button.textContent = 'Copied';

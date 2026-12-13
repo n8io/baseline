@@ -30,9 +30,9 @@ describe("the Template's app-ci pin", () => {
 	});
 
 	it("moves with every Template version (`pnpm run version`)", () => {
-		const { scripts } = JSON.parse(
+		const { scripts }: { scripts: Record<string, string> } = JSON.parse(
 			readFileSync(join(root, "package.json"), "utf8"),
-		) as { scripts: Record<string, string> };
+		);
 		expect(scripts["version"]).toMatch(
 			/^changeset version && node scripts\/ci-pin-write\.ts && /,
 		);

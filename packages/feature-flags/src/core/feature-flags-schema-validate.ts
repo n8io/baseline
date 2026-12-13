@@ -9,7 +9,8 @@ const featureFlagsIsThenable = (
 ): result is PromiseLike<unknown> =>
 	typeof result === "object" &&
 	result !== null &&
-	typeof (result as { then?: unknown }).then === "function";
+	"then" in result &&
+	typeof result.then === "function";
 
 /** Runs a Standard Schema that must answer at once. A throw or a Promise is a failure. */
 export const featureFlagsSchemaValidate = ({
