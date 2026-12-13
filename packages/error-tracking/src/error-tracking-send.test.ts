@@ -9,10 +9,10 @@ afterEach(() => {
 
 const fetchFake = (response: Response) => {
 	const calls: { init: RequestInit; url: string }[] = [];
-	globalThis.fetch = (async (url: string, init: RequestInit) => {
-		calls.push({ init, url });
+	globalThis.fetch = async (url, init) => {
+		calls.push({ init: init ?? {}, url: String(url) });
 		return response;
-	}) as typeof fetch;
+	};
 	return calls;
 };
 
@@ -47,7 +47,10 @@ describe("errorTrackingSend", () => {
 
 		await errorTrackingSend({ body, logger: warns().logger, url: "https://x" });
 
-		const sent = calls[0]?.init.body as Uint8Array;
+		const sent = calls[0]?.init.body;
+		if (!(sent instanceof Uint8Array)) {
+			throw new Error("expected a Uint8Array body");
+		}
 		expect([...sent]).toEqual([1, 2, 3]);
 		expect(sent).not.toBe(body);
 		expect(sent.buffer).not.toBe(body.buffer);

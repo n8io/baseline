@@ -7,7 +7,7 @@ import {
 	type ServerResponse,
 } from "node:http";
 import { createRequire } from "node:module";
-import type { AddressInfo, Socket } from "node:net";
+import type { Socket } from "node:net";
 import { PassThrough } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -19,15 +19,16 @@ import {
 	propagation,
 	trace,
 } from "@opentelemetry/api";
-import protobuf from "protobufjs";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { telemetryShutdown, telemetryStart } from "./telemetry.ts";
-
-type OtlpSpan = {
-	attributes: { key: string; value: { stringValue?: string } }[];
-	kind: number;
-	name: string;
-};
+import {
+	otlpAttribute as attribute,
+	type OtlpSpan,
+	otlpMetricNamesDecode,
+	otlpSpansDecode,
+	requestBodyRead,
+} from "./telemetry-test-fixtures/otlp.ts";
+import { serverPort } from "./telemetry-test-fixtures/server-port.ts";
 
 type Collector = {
 	// Raw log request bodies, kept as latin1 text: protobuf stores strings as raw bytes.
@@ -51,31 +52,6 @@ type Run = {
 const spanKindServer = 2;
 const spanKindClient = 3;
 
-// The OTLP fields the tests read; decoding skips every other field.
-const dataTypes = protobuf.parse(`
-syntax = "proto3";
-message AnyValue { string string_value = 1; ArrayValue array_value = 5; }
-message ArrayValue { repeated AnyValue values = 1; }
-message KeyValue { string key = 1; AnyValue value = 2; }
-message Span { string name = 5; int32 kind = 6; repeated KeyValue attributes = 9; }
-message ScopeSpans { repeated Span spans = 2; }
-message ResourceSpans { repeated ScopeSpans scope_spans = 2; }
-message TracesData { repeated ResourceSpans resource_spans = 1; }
-message Metric { string name = 1; }
-message ScopeMetrics { repeated Metric metrics = 2; }
-message ResourceMetrics { repeated ScopeMetrics scope_metrics = 2; }
-message MetricsData { repeated ResourceMetrics resource_metrics = 1; }
-`).root;
-const tracesData = dataTypes.lookupType("TracesData");
-const metricsData = dataTypes.lookupType("MetricsData");
-
-type TracesObject = {
-	resourceSpans: { scopeSpans: { spans: OtlpSpan[] }[] }[];
-};
-type MetricsObject = {
-	resourceMetrics: { scopeMetrics: { metrics: { name: string }[] }[] }[];
-};
-
 // Instrumentations patch a module as it is required; an ESM import here would load it unpatched.
 const require = createRequire(import.meta.url);
 
@@ -94,7 +70,7 @@ const serverStart = async (
 	server.on("connection", (socket) => sockets.add(socket));
 	servers.push(server);
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-	return { port: (server.address() as AddressInfo).port, server };
+	return { port: serverPort(server), server };
 };
 
 // An OTLP/HTTP protobuf receiver that keeps what it is sent.
@@ -107,34 +83,16 @@ const collectorStart = async (): Promise<Collector> => {
 		url: "",
 	};
 	const { port } = await serverStart(async (request, response) => {
-		const chunks: Buffer[] = [];
-		for await (const chunk of request) {
-			chunks.push(chunk);
-		}
-		const body = Buffer.concat(chunks);
+		const body = await requestBodyRead(request);
 		collector.paths.push(request.url ?? "");
 		if (request.url === "/v1/logs") {
 			collector.logs.push(body.toString("latin1"));
 		}
 		if (request.url === "/v1/traces") {
-			const decoded = tracesData.toObject(tracesData.decode(body), {
-				arrays: true,
-			}) as TracesObject;
-			for (const resource of decoded.resourceSpans) {
-				for (const scope of resource.scopeSpans) {
-					collector.spans.push(...scope.spans);
-				}
-			}
+			collector.spans.push(...otlpSpansDecode(body));
 		}
 		if (request.url === "/v1/metrics") {
-			const decoded = metricsData.toObject(metricsData.decode(body), {
-				arrays: true,
-			}) as MetricsObject;
-			for (const resource of decoded.resourceMetrics) {
-				for (const scope of resource.scopeMetrics) {
-					collector.metricNames.push(...scope.metrics.map(({ name }) => name));
-				}
-			}
+			collector.metricNames.push(...otlpMetricNamesDecode(body));
 		}
 		response.writeHead(200, { "content-type": "application/x-protobuf" }).end();
 	});
@@ -311,9 +269,6 @@ const runWith = async (
 		work,
 	);
 };
-
-const attribute = (span: OtlpSpan, key: string): string | undefined =>
-	span.attributes.find((item) => item.key === key)?.value.stringValue;
 
 const warningFinal = (endpoint: string): string =>
 	`Telemetry: the final export to ${endpoint} failed or timed out; unsent telemetry was lost.`;
@@ -515,10 +470,8 @@ describe("telemetryStart", () => {
 			span.end();
 		});
 		const [span] = collector.spans;
-		expect(attribute(span as OtlpSpan, "url.query")).toBe(
-			"email=REDACTED&page=REDACTED",
-		);
-		expect(attribute(span as OtlpSpan, "url.full")).toBe(
+		expect(attribute(span, "url.query")).toBe("email=REDACTED&page=REDACTED");
+		expect(attribute(span, "url.full")).toBe(
 			"https://api.example.com/foos?email=REDACTED#top",
 		);
 	});
@@ -544,7 +497,7 @@ describe("telemetryStart", () => {
 			await new Promise<void>((resolve) =>
 				server.listen(0, "127.0.0.1", resolve),
 			);
-			const { port } = server.address() as AddressInfo;
+			const port = serverPort(server);
 			const localOrigin = Object.assign(new URL("http://127.0.0.1"), {
 				port: String(port),
 			});
@@ -565,7 +518,7 @@ describe("telemetryStart", () => {
 			"/foos",
 			"/readyz/deep",
 		]);
-		expect(attribute(served[0] as OtlpSpan, "url.query")).toBe("name=REDACTED");
+		expect(attribute(served[0], "url.query")).toBe("name=REDACTED");
 		const called = collector.spans.filter(
 			(span) => span.kind === spanKindClient,
 		);

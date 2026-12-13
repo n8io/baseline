@@ -10,7 +10,8 @@ const loggerCapture = () => {
 	const lines: Record<string, unknown>[] = [];
 	const stream = {
 		write: (line: string) => {
-			lines.push(JSON.parse(line) as Record<string, unknown>);
+			const parsed: Record<string, unknown> = JSON.parse(line);
+			lines.push(parsed);
 		},
 	};
 	return { lines, logger: pino(loggerOptionsCreate("info"), stream) };

@@ -1,11 +1,11 @@
 // Started by register.test.ts with telemetry-test-fixtures/preload.ts. Sends one Redis command
 // outside any span and one inside a span to a stand-in server, then flushes telemetry and exits.
 
-import type { AddressInfo } from "node:net";
 import { createServer } from "node:net";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
 import { telemetrySpanRun } from "@n8io/baseline-telemetry/span";
 import { createClient } from "redis";
+import { serverPort } from "./server-port.ts";
 import { telemetryFixtureGoWait } from "./telemetry-fixture-go-wait.ts";
 
 await telemetryFixtureGoWait();
@@ -19,7 +19,7 @@ const server = createServer((socket) => {
 });
 
 server.listen(0, "127.0.0.1", async () => {
-	const { port } = server.address() as AddressInfo;
+	const port = serverPort(server);
 	const client = createClient({
 		url: Object.assign(new URL("redis://127.0.0.1"), { port: String(port) })
 			.href,
