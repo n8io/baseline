@@ -3,11 +3,11 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { workflowRead } from "./workflow-read.ts";
 
-// ci.yml's mutation job lists its Packages by hand. A Package with a stryker.config.mjs that the list
+// mutation-nightly.yml's mutation job lists its Packages by hand. A Package with a stryker.config.mjs that the list
 // leaves out would never have its floor checked, so this compares the list with the folders.
 
 const root = resolve(import.meta.dirname, "..");
-const ci = workflowRead("ci.yml");
+const ci = workflowRead("mutation-nightly.yml");
 
 // The `package: [a, b]` list of the mutation job's matrix, wrapped over lines included.
 const matrixRead = (): string[] => {
@@ -21,7 +21,7 @@ const matrixRead = (): string[] => {
 		.sort();
 };
 
-describe("ci.yml's mutation matrix", () => {
+describe("mutation-nightly.yml's mutation matrix", () => {
 	it("lists exactly the Packages that have a stryker.config.mjs", () => {
 		const packages = readdirSync(join(root, "packages"), {
 			withFileTypes: true,

@@ -1,0 +1,105 @@
+name: mutation-nightly
+
+# Stryker mutation testing, run nightly on main only: it is too slow for every pull request. Each Package's floor
+# (break 90 in stryker.shared.mjs) and the Template's floor (apps/app/stryker.config.mjs) still gates the
+# quality guard on pull requests, which cannot lower them. A failure here shows on main's nightly run.
+on:
+  schedule:
+    - cron: "37 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Each Package's Stryker floor, one case per Package, side by side.
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          [
+            analytics,
+            authn,
+            authn-client,
+            authn-server,
+            cache,
+            cli,
+            error-tracking,
+            feature-flags,
+            feature-flags-browser,
+            feature-flags-react,
+            feature-flags-server,
+            health,
+            http,
+            id,
+            live,
+            logger,
+            postgres,
+            queue,
+            redis,
+            result,
+            sdk,
+            shared,
+            shutdown,
+            telemetry,
+          ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      # The Packages it imports resolve to their build, so build those first (not the Package itself).
+      - env:
+          PACKAGE: ${{ matrix.package }}
+        run: pnpm turbo run build --filter="./packages/${PACKAGE}^..."
+      # The nightly run ignores the saved Stryker incremental file (--force) and saves a fresh one on main.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: stryker-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: packages/${{ matrix.package }}/.stryker-incremental.json
+          restore-keys: stryker-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm test:mutation --force
+        working-directory: packages/${{ matrix.package }}
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: stryker-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: packages/${{ matrix.package }}/.stryker-incremental.json
+
+  # The Template's context code (each context's Models, Use cases and Rules) has its own Stryker floor in
+  # apps/app/stryker.config.mjs, set at the score the day it was added and only ever raised.
+  mutation-template:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      # The Template imports the Packages' builds, so build them first.
+      - run: pnpm turbo run build --filter="./packages/*"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: stryker-template-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: apps/app/.stryker-incremental.json
+          restore-keys: stryker-template-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm exec stryker run --force
+        working-directory: apps/app
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: stryker-template-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: apps/app/.stryker-incremental.json
