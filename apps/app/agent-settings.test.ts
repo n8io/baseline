@@ -110,6 +110,16 @@ describe("agent settings", () => {
 		).toBe(true);
 	});
 
+	// Claude Code checks file paths only against Read and Edit rules; a Write(path) rule never matches.
+	// https://code.claude.com/docs/en/permissions#writepath-globpath-and-greppath-rules-dont-match
+	it("writes file rules only as Read or Edit, the tools Claude Code matches paths for", () => {
+		expect(
+			settings.permissions.deny.filter((rule) =>
+				/^(Write|NotebookEdit|MultiEdit|Glob|Grep)\(/.test(rule),
+			),
+		).toEqual([]);
+	});
+
 	it("still lets agents edit source and tests", () => {
 		for (const path of ["scripts/pre-pr.ts", "test/agent-settings.test.ts"]) {
 			expect(denies(settings.permissions.deny, "Edit", path)).toBe(false);
