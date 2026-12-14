@@ -33,7 +33,7 @@ const settingsRead = (path: string): Settings =>
 
 const settings = settingsRead(".claude/settings.json");
 
-// Claude Code deny patterns: `Tool(spec)`. Edit and Write specs are globs over project paths;
+// Claude Code deny patterns: `Tool(spec)`. Read and Edit specs are globs over project paths;
 // Bash specs are command prefixes where `*` matches anything.
 const denies = (deny: string[], tool: string, subject: string): boolean =>
 	deny.some((rule) => {
@@ -99,10 +99,9 @@ describe("agent settings", () => {
 		[".claude/settings.json"].flatMap((file) =>
 			guarded.map((path) => [file, path] as const),
 		),
-	)("%s blocks Edit and Write of %s", (file, path) => {
+	)("%s blocks Edit of %s", (file, path) => {
 		const { deny } = settingsRead(file).permissions;
 		expect(denies(deny, "Edit", path)).toBe(true);
-		expect(denies(deny, "Write", path)).toBe(true);
 		expect(
 			settingsRead(file).sandbox.filesystem.denyWrite.some((glob) =>
 				matchesGlob(path, glob),
@@ -110,10 +109,19 @@ describe("agent settings", () => {
 		).toBe(true);
 	});
 
+	// Claude Code checks file paths only against Read and Edit rules; a Write(path) rule never matches.
+	// https://code.claude.com/docs/en/permissions#writepath-globpath-and-greppath-rules-dont-match
+	it("writes file rules only as Read or Edit, the tools Claude Code matches paths for", () => {
+		expect(
+			settings.permissions.deny.filter((rule) =>
+				/^(Write|NotebookEdit|MultiEdit|Glob|Grep)\(/.test(rule),
+			),
+		).toEqual([]);
+	});
+
 	it("still lets agents edit source and tests", () => {
 		for (const path of ["scripts/pre-pr.ts", "test/agent-settings.test.ts"]) {
 			expect(denies(settings.permissions.deny, "Edit", path)).toBe(false);
-			expect(denies(settings.permissions.deny, "Write", path)).toBe(false);
 		}
 	});
 
