@@ -1,9 +1,9 @@
 // A stand-in Messages API for smoke.sh: it asks Claude Code for one Bash command and prints what came
-// back, so the sandbox is exercised without a real key.
+// back, so the firewall is exercised without a real key.
 import { createServer } from "node:http";
 
 const command =
-	"echo sandbox-ran; curl -s -m5 https://example.com >/dev/null || echo blocked";
+	"echo bash-ran; curl -s -m5 https://example.com >/dev/null || echo blocked";
 
 const server = createServer(async (request, response) => {
 	let body = "";
