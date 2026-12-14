@@ -29,5 +29,6 @@ It prints the weekly table and, for each harness change, the 2 weeks before → 
 
 The `agent-outcomes` workflow runs on Mondays, writes the report to the job summary and opens a pull request from the release App (so the PR gets CI checks and no new secret is needed) that appends the latest settled week below: the one that ended at least 7 days ago, so its reverts and follow-up fixes have landed.
 
-| Week | PRs merged | Agent-authored | CI first-run failure | CI rounds per PR | Reverted | Fixed within 7d | Lead time p50 (min) | Size p50 (lines) | Size p90 (lines) |
-| ---- | ---------: | -------------: | -------------------: | ---------------: | -------: | --------------: | ------------------: | ---------------: | ---------------: |
+| Week       | PRs merged | Agent-authored | CI first-run failure | CI rounds per PR | Reverted | Fixed within 7d | Lead time p50 (min) | Size p50 (lines) | Size p90 (lines) |
+| ---------- | ---------: | -------------: | -------------------: | ---------------: | -------: | --------------: | ------------------: | ---------------: | ---------------: |
+| 2026-11-30 |         55 |            78% |                  29% |              2.5 |       0% |             11% |                  10 |               49 |              955 |
