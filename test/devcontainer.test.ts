@@ -12,4 +12,13 @@ describe("devcontainer", () => {
 			new RegExp(`^FROM node:${major}-[\\w.-]+@sha256:[0-9a-f]{64}$`, "m"),
 		);
 	});
+
+	it("keeps Docker's default seccomp and AppArmor and turns the inner sandbox off", () => {
+		expect(read(".devcontainer/devcontainer.json")).not.toMatch(
+			/seccomp|apparmor|privileged/i,
+		);
+		expect(
+			JSON.parse(read(".devcontainer/managed-settings.json")).sandbox.enabled,
+		).toBe(false);
+	});
 });

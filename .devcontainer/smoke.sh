@@ -21,7 +21,7 @@ devcontainer exec bash -euo pipefail -c '
 	out=$(ANTHROPIC_BASE_URL=http://127.0.0.1:8787 ANTHROPIC_API_KEY=smoke \
 		claude -p smoke --dangerously-skip-permissions </dev/null)
 	echo "$out"
-	grep -q sandbox-ran <<<"$out"
+	grep -q bash-ran <<<"$out"
 	grep -q blocked <<<"$out"
 	echo "smoke passed"
 '

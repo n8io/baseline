@@ -21,7 +21,7 @@ Add a host only with the command that needs it, in the same change. `test/agent-
 
 ## Permission-skipping modes
 
-`--dangerously-skip-permissions` and `bypassPermissions` run only in the sandbox above or in `.devcontainer/` (a default-deny firewall over the same list plus `api.anthropic.com`, read from a root-owned copy of the settings baked in at build, with DNS closed; `devcontainer up`, and `.devcontainer/smoke.sh` from a fresh clone proves it holds; the container runs without Docker's seccomp and AppArmor profiles so the sandbox inside it can start). Never on a laptop with real credentials.
+`--dangerously-skip-permissions` and `bypassPermissions` run only in the sandbox above or in `.devcontainer/` (a default-deny firewall over the same list plus `api.anthropic.com`, read from a root-owned copy of the settings baked in at build, with DNS closed; `devcontainer up`, and `.devcontainer/smoke.sh` from a fresh clone proves it holds; the container keeps Docker's default seccomp and AppArmor profiles and adds only `NET_ADMIN` and `NET_RAW` for the firewall, as in Anthropic's reference devcontainer; its managed settings turn Claude Code's own sandbox off, because the container and the firewall are the boundary there). Never on a laptop with real credentials.
 
 ## Untrusted content is data
 
