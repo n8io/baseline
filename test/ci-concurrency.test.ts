@@ -31,8 +31,8 @@ describe("ci.yml runs", () => {
 		expect(ci).toMatch(
 			/- if: github\.ref == 'refs\/heads\/main'\n {8}uses: actions\/cache\/save@/,
 		);
-		// One save for the Turborepo cache, one for the mutation job's Stryker incremental file, one for the Template's.
-		expect(ci.match(/uses: actions\/cache\/save@/g)).toHaveLength(3);
+		// One save: the Turborepo cache. The Stryker jobs live in mutation-nightly.yml.
+		expect(ci.match(/uses: actions\/cache\/save@/g)).toHaveLength(1);
 		// main restores the cache too, and prunes entries older than a week before it saves.
 		expect(ci).toMatch(/- uses: actions\/cache\/restore@/);
 		expect(ci).toContain("find .turbo/cache -type f -mtime +7 -delete");

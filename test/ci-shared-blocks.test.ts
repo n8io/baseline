@@ -77,14 +77,15 @@ describe("blocks that ci.yml's reusable workflows and app-ci.yml both carry", ()
 		expect(imagesOf(compose)).toEqual(imagesOf(read("app-ci.yml")));
 	});
 
-	it("the browser jobs run in the same pinned Playwright image and fetch no apt packages", () => {
-		const imageRead = (workflow: string) =>
-			/^\s*image: (mcr\.microsoft\.com\/playwright:\S+@sha256:[0-9a-f]{64})$/m.exec(
-				workflow,
-			)?.[1];
-		expect(imageRead(read("ci.yml"))).toBeDefined();
-		expect(imageRead(read("ci.yml"))).toBe(imageRead(read("app-ci.yml")));
-		expect(read("ci.yml")).not.toContain("--with-deps");
-		expect(read("app-ci.yml")).not.toContain("--with-deps");
+	it("the browser jobs run on the host and install Chromium with its deps through one script", () => {
+		for (const workflow of [read("ci.yml"), read("app-ci.yml")]) {
+			expect(workflow).not.toContain("mcr.microsoft.com/playwright");
+		}
+		expect(read("ci.yml")).toContain("pnpm test:e2e:install");
+		expect(read("app-ci.yml")).toContain("pnpm test:e2e:install");
+		expect(
+			JSON.parse(readFileSync(join(repoRoot, "apps/app/package.json"), "utf8"))
+				.scripts["test:e2e:install"],
+		).toBe("playwright install --with-deps chromium");
 	});
 });

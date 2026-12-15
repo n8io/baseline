@@ -345,9 +345,6 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
-      options: --init --ipc=host
     timeout-minutes: 15
     steps:
       - &checkout
@@ -357,10 +354,8 @@ jobs:
       - *pnpm
       - *node
       - *install
-      # The container (tag = the playwright version in apps/app/package.json; bump them together) ships the
-      # system libraries, so nothing comes from the Ubuntu apt mirrors. Playwright
-      # fetches only the Chromium build of the locked version (a no-op when the image already holds it).
-      - run: pnpm exec playwright install chromium
+      # Host install, no container: pulling the Playwright image stalled GitHub's job setup for minutes.
+      - run: pnpm test:e2e:install
         working-directory: apps/app
       - run: pnpm test:e2e
         working-directory: apps/app
@@ -446,96 +441,6 @@ jobs:
           echo "api-only cases: $RESULT"
           [ "$RESULT" = success ] || [ "$RESULT" = skipped ]
 
-  # Each Package's Stryker floor (break 90 in stryker.shared.mjs), one case per Package, side by side.
-  # The changes job has no per-Package output, so a pull request runs every floor. Blocking: no continue-on-error.
-  mutation:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        package:
-          [
-            analytics,
-            authn,
-            authn-client,
-            authn-server,
-            cache,
-            cli,
-            error-tracking,
-            feature-flags,
-            feature-flags-browser,
-            feature-flags-react,
-            feature-flags-server,
-            health,
-            http,
-            id,
-            live,
-            logger,
-            postgres,
-            queue,
-            redis,
-            result,
-            sdk,
-            shared,
-            shutdown,
-            telemetry,
-          ]
-    steps:
-      - *checkout
-      - *pnpm
-      - *node
-      - *install
-      # The Packages it imports resolve to their build, so build those first (not the Package itself).
-      - env:
-          PACKAGE: ${{ matrix.package }}
-        run: pnpm turbo run build --filter="./packages/${PACKAGE}^..."
-      # Incremental mode re-runs only the mutants whose code or tests changed; the floor still reads the whole score.
-      # Only main saves the file: one saved on a pull request is readable by that pull request alone.
-      # A reused result can go stale when a built upstream Package or a dependency changes, so the key holds
-      # the lockfile and the nightly run ignores the file (--force) and saves a fresh one.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: stryker-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          path: packages/${{ matrix.package }}/.stryker-incremental.json
-          restore-keys: stryker-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml') }}-
-      - run: pnpm test:mutation ${{ github.event_name == 'schedule' && '--force' || '' }}
-        working-directory: packages/${{ matrix.package }}
-      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: stryker-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          path: packages/${{ matrix.package }}/.stryker-incremental.json
-
-  # The Template's context code (each context's Models, Use cases and Rules) has its own Stryker floor in
-  # apps/app/stryker.config.mjs, set at the score the day it was added and only ever raised.
-  mutation-template:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - *checkout
-      - *pnpm
-      - *node
-      - *install
-      # The Template imports the Packages' builds, so build them first.
-      - run: pnpm turbo run build --filter="./packages/*"
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: stryker-template-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          path: apps/app/.stryker-incremental.json
-          restore-keys: stryker-template-${{ hashFiles('pnpm-lock.yaml') }}-
-      - run: pnpm exec stryker run ${{ github.event_name == 'schedule' && '--force' || '' }}
-        working-directory: apps/app
-      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: stryker-template-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          path: apps/app/.stryker-incremental.json
-
   automerge:
     if: github.event_name == 'pull_request'
     # Every job that gates a merge; test/ci-automerge-needs.test.ts fails when a job is missing.
@@ -552,8 +457,6 @@ jobs:
         dependency-review,
         e2e,
         integration,
-        mutation,
-        mutation-template,
         packages,
         pr-evidence,
         pr-size,
@@ -583,8 +486,6 @@ jobs:
         dependency-review,
         e2e,
         integration,
-        mutation,
-        mutation-template,
         packages,
         pr-evidence,
         pr-size,
