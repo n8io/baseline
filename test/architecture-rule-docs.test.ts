@@ -27,7 +27,8 @@ const idsRead = (text: string): Set<string> =>
 	);
 
 const sectionOf = (text: string, heading: string): string => {
-	const rest = text.slice(Math.max(text.indexOf(`\n## ${heading}`), 0) + 1);
+	const from = text.indexOf(`\n## ${heading}`);
+	const rest = from === -1 ? "" : text.slice(from + 1);
 	const end = rest.indexOf("\n## ", 1);
 	return end === -1 ? rest : rest.slice(0, end);
 };

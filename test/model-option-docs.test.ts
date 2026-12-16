@@ -9,7 +9,8 @@ import { repoRoot } from "./repo-root.ts";
 const read = (path: string): string => readFileSync(repoRoot + path, "utf8");
 
 const optionEntry = (text: string): string => {
-	const rest = text.slice(Math.max(text.indexOf("**Option**:"), 0));
+	const from = text.indexOf("**Option**:");
+	const rest = from === -1 ? "" : text.slice(from);
 	const end = rest.indexOf("\n\n");
 	return end === -1 ? rest : rest.slice(0, end);
 };

@@ -40,7 +40,7 @@ describe("Package TypeError messages", () => {
 		expect(thrown.length).toBeGreaterThan(50);
 	});
 
-	it("starts each message with the function's name", () => {
+	it("starts each message with a name and a colon", () => {
 		expect(thrown.flatMap(problemsOf)).toEqual([]);
 	});
 

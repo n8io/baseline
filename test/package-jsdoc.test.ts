@@ -58,11 +58,8 @@ const hasJsdoc = (source: string, name: string): boolean => {
 		.slice(0, found.index)
 		.replace(/(?:\n[ \t]*\/\/[^\n]*)+\s*$/, "")
 		.trimEnd();
-	if (!above.endsWith("*/")) {
-		return false;
-	}
-	const start = above.lastIndexOf("/*");
-	return start !== -1 && above.startsWith("/**", start);
+	// A `/*` inside the comment's own text (`packages/*`) must not read as its start.
+	return /\/\*\*(?:(?!\*\/)[\s\S])*\*\/$/.test(above);
 };
 
 const fileRead = (file: string): string | null =>
