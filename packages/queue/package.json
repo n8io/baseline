@@ -46,15 +46,15 @@
 		"@n8io/baseline-logger": "workspace:^",
 		"@n8io/baseline-result": "workspace:^",
 		"@n8io/baseline-shared": "workspace:^",
-		"@opentelemetry/core": "3.1.1",
+		"@opentelemetry/core": "3.1.2",
 		"@standard-schema/spec": "^1.1.0",
-		"pg-boss": "^12.40.1"
+		"pg-boss": "^12.41.0"
 	},
 	"devDependencies": {
 		"@n8io/baseline-postgres": "workspace:^",
 		"@opentelemetry/api": "^1.10.0",
-		"@opentelemetry/context-async-hooks": "3.1.1",
-		"@opentelemetry/sdk-trace": "3.1.1",
+		"@opentelemetry/context-async-hooks": "3.1.2",
+		"@opentelemetry/sdk-trace": "3.1.2",
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"@types/pg": "^8.23.1",
