@@ -27,6 +27,7 @@ type TestDefs = {
 	};
 };
 
+/** One flag of each type (boolean, string, number and object), for a test of a feature flags client. */
 export const featureFlagsTestDefs: TestDefs = featureFlagsDefine({
 	checkoutRedesign: { fallback: false, key: "checkout-redesign" },
 	heroCopy: { fallback: "plain", key: "hero-copy", values: ["plain", "bold"] },
@@ -38,6 +39,7 @@ export const featureFlagsTestDefs: TestDefs = featureFlagsDefine({
 	},
 });
 
+/** The context kinds a test of a feature flags client evaluates with: `actor` is required, `customer` optional. */
 export const featureFlagsTestKinds: {
 	readonly actor: "required";
 	readonly customer: "optional";
