@@ -1,0 +1,12 @@
+// The app starts no child process at runtime (AGENTS.md "Stop and ask"). A script in scripts/ may spawn one,
+// and a test may; the override in biome.json scopes this to src/ without test files.
+language js
+
+or {
+	JsModuleSource() as $source,
+	`import($source)`,
+	`require($source)`
+} where {
+	$source <: r"[\"'](?:node:)?child_process[\"']",
+	register_diagnostic(span=$source, message="The app starts no child process at runtime; stop and ask (AGENTS.md)", severity="error")
+}

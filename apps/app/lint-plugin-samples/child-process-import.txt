@@ -1,0 +1,6 @@
+// child-process: the app starts no child process at runtime
+// expect: The app starts no child process at runtime; stop and ask (AGENTS.md)
+// @file src/invoice-convert.ts
+import { spawn } from "node:child_process";
+
+export const invoiceConvert = () => spawn("convert", []);

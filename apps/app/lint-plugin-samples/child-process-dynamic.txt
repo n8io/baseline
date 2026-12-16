@@ -1,0 +1,4 @@
+// child-process: a dynamic import or require of child_process counts too
+// expect: The app starts no child process at runtime; stop and ask (AGENTS.md)
+// @file src/invoice-convert.ts
+export const invoiceConvertLoad = () => import("child_process");

@@ -1,0 +1,10 @@
+// child-process: a test, and a script outside src/, may start a child process
+// expect:
+// @file src/invoice-convert.test.ts
+import { spawn } from "node:child_process";
+
+export const run = () => spawn("convert", []);
+// @file scripts/invoice-convert.ts
+import { spawn } from "node:child_process";
+
+export const run = () => spawn("convert", []);
