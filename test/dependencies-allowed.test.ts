@@ -22,12 +22,17 @@ const allowed = jsonRead<Record<string, unknown>>("dependencies-allowed.json");
 const manifests = readdirSync(new URL("../packages/", import.meta.url)).map(
 	(dir) => jsonRead<Manifest>(`packages/${dir}/package.json`),
 );
-const runtimeOf = (manifest: Manifest): string[] =>
-	Object.keys({
+const runtimeRangesOf = (manifest: Manifest): [string, string][] =>
+	Object.entries({
 		...manifest.dependencies,
 		...manifest.optionalDependencies,
 		...manifest.peerDependencies,
-	}).filter((name) => !name.startsWith("@n8io/baseline-"));
+	}).filter(([name]) => !name.startsWith("@n8io/baseline-"));
+const runtimeOf = (manifest: Manifest): string[] =>
+	runtimeRangesOf(manifest).map(([name]) => name);
+// docs/agents/packages.md, "Ranges": a caret range, or an exact version with its reason.
+const rangeIsFree = (range: string): boolean =>
+	/^(?:\^|workspace:|catalog:)/.test(range);
 
 describe("dependencies-allowed.json", () => {
 	it("lists every runtime dependency of every Package", () => {
@@ -55,5 +60,30 @@ describe("dependencies-allowed.json", () => {
 					]),
 		]);
 		expect(wrong).toEqual([]);
+	});
+
+	it("says why each exact version is pinned", () => {
+		const unexplained = manifests.flatMap((manifest) =>
+			runtimeRangesOf(manifest)
+				.filter(([name, range]) => {
+					const reason = allowed[name];
+					return (
+						!rangeIsFree(range) &&
+						!(typeof reason === "string" && reason.includes("pinned exactly"))
+					);
+				})
+				.map(
+					([name, range]) =>
+						`${manifest.name} pins ${name} at ${range}, with no caret. Write "pinned exactly" and the reason in its dependencies-allowed.json line, or use a caret range.`,
+				),
+		);
+		expect(unexplained).toEqual([]);
+	});
+
+	it("tells a caret range from an exact one", () => {
+		expect(rangeIsFree("^1.2.3")).toBe(true);
+		expect(rangeIsFree("workspace:*")).toBe(true);
+		expect(rangeIsFree("1.2.3")).toBe(false);
+		expect(rangeIsFree("~1.2.3")).toBe(false);
 	});
 });

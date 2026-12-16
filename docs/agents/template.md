@@ -44,13 +44,13 @@ A new piece (each Package wired into the Template comes as one) starts with `pnp
 - a `(<piece>)` reason in `apps/app/dependencies-allowed.json` for each runtime dependency only it uses;
 - `apps/app/docs/agents/pieces.md`, where the new section still says what the piece is.
 
-Its code sits in whole files named for it, or in `piece-start:` blocks within the budget above.
+`test/piece-docs.test.ts` checks that each piece is named in the first, second and fourth places and in the root README's table; `root-pieces.ts` draws eight pieces in four recipes, so it is not checked. Its code sits in whole files named for it, or in `piece-start:` blocks within the budget above.
 
 A new option (an `model-create` flag):
 
 - `modelOptions` in `apps/app/scripts/model-create-options.ts`, and its lines in foo inside `model-create-start:` blocks (a piece's own blocks when the option is a piece);
 - the options list in `apps/app/docs/agents/context-create.md` and the **Option** entry in `apps/app/CONTEXT.md`;
-- a `[option, context name]` pair in `test/render/render-and-test.ts`, which makes one `--bare` context per option.
+- a `[option, context name]` pair in `test/render/render-and-test.ts`, which makes one `--bare` context per option. `test/model-option-docs.test.ts` checks all three.
 
 A new or changed architecture rule:
 
@@ -58,6 +58,8 @@ A new or changed architecture rule:
 - a failing sample in `apps/app/architecture-test-samples/a<NN>-<what>.txt` (format at the top of `architecture.test.ts`);
 - the rule stated, with its number, in `apps/app/AGENTS.md` or the docs page it belongs to;
 - a major `app` changeset, since it can fail a Project that passed before.
+
+`test/architecture-rule-docs.test.ts` checks that every rule in `architecture-test-rules.ts` is named in `apps/app/AGENTS.md` or a page under `apps/app/docs/agents/`, and that no page names a number that is neither one of those nor a lint rule under "Rules Biome checks" in `tests.md`. A range such as "A11 to A14" counts for each id in it.
 
 ## Changesets
 

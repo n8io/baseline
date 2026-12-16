@@ -92,13 +92,11 @@ export const featureFlagsDefine = <const D extends FeatureFlagDefinitions>(
 			entries.slice(0, index).map(([, earlier]) => earlier.key),
 		);
 		const problem = problemOf({ definition, keys, name });
-		return problem === null
-			? []
-			: [`featureFlagsDefine: flag ${name}: ${problem}`];
+		return problem === null ? [] : [`flag ${name}: ${problem}`];
 	});
 	const [first] = problems;
 	if (first !== undefined) {
-		throw new TypeError(first);
+		throw new TypeError(`featureFlagsDefine: ${first}`);
 	}
 	// A copy, so a later edit of the caller's object cannot change a declared flag.
 	return Object.freeze(

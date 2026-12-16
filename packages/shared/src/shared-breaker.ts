@@ -1,5 +1,7 @@
+/** Whether a breaker lets calls through (`closed`), skips them (`open`) or has one probe call in flight (`half-open`). */
 export type SharedBreakerState = "closed" | "half-open" | "open";
 
+/** A breaker that skips work after repeated failures, from `sharedBreakerCreate`. */
 export type SharedBreaker = {
 	/** Runs `work`, or rejects with a `BreakerOpenError` without calling it while the breaker skips. */
 	run: <T>(work: () => Promise<T>) => Promise<T>;

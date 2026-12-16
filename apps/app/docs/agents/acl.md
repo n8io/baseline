@@ -86,7 +86,7 @@ const setup = async () => {
 	if (!customer.ok) throw customer.error;
 ```
 
-- **Build order.** `contextsCreate` builds a context after every context it reads. Two contexts never read each other: when they would, one of them reacts to the other's Domain events instead. Add the relationship to `CONTEXT-MAP.md` (`| invoice-line | customer | ACL |`).
+- **Build order.** `contextsCreate` builds a context after every context it reads, and returns every one it builds; it wraps each `<context>UseCasesCreate(...)` in `telemetryUseCasesTrace(...)` so every Use case gets a span (A18). Two contexts never read each other: when they would, one of them reacts to the other's Domain events instead. Add the relationship to `CONTEXT-MAP.md` (`| invoice-line | customer | ACL |`).
 - **Rules.** Architecture rule A11 fails an ACL that imports anything of another context but its upstream's `index.ts`, or calls an upstream Use case that is not a `*Get` or `*List`. A6 fails any other file that imports another context, except an Event handler (its Domain event schemas) and a seed (an upstream's types). Inside a context only tests and test helpers import `src/contexts.ts` or `src/connections.ts`.
 - **Lists.** An ACL that needs every match calls the upstream's `*List` Use case page by page, passing `nextCursor` back until it is `null`, and returns one array. Keep such a read to lists that stay small; a large one is a Projection fed by the upstream's Domain events.
 - **Seeds.** A seed that needs upstream rows gets the upstream from `index.ts` and runs after the upstream's seeds: [context-create.md](context-create.md#seeds).
