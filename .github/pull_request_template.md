@@ -22,6 +22,10 @@
 
 <!-- Delete this section unless this is a bug fix (🐛 or 🚑) that edits its failing test after the first commit. Otherwise name each test path, then why the first version was wrong. -->
 
+## No failing test
+
+<!-- Delete this section unless this is a bug fix (🐛 or 🚑) that no test can reproduce, such as a workflow or a doc. Otherwise say why. -->
+
 ## Explainer
 
 <!-- Only for a significant change: the decision, the alternative you rejected and what a reader should check first. Delete if not needed. -->

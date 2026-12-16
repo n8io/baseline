@@ -16,6 +16,8 @@ export const prFixTestCommitsRead = ({
 	execFileSync(
 		"git",
 		[
+			"-c",
+			"core.quotepath=off",
 			"log",
 			"--reverse",
 			"--no-merges",

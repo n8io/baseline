@@ -64,6 +64,33 @@ describe("pr fix test check", () => {
 		]);
 	});
 
+	it("passes a fix no test can reproduce when the body says why", () => {
+		expect(
+			prFixTestCheck({
+				body: "## No failing test\n\nThe bug is a wrong path in a workflow file.\n",
+				commits: [commit("aaaaaaaa", ".github/workflows/ci.yml")],
+				title: fix,
+			}),
+		).toEqual([]);
+		expect(
+			prFixTestCheck({
+				body: "## No failing test\n\n<!-- say why -->\n",
+				commits: [commit("aaaaaaaa", ".github/workflows/ci.yml")],
+				title: fix,
+			}),
+		).toEqual([expect.stringContaining("## No failing test")]);
+	});
+
+	it("reads a path written in bold or at the end of a sentence, and keeps a ### inside its section", () => {
+		expect(
+			prFixTestCheck({
+				body: `## Failing test changed\n\n### Why\n\n**${test}**: it asserted the wrong status code.\n`,
+				commits: [commit("aaaaaaaa", test), commit("bbbbbbbb", test)],
+				title: fix,
+			}),
+		).toEqual([]);
+	});
+
 	it("fails a first commit with no test file", () => {
 		expect(
 			prFixTestCheck({

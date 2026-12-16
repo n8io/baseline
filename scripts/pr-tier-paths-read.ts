@@ -5,7 +5,14 @@ import { execFileSync } from "node:child_process";
 export const prTierPathsRead = (base: string): string[] =>
 	execFileSync(
 		"git",
-		["diff", "--name-only", "--no-renames", `${base}...HEAD`],
+		[
+			"-c",
+			"core.quotepath=off",
+			"diff",
+			"--name-only",
+			"--no-renames",
+			`${base}...HEAD`,
+		],
 		{ encoding: "utf8", maxBuffer: 1 << 28 },
 	)
 		.split("\n")
