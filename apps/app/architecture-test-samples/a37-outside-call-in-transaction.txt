@@ -1,0 +1,8 @@
+// A37: a Use case calls analytics, the cache, live updates or an outside service after its transaction returns, never inside it
+// expect: src/contexts/billing/application/invoice-create.ts:3: ports.invoiceAnalytics.track() runs inside a transaction; call it after the transaction returns
+// @file src/contexts/billing/application/invoice-create.ts
+export const invoiceCreate = (ports) => async (actor, input) =>
+	ports.billingTransaction(async (transaction) => {
+		ports.invoiceAnalytics.track({ name: "invoice.created" });
+		return transaction.invoiceRepository.insert(invoiceNew(input, ports.invoiceClock.now()));
+	});

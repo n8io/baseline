@@ -1,0 +1,6 @@
+// A8: an OpenTelemetry instrumentation is registered only by @n8io/baseline-telemetry, so no src/ file imports one
+// expect: A8: src/ never imports OpenTelemetry
+// @file src/server.ts
+import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
+
+export const instrumentations = [new HttpInstrumentation()];

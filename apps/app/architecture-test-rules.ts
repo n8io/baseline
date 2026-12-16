@@ -308,6 +308,100 @@ const memberText = (node: AstNode): string =>
 		? `${String(node.object.name)}.${String(node.property.name)}`
 		: "";
 
+// A37: no outside call inside a transaction. A walk over the same syntax tree finds the callback of
+// a `ports.<name>Transaction(...)` call (or `<name>Transaction(...)` when the Use case destructures
+// its ports) and, inside it, any call on the outer ports other than the clock's `now`. Calls on the
+// callback's own parameter are the transaction's ports and never count. A ports object that is
+// aliased (`const p = ports`, `const { fooCache } = ports`) is not followed.
+type OutsideCall = { at: number; text: string };
+const callChainOf = (callee: unknown): string[] => {
+	const names: string[] = [];
+	let node: unknown = callee;
+	while (astNodeIs(node)) {
+		if (node.type === "ChainExpression") node = node.expression;
+		else if (node.type === "TSNonNullExpression") node = node.expression;
+		else if (node.type === "MemberExpression") {
+			if (
+				node.computed === true ||
+				!astNodeIs(node.property) ||
+				node.property.type !== "Identifier"
+			) {
+				return [];
+			}
+			names.unshift(String(node.property.name));
+			node = node.object;
+		} else {
+			return node.type === "Identifier" ? [String(node.name), ...names] : [];
+		}
+	}
+	return [];
+};
+const outsideCallsFind = (
+	callback: AstNode,
+	ports: { names: string[]; object: boolean },
+): OutsideCall[] => {
+	const own = new Set((callback.params as unknown[]).flatMap(patternNames));
+	const found: OutsideCall[] = [];
+	const visit = (node: unknown): void => {
+		if (Array.isArray(node)) {
+			for (const child of node) visit(child);
+			return;
+		}
+		if (!astNodeIs(node)) return;
+		if (node.type === "CallExpression") {
+			const chain = callChainOf(node.callee);
+			const [root = "", first = ""] = chain;
+			const port = ports.object ? first : root;
+			if (
+				ports.names.includes(root) &&
+				!own.has(root) &&
+				chain.length >= (ports.object ? 3 : 2) &&
+				!(port.endsWith("Clock") && chain.at(-1) === "now")
+			) {
+				found.push({ at: node.start, text: chain.join(".") });
+			}
+		}
+		for (const value of Object.values(node)) visit(value);
+	};
+	visit(callback.body);
+	return found;
+};
+const functionNodeIs = (value: unknown): value is AstNode =>
+	astNodeIs(value) && functionTypes.has(value.type);
+const transactionCallsFind = (root: unknown): OutsideCall[] => {
+	const found = new Map<number, OutsideCall>();
+	const visit = (node: unknown, functions: AstNode[]): void => {
+		if (Array.isArray(node)) {
+			for (const child of node) visit(child, functions);
+			return;
+		}
+		if (!astNodeIs(node)) return;
+		if (node.type === "CallExpression") {
+			const [root = "", second, ...rest] = callChainOf(node.callee);
+			const object = second !== undefined && rest.length === 0;
+			const name = object ? second : root;
+			const callback = (node.arguments as unknown[]).find(functionNodeIs);
+			if (callback && name.endsWith("Transaction")) {
+				// `ports.fooTransaction(...)`: the ports are `ports`. `fooTransaction(...)`: the ports are
+				// every name the parameter that destructures `fooTransaction` declares.
+				const declaring = functions
+					.toReversed()
+					.flatMap((fn) => fn.params as unknown[])
+					.find((param) => patternNames(param).includes(name));
+				const names = object
+					? [root]
+					: patternNames(declaring).filter((n) => n !== name);
+				for (const call of outsideCallsFind(callback, { names, object })) {
+					found.set(call.at, call);
+				}
+			}
+		}
+		const inner = functionNodeIs(node) ? [...functions, node] : functions;
+		for (const value of Object.values(node)) visit(value, inner);
+	};
+	visit(root, []);
+	return [...found.values()];
+};
 // Where a path sits: its context, and the context-relative parts (`["domain", "bar.ts"]`).
 const contextOf = (p: string): string | undefined =>
 	/^src\/contexts\/([^/]+)\//.exec(p)?.[1];
@@ -1236,6 +1330,22 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 			reason: (m, f) =>
 				`${f.source.slice(0, m.index).split("\n").length}: ${m[0]} names a vendor; only the src/*-open.ts files do, so move it there and hand callers a neutral handle or setting (docs/agents/vendor-settings.md)`,
 		}),
+
+	// A37: nothing slow or outside Postgres inside a transaction: it holds a connection and its locks,
+	// and the 5 s cap is the only other guard. A Use case calls analytics, the cache, live updates, a
+	// read repository (another connection, blind to the transaction's writes) or an outside service
+	// after the transaction returns, or hands the work to an Event the transaction publishes. Only the
+	// clock's `now` is read on the outer ports. Calls on the callback's own parameter are fine.
+	A37: (files) =>
+		files
+			.filter((f) => applicationUseCaseIs(f.path) && !f.path.includes("-test-"))
+			.flatMap((f) => {
+				const ast = parseAst(f.source, { lang: "ts" });
+				return transactionCallsFind(ast).map(({ at, text }) => {
+					const line = f.source.slice(0, at).split("\n").length;
+					return `${f.path}:${line}: ${text}() runs inside a transaction; call it after the transaction returns, or use the transaction's own ports (a Model's repository, or publish an Event)`;
+				});
+			}),
 
 	// A function that changes its input leaves every caller guessing what it changed, and an error
 	// shows only the state after it. Return a new value instead of editing the one passed in. A

@@ -77,6 +77,7 @@ One context per business area, holding its Models (context-create.md).
 - UI pages live in `src/ui/`. They import contexts only through `index.ts`.
 - `domain/` imports only itself, Zod, `src/{id-schema,sort-list}.ts`, the result Package, authn and id types (A2).
 - A Use case reads the clock port, never `new Date()` or `Date.now()` (A26).
+- Inside a transaction a Use case calls only the clock on its ports; every other port waits until it returns (A37).
 - Use cases return `err()`; they and `domain/` never throw or catch (A27), but for a bug under `// unreachable:` (data.md).
 - A function never edits an input: return a new value, or explain under `// mutates: <why>` (A30).
 - A table column built with another context's id prefix (`postgresIdColumnCreate("order")`) needs that context's `deleted` Event handler (A14). `adapters/inbound/` never calls `.openapi(` on a schema it imports; build its own (A25).
@@ -116,7 +117,6 @@ Other hard rules: no `any`; every Biome and Semgrep suppression states a reason 
 ## Rules no tool checks
 
 - An action calls exactly one write Use case. A loader may call any number of read Use cases across contexts. A Use case writes once if it can.
-- No slow outside calls inside a transaction; the 5 s timeout is the only guard.
 - Track an analytics event after commit, named like the Event for the same change (`invoice.created`). The Model's analytics port lists every name it sends.
 - A scheduled Use case handles everything due as of now, not a fixed batch: one run covers any number of missed ticks, and a repeat changes nothing.
 - Make cut-off work safe to redo (delivery is at least once).

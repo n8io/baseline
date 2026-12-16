@@ -271,6 +271,49 @@ describe("architecture", () => {
 
 	it.each([
 		{
+			body: "export const x = (ports) => async () =>\n\tports.billingTransaction(async (t) => t.invoiceRepository.x(ports.invoiceClock.now()));\n",
+			found: [],
+			name: "the clock and the transaction's own ports",
+		},
+		{
+			body: "export const x = (ports) => async () => {\n\tconst r = await ports.billingTransaction(async (t) => t.invoiceRepository.x());\n\tports.invoiceAnalytics.track({});\n\treturn r;\n};\n",
+			found: [],
+			name: "analytics after the transaction",
+		},
+		{
+			body: "export const x = (ports) => async (input) =>\n\tports.billingTransaction(async (t) => t.invoiceRepository.x(input.lines.map((l) => l.id)));\n",
+			found: [],
+			name: "a call on the Use case's input",
+		},
+		{
+			body: "export const x = (ports) => async () =>\n\tports.billingTransaction<void, never>(async (t) => {\n\t\tawait ports.invoiceReadRepository.list();\n\t\treturn t.invoiceEvents.publish({});\n\t});\n",
+			found: ["ports.invoiceReadRepository.list() runs inside"],
+			name: "a read repository, with type arguments",
+		},
+		{
+			body: "export const x = ({ billingTransaction, invoiceCache, invoiceClock }) => async () =>\n\tbillingTransaction(async (t) => {\n\t\tawait invoiceCache.invalidate(1);\n\t\tinvoiceClock.now();\n\t\treturn t.invoiceRepository.x();\n\t});\n",
+			found: ["invoiceCache.invalidate() runs inside"],
+			name: "destructured ports",
+		},
+		{
+			body: "export const x = (ports) => async () =>\n\tports.billingTransaction(async (t) => t.invoiceRepository.x().then(() => ports.invoiceLiveUpdates.send({})));\n",
+			found: ["ports.invoiceLiveUpdates.send() runs inside"],
+			name: "a call in a chained callback",
+		},
+	])("A37 finds $found with $name", async ({ body, found }) => {
+		const file = await architectureFileCreate(
+			"src/contexts/billing/application/invoice-close.ts",
+			body,
+		);
+		const hits = architectureRules["A37"]?.([file]) ?? [];
+		expect(hits).toHaveLength(found.length);
+		for (const part of found) {
+			expect(hits).toContainEqual(expect.stringContaining(part));
+		}
+	});
+
+	it.each([
+		{
 			body: "export const x = (a: { n: number }) => { a.n = 1; };\n",
 			found: 1,
 			name: "an assigned property",

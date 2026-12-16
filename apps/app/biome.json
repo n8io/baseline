@@ -888,6 +888,15 @@
 			"plugins": ["./lint-plugins/error-message-attribute.grit"]
 		},
 		{
+			"includes": [
+				"src/**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts"
+			],
+			"plugins": ["./lint-plugins/child-process.grit"]
+		},
+		{
 			"includes": ["**"],
 			"plugins": ["./lint-plugins/log-message-literal.grit"]
 		},
