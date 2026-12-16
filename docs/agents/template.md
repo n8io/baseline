@@ -68,6 +68,7 @@ A Template change that should ship needs an `app` changeset, beside one for each
 - `app-ci.yml` is the Template's CI, copied into every Project. A job added, renamed or removed there is a Template major, and `requiredJobs` in `scripts/required-jobs.ts` lists the jobs a new Project's ruleset requires: keep the two equal.
 - `ci.yml`, `release.yml` and `dependabot-automerge.yml` are baseline's own. `test/ci-concurrency.test.ts` holds their triggers, concurrency and token use, and `test/release-workflow.test.ts` the release token.
 - `test/ci-pin.test.ts` holds the `app-ci.yml` pins that move with each Template version (`pnpm run version`), and `test/semgrep-pin.test.ts` the Semgrep snapshot below.
+- `pr-size`, `pr-evidence`, `pr-tier` and `pr-fix-test` are baseline-only jobs: each is in the `ci` gate's `needs` and in `automerge`'s, and runs its script from the base branch's copy. A new Template job would be a major release; these are not.
 - Run `pnpm exec vitest run test/` at the root after any change under `.github/workflows/`.
 
 ## Semgrep rules
@@ -81,7 +82,7 @@ A Template change that should ship needs an `app` changeset, beside one for each
 ## Maintainer scripts
 
 - `pnpm ci:watch <pull request number>` waits on a pull request's checks and prints a status line each minute. A check that was cancelled (a job over its time limit sends no event) counts as red, and its run is re-run once. Exit code 0 is green, 1 red, 2 gave up after an hour. It reads `GITHUB_TOKEN` or `gh auth token`.
-- `pnpm pre-pr` checks the branch against `origin/main` before the pull request opens: size (fails over 1,500 changed lines, lockfiles, changelogs, changesets and generated files excluded), a changeset when a Package's source changed (a warning), and whether a model review is worth running (skipped for Markdown-only diffs).
+- `pnpm pre-pr` checks the branch against `origin/main` before the pull request opens: size (fails over 1,500 changed lines, lockfiles, changelogs, changesets and generated files excluded), a changeset when a Package's source changed (a warning), the risk tier the paths compute (`scripts/pr-tier-rules.ts`), and whether a model review is worth running (skipped for Markdown-only diffs).
 - `pnpm kickoff <issue> --title <title> [--context <path>] [--owns <files>]` prints the kickoff for a ticket thread with the standing model rule and gates, so none of it is retyped. It exits 1, printing nothing, when an open pull request already names the issue.
 - `pnpm release:verify` checks that `app@<version>` and `v<major>` are on origin and that each Package's version is on npmjs with a provenance attestation, retrying a missing version because the registry lags.
 - `pnpm quality:write` rewrites `quality-ratchet.json`, the floor for type casts (`as`, not `as const`), Biome warnings, functions over the cognitive-complexity limit and duplicated lines (jscpd), per Package, the Template, `scripts`, `test` and `site`. `test/quality-ratchet.test.ts` fails when a count rises (lower it in the code, never raise the file) and passes when one falls (a cleanup runs this to lower the floor; a lower count never fails a PR, so PRs do not conflict on the file). `pnpm quality:measure` prints today's counts; the nightly `quality-nightly` workflow keeps one open `tech-debt` issue with the worst hotspots.

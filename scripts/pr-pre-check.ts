@@ -1,5 +1,6 @@
 import { prSizeCount } from "./pr-size-count.ts";
 import { prSizeLimit } from "./pr-size-limit.ts";
+import { prTierOf, prTierOfPath } from "./pr-tier-of.ts";
 
 export type PrPreFile = { added: number; deleted: number; path: string };
 
@@ -41,6 +42,13 @@ export const prPreCheck = (files: PrPreFile[]): PrPreLine[] => {
 		text: docsOnly
 			? "review: skip the model review (Markdown only)"
 			: "review: run one Sonnet review after `pnpm check` and the tests pass",
+	});
+	const paths = files.map((f) => f.path);
+	const tier = prTierOf(paths);
+	const setBy = paths.filter((path) => prTierOfPath(path) === tier).slice(0, 3);
+	lines.push({
+		level: "ok",
+		text: `risk tier: ${tier} (${setBy.join(", ") || "no files"}): write it first under \`## Risk tier\`${tier === "High" ? " and add a `## Why this is safe` section" : ""}`,
 	});
 	return lines;
 };

@@ -289,6 +289,78 @@ jobs:
           test -f scripts/pr-evidence-run.ts || { echo "pr-evidence is not on the base commit yet"; exit 0; }
           node scripts/pr-evidence-run.ts --body="$(gh api "repos/$PULL" --jq '.body // ""')"
 
+  # The risk tier is computed from the changed paths (scripts/pr-tier-rules.ts): the body's `## Risk tier` must not
+  # name a lower one, and a High change needs `## Why this is safe`. The script runs from the base branch's copy, so a
+  # pull request cannot relax the check on itself, and the body is read live, so editing it and re-running the job
+  # is enough. A pull request that adds the script has no base copy yet and uses its own, once.
+  # The release bot's and Dependabot's pull requests have no template body. Always runs (a skipped job fails the gate).
+  pr-tier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      RUN_TIER: ${{ github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    steps:
+      - if: env.RUN_TIER == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - if: env.RUN_TIER == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - if: env.RUN_TIER == 'true'
+        env:
+          BASE: ${{ format('origin/{0}', github.base_ref) }}
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          guard="$RUNNER_TEMP/guard-tier"
+          git worktree add --detach "$guard" "$BASE"
+          [ -f "$guard/scripts/pr-tier-run.ts" ] || guard="$PWD"
+          node "$guard/scripts/pr-tier-run.ts" --base "$BASE" --body="$(gh api "repos/$PULL" --jq '.body // ""')"
+
+  # A bug fix (title starts with 🐛 or 🚑) starts with a committed failing test: its first commit changes test files
+  # only, and no later commit edits them unless the body names the path under `## Failing test changed` with a reason
+  # (scripts/pr-fix-test-check.ts). It lists the pull request's own commits, so it checks out the head, not the merge
+  # commit, with full history. The script runs from the base branch's copy; the title and body are read live with
+  # gh api and never put in a shell line. The release bot's and Dependabot's pull requests are exempt.
+  # Always runs (a skipped job fails the gate).
+  pr-fix-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      RUN_FIX_TEST: ${{ github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    steps:
+      - if: env.RUN_FIX_TEST == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - if: env.RUN_FIX_TEST == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - if: env.RUN_FIX_TEST == 'true'
+        env:
+          BASE: ${{ format('origin/{0}', github.base_ref) }}
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          guard="$RUNNER_TEMP/guard-fix-test"
+          git worktree add --detach "$guard" "$BASE"
+          [ -f "$guard/scripts/pr-fix-test-run.ts" ] || guard="$PWD"
+          node "$guard/scripts/pr-fix-test-run.ts" --base "$BASE" --head HEAD --title="$(gh api "repos/$PULL" --jq '.title')" --body="$(gh api "repos/$PULL" --jq '.body // ""')"
+
   # A dependency a pull request adds must be on npm and first published longer ago than minimumReleaseAge, as in
   # Project CI (app-ci.yml): a name an agent made up fails here. The check runs from the base branch's copy.
   # Always runs, so the gate sees a result; only a pull request has a base to compare with.
@@ -459,7 +531,9 @@ jobs:
         integration,
         packages,
         pr-evidence,
+        pr-fix-test,
         pr-size,
+        pr-tier,
         render,
         render-and-test,
         sast,
@@ -488,7 +562,9 @@ jobs:
         integration,
         packages,
         pr-evidence,
+        pr-fix-test,
         pr-size,
+        pr-tier,
         render,
         render-and-test,
         sast,

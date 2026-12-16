@@ -4,7 +4,7 @@ Read when you open, review or merge a pull request. [workflow.md](workflow.md) h
 
 ## Risk tiers
 
-The author names the tier in the pull request template. A change touching more than one tier takes the highest.
+The tier is computed from the changed paths, highest wins: `pnpm pre-pr` prints it and `pr-tier` fails a body whose `## Risk tier` names a lower one (a higher one is fine). `scripts/pr-tier-rules.ts` holds the path table; the table below says what each tier needs. A High change also fills `## Why this is safe` in the body.
 
 | Tier   | Changes                                                                                                                   | Needs before merge                                                                                                                                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -15,8 +15,9 @@ The author names the tier in the pull request template. A change touching more t
 ## Before merge, beyond green tests
 
 - `ci` is green. Never merge red CI, retry a flake or skip a check; fix the root cause.
-- The pull request body follows the template: tier, what and why, evidence, removed tests, explainer.
+- The pull request body follows the template: tier (computed; `pr-tier` checks it, and a High change needs `## Why this is safe`), what and why, evidence, removed tests, explainer.
 - Evidence is commands run with their output, not "tested". A UI change adds before and after screenshots in the body, never in git.
+- A bug fix (title starts with 🐛 or 🚑) commits its failing test first, alone, and never edits that test afterwards; `pr-fix-test` fails otherwise unless the body names the path under `## Failing test changed` with the reason. It runs from `main`'s copy.
 - A test removed, moved out of the test pattern or thinned, or a changed Vitest `include`/`exclude`, is named by path under `## Removed tests` with the reason; `tests-weakened` fails for any file not named. `tests-weakened`, `pr-size` and the quality-floor check (`quality-base-run.ts`: ratchet counts, Stryker `break`, suppression comments) run from `main`'s copy, and the `ci` gate fails on a rerun.
 - A diff over 1,500 changed non-generated lines is split first; `pr-size` fails above it.
 - The `## Evidence` section holds a code block with a `$ command` line and its output; `pr-evidence` fails without both (it runs from the base commit and reads the live body, so edit the body and re-run the job).
@@ -44,4 +45,4 @@ Feedback that repeats becomes a lint rule or a test, never more prose here.
 
 ## Why zero required approvals
 
-The main ruleset requires the `ci` gate and no approving review. Agents write all the code and a lone maintainer cannot read every change in time, so a required approval would be a click, not a review. The gate does the work: it needs every job, and fails on a failure, a cancel or an unexpected skip. Risk tiers keep human attention where a mistake costs most (high tier), and the deterministic checks (lint, ratchets, `tests-weakened`, `pr-size`) catch what a tired reader misses. Squash-only merges keep `main` linear.
+The main ruleset requires the `ci` gate and no approving review. Agents write all the code and a lone maintainer cannot read every change in time, so a required approval would be a click, not a review. The gate does the work: it needs every job, and fails on a failure, a cancel or an unexpected skip. Risk tiers (computed, not chosen) keep human attention where a mistake costs most (high tier), and the deterministic checks (lint, ratchets, `tests-weakened`, `pr-size`, `pr-tier`, `pr-fix-test`) catch what a tired reader misses. Squash-only merges keep `main` linear.
