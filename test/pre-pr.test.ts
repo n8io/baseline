@@ -40,4 +40,19 @@ describe("pre-pr", () => {
 			prPreCheck([file("docs/a.md"), file("scripts/b.ts")])[2]?.text,
 		).toContain("Sonnet");
 	});
+
+	it("prints the computed risk tier from the changed paths", () => {
+		expect(prPreCheck([file("docs/a.md")])[3]?.text).toContain(
+			"risk tier: Low",
+		);
+		expect(prPreCheck([file("scripts/b.ts")])[3]?.text).toContain(
+			"risk tier: Medium",
+		);
+		expect(
+			prPreCheck([file("docs/a.md"), file("AGENTS.md")])[3]?.text,
+		).toContain("risk tier: High (AGENTS.md)");
+		expect(prPreCheck([file("AGENTS.md")])[3]?.text).toContain(
+			"`## Why this is safe`",
+		);
+	});
 });
