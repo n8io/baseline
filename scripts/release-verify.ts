@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import semver from "semver";
 import { argsParse } from "../apps/app/scripts/args.ts";
 import { retryUntil } from "../apps/app/scripts/retry-until.ts";
 
@@ -24,7 +25,7 @@ export const releaseVerifyTagsMissing = ({
 			.map((line) => line.split("\t")[1]?.replace(/^refs\/tags\//, ""))
 			.filter((tag): tag is string => tag !== undefined),
 	);
-	return [`app@${version}`, `v${version.split(".")[0]}`].filter(
+	return [`app@${version}`, `v${semver.major(version)}`].filter(
 		(tag) => !tags.has(tag),
 	);
 };

@@ -3,6 +3,7 @@ import { httpErrorHandle, httpRouterCreate } from "@n8io/baseline-http";
 import { idCreate } from "@n8io/baseline-id";
 import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { describe, expect, it } from "vitest";
+import { clockMemoryCreate } from "../../../../clock.ts";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
 import { cursorSchemaLengthMax } from "../../../../cursor-schema.ts";
@@ -22,16 +23,22 @@ const setup = () => {
 		if (actor) c.set("actor", actor);
 		await next();
 	});
-	for (const { path, router } of contextsCreate(connections).fooContext
-		.routes) {
+	const clock = clockMemoryCreate();
+	const { routes, useCases } = contextsCreate({
+		...connections,
+		clock,
+	}).fooContext;
+	for (const { path, router } of routes) {
 		app.route(path, router);
 	}
 	const send = ({
 		body,
+		headers,
 		method = "GET",
 		path,
 	}: {
 		body?: unknown;
+		headers?: Record<string, string>;
 		method?: string;
 		path: string;
 	}) =>
@@ -42,6 +49,7 @@ const setup = () => {
 					method === "PATCH"
 						? "application/merge-patch+json"
 						: "application/json",
+				...headers,
 			},
 			method,
 		});
@@ -49,8 +57,22 @@ const setup = () => {
 		(await (
 			await send({ path: "/", method: "POST", body: { name } })
 		).json()) as { id: string };
+	// The ETag of a foo, and a PATCH that renames it, optionally on an If-Match.
+	const etagOf = async (id: string) =>
+		(await send({ path: `/${id}` })).headers.get("etag") ?? "";
+	const patch = (id: string, name: string, ifMatch?: string) =>
+		send({
+			path: `/${id}`,
+			method: "PATCH",
+			body: { name },
+			headers: ifMatch === undefined ? {} : { "If-Match": ifMatch },
+		});
 	return {
 		app,
+		clock,
+		etagOf,
+		patch,
+		useCases,
 		as: (next: Actor | undefined) => {
 			actor = next;
 		},
@@ -72,6 +94,12 @@ const problem = ({
 	status,
 	title,
 	type: `/problems/${code.replaceAll(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}`,
+});
+
+const preconditionFailed = problem({
+	code: "FooPreconditionFailed",
+	status: 412,
+	title: "Precondition Failed",
 });
 
 describe("POST /", () => {
@@ -413,6 +441,16 @@ describe("GET /{fooId}", () => {
 		expect(await res.json()).toMatchObject({ id, name: "alpha" });
 	});
 
+	it("answers a strong ETag that a second read repeats", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const first = await send({ path: `/${id}` });
+		const second = await send({ path: `/${id}` });
+
+		expect(first.headers.get("etag")).toMatch(/^"[\w-]{43}"$/);
+		expect(second.headers.get("etag")).toBe(first.headers.get("etag"));
+	});
+
 	it("answers 404 FooNotFound for an unknown id", async () => {
 		const { send } = setup();
 		const res = await send({ path: `/${idCreate("foo")}` });
@@ -449,6 +487,44 @@ describe("PATCH /{fooId}", () => {
 		expect(res.status).toBe(200);
 		expect(await res.json()).toMatchObject({ id, name: "beta" });
 	});
+
+	it("answers the new ETag, which a GET repeats", async () => {
+		const { create, etagOf, patch } = setup();
+		const { id } = await create("alpha");
+		const before = await etagOf(id);
+		const res = await patch(id, "beta");
+
+		expect(res.headers.get("etag")).not.toBe(before);
+		expect(await etagOf(id)).toBe(res.headers.get("etag"));
+	});
+
+	it("renames when If-Match lists the current ETag among others", async () => {
+		const { create, etagOf, patch } = setup();
+		const { id } = await create("alpha");
+
+		expect(
+			(await patch(id, "beta", `"other", ${await etagOf(id)}`)).status,
+		).toBe(200);
+	});
+
+	it.each([
+		["a stale ETag", async () => '"stale"'],
+		["a weak ETag", async (etag: string) => `W/${etag}`],
+	])(
+		"answers 412 FooPreconditionFailed for %s, and keeps the name",
+		async (_, ifMatch) => {
+			const { create, etagOf, patch, send } = setup();
+			const { id } = await create("alpha");
+			const res = await patch(id, "beta", await ifMatch(await etagOf(id)));
+
+			expect(res.status).toBe(412);
+			expect(res.headers.get("content-type")).toBe("application/problem+json");
+			expect(await res.json()).toStrictEqual(preconditionFailed);
+			expect(await (await send({ path: `/${id}` })).json()).toMatchObject({
+				name: "alpha",
+			});
+		},
+	);
 
 	it("answers 404 FooNotFound", async () => {
 		const { send } = setup();
@@ -506,6 +582,35 @@ describe("DELETE /{fooId}", () => {
 		expect(res.status).toBe(204);
 		expect(await res.text()).toBe("");
 		expect((await send({ path: `/${id}` })).status).toBe(404);
+	});
+
+	it("deletes when If-Match is *", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+
+		expect(
+			(
+				await send({
+					path: `/${id}`,
+					method: "DELETE",
+					headers: { "If-Match": "*" },
+				})
+			).status,
+		).toBe(204);
+	});
+
+	it("answers 412 FooPreconditionFailed for a stale If-Match, and keeps the foo", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const res = await send({
+			path: `/${id}`,
+			method: "DELETE",
+			headers: { "If-Match": '"stale"' },
+		});
+
+		expect(res.status).toBe(412);
+		expect(await res.json()).toStrictEqual(preconditionFailed);
+		expect((await send({ path: `/${id}` })).status).toBe(200);
 	});
 
 	it("answers 404 FooNotFound", async () => {

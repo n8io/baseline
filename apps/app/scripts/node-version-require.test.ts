@@ -3,14 +3,21 @@ import {
 	copyFileSync,
 	mkdirSync,
 	mkdtempDisposableSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(["./node-version-require.ts"], { query: "?raw" });
+
+// The copy resolves `semver` from its own folder, so the folder links the one this checkout installed.
+const semverFolder = dirname(
+	createRequire(import.meta.url).resolve("semver/package.json"),
+);
 
 const guard = new URL("./node-version-require.ts", import.meta.url).pathname;
 
@@ -24,6 +31,8 @@ const scriptRun = (node: string) => {
 	);
 	const copy = join(folder.path, "scripts/node-version-require.ts");
 	copyFileSync(guard, copy);
+	mkdirSync(join(folder.path, "node_modules"));
+	symlinkSync(semverFolder, join(folder.path, "node_modules/semver"), "dir");
 	return spawnSync(
 		process.execPath,
 		["--import", copy, "-e", "console.log('ran')"],

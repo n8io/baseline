@@ -22,6 +22,19 @@ describe("cliCreate", () => {
 		});
 	});
 
+	it("sends a header field as a request header, never as a query or body field", async () => {
+		const { stdout } = await cli.run(
+			["foo", "update", "--id", "f", "--if-match", '"abc"'],
+			{ env: { ACME_APP_URL: url } },
+		);
+		expect(JSON.parse(stdout).args).toEqual([
+			"f",
+			{},
+			null,
+			{ baseUrl: url, headers: { "If-Match": '"abc"' } },
+		]);
+	});
+
 	it("passes path fields in path order, then the query, then the request", async () => {
 		const assign = await cli.run([
 			"invoice-line",

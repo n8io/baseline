@@ -160,7 +160,13 @@ describe("cliCommandsRead", () => {
 		const [, , get, update, assign] = cliCommandsRead(cliTestDocument);
 		expect(
 			update?.fields.map(({ in: where, name }) => `${where} ${name}`),
-		).toEqual(["path id", "query dry", "body ids", "body note"]);
+		).toEqual([
+			"path id",
+			"query dry",
+			"header If-Match",
+			"body ids",
+			"body note",
+		]);
 		expect(get?.fields.map(({ name }) => name)).toEqual(["id"]);
 		expect(assign?.fields.map(({ name }) => name)).toEqual([
 			"invoiceLineId",
@@ -217,6 +223,7 @@ describe("cliCommandsRead field kinds", () => {
 		).toEqual([
 			{ itemKind: undefined, kind: "string", name: "id" },
 			{ itemKind: undefined, kind: "boolean", name: "dry" },
+			{ itemKind: undefined, kind: "string", name: "If-Match" },
 			{ itemKind: "number", kind: "array", name: "ids" },
 			{ itemKind: undefined, kind: "string", name: "note" },
 		]);
@@ -224,7 +231,7 @@ describe("cliCommandsRead field kinds", () => {
 });
 
 describe("cliCommandsRead refusals", () => {
-	it("refuses a command the CLI keeps for itself and a header parameter", () => {
+	it("refuses a command the CLI keeps for itself and a cookie parameter", () => {
 		expect(() =>
 			cliCommandsRead(
 				operationDocument({ operationId: "loginGet", tags: ["login"] }),
@@ -234,13 +241,13 @@ describe("cliCommandsRead refusals", () => {
 			cliCommandsRead(
 				operationDocument({
 					operationId: "fooCreate",
-					parameters: [{ in: "header", name: "x-tenant" }],
+					parameters: [{ in: "cookie", name: "x-tenant" }],
 					tags: ["foo"],
 				}),
 			),
 		).toThrow(
 			new TypeError(
-				"cliCreate: document fooCreate has a header parameter, x-tenant; the CLI sends only path, query and body fields",
+				"cliCreate: document fooCreate has a cookie parameter, x-tenant; the CLI sends only path, query, header and body fields",
 			),
 		);
 	});
@@ -259,6 +266,18 @@ const parameterField = (
 			tags: ["foo"],
 		}),
 	})[0]?.fields[0];
+
+describe("cliCommandsRead header parameters", () => {
+	it("reads a header parameter as a header field named for the header", () => {
+		expect(
+			parameterField({
+				in: "header",
+				name: "If-Match",
+				schema: { type: "string" },
+			}),
+		).toMatchObject({ flag: "if-match", in: "header", name: "If-Match" });
+	});
+});
 
 describe("cliCommandsRead methods", () => {
 	it("reads every HTTP method's operation, in a fixed order, and skips a path item that is null", () => {

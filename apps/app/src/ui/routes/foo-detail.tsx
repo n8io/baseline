@@ -242,7 +242,9 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
 					? "This foo does not exist."
 					: type === "FooForbidden"
 						? "You can't change this foo."
-						: "Something went wrong."}
+						: type === "FooPreconditionFailed"
+							? "This foo changed since you read it. Reload and try again."
+							: "Something went wrong."}
 			</PageTitle>
 			<Link className="underline" to={href("/foos")}>
 				Back to foos

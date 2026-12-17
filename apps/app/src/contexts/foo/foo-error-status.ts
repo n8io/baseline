@@ -6,4 +6,5 @@ export const fooErrorStatus = {
 	FooForbidden: 403,
 	FooNameTaken: 409,
 	FooNotFound: 404,
+	FooPreconditionFailed: 412,
 } as const satisfies Record<FooError["type"], number>;

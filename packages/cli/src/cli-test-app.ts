@@ -78,6 +78,7 @@ export const cliTestDocument: CliDocument = {
 						schema: { type: "string" },
 					},
 					{ in: "query", name: "dry", schema: { type: "boolean" } },
+					{ in: "header", name: "If-Match", schema: { type: "string" } },
 				],
 				requestBody: {
 					content: {

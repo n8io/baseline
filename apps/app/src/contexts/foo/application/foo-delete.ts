@@ -1,21 +1,34 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { err, ok, type Result } from "@n8io/baseline-result";
 import { telemetrySpanAttributesSet } from "@n8io/baseline-telemetry/span";
-import { FooForbiddenError, FooNotFoundError } from "../domain/errors.ts";
-import { type FooDeleteInput, fooCanDelete } from "../domain/foo.ts";
+import {
+	FooForbiddenError,
+	FooNotFoundError,
+	FooPreconditionFailedError,
+} from "../domain/errors.ts";
+import {
+	type FooDeleteInput,
+	type FooPreconditionInput,
+	fooCanDelete,
+} from "../domain/foo.ts";
 import type { FooPorts } from "./ports.ts";
 
 export const fooDelete =
 	(ports: FooPorts) =>
 	async (
 		actor: Actor,
-		input: FooDeleteInput,
-	): Promise<Result<void, FooNotFoundError | FooForbiddenError>> => {
+		input: FooDeleteInput & FooPreconditionInput,
+	): Promise<
+		Result<
+			void,
+			FooNotFoundError | FooForbiddenError | FooPreconditionFailedError
+		>
+	> => {
 		telemetrySpanAttributesSet({ "baseline.foo.id": input.fooId });
 		// invariant: a Bar never outlives its Foo, so its Bars go in the same transaction.
 		const result = await ports.fooTransaction<
 			void,
-			FooNotFoundError | FooForbiddenError
+			FooNotFoundError | FooForbiddenError | FooPreconditionFailedError
 		>(async (transaction) => {
 			// Locks the row, so a concurrent delete waits and then finds nothing.
 			const foo = await transaction.fooRepository.findByIdForUpdate(
@@ -24,6 +37,10 @@ export const fooDelete =
 			if (!foo) return err(new FooNotFoundError(input.fooId));
 			if (!fooCanDelete(foo, actor)) {
 				return err(new FooForbiddenError(input.fooId));
+			}
+			// Against the locked foo, in this transaction: a concurrent write cannot slip in between.
+			if (input.precondition && !input.precondition(foo)) {
+				return err(new FooPreconditionFailedError(input.fooId));
 			}
 			await transaction.barRepository.deleteByFooId(foo.id);
 			const deleted = await transaction.fooRepository.delete(foo.id);

@@ -34,7 +34,19 @@ export const FooUpdateInput = z.object({
 });
 export type FooUpdateInput = Readonly<z.infer<typeof FooUpdateInput>>;
 
-export const FooDeleteInput = z.object({ fooId: idSchemaCreate("foo") });
+// A condition on the foo as it stands when the write runs, such as an If-Match header (RFC 9110
+// 13.1.1) the API turns into a test of the foo's ETag. A Use case checks it on the foo it locked,
+// inside its transaction, so a concurrent write cannot slip in between; false is
+// FooPreconditionFailedError. Left out, the write is unconditional. Not part of the input schemas:
+// a function, so only code, never a request body, supplies it.
+export type FooPrecondition = (foo: Foo) => boolean;
+export type FooPreconditionInput = {
+	readonly precondition?: FooPrecondition | null;
+};
+
+export const FooDeleteInput = z.object({
+	fooId: idSchemaCreate("foo"),
+});
 export type FooDeleteInput = Readonly<z.infer<typeof FooDeleteInput>>;
 
 // The page size bounds. The API's query schema reuses them: it coerces text, so it cannot reuse the schema.

@@ -27,7 +27,7 @@ export type CliDocument = {
 /** How a flag's text becomes a value. */
 type CliFieldKind = "array" | "boolean" | "json" | "number" | "string";
 
-/** One flag of a command: a path, query or body field. */
+/** One flag of a command: a path, query, header or body field. */
 export type CliField = {
 	/** The values the schema allows (its `enum`), as text; for an array, its items' values. */
 	choices?: readonly string[];
@@ -36,7 +36,7 @@ export type CliField = {
 	/** The parameter's or schema's `description`. */
 	description?: string;
 	flag: string;
-	in: "body" | "path" | "query";
+	in: "body" | "header" | "path" | "query";
 	/** An array's item kind. */
 	itemKind?: CliFieldKind;
 	kind: CliFieldKind;
@@ -217,18 +217,24 @@ const fieldsRead = ({
 		).values(),
 	];
 	const other = parameters.find(
-		(parameter) => parameter["in"] !== "path" && parameter["in"] !== "query",
+		(parameter) =>
+			parameter["in"] !== "path" &&
+			parameter["in"] !== "query" &&
+			parameter["in"] !== "header",
 	);
 	if (other !== undefined) {
 		throw new TypeError(
-			`cliCreate: document ${String(operation["operationId"])} has a ${String(other["in"])} parameter, ${String(other["name"])}; the CLI sends only path, query and body fields`,
+			`cliCreate: document ${String(operation["operationId"])} has a ${String(other["in"])} parameter, ${String(other["name"])}; the CLI sends only path, query, header and body fields`,
 		);
 	}
 	const parameterFields = parameters
 		.map(
 			(parameter): CliField => ({
 				flag: cliKebab(String(parameter["name"])),
-				in: parameter["in"] === "path" ? "path" : "query",
+				in:
+					parameter["in"] === "path" || parameter["in"] === "header"
+						? parameter["in"]
+						: "query",
 				// A path parameter without a schema is still text.
 				...(parameter["schema"] === undefined && parameter["in"] === "path"
 					? { kind: "string" }

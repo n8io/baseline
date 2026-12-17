@@ -122,4 +122,44 @@ describe("fooUpdate", () => {
 			value: foo,
 		});
 	});
+
+	it("renames only when the precondition holds, and otherwise keeps the name", async () => {
+		const { foo, useCases } = await setup();
+
+		const refused = await useCases.fooUpdate(owner, {
+			fooId: foo.id,
+			name: "beta",
+			precondition: () => false,
+		});
+		const kept = await useCases.fooGet(owner, { fooId: foo.id });
+		const held = await useCases.fooUpdate(owner, {
+			fooId: foo.id,
+			name: "beta",
+			precondition: (locked) => locked.name === "alpha",
+		});
+
+		expect(refused).toEqual(
+			err(expect.objectContaining({ type: "FooPreconditionFailed" })),
+		);
+		expect(kept).toEqual({ ok: true, value: foo });
+		expect(held).toEqual({
+			ok: true,
+			value: expect.objectContaining({ name: "beta" }),
+		});
+	});
+
+	it("tests the precondition on the locked foo: of two writes that read the same name, one loses", async () => {
+		const { foo, useCases } = await setup();
+		const precondition = (locked: { name: string }) => locked.name === "alpha";
+
+		const [first, second] = await Promise.all([
+			useCases.fooUpdate(owner, { fooId: foo.id, name: "beta", precondition }),
+			useCases.fooUpdate(owner, { fooId: foo.id, name: "gamma", precondition }),
+		]);
+
+		expect(first.ok).toBe(true);
+		expect(second).toEqual(
+			err(expect.objectContaining({ type: "FooPreconditionFailed" })),
+		);
+	});
 });
