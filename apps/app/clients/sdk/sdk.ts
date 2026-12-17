@@ -165,6 +165,20 @@ export type FooUpdate409 = {
 	errors?: FooUpdate409ErrorsItem[];
 };
 
+export type FooUpdate412ErrorsItem = {
+	pointer: string;
+	detail: string;
+};
+
+export type FooUpdate412 = {
+	type: string;
+	status: number;
+	title: string;
+	code: string;
+	traceId?: string;
+	errors?: FooUpdate412ErrorsItem[];
+};
+
 export type FooDelete403ErrorsItem = {
 	pointer: string;
 	detail: string;
@@ -191,6 +205,20 @@ export type FooDelete404 = {
 	code: string;
 	traceId?: string;
 	errors?: FooDelete404ErrorsItem[];
+};
+
+export type FooDelete412ErrorsItem = {
+	pointer: string;
+	detail: string;
+};
+
+export type FooDelete412 = {
+	type: string;
+	status: number;
+	title: string;
+	code: string;
+	traceId?: string;
+	errors?: FooDelete412ErrorsItem[];
 };
 
 export type BarCreate403ErrorsItem = {
@@ -419,6 +447,11 @@ export type fooUpdateResponse409 = {
 	status: 409;
 };
 
+export type fooUpdateResponse412 = {
+	data: FooUpdate412;
+	status: 412;
+};
+
 export type fooUpdateResponseSuccess = fooUpdateResponse200 & {
 	headers: Headers;
 };
@@ -426,6 +459,7 @@ export type fooUpdateResponseError = (
 	| fooUpdateResponse403
 	| fooUpdateResponse404
 	| fooUpdateResponse409
+	| fooUpdateResponse412
 ) & {
 	headers: Headers;
 };
@@ -472,12 +506,18 @@ export type fooDeleteResponse404 = {
 	status: 404;
 };
 
+export type fooDeleteResponse412 = {
+	data: FooDelete412;
+	status: 412;
+};
+
 export type fooDeleteResponseSuccess = fooDeleteResponse204 & {
 	headers: Headers;
 };
 export type fooDeleteResponseError = (
 	| fooDeleteResponse403
 	| fooDeleteResponse404
+	| fooDeleteResponse412
 ) & {
 	headers: Headers;
 };

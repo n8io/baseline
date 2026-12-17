@@ -252,6 +252,16 @@
 				"responses": {
 					"200": {
 						"description": "The foo",
+						"headers": {
+							"ETag": {
+								"schema": {
+									"type": "string",
+									"description": "The strong ETag of this representation (RFC 9110 8.8.3)."
+								},
+								"required": true,
+								"description": "The strong ETag of this representation (RFC 9110 8.8.3)."
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": { "$ref": "#/components/schemas/FooResponse" }
@@ -305,6 +315,16 @@
 						"required": true,
 						"name": "fooId",
 						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"description": "ETags from an earlier read, or *. The write answers 412 when none matches the foo's current ETag; left out, it is unconditional."
+						},
+						"required": false,
+						"description": "ETags from an earlier read, or *. The write answers 412 when none matches the foo's current ETag; left out, it is unconditional.",
+						"name": "If-Match",
+						"in": "header"
 					}
 				],
 				"requestBody": {
@@ -318,6 +338,16 @@
 				"responses": {
 					"200": {
 						"description": "Updated",
+						"headers": {
+							"ETag": {
+								"schema": {
+									"type": "string",
+									"description": "The strong ETag of this representation (RFC 9110 8.8.3)."
+								},
+								"required": true,
+								"description": "The strong ETag of this representation (RFC 9110 8.8.3)."
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": { "$ref": "#/components/schemas/FooResponse" }
@@ -419,6 +449,38 @@
 								}
 							}
 						}
+					},
+					"412": {
+						"description": "FooPreconditionFailed",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"type": { "type": "string" },
+										"status": { "type": "integer" },
+										"title": { "type": "string" },
+										"code": {
+											"type": "string",
+											"x-extensible-enum": ["FooPreconditionFailed"]
+										},
+										"traceId": { "type": "string" },
+										"errors": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"pointer": { "type": "string" },
+													"detail": { "type": "string" }
+												},
+												"required": ["pointer", "detail"]
+											}
+										}
+									},
+									"required": ["type", "status", "title", "code"]
+								}
+							}
+						}
 					}
 				}
 			},
@@ -435,6 +497,16 @@
 						"required": true,
 						"name": "fooId",
 						"in": "path"
+					},
+					{
+						"schema": {
+							"type": "string",
+							"description": "ETags from an earlier read, or *. The write answers 412 when none matches the foo's current ETag; left out, it is unconditional."
+						},
+						"required": false,
+						"description": "ETags from an earlier read, or *. The write answers 412 when none matches the foo's current ETag; left out, it is unconditional.",
+						"name": "If-Match",
+						"in": "header"
 					}
 				],
 				"responses": {
@@ -484,6 +556,38 @@
 										"code": {
 											"type": "string",
 											"x-extensible-enum": ["FooNotFound"]
+										},
+										"traceId": { "type": "string" },
+										"errors": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"pointer": { "type": "string" },
+													"detail": { "type": "string" }
+												},
+												"required": ["pointer", "detail"]
+											}
+										}
+									},
+									"required": ["type", "status", "title", "code"]
+								}
+							}
+						}
+					},
+					"412": {
+						"description": "FooPreconditionFailed",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"type": { "type": "string" },
+										"status": { "type": "integer" },
+										"title": { "type": "string" },
+										"code": {
+											"type": "string",
+											"x-extensible-enum": ["FooPreconditionFailed"]
 										},
 										"traceId": { "type": "string" },
 										"errors": {
