@@ -7,6 +7,7 @@ import {
 	type RedisClientOptions as NodeRedisClientOptions,
 } from "redis";
 import { redisLoggerDefault as logger } from "./redis-logger-default.ts";
+import { redisReconnectDelay } from "./redis-reconnect-delay.ts";
 
 // node-redis's own options for EVALSHA take mutable arrays.
 type RedisEvalOptions = { arguments: string[]; keys: string[] };
@@ -164,7 +165,9 @@ export const redisClientCreate = async ({
 			...settings.socket,
 			connectTimeout: redisConnectTimeoutMs,
 			reconnectStrategy: (retries: number) =>
-				connected ? Math.min(retries * 100, 2_000) : false,
+				connected
+					? redisReconnectDelay({ random: Math.random, retries })
+					: false,
 		},
 		url,
 	});

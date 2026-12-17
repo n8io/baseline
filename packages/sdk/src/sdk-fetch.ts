@@ -132,6 +132,23 @@ const callResolve = <E extends string>({
 	};
 };
 
+// The request URL: the call's path and query under the base URL's own path, built with the WHATWG
+// URL API (a base of `https://host/api/` and a call of `/foos?x=1` is `https://host/api/foos?x=1`).
+const targetCreate = ({
+	baseUrl,
+	url,
+}: {
+	baseUrl: string;
+	url: string;
+}): string => {
+	const target = new URL(baseUrl);
+	const call = new URL(url, target.origin);
+	target.pathname = `${target.pathname.replace(/\/+$/, "")}${call.pathname}`;
+	target.search = call.search;
+	target.hash = "";
+	return target.href;
+};
+
 // A token never goes over plain http to a host that is not loopback.
 const tokenTargetCheck = ({
 	target,
@@ -308,7 +325,7 @@ export const sdkFetchCreate = <E extends string = never>(
 		optionsCheck({ caller: "sdkFetch", options: call });
 		const baseUrl = baseUrlResolve({ call, configured, environments });
 		const resolved = callResolve({ baseUrl, call, configured });
-		const target = `${baseUrl.replace(/\/+$/, "")}${url}`;
+		const target = targetCreate({ baseUrl, url });
 		tokenTargetCheck({ target, token: resolved.token });
 		// Bounds the body read too, which ky's own totalTimeout does not cover once it returns.
 		const totalSignal = AbortSignal.timeout(resolved.totalTimeoutMs);

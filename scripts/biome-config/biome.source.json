@@ -502,6 +502,10 @@
 		{
 			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
 			"plugins": ["./lint-plugins/log-secret-field.grit"]
+		},
+		{
+			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
+			"plugins": ["./lint-plugins/log-field-semconv.grit"]
 		}
 	],
 	"linter": {

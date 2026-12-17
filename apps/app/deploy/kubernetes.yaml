@@ -93,6 +93,16 @@ spec:
   selector: { app: app-server }
   ports:
     - { port: 80, targetPort: http }
+---
+# A node drain evicts one server pod at a time, so the other keeps answering.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: app-server
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: app-server }
 # piece-start: queue
 ---
 apiVersion: apps/v1

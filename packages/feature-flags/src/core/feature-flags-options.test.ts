@@ -92,15 +92,9 @@ describe("featureFlagsOptionsDomainCreate", () => {
 		);
 	});
 
-	it("names it feature-flags, a time, a count that goes up by one, and a random word", () => {
-		const parts = (name: string) => name.split("-");
-		const first = parts(featureFlagsOptionsDomainCreate());
-		const second = parts(featureFlagsOptionsDomainCreate());
-		expect(first).toHaveLength(5);
-		expect(first.slice(0, 2)).toEqual(["feature", "flags"]);
-		expect(first[4]).toMatch(/^[0-9a-z]+$/);
-		expect(Number.parseInt(second[3] ?? "", 36)).toBe(
-			Number.parseInt(first[3] ?? "", 36) + 1,
+	it("names it feature-flags and a UUID (RFC 9562)", () => {
+		expect(featureFlagsOptionsDomainCreate()).toMatch(
+			/^feature-flags-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
 		);
 	});
 });

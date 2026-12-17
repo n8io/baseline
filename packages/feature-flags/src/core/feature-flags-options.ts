@@ -44,10 +44,6 @@ export const featureFlagsOptionsTimeoutMsResolve = ({
 	return readyTimeoutMs;
 };
 
-let domainCount = 0;
-
 /** A name for one instance's own OpenFeature domain, so instances never share a context. */
-export const featureFlagsOptionsDomainCreate = (): string => {
-	domainCount += 1;
-	return `feature-flags-${Date.now().toString(36)}-${domainCount.toString(36)}-${Math.random().toString(36).slice(2)}`;
-};
+export const featureFlagsOptionsDomainCreate = (): string =>
+	`feature-flags-${crypto.randomUUID()}`;

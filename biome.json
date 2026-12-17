@@ -97,6 +97,10 @@
 			"plugins": ["./apps/app/lint-plugins/log-secret-field.grit"]
 		},
 		{
+			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
+			"plugins": ["./apps/app/lint-plugins/log-field-semconv.grit"]
+		},
+		{
 			"includes": [
 				"**",
 				"!packages/telemetry/**",
