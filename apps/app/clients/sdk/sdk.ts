@@ -101,6 +101,7 @@ export type FooCreate409ErrorsItem = {
 };
 
 export type FooCreate409 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -114,6 +115,7 @@ export type FooGet404ErrorsItem = {
 };
 
 export type FooGet404 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -127,6 +129,7 @@ export type FooUpdate403ErrorsItem = {
 };
 
 export type FooUpdate403 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -140,6 +143,7 @@ export type FooUpdate404ErrorsItem = {
 };
 
 export type FooUpdate404 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -153,6 +157,7 @@ export type FooUpdate409ErrorsItem = {
 };
 
 export type FooUpdate409 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -166,6 +171,7 @@ export type FooDelete403ErrorsItem = {
 };
 
 export type FooDelete403 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -179,6 +185,7 @@ export type FooDelete404ErrorsItem = {
 };
 
 export type FooDelete404 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -192,6 +199,7 @@ export type BarCreate403ErrorsItem = {
 };
 
 export type BarCreate403 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -205,6 +213,7 @@ export type BarCreate404ErrorsItem = {
 };
 
 export type BarCreate404 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -218,6 +227,7 @@ export type BarCreate409ErrorsItem = {
 };
 
 export type BarCreate409 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -231,6 +241,7 @@ export type BarList404ErrorsItem = {
 };
 
 export type BarList404 = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
