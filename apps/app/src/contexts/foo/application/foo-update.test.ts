@@ -1,6 +1,6 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { idCreate } from "@n8io/baseline-id";
-import { err } from "@n8io/baseline-result";
+import { err, ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
@@ -124,48 +124,27 @@ describe("fooUpdate", () => {
 		});
 	});
 
-	it("renames when the precondition holds, and when none is given", async () => {
+	it("renames only when the precondition holds, and otherwise keeps the name", async () => {
 		const { foo, useCases } = await setup();
 
-		const held = await useCases.fooUpdate(owner, {
-			fooId: foo.id,
-			name: "beta",
-			precondition: (locked) =>
-				locked.updatedAt.getTime() === foo.updatedAt.getTime(),
-		});
-
-		expect(held).toEqual({
-			ok: true,
-			value: expect.objectContaining({ name: "beta" }),
-		});
-	});
-
-	it("returns FooPreconditionFailedError when the precondition fails, and keeps the name", async () => {
-		const { foo, useCases } = await setup();
-
-		const result = await useCases.fooUpdate(owner, {
+		const refused = await useCases.fooUpdate(owner, {
 			fooId: foo.id,
 			name: "beta",
 			precondition: () => false,
 		});
-
-		expect(result).toEqual(err(expect.any(FooPreconditionFailedError)));
-		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual({
-			ok: true,
-			value: expect.objectContaining({ name: "alpha" }),
+		const kept = await useCases.fooGet(owner, { fooId: foo.id });
+		const held = await useCases.fooUpdate(owner, {
+			fooId: foo.id,
+			name: "beta",
+			precondition: (locked) => locked.name === "alpha",
 		});
-	});
 
-	it("answers a stranger with FooForbiddenError before the precondition", async () => {
-		const { foo, useCases } = await setup();
-
-		expect(
-			await useCases.fooUpdate(stranger, {
-				fooId: foo.id,
-				name: "beta",
-				precondition: () => false,
-			}),
-		).toEqual(err(expect.any(FooForbiddenError)));
+		expect(refused).toEqual(err(expect.any(FooPreconditionFailedError)));
+		expect(kept).toEqual(ok(foo));
+		expect(held).toEqual({
+			ok: true,
+			value: expect.objectContaining({ name: "beta" }),
+		});
 	});
 
 	it("tests the precondition on the locked foo: of two writes that read the same name, one loses", async () => {

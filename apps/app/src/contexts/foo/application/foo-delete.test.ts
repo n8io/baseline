@@ -111,26 +111,21 @@ describe("fooDelete", () => {
 		expect(result).toEqual(err(expect.any(FooNotFoundError)));
 	});
 
-	it("deletes when the precondition holds", async () => {
+	it("deletes only when the precondition holds, and otherwise keeps the foo", async () => {
 		const { foo, useCases } = await setup();
 
-		const result = await useCases.fooDelete(owner, {
+		const refused = await useCases.fooDelete(owner, {
+			fooId: foo.id,
+			precondition: () => false,
+		});
+		const kept = await useCases.fooGet(owner, { fooId: foo.id });
+		const deleted = await useCases.fooDelete(owner, {
 			fooId: foo.id,
 			precondition: (locked) => locked.id === foo.id,
 		});
 
-		expect(result).toEqual({ ok: true, value: undefined });
-	});
-
-	it("returns FooPreconditionFailedError when the precondition fails, and keeps the foo", async () => {
-		const { foo, useCases } = await setup();
-
-		const result = await useCases.fooDelete(owner, {
-			fooId: foo.id,
-			precondition: () => false,
-		});
-
-		expect(result).toEqual(err(expect.any(FooPreconditionFailedError)));
-		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual(ok(foo));
+		expect(refused).toEqual(err(expect.any(FooPreconditionFailedError)));
+		expect(kept).toEqual(ok(foo));
+		expect(deleted).toEqual({ ok: true, value: undefined });
 	});
 });
