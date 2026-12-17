@@ -7,6 +7,7 @@
 // Usage: PUSH_URL=<repo url; the caller sets GIT_CONFIG_* for auth> node scripts/release-major-tag.ts
 // The push goes to PUSH_URL, or to origin when it is not set.
 import { execFileSync } from "node:child_process";
+import semver from "semver";
 
 type ReleaseMajorTagInput = { cwd: string; remote: string };
 
@@ -30,7 +31,7 @@ export const releaseMajorTag = ({
 		.find((line) => line !== "");
 	if (tag === undefined) return;
 
-	const major = `v${tag.slice("app@".length).split(".")[0]}`;
+	const major = `v${semver.major(tag.slice("app@".length))}`;
 	// app@0.x (the untagged app's first tag) is not a release.
 	if (major === "v0") return;
 
