@@ -3,18 +3,20 @@
 import { loggerCreate } from "@n8io/baseline-logger";
 import type { RedisConnection } from "@n8io/baseline-redis";
 import { sharedWarnThrottle } from "@n8io/baseline-shared";
-import { RedisStore, type Store } from "hono-rate-limiter";
+import { MemoryStore, RedisStore, type Store } from "hono-rate-limiter";
 
 const logger = loggerCreate();
 
-// Redis down must not take the API down with it: a failed count lets the request through (and logs
-// at most once a minute), a failed undo is dropped.
+// Redis down must not take the API down with it, and must not lift the limit either: /auth/* is the
+// brute-force guard. A failed command is answered by a MemoryStore in this process, which counts per
+// instance (so up to N times the limit across N instances, never unlimited), and logs at most once
+// a minute. When Redis answers again the shared count takes over.
 export const rateLimitStoreRedisCreate = ({
 	prefix,
 	redis,
 }: {
 	prefix: string;
-	redis: RedisConnection;
+	redis: Pick<RedisConnection, "decr" | "del" | "evalSha" | "scriptLoad">;
 }): Store => {
 	const store = new RedisStore({
 		client: {
@@ -31,6 +33,7 @@ export const rateLimitStoreRedisCreate = ({
 		},
 		prefix,
 	});
+	const local = new MemoryStore();
 	const warnThrottled = sharedWarnThrottle({
 		intervalMs: 60_000,
 		now: Date.now,
@@ -39,17 +42,17 @@ export const rateLimitStoreRedisCreate = ({
 		warnThrottled((unlogged) => {
 			logger.warn(
 				{ err, unlogged },
-				"Rate limit store failed; letting requests through",
+				"Rate limit store failed; limiting per process until it answers",
 			);
 		});
 	};
-	let windowMs = 60_000;
 	return {
 		decrement: async (key) => {
 			try {
 				await store.decrement(key);
 			} catch (err) {
 				failed(err);
+				local.decrement(key);
 			}
 		},
 		increment: async (key) => {
@@ -57,11 +60,11 @@ export const rateLimitStoreRedisCreate = ({
 				return await store.increment(key);
 			} catch (err) {
 				failed(err);
-				return { resetTime: new Date(Date.now() + windowMs), totalHits: 0 };
+				return local.increment(key);
 			}
 		},
 		init: (options) => {
-			windowMs = options.windowMs;
+			local.init(options);
 			store.init(options);
 		},
 		prefix,
@@ -71,6 +74,8 @@ export const rateLimitStoreRedisCreate = ({
 			} catch (err) {
 				failed(err);
 			}
+			// A reset also clears the local count, which may hold hits from while Redis was down.
+			local.resetKey(key);
 		},
 	};
 };
