@@ -1,6 +1,6 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { idCreate } from "@n8io/baseline-id";
-import { err } from "@n8io/baseline-result";
+import { err, ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";

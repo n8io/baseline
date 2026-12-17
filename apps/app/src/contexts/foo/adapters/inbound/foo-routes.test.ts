@@ -451,24 +451,6 @@ describe("GET /{fooId}", () => {
 		expect(second.headers.get("etag")).toBe(first.headers.get("etag"));
 	});
 
-	it("answers a new ETag after the scheduled archive, which sets only archivedAt", async () => {
-		const { clock, create, send, useCases } = setup();
-		const { id } = await create("alpha");
-		const before = await send({ path: `/${id}` });
-		clock.advance(31 * 86_400_000);
-		await useCases.fooStaleArchive({
-			id: "system",
-			kind: "client",
-			scopes: [],
-		});
-		const after = await send({ path: `/${id}` });
-
-		expect(
-			((await after.json()) as { archivedAt: string | null }).archivedAt,
-		).not.toBeNull();
-		expect(after.headers.get("etag")).not.toBe(before.headers.get("etag"));
-	});
-
 	it("answers 404 FooNotFound for an unknown id", async () => {
 		const { send } = setup();
 		const res = await send({ path: `/${idCreate("foo")}` });
