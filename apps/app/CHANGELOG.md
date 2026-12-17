@@ -1,5 +1,12 @@
 # app
 
+## 29.0.3
+
+### Patch Changes
+
+- 476b649: `piece-check` kills a job that has not ended in five minutes and prints what it had written, so a hung job fails with output instead of sitting silent until the job limit cancels it. `api-smoke --help` is tested in-process.
+- 476b649: The `pr-size` Template-upgrade exemption reads `.template.json`'s release without a package: the job runs the script before any `pnpm install`, and the first version imported `semver`, so it died with `ERR_MODULE_NOT_FOUND` on the upgrade it was written for. A test now fails a `pr-size-*` script that imports anything but `node:` modules.
+
 ## 29.0.2
 
 ### Patch Changes
