@@ -54,7 +54,7 @@ const headTextRead = (): string | null => {
 };
 
 /** True when this branch moves `.template.json`'s release to a newer one than `base` names. */
-export const prSizeUpgradeIs = (base: string): boolean =>
+export const prSizeUpgradeHasNewRelease = (base: string): boolean =>
 	prSizeUpgradeReleaseIsNewer({
 		after: headTextRead(),
 		before: baseTextRead(base),
