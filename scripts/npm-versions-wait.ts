@@ -1,5 +1,5 @@
 // Waits for npm to serve the @n8io/baseline-* versions a rendered Project pins.
-import { setTimeout } from "node:timers/promises";
+import { retryUntil } from "../apps/app/scripts/retry-until.ts";
 import type { PackageVersion } from "./baseline-packages-pinned.ts";
 
 // A version counts as served when its own document answers and the packument lists it: pnpm resolves
@@ -35,7 +35,8 @@ const versionServed = async ({
 };
 
 // npm serves a fresh release minutes after it publishes. Polls each version until the registry
-// serves it, with one status line, and fails after `timeoutMs`.
+// serves it, with one status line, and fails after `timeoutMs`. `intervalMs` is the first wait: each
+// later one doubles, with jitter, up to six times that.
 export const npmVersionsWait = async ({
 	intervalMs,
 	log,
@@ -49,32 +50,38 @@ export const npmVersionsWait = async ({
 	registry?: string | null;
 	timeoutMs?: number | null;
 }): Promise<void> => {
-	const interval = intervalMs ?? 15_000;
+	const interval = intervalMs ?? 5_000;
 	const timeout = timeoutMs ?? 15 * 60_000;
-	const deadline = Date.now() + timeout;
 	// A registry may sit under a path (a proxy), so it ends in one slash and each package path is relative.
 	const registryUrl = new URL(registry ?? "https://registry.npmjs.org");
 	registryUrl.pathname = registryUrl.pathname.replace(/\/*$/, "/");
 	let missing = packages;
 	let waiting = false;
-	for (;;) {
-		const served = await Promise.all(
-			missing.map((pkg) => versionServed({ ...pkg, registryUrl })),
-		);
-		missing = missing.filter((_, index) => !served[index]);
-		if (missing.length === 0) return;
-		const names = missing.map((p) => `${p.name}@${p.version}`).join(", ");
-		if (Date.now() + interval > deadline) {
-			throw new Error(
-				`npm still does not serve ${names} after ${timeout / 60_000} min`,
+	const names = () => missing.map((p) => `${p.name}@${p.version}`).join(", ");
+	const result = await retryUntil({
+		attempt: async () => {
+			const served = await Promise.all(
+				missing.map((pkg) => versionServed({ ...pkg, registryUrl })),
 			);
-		}
-		if (!waiting) {
+			missing = missing.filter((_, index) => !served[index]);
+			return missing.length === 0
+				? { done: true, value: true }
+				: { done: false };
+		},
+		baseMs: interval,
+		maxMs: interval * 6,
+		onWait: () => {
+			if (waiting) return;
 			(log ?? console.log)(
-				`Waiting for npm to serve ${names}: a fresh release takes a few minutes. Checking every ${interval / 1000} s for up to ${timeout / 60_000} min.`,
+				`Waiting for npm to serve ${names()}: a fresh release takes a few minutes. Checking again after ${interval / 1000} s, then less often, for up to ${timeout / 60_000} min.`,
 			);
 			waiting = true;
-		}
-		await setTimeout(interval);
+		},
+		timeoutMs: timeout,
+	});
+	if (!result.ok) {
+		throw new Error(
+			`npm still does not serve ${names()} after ${timeout / 60_000} min`,
+		);
 	}
 };

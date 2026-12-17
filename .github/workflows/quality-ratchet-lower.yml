@@ -48,7 +48,10 @@ jobs:
           git checkout -b quality-ratchet-lower
           git add quality-ratchet.json
           git commit -m "📉 Lower quality-ratchet.json to today's counts"
-          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" quality-ratchet-lower
+          basic=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 --wrap=0)
+          echo "::add-mask::$basic"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          git push --force "https://github.com/${GH_REPO}.git" quality-ratchet-lower
           if [ -z "$(gh pr list --head quality-ratchet-lower --state open --json number --jq '.[0].number')" ]; then
             body=$'## Evidence\n```\n$ git diff --stat\n'"$(git diff --stat HEAD~1)"$'\n```\n\nA count fell; this lowers the floor. Opened by `quality-ratchet-lower.yml`.'
             gh pr create --head quality-ratchet-lower --base main --title "📉 Lower quality-ratchet.json to today's counts" --body "$body"

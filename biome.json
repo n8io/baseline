@@ -41,6 +41,25 @@
 			"plugins": ["./apps/app/lint-plugins/args-parse.grit"]
 		},
 		{
+			"includes": [
+				"packages/**",
+				"scripts/**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts"
+			],
+			"plugins": ["./apps/app/lint-plugins/math-random.grit"]
+		},
+		{
+			"includes": [
+				"scripts/**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts"
+			],
+			"plugins": ["./apps/app/lint-plugins/sleep-in-loop.grit"]
+		},
+		{
 			"includes": ["**/*.test.ts", "**/*.test.tsx", "**/*-test-*.ts"],
 			"linter": {
 				"rules": {

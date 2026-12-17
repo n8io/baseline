@@ -36,7 +36,6 @@ describe("release-verify", () => {
 					: { dist: { attestations: { provenance: {} } } },
 			name: "@n8io/baseline-queue",
 			retries: 5,
-			sleep: async () => {},
 			version: "9.0.0",
 			wait: 0,
 		});
@@ -49,7 +48,6 @@ describe("release-verify", () => {
 			entryFetch: async () => undefined,
 			name: "@n8io/baseline-queue",
 			retries: 1,
-			sleep: async () => {},
 			version: "9.0.0",
 			wait: 0,
 		});

@@ -166,7 +166,8 @@ export const redisClientCreate = async ({
 			connectTimeout: redisConnectTimeoutMs,
 			reconnectStrategy: (retries: number) =>
 				connected
-					? redisReconnectDelay({ random: Math.random, retries })
+					? // biome-ignore lint/plugin: the jitter spreads reconnects out; it is not a token, an id or a secret.
+						redisReconnectDelay({ random: Math.random, retries })
 					: false,
 		},
 		url,

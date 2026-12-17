@@ -213,7 +213,7 @@ describe("app-create", () => {
 		});
 
 		expect(lines).toEqual([
-			"Waiting for npm to serve @n8io/baseline-http@2.1.0: a fresh release takes a few minutes. Checking every 0.01 s for up to 1 min.",
+			"Waiting for npm to serve @n8io/baseline-http@2.1.0: a fresh release takes a few minutes. Checking again after 0.01 s, then less often, for up to 1 min.",
 		]);
 		// A served version is not asked again.
 		expect(fake.asked.filter((p) => p.includes("baseline-id"))).toHaveLength(2);

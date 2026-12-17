@@ -1,0 +1,5 @@
+// math-random: a jitter or a sample may use it, with a biome-ignore that says why
+// expect:
+// @file scripts/demo.ts
+// biome-ignore lint/plugin: the jitter spreads retries out; it is not a token, an id or a secret.
+export const demoJitter = () => Math.random();

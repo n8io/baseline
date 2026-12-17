@@ -22,11 +22,12 @@ describe("the sast jobs' Semgrep rules", () => {
 		},
 	);
 
-	it("app-ci fetches the snapshot from its own commit of baseline", () => {
-		expect(read(".github/workflows/app-ci.yml")).toContain(
-			// biome-ignore lint/plugin: this is the workflow's YAML text, with its `${{ }}` expressions, not a URL the test builds.
-			`PIN: https://raw.githubusercontent.com/\${{ job.workflow_repository }}/\${{ job.workflow_sha }}/.github/semgrep`,
-		);
+	it("app-ci checks the snapshot out of its own commit of baseline, downloading nothing", () => {
+		const workflow = read(".github/workflows/app-ci.yml");
+		expect(workflow).toContain(`repository: \${{ job.workflow_repository }}`);
+		expect(workflow).toContain(`ref: \${{ job.workflow_sha }}`);
+		expect(workflow).not.toContain("raw.githubusercontent.com");
+		expect(workflow).not.toMatch(/curl[^\n]*rules\.(sh|txt)/);
 	});
 
 	it("rules.txt pins one semgrep-rules commit and rule count, and lists each rule file once, sorted", () => {

@@ -84,6 +84,14 @@ jobs:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           permission-contents: write
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      # The App token goes to git as a Basic auth header (git's GIT_CONFIG_* environment), never inside a URL.
+      - id: git-auth
+        env:
+          TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          basic=$(printf 'x-access-token:%s' "$TOKEN" | base64 --wrap=0)
+          echo "::add-mask::$basic"
+          echo "header=AUTHORIZATION: basic $basic" >> "$GITHUB_OUTPUT"
       - id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
@@ -96,8 +104,11 @@ jobs:
         env:
           # Provenance needs n8io/baseline to be public.
           NPM_CONFIG_PROVENANCE: "true"
-          # The v<major> push goes to an explicit URL with the App token, not a credential left by checkout.
-          PUSH_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}.git
+          # The v<major> push goes to an explicit URL, authenticated by the git-auth header, not a credential left by checkout.
+          PUSH_URL: https://github.com/${{ github.repository }}.git
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
+          GIT_CONFIG_VALUE_0: ${{ steps.git-auth.outputs.header }}
 
   # With a release published, republishes the project site (site.yml) from the release commit.
   site:

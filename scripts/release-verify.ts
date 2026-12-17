@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argsParse } from "../apps/app/scripts/args.ts";
+import { retryUntil } from "../apps/app/scripts/retry-until.ts";
 
 export type ReleaseVerifyPackage = { name: string; version: string };
 
@@ -58,26 +59,34 @@ export const releaseVerifyPackagesRead = (
 		}
 	});
 
+// The first retry waits a quarter of `wait` seconds, each later one twice the one before, up to `wait`
+// (with jitter), for `retries` retries.
 export const releaseVerifyPackageCheck = async ({
 	entryFetch,
 	retries,
-	sleep,
 	wait,
 	...pkg
 }: ReleaseVerifyPackage & {
 	entryFetch: (pkg: ReleaseVerifyPackage) => Promise<unknown>;
 	retries: number;
-	sleep: (seconds: number) => Promise<void>;
 	wait: number;
 }): Promise<string | undefined> => {
-	for (let attempt = 0; ; attempt++) {
-		const state = releaseVerifyEntryRead(await entryFetch(pkg));
-		if (state === "provenance") return undefined;
-		if (attempt >= retries) {
-			return `${pkg.name}@${pkg.version}: ${state === "absent" ? "not on npmjs" : "on npmjs without a provenance attestation"}`;
-		}
-		await sleep(wait);
-	}
+	let state: ReturnType<typeof releaseVerifyEntryRead> = "absent";
+	const result = await retryUntil({
+		attempt: async () => {
+			state = releaseVerifyEntryRead(await entryFetch(pkg));
+			return state === "provenance"
+				? { done: true, value: undefined }
+				: { done: false };
+		},
+		attemptsMax: retries + 1,
+		baseMs: (wait * 1000) / 4,
+		maxMs: wait * 1000,
+		timeoutMs: 60 * 60_000,
+	});
+	if (result.ok) return undefined;
+
+	return `${pkg.name}@${pkg.version}: ${state === "absent" ? "not on npmjs" : "on npmjs without a provenance attestation"}`;
 };
 
 // Reads the command line. Undefined when argsParse has already said why it stopped: --help, or an
@@ -130,8 +139,6 @@ if (values !== undefined) {
 					return response.ok ? response.json() : undefined;
 				},
 				retries: values.retries,
-				sleep: (seconds) =>
-					new Promise((done) => setTimeout(done, seconds * 1000)),
 				wait: values.wait,
 			}),
 		),

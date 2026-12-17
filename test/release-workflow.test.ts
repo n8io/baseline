@@ -57,15 +57,23 @@ describe("release.yml", () => {
 		]);
 	});
 
-	it("hands the v<major> push the App token as an explicit URL, kept out of the checkout", () => {
+	it("hands the v<major> push an explicit URL and the App token as a masked auth header, never in the URL", () => {
 		const step = release.slice(
-			release.lastIndexOf("- id: changesets"),
+			release.lastIndexOf("- id: git-auth"),
 			release.indexOf("\n  site:\n"),
 		);
+		expect(step).toContain("::add-mask::");
 		expect(step).toContain(
 			// biome-ignore lint/plugin: this is the workflow's YAML text, with its `${{ }}` expressions, not a URL the test builds.
-			`PUSH_URL: https://x-access-token:\${{ steps.app-token.outputs.token }}@github.com/\${{ github.repository }}.git`,
+			`PUSH_URL: https://github.com/\${{ github.repository }}.git`,
 		);
+		expect(step).toContain(
+			"GIT_CONFIG_KEY_0: http.https://github.com/.extraheader",
+		);
+		expect(step).toContain(
+			`GIT_CONFIG_VALUE_0: \${{ steps.git-auth.outputs.header }}`,
+		);
+		expect(release).not.toMatch(/x-access-token:\$\{\{/);
 		expect(release).not.toContain("git push");
 	});
 
