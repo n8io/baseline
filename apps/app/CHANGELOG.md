@@ -1,5 +1,11 @@
 # app
 
+## 29.0.1
+
+### Patch Changes
+
+- e0f0b69: The `tests-weakened` and `pr-size` jobs check out every blob. With `filter: blob:none` and credentials off, `git worktree add` of the base branch died on "could not read Username" as soon as a pull request changed many files, so a large Template upgrade failed `ci / tests-weakened`.
+
 ## 29.0.0
 
 ### Major Changes
