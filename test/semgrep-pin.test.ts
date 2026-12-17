@@ -14,8 +14,9 @@ describe("the sast jobs' Semgrep rules", () => {
 			const workflow = read(file);
 			expect(workflow).not.toMatch(/--config\s+p\//);
 			expect(workflow).toContain(
-				'semgrep scan --error --metrics=off --no-rewrite-rule-ids --config "$RUNNER_TEMP/semgrep-rules"',
+				"semgrep scan --error --metrics=off --no-rewrite-rule-ids",
 			);
+			expect(workflow).toContain('--config "$RUNNER_TEMP/semgrep-rules"');
 			expect(workflow).toMatch(
 				/sh "?\S*rules\.sh"? "?\S*rules\.txt"? "\$RUNNER_TEMP\/semgrep-rules"/,
 			);

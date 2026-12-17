@@ -299,12 +299,12 @@ jobs:
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
-          path: ${{ runner.temp }}/baseline-semgrep
+          path: .baseline-semgrep
           sparse-checkout: .github/semgrep
           persist-credentials: false
       - name: Pinned Semgrep rules
-        run: sh "$RUNNER_TEMP/baseline-semgrep/.github/semgrep/rules.sh" "$RUNNER_TEMP/baseline-semgrep/.github/semgrep/rules.txt" "$RUNNER_TEMP/semgrep-rules"
-      - run: semgrep scan --error --metrics=off --no-rewrite-rule-ids --config "$RUNNER_TEMP/semgrep-rules"
+        run: sh .baseline-semgrep/.github/semgrep/rules.sh .baseline-semgrep/.github/semgrep/rules.txt "$RUNNER_TEMP/semgrep-rules"
+      - run: semgrep scan --error --metrics=off --no-rewrite-rule-ids --exclude .baseline-semgrep --config "$RUNNER_TEMP/semgrep-rules"
 
   # The browser tests (test/e2e): the click-through flows, the per-piece smoke tests and axe, in a real
   # Chromium against the production build on memory adapters, so no Postgres or Redis. `pnpm test:e2e`
