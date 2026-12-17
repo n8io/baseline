@@ -40,7 +40,7 @@
 	},
 	"dependencies": {
 		"@n8io/baseline-shared": "workspace:^",
-		"ky": "2.2.0"
+		"ky": "2.3.0"
 	},
 	"devDependencies": {
 		"@n8io/baseline-telemetry": "workspace:^",
