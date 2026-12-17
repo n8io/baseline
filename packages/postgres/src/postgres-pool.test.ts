@@ -34,7 +34,9 @@ describe("postgresPoolCreate", () => {
 			keepAlive: true,
 			keepAliveInitialDelayMillis: 10_000,
 			max: 10,
-			query_timeout: 15_000,
+			idle_in_transaction_session_timeout: 30_000,
+			query_timeout: 16_000,
+			statement_timeout: 15_000,
 		});
 		expect(postgresTestDriverRead(pgPoolSmall).options.max).toBe(2);
 	});

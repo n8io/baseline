@@ -44,8 +44,7 @@ describe("postgresTransactionRun client handling", () => {
 		await postgresTransactionRun({ pgPool, work: async () => ok(undefined) });
 
 		expect(queries).toEqual([
-			"BEGIN",
-			"SET LOCAL transaction_timeout = '5000ms'",
+			"BEGIN; SET LOCAL transaction_timeout = '5000ms'",
 			"COMMIT",
 		]);
 		expect(releases).toEqual([undefined]);

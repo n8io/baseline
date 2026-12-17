@@ -77,7 +77,9 @@ export const fooRepositoryPostgresCreate = (
 							.select({ id: foo.id })
 							.from(foo)
 							.where(and(isNull(foo.archivedAt), lt(foo.updatedAt, before)))
-							.limit(limit),
+							.limit(limit)
+							// Another run's rows are skipped, not waited on, so runs split the work.
+							.for("update", { skipLocked: true }),
 					),
 				),
 			)

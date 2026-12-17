@@ -185,7 +185,7 @@ describe("postgresTransactionRun", () => {
 					return ok(null);
 				},
 			}),
-		).rejects.toThrow("Query read timeout");
+		).rejects.toThrow("canceling statement due to statement timeout");
 		const { rows } = await pgPool.query<{ count: number }>(
 			"SELECT count(*)::int AS count FROM foo",
 		);

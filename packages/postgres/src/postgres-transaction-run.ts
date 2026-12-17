@@ -65,8 +65,10 @@ export const postgresTransactionRun = async <T, E>({
 	};
 	pgClient.on("error", onError);
 	try {
-		await pgClient.query("BEGIN");
-		await pgClient.query(`SET LOCAL transaction_timeout = '${timeoutMs}ms'`);
+		// One round trip; timeoutMs is a checked integer, so it is never SQL from a caller.
+		await pgClient.query(
+			`BEGIN; SET LOCAL transaction_timeout = '${timeoutMs}ms'`,
+		);
 		let result: Result<T, E>;
 		try {
 			result = await work(clientGuard(pgClient, () => open));
