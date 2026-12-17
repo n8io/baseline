@@ -68,35 +68,27 @@ describe("npmTarballsWait", () => {
 		expect(lines).toHaveLength(2);
 	});
 
-	it("names the tarball npm still answers 404 for and calls it a registry delay", async () => {
-		await using fake = await registryServe({});
-		using folder = projectCreate(["baseline-id@1.0.0"]);
-		await expect(
-			npmTarballsWait({
-				directory: folder.path,
-				intervalMs: 5,
-				log: () => {},
-				registry: fake.registry,
-				timeoutMs: 30,
-			}),
-		).rejects.toThrow(
-			/baseline-id-1\.0\.0\.tgz.*registry delay after a fresh publish, not a broken Project/,
-		);
-	});
-
-	it("calls an answer cut off by the deadline a registry delay, not a served tarball", async () => {
-		await using fake = await registryServe({}, null, 500);
-		using folder = projectCreate(["baseline-id@1.0.0"]);
-		await expect(
-			npmTarballsWait({
-				directory: folder.path,
-				intervalMs: 5,
-				log: () => {},
-				registry: fake.registry,
-				timeoutMs: 30,
-			}),
-		).rejects.toThrow(/registry delay after a fresh publish/);
-	});
+	it.each([
+		["answers 404", null],
+		["is cut off by the deadline", 500],
+	])(
+		"names the tarball npm still %s and calls it a registry delay",
+		async (_name, stallMs) => {
+			await using fake = await registryServe({}, null, stallMs);
+			using folder = projectCreate(["baseline-id@1.0.0"]);
+			await expect(
+				npmTarballsWait({
+					directory: folder.path,
+					intervalMs: 5,
+					log: () => {},
+					registry: fake.registry,
+					timeoutMs: 30,
+				}),
+			).rejects.toThrow(
+				/baseline-id-1\.0\.0\.tgz.*registry delay after a fresh publish, not a broken Project/,
+			);
+		},
+	);
 
 	it("asks a served tarball once, asks only @n8io/baseline-* and adds no delay", async () => {
 		await using fake = await registryServe({
