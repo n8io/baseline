@@ -60,9 +60,20 @@ jobs:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           permission-contents: write
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-      # The fetch goes to an explicit URL with the App token. A first release has no gh-pages yet: the branch starts empty.
+      # The App token goes to git as a Basic auth header (git's GIT_CONFIG_* environment), never inside a URL.
+      - id: git-auth
+        env:
+          TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          basic=$(printf 'x-access-token:%s' "$TOKEN" | base64 --wrap=0)
+          echo "::add-mask::$basic"
+          echo "header=AUTHORIZATION: basic $basic" >> "$GITHUB_OUTPUT"
+      # The fetch goes to an explicit URL, authenticated by the git-auth header. A first release has no gh-pages yet: the branch starts empty.
       - env:
-          PUSH_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}.git
+          PUSH_URL: https://github.com/${{ github.repository }}.git
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
+          GIT_CONFIG_VALUE_0: ${{ steps.git-auth.outputs.header }}
         run: |
           git init --quiet "$RUNNER_TEMP/pages"
           git -C "$RUNNER_TEMP/pages" checkout --quiet --orphan gh-pages
@@ -72,7 +83,10 @@ jobs:
           fi
       # Copies both builds in, rewrites versions.json and the root redirect, commits and pushes.
       - env:
-          PUSH_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}.git
+          PUSH_URL: https://github.com/${{ github.repository }}.git
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
+          GIT_CONFIG_VALUE_0: ${{ steps.git-auth.outputs.header }}
           RELEASE: ${{ steps.version.outputs.release }}
         run: >-
           node site/scripts/site-publish.ts --release "$RELEASE" --built "$RUNNER_TEMP/site-release"

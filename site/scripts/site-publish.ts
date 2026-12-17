@@ -1,7 +1,7 @@
 // Puts a built site into a checkout of the gh-pages branch: `<release>/` (for example `v28/`), `latest/`
 // when this is the newest major, `versions.json` (every `v<major>` folder, newest first), `.nojekyll`
 // and a root `index.html` that redirects to `latest/`. With --push it then commits and pushes the branch
-// to PUSH_URL (the release App's token in the URL), or to origin when that is not set.
+// to PUSH_URL (authenticated by the caller's `GIT_CONFIG_*` auth header), or to origin when that is not set.
 // Usage: pnpm --filter site exec node scripts/site-publish.ts --release v28 --built <dir> --latest <dir> --target <gh-pages checkout> [--push]
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";

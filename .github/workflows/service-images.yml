@@ -59,7 +59,10 @@ jobs:
           fi
           git add .github/workflows apps/app/compose.yaml apps/app/deploy test/postgres test/redis .changeset
           git commit -m "🔒 Bump the service image digests"
-          git push -u "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          basic=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 --wrap=0)
+          echo "::add-mask::$basic"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          git push -u "https://github.com/${GITHUB_REPOSITORY}.git" "$branch"
           gh pr create --base main --head "$branch" \
             --title "🔒 Bump the service image digests" \
             --body "The weekly job re-resolved the postgres and redis digests that CI, compose.yaml and the test setups pin. Merges when the checks pass."
