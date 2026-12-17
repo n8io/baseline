@@ -41,6 +41,7 @@ import {
 	templateFilesRender,
 } from "./template-render-tree.ts";
 import type { TemplateFile } from "./template-render-types.ts";
+import { usageErrorExpect } from "./usage-error-expect.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(
@@ -527,10 +528,7 @@ describe("the model-create command", () => {
 	])(
 		"prints its usage and exits 1 on %s, with no stack trace",
 		(_name, args) => {
-			const run = command(...args);
-			expect(run.status).toBe(1);
-			expect(run.stderr).toContain("Usage:");
-			expect(run.stderr).not.toMatch(/\n\s+at /);
+			usageErrorExpect(command(...args));
 		},
 	);
 
