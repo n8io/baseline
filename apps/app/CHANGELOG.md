@@ -1,5 +1,11 @@
 # app
 
+## 29.0.2
+
+### Patch Changes
+
+- a576860: The `pr-size` job no longer fails a Template upgrade: a pull request that moves `.template.json`'s `release` to a newer one has no size limit, because the diff is the Template's own and cannot be split. Every other pull request keeps the 1,500-line limit.
+
 ## 29.0.1
 
 ### Patch Changes
