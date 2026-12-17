@@ -1,5 +1,21 @@
 # @n8io/baseline-live
 
+## 9.0.0
+
+### Major Changes
+
+- 781f1e7: Every problem body now carries RFC 9457's `type`, a URI reference: `about:blank` when the code only restates the status, otherwise `/problems/<kebab-code>`. `code` stays as an extension member. `HttpProblem` and its OpenAPI schema require `type`; the live stream's 429 and the rate limiters answer the same body, and the rate limiter returns the problem instead of throwing.
+
+### Patch Changes
+
+- 38b6376: Internal: type guards replace casts when reading a thrown error, a query string, a stored update and the browser's `EventSource`; no behavior changes.
+- Updated dependencies [93e7ad4]
+- Updated dependencies [b43cf6e]
+- Updated dependencies [67bc19e]
+- Updated dependencies [ef61a96]
+  - @n8io/baseline-logger@5.0.1
+  - @n8io/baseline-shared@1.1.2
+
 ## 8.1.1
 
 ### Patch Changes

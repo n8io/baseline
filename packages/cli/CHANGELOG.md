@@ -1,5 +1,22 @@
 # @n8io/baseline-cli
 
+## 1.6.0
+
+### Minor Changes
+
+- 2dfaa87: `cliCreate` reads an operation's header parameters (such as `If-Match`) as flags, `--if-match`, and sends them as request headers; before, any header parameter in the document made the CLI refuse to start. Only a cookie parameter is refused now.
+
+### Patch Changes
+
+- abaa3d2: `login` finds the home directory from `HOME` first, so it follows the environment of the thread that runs it.
+- 67bc19e: Internal refactor with no behavior change: the login, fetch, breaker and shutdown code is split into small functions, and type casts are replaced with type guards.
+- Updated dependencies [67bc19e]
+- Updated dependencies [13810cc]
+- Updated dependencies [ef61a96]
+- Updated dependencies [bb5adfa]
+  - @n8io/baseline-sdk@2.2.2
+  - @n8io/baseline-shared@1.1.2
+
 ## 1.5.1
 
 ### Patch Changes

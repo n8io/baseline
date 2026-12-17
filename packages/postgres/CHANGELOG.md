@@ -1,5 +1,23 @@
 # @n8io/baseline-postgres
 
+## 9.1.0
+
+### Minor Changes
+
+- 5898c94: `postgresPoolCreate` now has Postgres cancel a query past `queryTimeoutMs` (`statement_timeout`), so a slow query stops using the server and its connection stays in the pool; the driver timer runs one second later as a backstop. A connection idle in a transaction for 30 s is ended by Postgres. `postgresTransactionRun` opens a transaction in one round trip.
+
+### Patch Changes
+
+- 1c4bfa2: Internal cleanup: fewer type casts and simpler functions, with no change in behavior.
+- Updated dependencies [93e7ad4]
+- Updated dependencies [b43cf6e]
+- Updated dependencies [67bc19e]
+- Updated dependencies [081d250]
+- Updated dependencies [ef61a96]
+  - @n8io/baseline-logger@5.0.1
+  - @n8io/baseline-shared@1.1.2
+  - @n8io/baseline-id@3.0.3
+
 ## 9.0.0
 
 ### Major Changes

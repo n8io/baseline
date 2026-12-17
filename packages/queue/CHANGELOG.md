@@ -1,5 +1,18 @@
 # @n8io/baseline-queue
 
+## 11.0.5
+
+### Patch Changes
+
+- 1c4bfa2: Internal cleanup: fewer type casts and simpler functions, with no change in behavior.
+- 13810cc: Internal cleanup with no behavior change: fewer type casts in the Event publisher and `sdkFetch`, and the blocked-key check split into smaller functions.
+- Updated dependencies [93e7ad4]
+- Updated dependencies [b43cf6e]
+- Updated dependencies [67bc19e]
+- Updated dependencies [ef61a96]
+  - @n8io/baseline-logger@5.0.1
+  - @n8io/baseline-shared@1.1.2
+
 ## 11.0.4
 
 ### Patch Changes
