@@ -29,7 +29,6 @@ export const errorTrackingReportScopeTrace = (
 	if (spanContext === undefined) return;
 	scope.setPropagationContext({
 		propagationSpanId: spanContext.spanId,
-		// biome-ignore lint/plugin: a sampling draw for Sentry's trace decision; it is not a token, an id or a secret.
 		sampleRand: Math.random(),
 		traceId: spanContext.traceId,
 	});

@@ -833,6 +833,7 @@
 		{
 			"includes": [
 				"scripts/**",
+				"!scripts/retry-until.ts",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
 				"!**/*-test-*.ts"

@@ -39,6 +39,7 @@ describe("cross-site requests to cookie routes on the production build", () => {
 			code: "Forbidden",
 			status: 403,
 			title: "Forbidden",
+			type: "about:blank",
 		});
 		expect(res.headers.get("set-cookie")).toBeNull();
 	});

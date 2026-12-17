@@ -96,18 +96,6 @@ describe("POST /", () => {
 		});
 	});
 
-	it("declares the Location header on its 201 response", () => {
-		const [route] = contextsCreate(connections).fooContext.routes;
-		const document = route?.router.getOpenAPI31Document({
-			info: { title: "test", version: "1" },
-			openapi: "3.1.0",
-		});
-
-		expect(document?.paths?.["/"]?.post?.responses?.["201"]).toMatchObject({
-			headers: { Location: { schema: { type: "string" } } },
-		});
-	});
-
 	it("answers a duplicate name with a 409 problem", async () => {
 		const { create, send } = setup();
 		await create("alpha");

@@ -10,7 +10,6 @@ export const liveStreamOwnerMax: number = 5;
 
 // Spread reconnects over 1–5 s so a restart or a token expiry wave does not
 // bring every page back at once.
-// biome-ignore lint/plugin: the jitter spreads reconnects out; it is not a token, an id or a secret.
 export const liveStreamRetryMs = (random: () => number = Math.random): number =>
 	1000 + Math.floor(random() * 4001);
 
