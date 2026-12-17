@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { prSizeUpgradeReleaseIsNewer } from "./pr-size-upgrade.ts";
 
@@ -23,5 +25,24 @@ describe("prSizeUpgradeReleaseIsNewer", () => {
 		["a file with no release", "{}", template("29.0.0")],
 	])("is false for %s", (_name, before, after) => {
 		expect(prSizeUpgradeReleaseIsNewer({ after, before })).toBe(false);
+	});
+});
+
+describe("the pr-size scripts", () => {
+	// The job runs them from a checkout with no `pnpm install`, so a package import dies with ERR_MODULE_NOT_FOUND.
+	it("import only node: modules and each other", () => {
+		const imports = readdirSync(import.meta.dirname)
+			.filter(
+				(name) => /^pr-size-.*\.ts$/.test(name) && !name.endsWith(".test.ts"),
+			)
+			.flatMap((name) =>
+				[
+					...readFileSync(join(import.meta.dirname, name), "utf8").matchAll(
+						/^import [^;]*? from "([^"]+)";/gm,
+					),
+				].map((match) => `${name}: ${match[1]}`),
+			)
+			.filter((line) => !/: (node:|\.\/)/.test(line));
+		expect(imports).toEqual([]);
 	});
 });
