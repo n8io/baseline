@@ -46,6 +46,10 @@ describe("POST /{fooId}/bars", () => {
 		const res = await send(`/${fooId}/bars`, { text: "first" });
 
 		expect(res.status).toBe(201);
+		const body = (await res.clone().json()) as { id: string };
+		expect(res.headers.get("location")).toBe(
+			`/api/v1/foos/${fooId}/bars/${body.id}`,
+		);
 		expect(await res.json()).toEqual({
 			createdAt: expect.stringMatching(/Z$/),
 			createdBy: owner.id,

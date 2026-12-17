@@ -9,7 +9,12 @@ import type { FooUseCases } from "../../application/foo-use-cases.ts";
 import type { FooError } from "../../domain/errors.ts";
 import { Foo, FooListInput } from "../../domain/foo.ts";
 import { fooErrorStatus } from "../../foo-error-status.ts";
-import { fooHttpErrorAnswer, fooHttpJsonCreate } from "./foo-http.ts";
+import {
+	fooHttpCreatedCreate,
+	fooHttpErrorAnswer,
+	fooHttpJsonCreate,
+	fooHttpLocationCreate,
+} from "./foo-http.ts";
 
 // The route table is the API's view of the context's statuses; it fails type-checking if the two disagree.
 fooErrorStatus satisfies HttpErrorStatus<FooError>;
@@ -75,7 +80,7 @@ const fooCreateRoute = createRoute({
 		},
 	},
 	responses: {
-		201: fooHttpJsonCreate(FooResponse, "Created"),
+		201: fooHttpCreatedCreate(FooResponse, "Created"),
 		...httpErrorResponsesCreate(fooErrorStatus, ["FooNameTaken"]),
 	},
 });
@@ -160,7 +165,9 @@ export const fooRoutesCreate = (u: FooUseCases) =>
 				c.req.valid("json"),
 			);
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
-			return c.json(fooResponse(result.value), 201);
+			return c.json(fooResponse(result.value), 201, {
+				Location: fooHttpLocationCreate(c, result.value.id),
+			});
 		})
 		.openapi(fooListRoute, async (c) => {
 			const result = await u.fooList(
