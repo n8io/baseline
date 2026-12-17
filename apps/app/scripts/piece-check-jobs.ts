@@ -92,15 +92,22 @@ export const jobEndRead = ({
 	};
 };
 
-// Runs one job in a child process of this script, keeping its output until it ends.
+// A job takes about a minute; one that has not ended in five is hung, and the job that runs this
+// script would otherwise sit silent until its own limit cancels it.
+const jobTimeoutMs = 300_000;
+
+// Runs one job in a child process of this script, keeping its output until it ends. A job that
+// outlives `timeoutMs` is killed and ends "crashed" with the output it had printed.
 export const jobSpawn = ({
 	directory,
 	job,
 	script,
+	timeoutMs,
 }: {
 	directory: string;
 	job: PieceCheckJob;
 	script: string;
+	timeoutMs?: number | null;
 }) =>
 	new Promise<JobEnd>((done) => {
 		const child = spawn(
@@ -119,10 +126,21 @@ export const jobSpawn = ({
 				output += chunk;
 			});
 		}
-		child.on("error", (error) =>
-			done({ outcome: "crashed", output: String(error) }),
-		);
+		const limit = timeoutMs ?? jobTimeoutMs;
+		const timer = setTimeout(() => {
+			done({
+				outcome: "crashed",
+				output:
+					`${output.trim()}\n(the check did not end in ${Math.round(limit / 1000)} s and was killed)`.trim(),
+			});
+			child.kill("SIGKILL");
+		}, limit);
+		child.on("error", (error) => {
+			clearTimeout(timer);
+			done({ outcome: "crashed", output: String(error) });
+		});
 		child.on("close", (code, signal) => {
+			clearTimeout(timer);
 			done(jobEndRead({ code, output, signal }));
 		});
 	});
