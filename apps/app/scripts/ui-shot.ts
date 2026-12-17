@@ -2,6 +2,7 @@
 // screenshots pages of the built app, desktop and phone, at a device scale factor of 2. The files go
 // to a folder outside the repository (the system temp folder by default) for a person to drop into a
 // PR description: docs/agents/ui.md. Without --url it boots its own instance on free ports.
+import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -63,8 +64,7 @@ export const uiShotEntryFileNameCreate = ({
 }): string => `${label}-${page}-${viewport}.png`;
 
 // A name no other run has used, so the detail page is the one this run created.
-const entryNameCreate = (): string =>
-	`shot${Math.random().toString(36).slice(2, 10)}`;
+const entryNameCreate = (): string => `shot${randomBytes(4).toString("hex")}`;
 
 type UiShotEntryFiles = Record<
 	UiShotViewport,

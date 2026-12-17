@@ -1,0 +1,4 @@
+// math-random: only scripts are checked here (a Use case has its own rule, A26)
+// expect:
+// @file src/demo.ts
+export const demoPick = Math.random();

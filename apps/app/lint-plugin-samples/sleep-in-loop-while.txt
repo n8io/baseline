@@ -1,0 +1,10 @@
+// sleep-in-loop: a while loop too, and the setTimeout of node:timers/promises under another name
+// expect: retryUntil
+// @file scripts/demo.ts
+import { setTimeout as delay } from "node:timers/promises";
+
+export const demoWait = async (ready: () => Promise<boolean>) => {
+	while (!(await ready())) {
+		await delay(50);
+	}
+};

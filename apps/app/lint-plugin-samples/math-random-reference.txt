@@ -1,0 +1,4 @@
+// math-random: a Math.random passed as a value is the same call, later
+// expect: Math.random() is not a secret
+// @file scripts/demo.ts
+export const demoRandom: () => number = Math.random;

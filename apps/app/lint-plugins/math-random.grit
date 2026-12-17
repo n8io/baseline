@@ -1,0 +1,7 @@
+// A script uses no Math.random: it is not a secret, an id or a unique name. node:crypto (randomBytes,
+// randomInt, randomUUID) is. A jitter or a sample keeps it, with a biome-ignore that says why.
+language js
+
+`Math.random` as $random where {
+	register_diagnostic(span=$random, message="Math.random() is not a secret, an id or a unique name: use randomBytes, randomInt or randomUUID from node:crypto. For a retry jitter or a sample, add a biome-ignore lint/plugin comment that says so", severity="error")
+}

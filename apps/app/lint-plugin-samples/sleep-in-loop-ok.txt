@@ -1,0 +1,17 @@
+// sleep-in-loop: one wait outside a loop is fine, and so is retryUntil's own file
+// expect:
+// @file scripts/demo.ts
+import { setTimeout } from "node:timers/promises";
+
+export const demoPause = async () => {
+	await setTimeout(1000);
+};
+// @file scripts/retry-until.ts
+import { setTimeout } from "node:timers/promises";
+
+export const retryUntil = async (ready: () => Promise<boolean>) => {
+	for (;;) {
+		if (await ready()) return;
+		await setTimeout(1000);
+	}
+};

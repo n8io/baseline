@@ -1,0 +1,11 @@
+// sleep-in-loop: a script polls with retryUntil, not an awaited setTimeout in a loop
+// expect: retryUntil
+// @file scripts/demo.ts
+import { setTimeout } from "node:timers/promises";
+
+export const demoWait = async (ready: () => Promise<boolean>) => {
+	for (let attempt = 0; attempt < 30; attempt++) {
+		if (await ready()) return;
+		await setTimeout(1000);
+	}
+};

@@ -77,6 +77,13 @@ const appCreate = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
 	return app;
 };
 
+// The answer is an RFC 9457 problem with this route's own code, not an empty body.
+const problemExpect = async (res: Response, code: string, status: number) => {
+	expect(res.status).toBe(status);
+	expect(res.headers.get("content-type")).toBe("application/problem+json");
+	expect(await res.json()).toMatchObject({ code, status });
+};
+
 describe("featureFlagsProxyRoutesCreate", () => {
 	it("forwards a read under the allowed prefix with the token and the query, and passes some headers back", async () => {
 		const res = await appCreate().request(
@@ -208,9 +215,7 @@ describe("featureFlagsProxyRoutesCreate", () => {
 	])("is a 404 for %s", async (_name, path) => {
 		seen = {};
 		const res = await appCreate().request(path);
-		expect(res.status).toBe(404);
-		expect(res.headers.get("content-type")).toBe("application/problem+json");
-		expect(await res.json()).toMatchObject({ code: "NotFound", status: 404 });
+		await problemExpect(res, "NotFound", 404);
 		expect(seen).toEqual({});
 	});
 
@@ -240,12 +245,7 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		);
 		const res = await app.request("/flags/client/v2/x");
 		expect(seenInit[0]?.redirect).toBe("manual");
-		expect(res.status).toBe(502);
-		expect(res.headers.get("content-type")).toBe("application/problem+json");
-		expect(await res.json()).toMatchObject({
-			code: "UpstreamRedirect",
-			status: 502,
-		});
+		await problemExpect(res, "UpstreamRedirect", 502);
 		expect(res.headers.get("location")).toBeNull();
 	});
 
@@ -273,11 +273,6 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		);
 		const res = await app.request("/flags/client/v2/x");
 
-		expect(res.status).toBe(502);
-		expect(res.headers.get("content-type")).toBe("application/problem+json");
-		expect(await res.json()).toMatchObject({
-			code: "UpstreamUnavailable",
-			status: 502,
-		});
+		await problemExpect(res, "UpstreamUnavailable", 502);
 	});
 });

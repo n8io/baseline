@@ -44,6 +44,7 @@ export const retryUntil = async <T>({
 }): Promise<RetryUntilResult<T>> => {
 	const base = baseMs ?? 1_000;
 	const cap = maxMs ?? base * 16;
+	// biome-ignore lint/plugin: the jitter spreads waiters out; it is not a token, an id or a secret.
 	const jitter = random ?? Math.random;
 	const started = performance.now();
 	const deadline = AbortSignal.timeout(Math.ceil(timeoutMs));

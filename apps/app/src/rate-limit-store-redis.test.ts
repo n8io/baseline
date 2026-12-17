@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { httpRouterCreate } from "@n8io/baseline-http";
 import { rateLimiter } from "hono-rate-limiter";
 import { describe, expect, it } from "vitest";
 import { rateLimitStoreRedisCreate } from "./rate-limit-store-redis.ts";
@@ -14,17 +14,12 @@ const redisDown = {
 };
 
 const appCreate = (keyGenerator: () => string) => {
-	const app = new Hono().use(
-		rateLimiter({
-			keyGenerator,
-			limit: 2,
-			standardHeaders: "draft-7",
-			store: rateLimitStoreRedisCreate({
-				prefix: "rl:test-down:",
-				redis: redisDown,
-			}),
-		}),
-	);
+	const app = httpRouterCreate();
+	const store = rateLimitStoreRedisCreate({
+		prefix: "rl:test-down:",
+		redis: redisDown,
+	});
+	app.use(rateLimiter({ keyGenerator, limit: 2, store }));
 	app.get("/", (c) => c.text("ok"));
 	return app;
 };
@@ -33,11 +28,12 @@ describe("rateLimitStoreRedisCreate while Redis fails", () => {
 	it("falls back to a limit in this process, not to no limit", async () => {
 		const app = appCreate(() => "caller");
 
-		expect([
-			(await app.request("/")).status,
-			(await app.request("/")).status,
-			(await app.request("/")).status,
-		]).toEqual([200, 200, 429]);
+		const statuses: number[] = [];
+		for (let request = 0; request < 3; request++) {
+			statuses.push((await app.request("/")).status);
+		}
+
+		expect(statuses).toEqual([200, 200, 429]);
 	});
 
 	it("counts each key on its own", async () => {
