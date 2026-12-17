@@ -1,5 +1,5 @@
-import { readFile } from "node:fs/promises";
 import { Command, CommanderError, InvalidArgumentError } from "commander";
+import { cliArgsBuild, cliArgsBuildHeaders } from "./cli-args-build.ts";
 import {
 	type CliCommand,
 	type CliDocument,
@@ -43,10 +43,6 @@ type Options = Record<string, unknown>;
 const noOperation: CliOperation = () => {
 	throw new Error("cli: no such operation");
 };
-
-// The key commander stores a flag's value under: `--customer-id` is `customerId`.
-const attributeOf = (field: CliField): string =>
-	field.flag.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 
 const valueRead = (kind: CliField["kind"] | undefined, value: string) => {
 	if (kind === "number") {
@@ -112,75 +108,6 @@ const optionAdd = (command: Command, field: CliField): void => {
 	} else {
 		command.option(flags, description, valueParse(field));
 	}
-};
-
-// `--data @file.json` reads the file; `--data '<json>'` parses the text.
-const dataRead = async (data: unknown): Promise<unknown> => {
-	if (typeof data !== "string") return undefined;
-	const json = data.startsWith("@")
-		? await readFile(data.slice(1), "utf8")
-		: data;
-	return JSON.parse(json);
-};
-
-// The header fields the user gave, under the header's own name (`--if-match` is `If-Match`).
-const headersPicked = ({
-	command,
-	options,
-}: {
-	command: CliCommand;
-	options: Options;
-}): Record<string, string> =>
-	Object.fromEntries(
-		command.fields
-			.filter(
-				(field) =>
-					field.in === "header" && options[attributeOf(field)] !== undefined,
-			)
-			.map((field) => [field.name, String(options[attributeOf(field)])]),
-	);
-
-const argsBuild = async ({
-	command,
-	options,
-}: {
-	command: CliCommand;
-	options: Options;
-}): Promise<unknown[]> => {
-	const picked = (where: CliField["in"]): Options =>
-		Object.fromEntries(
-			command.fields
-				.filter(
-					(field) =>
-						field.in === where && options[attributeOf(field)] !== undefined,
-				)
-				.map((field) => [field.name, options[attributeOf(field)]]),
-		);
-	const fromData = await dataRead(options["data"]);
-	const bodyFields = picked("body");
-	const flagged = Object.keys(bodyFields).length > 0;
-	const dataIsObject =
-		typeof fromData === "object" &&
-		fromData !== null &&
-		!Array.isArray(fromData);
-	if (flagged && fromData !== undefined && !dataIsObject) {
-		throw new Error(
-			"--data is not a JSON object, so body flags cannot add to it.",
-		);
-	}
-	// A non-object --data (an array, a string) goes as given; no flag and no --data sends `{}`.
-	const body =
-		flagged || dataIsObject || fromData === undefined
-			? { ...cliRecordOf(fromData), ...bodyFields }
-			: fromData;
-	const query = picked("query");
-	return [
-		...Object.values(picked("path")),
-		...(command.body ? [body] : []),
-		...(command.query
-			? [Object.keys(query).length === 0 ? undefined : query]
-			: []),
-	];
 };
 
 const responsePrint = (response: unknown): void => {
@@ -339,13 +266,13 @@ const programCreate = ({
 			const url = urlRead({ document, name, options });
 			const token = await cliTokenRead({ name, options, url });
 			const operation = operations[command.operationId] ?? noOperation;
-			const headers = headersPicked({ command, options });
+			const headers = cliArgsBuildHeaders({ command, options });
 			const request: CliRequest = {
 				baseUrl: url,
 				...(token === undefined ? {} : { token }),
 				...(Object.keys(headers).length === 0 ? {} : { headers }),
 			};
-			const args = [...(await argsBuild({ command, options })), request];
+			const args = [...(await cliArgsBuild({ command, options })), request];
 			responsePrint(await Reflect.apply(operation, undefined, args));
 		});
 	}
