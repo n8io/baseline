@@ -19,7 +19,11 @@ export type CliOperationResponse = { data?: unknown; status: number };
  * The last argument the CLI passes to every SDK function: the base URL, and the bearer token
  * when there is one.
  */
-export type CliRequest = { baseUrl: string; token?: string };
+export type CliRequest = {
+	baseUrl: string;
+	headers?: Record<string, string>;
+	token?: string;
+};
 
 /**
  * An SDK function. The CLI calls it with the path fields in path order, then the body if the
@@ -118,6 +122,23 @@ const dataRead = async (data: unknown): Promise<unknown> => {
 		: data;
 	return JSON.parse(json);
 };
+
+// The header fields the user gave, under the header's own name (`--if-match` is `If-Match`).
+const headersPicked = ({
+	command,
+	options,
+}: {
+	command: CliCommand;
+	options: Options;
+}): Record<string, string> =>
+	Object.fromEntries(
+		command.fields
+			.filter(
+				(field) =>
+					field.in === "header" && options[attributeOf(field)] !== undefined,
+			)
+			.map((field) => [field.name, String(options[attributeOf(field)])]),
+	);
 
 const argsBuild = async ({
 	command,
@@ -318,8 +339,12 @@ const programCreate = ({
 			const url = urlRead({ document, name, options });
 			const token = await cliTokenRead({ name, options, url });
 			const operation = operations[command.operationId] ?? noOperation;
-			const request: CliRequest =
-				token === undefined ? { baseUrl: url } : { baseUrl: url, token };
+			const headers = headersPicked({ command, options });
+			const request: CliRequest = {
+				baseUrl: url,
+				...(token === undefined ? {} : { token }),
+				...(Object.keys(headers).length === 0 ? {} : { headers }),
+			};
 			const args = [...(await argsBuild({ command, options })), request];
 			responsePrint(await Reflect.apply(operation, undefined, args));
 		});
