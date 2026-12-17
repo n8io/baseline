@@ -207,6 +207,7 @@ export const pieceManifest = {
 		packages: ["@n8io/baseline-redis"],
 		paths: [
 			"src/rate-limit-store-redis.redis.test.ts",
+			"src/rate-limit-store-redis.test.ts",
 			"src/rate-limit-store-redis.ts",
 			"src/redis-open.ts",
 		],
