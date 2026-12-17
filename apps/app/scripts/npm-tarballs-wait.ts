@@ -39,13 +39,13 @@ export const npmTarballsWait = async ({
 		// One deadline for all the tarballs: each gets what the earlier ones left.
 		const result = await retryUntil({
 			attempt: async ({ signal }) => {
-				const status = await fetch(url, {
-					method: "HEAD",
-					signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-				}).then(
+				const stop = AbortSignal.any([signal, AbortSignal.timeout(10_000)]);
+				const status = await fetch(url, { method: "HEAD", signal: stop }).then(
 					(res) => res.status,
 					() => undefined,
 				);
+				// An answer cut off by the deadline is no answer: it is not "served".
+				if (signal.aborted) return { done: false };
 				return status === 404 ? { done: false } : { done: true, value: status };
 			},
 			baseMs: interval,
