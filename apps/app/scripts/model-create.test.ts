@@ -41,6 +41,7 @@ import {
 	templateFilesRender,
 } from "./template-render-tree.ts";
 import type { TemplateFile } from "./template-render-types.ts";
+import { usageErrorExpect } from "./usage-error-expect.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(
@@ -513,25 +514,23 @@ describe("the model-create command", () => {
 			encoding: "utf8",
 		});
 
-	it("prints its usage for --help and -h and exits 0", () => {
-		for (const flag of ["--help", "-h"]) {
-			const run = command(flag);
-			expect(run.status).toBe(0);
-			expect(run.stdout).toContain(
-				"Usage: pnpm model-create <context> <model>",
-			);
-			expect(run.stderr).toBe("");
-		}
+	it.each(["--help", "-h"])("prints its usage for %s and exits 0", (flag) => {
+		const run = command(flag);
+		expect(run.status).toBe(0);
+		expect(run.stdout).toContain("Usage: pnpm model-create <context> <model>");
+		expect(run.stderr).toBe("");
 	});
 
-	it("prints its usage and exits 1 on an unknown flag or a missing name, with no stack trace", () => {
-		for (const args of [["billing", "invoice-line", "--nope"], ["billing"]]) {
-			const run = command(...args);
-			expect(run.status).toBe(1);
-			expect(run.stderr).toContain("Usage:");
-			expect(run.stderr).not.toMatch(/\n\s+at /);
-		}
-	});
+	// One spawn per test: each loads the whole build graph, and two in one test shared one 5 s budget.
+	it.each([
+		["an unknown flag", ["billing", "invoice-line", "--nope"]],
+		["a missing name", ["billing"]],
+	])(
+		"prints its usage and exits 1 on %s, with no stack trace",
+		(_name, args) => {
+			usageErrorExpect(command(...args));
+		},
+	);
 
 	it("refuses an option flag without --bare", () => {
 		const run = command("billing", "invoice-line", "--schedule");

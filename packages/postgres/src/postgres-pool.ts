@@ -73,9 +73,9 @@ export type PostgresPoolOptions = {
 	/** The most connections the pool opens. Default 10. */
 	max?: number | null;
 	/**
-	 * How long the caller waits for one query before it rejects. Default 15 s. Unlike every other
-	 * option, `null` does not mean the default: it turns the limit off. The pool closes that
-	 * connection; the server may still finish the query.
+	 * How long one query may run. Default 15 s. Unlike every other option, `null` does not mean the
+	 * default: it turns the limit off. Postgres itself cancels the query (`statement_timeout`) and
+	 * the pool keeps the connection; a driver timer 1 s later ends a query whose server went away.
 	 */
 	queryTimeoutMs?: number | null;
 	/** Settings only pg has, such as `ssl` or `idleTimeoutMillis`. */
@@ -132,8 +132,16 @@ export const postgresPoolCreate = (
 		connectionString: databaseUrl,
 		connectionTimeoutMillis: connectTimeoutMs,
 		max,
-		// The driver's own timer: it also ends a query whose server went away without closing the socket.
-		...(queryTimeoutMs === null ? {} : { query_timeout: queryTimeoutMs }),
+		// A transaction a caller leaves open holds its locks and a pool slot: Postgres ends it.
+		idle_in_transaction_session_timeout: 30_000,
+		...(queryTimeoutMs === null
+			? {}
+			: {
+					// Postgres cancels the query itself, so it stops using the server and the connection stays good.
+					statement_timeout: queryTimeoutMs,
+					// The driver's own timer, a second later: it ends a query whose server went away without closing the socket.
+					query_timeout: Math.min(queryTimeoutMs + 1_000, sharedTimerMaxMs),
+				}),
 	});
 	// pg re-emits idle-client errors on the pool; without a listener Node exits.
 	pgPool.on("error", (error) => {

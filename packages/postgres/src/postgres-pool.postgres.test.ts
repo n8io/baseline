@@ -3,7 +3,7 @@ import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test
 import { postgresPoolCreate } from "./index.ts";
 
 describe("postgresPoolCreate", () => {
-	it("rejects a query longer than queryTimeoutMs and still serves the next one", async () => {
+	it("cancels a query longer than queryTimeoutMs on the server and still serves the next one", async () => {
 		await using pgPool = postgresPoolCreate({
 			databaseUrl: await postgresTestDatabaseCreate(),
 			max: 1,
@@ -11,8 +11,13 @@ describe("postgresPoolCreate", () => {
 		});
 
 		await expect(pgPool.query("SELECT pg_sleep(5)")).rejects.toThrow(
-			"Query read timeout",
+			"canceling statement due to statement timeout",
 		);
+		const { rows: running } = await pgPool.query<{ count: number }>(
+			"SELECT count(*)::int AS count FROM pg_stat_activity WHERE query LIKE '%pg_sleep(5)%' AND pid <> pg_backend_pid()",
+		);
+
+		expect(running).toEqual([{ count: 0 }]);
 		const started = Date.now();
 		const { rows } = await pgPool.query<{ one: number }>("SELECT 1 AS one");
 
