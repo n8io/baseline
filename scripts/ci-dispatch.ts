@@ -1,5 +1,5 @@
-import { setTimeout } from "node:timers/promises";
 import { processRun } from "../apps/app/scripts/process-run.ts";
+import { retryUntil } from "../apps/app/scripts/retry-until.ts";
 
 type GhAsk = (args: string[]) => Promise<string>;
 
@@ -12,6 +12,9 @@ type Poll = {
 	repository: string;
 };
 
+// The waits grow from `intervalMs` to four times it, and the attempts, not the clock, end the poll.
+const pollTimeoutMs = 10 * 60_000;
+
 // Runs the dispatch until it takes; the message to give when it never does, else null.
 const dispatchTry = async ({
 	ask,
@@ -20,28 +23,33 @@ const dispatchTry = async ({
 	page,
 	repository,
 }: Poll & { page: string }): Promise<string | null> => {
-	for (let attempt = 1; ; attempt++) {
-		try {
-			await ask([
-				"workflow",
-				"run",
-				"ci.yml",
-				"--repo",
-				repository,
-				"--ref",
-				"main",
-			]);
-			return null;
-		} catch (error) {
-			if (
-				attempt === Math.min(limit, 10) ||
-				/workflow_dispatch/.test(String(error))
-			) {
-				return `Could not start CI on main; run it from ${page}`;
+	const failure = `Could not start CI on main; run it from ${page}`;
+	const result = await retryUntil<string | null>({
+		attempt: async () => {
+			try {
+				await ask([
+					"workflow",
+					"run",
+					"ci.yml",
+					"--repo",
+					repository,
+					"--ref",
+					"main",
+				]);
+				return { done: true, value: null };
+			} catch (error) {
+				// A ci.yml without workflow_dispatch will not get one by waiting.
+				return /workflow_dispatch/.test(String(error))
+					? { done: true, value: failure }
+					: { done: false };
 			}
-			await setTimeout(intervalMs);
-		}
-	}
+		},
+		attemptsMax: Math.min(limit, 10),
+		baseMs: intervalMs,
+		maxMs: intervalMs * 4,
+		timeoutMs: pollTimeoutMs,
+	});
+	return result.ok ? result.value : failure;
 };
 
 // The URL of the run the dispatch started, once the list shows it; null when it never does.
@@ -52,31 +60,37 @@ const runUrlPoll = async ({
 	repository,
 	since,
 }: Poll & { since: string }): Promise<string | null> => {
-	for (let attempt = 1; attempt <= limit; attempt++) {
-		try {
-			const url = await ask([
-				"run",
-				"list",
-				"--repo",
-				repository,
-				"--workflow",
-				"ci.yml",
-				"--event",
-				"workflow_dispatch",
-				"--limit",
-				"5",
-				"--json",
-				"url,createdAt",
-				"--jq",
-				`map(select(.createdAt >= "${since}")) | .[0].url // empty`,
-			]);
-			if (url !== "") return url;
-		} catch {
-			// The list is not up yet; ask again.
-		}
-		if (attempt < limit) await setTimeout(intervalMs);
-	}
-	return null;
+	const result = await retryUntil({
+		attempt: async () => {
+			try {
+				const url = await ask([
+					"run",
+					"list",
+					"--repo",
+					repository,
+					"--workflow",
+					"ci.yml",
+					"--event",
+					"workflow_dispatch",
+					"--limit",
+					"5",
+					"--json",
+					"url,createdAt",
+					"--jq",
+					`map(select(.createdAt >= "${since}")) | .[0].url // empty`,
+				]);
+				if (url !== "") return { done: true, value: url };
+			} catch {
+				// The list is not up yet; ask again.
+			}
+			return { done: false };
+		},
+		attemptsMax: limit,
+		baseMs: intervalMs,
+		maxMs: intervalMs * 4,
+		timeoutMs: pollTimeoutMs,
+	});
+	return result.ok ? result.value : null;
 };
 
 // Dispatches ci.yml on main and prints the new run's URL. GitHub indexes a new repository's

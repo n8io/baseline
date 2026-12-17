@@ -3,10 +3,10 @@
 // Prints one line per call and a summary; exits 1 when any call fails. It is the pattern for a
 // Project's own scripts: docs/agents/scripts.md.
 
-import { setTimeout } from "node:timers/promises";
 import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
 import { telemetryShutdown } from "@n8io/baseline-telemetry";
 import { argsParse } from "./args.ts";
+import { retryUntil } from "./retry-until.ts";
 
 const openapiPath = "/api/v1/openapi.json";
 
@@ -60,31 +60,37 @@ export const apiSmokeRoutesFind = (document: unknown): ApiSmokeRoute[] => {
 		.sort((a, b) => a.path.localeCompare(b.path));
 };
 
-// Polls the document until the app answers it or the deadline passes.
+// Polls the document until the app answers it or `timeoutMs` passes.
 const documentWait = async (
 	url: string,
-	deadline: number,
+	timeoutMs: number,
 ): Promise<unknown> => {
 	let last = "no answer";
-	for (;;) {
-		try {
-			const res = await fetch(`${url}${openapiPath}`, {
-				signal: AbortSignal.timeout(5_000),
-			});
-			if (res.ok) return await res.json();
-			last = `status ${res.status}`;
-			await res.body?.cancel();
-		} catch (error) {
-			// Not listening yet, or not an API.
-			last = error instanceof Error ? error.message : String(error);
-		}
-		if (Date.now() >= deadline) {
-			throw new Error(
-				`${url}${openapiPath} did not answer in time (last: ${last})`,
-			);
-		}
-		await setTimeout(500);
+	const result = await retryUntil({
+		attempt: async () => {
+			try {
+				const res = await fetch(`${url}${openapiPath}`, {
+					signal: AbortSignal.timeout(5_000),
+				});
+				if (res.ok) return { done: true, value: await res.json() };
+				last = `status ${res.status}`;
+				await res.body?.cancel();
+			} catch (error) {
+				// Not listening yet, or not an API.
+				last = error instanceof Error ? error.message : String(error);
+			}
+			return { done: false };
+		},
+		baseMs: 250,
+		maxMs: 2_000,
+		timeoutMs,
+	});
+	if (!result.ok) {
+		throw new Error(
+			`${url}${openapiPath} did not answer in time (last: ${last})`,
+		);
 	}
+	return result.value;
 };
 
 // The exit code, or undefined when argsParse has already said what it needed to.
@@ -109,7 +115,7 @@ const main = async (): Promise<number | undefined> => {
 		throw new Error(`--wait takes a number of seconds, got ${values.wait}`);
 	}
 
-	const document = await documentWait(url, Date.now() + waitSeconds * 1000);
+	const document = await documentWait(url, waitSeconds * 1000);
 	const { authorization } = await authnMemoryTokenFetch({
 		baseUrl: url,
 		clientId: "dev-client",

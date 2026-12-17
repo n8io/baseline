@@ -6,8 +6,8 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import { childEnvCreate } from "./child-env.ts";
+import { retryUntil } from "./retry-until.ts";
 
 const serverEntry = "build/server/index.js";
 const bootAttemptsMax = 3;
@@ -111,23 +111,36 @@ const uiServerBoot = async ({
 		});
 	}
 	const url = appUrl.origin;
-	const deadline = Date.now() + timeoutMs;
-	while (Date.now() < deadline) {
-		if (child.exitCode !== null) {
-			if (output.includes("EADDRINUSE")) return { clash: output };
-			throw new Error(
-				`the Server exited ${child.exitCode} on boot:\n${output}`,
+	const booted = await retryUntil<Boot>({
+		attempt: async ({ signal }) => {
+			if (child.exitCode !== null) {
+				if (output.includes("EADDRINUSE")) {
+					return { done: true, value: { clash: output } };
+				}
+				throw new Error(
+					`the Server exited ${child.exitCode} on boot:\n${output}`,
+				);
+			}
+			const status = await fetch(new URL("/auth/sign-in", url), {
+				signal,
+			}).then(
+				(res) => res.status,
+				() => undefined,
 			);
-		}
-		const status = await fetch(new URL("/auth/sign-in", url)).then(
-			(res) => res.status,
-			() => undefined,
-		);
-		if (status === 200) {
-			return { server: { url, [Symbol.asyncDispose]: () => stop(child) } };
-		}
-		await delay(50);
-	}
+			return status === 200
+				? {
+						done: true,
+						value: {
+							server: { url, [Symbol.asyncDispose]: () => stop(child) },
+						},
+					}
+				: { done: false };
+		},
+		baseMs: 25,
+		maxMs: 100,
+		timeoutMs,
+	});
+	if (booted.ok) return booted.value;
 	await stop(child);
 	throw new Error(
 		`the Server did not answer 200 in ${timeoutMs / 1000} s:\n${output}`,

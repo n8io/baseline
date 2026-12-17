@@ -101,4 +101,13 @@ describe("retryUntil", () => {
 
 		expect(result).toEqual({ attempts: 2, ok: false });
 	});
+
+	it("takes a fractional deadline, as a remainder of another one is", async () => {
+		const result = await retryUntil({
+			attempt: async () => ({ done: true, value: 1 }),
+			timeoutMs: 299_999.98,
+		});
+
+		expect(result.ok).toBe(true);
+	});
 });
