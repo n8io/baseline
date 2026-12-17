@@ -209,6 +209,8 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		seen = {};
 		const res = await appCreate().request(path);
 		expect(res.status).toBe(404);
+		expect(res.headers.get("content-type")).toBe("application/problem+json");
+		expect(await res.json()).toMatchObject({ code: "NotFound", status: 404 });
 		expect(seen).toEqual({});
 	});
 
@@ -239,6 +241,11 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		const res = await app.request("/flags/client/v2/x");
 		expect(seenInit[0]?.redirect).toBe("manual");
 		expect(res.status).toBe(502);
+		expect(res.headers.get("content-type")).toBe("application/problem+json");
+		expect(await res.json()).toMatchObject({
+			code: "UpstreamRedirect",
+			status: 502,
+		});
 		expect(res.headers.get("location")).toBeNull();
 	});
 
@@ -264,6 +271,13 @@ describe("featureFlagsProxyRoutesCreate", () => {
 				upstream: "http://127.0.0.1:1",
 			}),
 		);
-		expect((await app.request("/flags/client/v2/x")).status).toBe(502);
+		const res = await app.request("/flags/client/v2/x");
+
+		expect(res.status).toBe(502);
+		expect(res.headers.get("content-type")).toBe("application/problem+json");
+		expect(await res.json()).toMatchObject({
+			code: "UpstreamUnavailable",
+			status: 502,
+		});
 	});
 });

@@ -5,7 +5,14 @@
 // to read (the browser's own choice of either is never sent on). The answer is passed through as it arrives, so a
 // Server-Sent Events stream stays open. `pnpm piece-remove feature-flags` deletes this file.
 import { authnServerActorRequire } from "@n8io/baseline-authn-server";
-import { httpRouterCreate } from "@n8io/baseline-http";
+import {
+	httpErrorBodyCreate,
+	httpProblemHeaders,
+	httpRouterCreate,
+} from "@n8io/baseline-http";
+import { loggerCreate } from "@n8io/baseline-logger";
+
+const logger = loggerCreate();
 
 // What a response carries back to the browser: not the length or encoding fetch already undid.
 const answerHeaders = ["cache-control", "content-type", "etag"] as const;
@@ -44,10 +51,16 @@ export const featureFlagsProxyRoutesCreate = ({
 		return url;
 	};
 	const router = httpRouterCreate();
+	// An answer of this route that is its own, not the service's: a problem body, as the rest of the API sends.
+	const problem = (status: 404 | 502, code: string): Response =>
+		Response.json(httpErrorBodyCreate({ type: code }, status), {
+			headers: httpProblemHeaders,
+			status,
+		});
 	router.get("/*", async (c) => {
 		authnServerActorRequire(c);
 		if (encodedSeparator.test(new URL(c.req.url).pathname)) {
-			return c.body(null, 404);
+			return problem(404, "NotFound");
 		}
 		const rest = c.req.path.slice(path.length);
 		const target = upstreamUrlAt(rest);
@@ -62,7 +75,7 @@ export const featureFlagsProxyRoutesCreate = ({
 				);
 			})
 		) {
-			return c.body(null, 404);
+			return problem(404, "NotFound");
 		}
 		const headers = new Headers({ accept: c.req.header("accept") ?? "*/*" });
 		const etag = c.req.header("if-none-match");
@@ -81,7 +94,12 @@ export const featureFlagsProxyRoutesCreate = ({
 				signal: c.req.raw.signal,
 			});
 			if (answer.status >= 300 && answer.status < 400) {
-				return c.body(null, 502);
+				logger.warn(
+					{ "http.response.status_code": answer.status },
+					"The flag service answered with a redirect; none is followed",
+				);
+				await answer.body?.cancel();
+				return problem(502, "UpstreamRedirect");
 			}
 			const out = new Headers();
 			for (const name of answerHeaders) {
@@ -94,8 +112,9 @@ export const featureFlagsProxyRoutesCreate = ({
 				out.set("x-accel-buffering", "no");
 			}
 			return new Response(answer.body, { headers: out, status: answer.status });
-		} catch {
-			return c.body(null, 502);
+		} catch (err) {
+			logger.error({ err }, "The flag service could not be reached");
+			return problem(502, "UpstreamUnavailable");
 		}
 	});
 	return router;
