@@ -3,6 +3,7 @@ import { httpErrorHandle, httpRouterCreate } from "@n8io/baseline-http";
 import { idCreate } from "@n8io/baseline-id";
 import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import { describe, expect, it } from "vitest";
+import { clockMemoryCreate } from "../../../../clock.ts";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
 import { cursorSchemaLengthMax } from "../../../../cursor-schema.ts";
@@ -22,16 +23,22 @@ const setup = () => {
 		if (actor) c.set("actor", actor);
 		await next();
 	});
-	for (const { path, router } of contextsCreate(connections).fooContext
-		.routes) {
+	const clock = clockMemoryCreate();
+	const { routes, useCases } = contextsCreate({
+		...connections,
+		clock,
+	}).fooContext;
+	for (const { path, router } of routes) {
 		app.route(path, router);
 	}
 	const send = ({
 		body,
+		headers,
 		method = "GET",
 		path,
 	}: {
 		body?: unknown;
+		headers?: Record<string, string>;
 		method?: string;
 		path: string;
 	}) =>
@@ -42,6 +49,7 @@ const setup = () => {
 					method === "PATCH"
 						? "application/merge-patch+json"
 						: "application/json",
+				...headers,
 			},
 			method,
 		});
@@ -51,6 +59,8 @@ const setup = () => {
 		).json()) as { id: string };
 	return {
 		app,
+		clock,
+		useCases,
 		as: (next: Actor | undefined) => {
 			actor = next;
 		},
@@ -413,6 +423,34 @@ describe("GET /{fooId}", () => {
 		expect(await res.json()).toMatchObject({ id, name: "alpha" });
 	});
 
+	it("answers a strong ETag that a second read repeats", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const first = await send({ path: `/${id}` });
+		const second = await send({ path: `/${id}` });
+
+		expect(first.headers.get("etag")).toMatch(/^"[\w-]{43}"$/);
+		expect(second.headers.get("etag")).toBe(first.headers.get("etag"));
+	});
+
+	it("answers a new ETag after the scheduled archive, which sets only archivedAt", async () => {
+		const { clock, create, send, useCases } = setup();
+		const { id } = await create("alpha");
+		const before = await send({ path: `/${id}` });
+		clock.advance(31 * 86_400_000);
+		await useCases.fooStaleArchive({
+			id: "system",
+			kind: "client",
+			scopes: [],
+		});
+		const after = await send({ path: `/${id}` });
+
+		expect(
+			((await after.json()) as { archivedAt: string | null }).archivedAt,
+		).not.toBeNull();
+		expect(after.headers.get("etag")).not.toBe(before.headers.get("etag"));
+	});
+
 	it("answers 404 FooNotFound for an unknown id", async () => {
 		const { send } = setup();
 		const res = await send({ path: `/${idCreate("foo")}` });
@@ -448,6 +486,76 @@ describe("PATCH /{fooId}", () => {
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toMatchObject({ id, name: "beta" });
+	});
+
+	it("answers the new ETag, which a GET repeats", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const before = (await send({ path: `/${id}` })).headers.get("etag");
+		const res = await send({
+			path: `/${id}`,
+			method: "PATCH",
+			body: { name: "beta" },
+		});
+
+		expect(res.headers.get("etag")).not.toBe(before);
+		expect((await send({ path: `/${id}` })).headers.get("etag")).toBe(
+			res.headers.get("etag"),
+		);
+	});
+
+	it("renames when If-Match lists the current ETag among others", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const etag = (await send({ path: `/${id}` })).headers.get("etag");
+		const res = await send({
+			path: `/${id}`,
+			method: "PATCH",
+			body: { name: "beta" },
+			headers: { "If-Match": `"other", ${etag}` },
+		});
+
+		expect(res.status).toBe(200);
+	});
+
+	it("answers 412 FooPreconditionFailed for a stale If-Match, and keeps the name", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const stale = (await send({ path: `/${id}` })).headers.get("etag");
+		await send({ path: `/${id}`, method: "PATCH", body: { name: "beta" } });
+		const res = await send({
+			path: `/${id}`,
+			method: "PATCH",
+			body: { name: "gamma" },
+			headers: { "If-Match": stale ?? "" },
+		});
+
+		expect(res.status).toBe(412);
+		expect(res.headers.get("content-type")).toBe("application/problem+json");
+		expect(await res.json()).toStrictEqual(
+			problem({
+				status: 412,
+				title: "Precondition Failed",
+				code: "FooPreconditionFailed",
+			}),
+		);
+		expect(await (await send({ path: `/${id}` })).json()).toMatchObject({
+			name: "beta",
+		});
+	});
+
+	it("answers 412 for a weak ETag, which never matches a strong comparison", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const etag = (await send({ path: `/${id}` })).headers.get("etag");
+		const res = await send({
+			path: `/${id}`,
+			method: "PATCH",
+			body: { name: "beta" },
+			headers: { "If-Match": `W/${etag}` },
+		});
+
+		expect(res.status).toBe(412);
 	});
 
 	it("answers 404 FooNotFound", async () => {
@@ -506,6 +614,38 @@ describe("DELETE /{fooId}", () => {
 		expect(res.status).toBe(204);
 		expect(await res.text()).toBe("");
 		expect((await send({ path: `/${id}` })).status).toBe(404);
+	});
+
+	it("deletes when If-Match is *", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const res = await send({
+			path: `/${id}`,
+			method: "DELETE",
+			headers: { "If-Match": "*" },
+		});
+
+		expect(res.status).toBe(204);
+	});
+
+	it("answers 412 FooPreconditionFailed for a stale If-Match, and keeps the foo", async () => {
+		const { create, send } = setup();
+		const { id } = await create("alpha");
+		const res = await send({
+			path: `/${id}`,
+			method: "DELETE",
+			headers: { "If-Match": '"stale"' },
+		});
+
+		expect(res.status).toBe(412);
+		expect(await res.json()).toStrictEqual(
+			problem({
+				status: 412,
+				title: "Precondition Failed",
+				code: "FooPreconditionFailed",
+			}),
+		);
+		expect((await send({ path: `/${id}` })).status).toBe(200);
 	});
 
 	it("answers 404 FooNotFound", async () => {

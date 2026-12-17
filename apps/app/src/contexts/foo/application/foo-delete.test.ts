@@ -4,7 +4,11 @@ import { err, ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
-import { FooForbiddenError, FooNotFoundError } from "../domain/errors.ts";
+import {
+	FooForbiddenError,
+	FooNotFoundError,
+	FooPreconditionFailedError,
+} from "../domain/errors.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 const stranger: Actor = { id: "other", kind: "user", scopes: [] };
@@ -105,5 +109,28 @@ describe("fooDelete", () => {
 		const result = await useCases.fooDelete(owner, { fooId: idCreate("foo") });
 
 		expect(result).toEqual(err(expect.any(FooNotFoundError)));
+	});
+
+	it("deletes when the precondition holds", async () => {
+		const { foo, useCases } = await setup();
+
+		const result = await useCases.fooDelete(owner, {
+			fooId: foo.id,
+			precondition: (locked) => locked.id === foo.id,
+		});
+
+		expect(result).toEqual({ ok: true, value: undefined });
+	});
+
+	it("returns FooPreconditionFailedError when the precondition fails, and keeps the foo", async () => {
+		const { foo, useCases } = await setup();
+
+		const result = await useCases.fooDelete(owner, {
+			fooId: foo.id,
+			precondition: () => false,
+		});
+
+		expect(result).toEqual(err(expect.any(FooPreconditionFailedError)));
+		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual(ok(foo));
 	});
 });

@@ -12,6 +12,11 @@ import { fooErrorStatus } from "../../foo-error-status.ts";
 import {
 	fooHttpCreatedCreate,
 	fooHttpErrorAnswer,
+	fooHttpEtagCreate,
+	fooHttpEtagResponseCreate,
+	fooHttpIfMatchIsMet,
+	fooHttpIfMatchParse,
+	fooHttpIfMatchSchema,
 	fooHttpJsonCreate,
 	fooHttpLocationCreate,
 } from "./foo-http.ts";
@@ -64,6 +69,20 @@ const fooResponse = (foo: Foo): z.infer<typeof FooResponse> => ({
 	archivedAt: foo.archivedAt?.toISOString() ?? null,
 });
 
+// The ETag header of a response that shows this foo.
+const fooEtagHeader = (foo: Foo): { ETag: string } => ({
+	ETag: fooHttpEtagCreate(fooResponse(foo)),
+});
+
+// The If-Match header as a Use case precondition on the locked foo: it holds for the ETag of the
+// representation this API would show of that foo. Absent, no precondition.
+const fooPrecondition = (header: string | undefined) => {
+	const members = fooHttpIfMatchParse(header);
+	return members === undefined
+		? null
+		: (foo: Foo) => fooHttpIfMatchIsMet(members, fooEtagHeader(foo).ETag);
+};
+
 // Each operation is named after the Use case it calls and tagged with its Model; SDK methods
 // and CLI commands take their names from both and their help from the summary (docs/agents/api.md).
 const fooCreateRoute = createRoute({
@@ -111,7 +130,7 @@ const fooGetRoute = createRoute({
 	path: "/{fooId}",
 	request: { params: FooParams },
 	responses: {
-		200: fooHttpJsonCreate(FooResponse, "The foo"),
+		200: fooHttpEtagResponseCreate(FooResponse, "The foo"),
 		...httpErrorResponsesCreate(fooErrorStatus, ["FooNotFound"]),
 	},
 });
@@ -128,14 +147,16 @@ const fooUpdateRoute = createRoute({
 			// Without it, a request with no body or Content-Type skips validation.
 			required: true,
 		},
+		headers: fooHttpIfMatchSchema,
 		params: FooParams,
 	},
 	responses: {
-		200: fooHttpJsonCreate(FooResponse, "Updated"),
+		200: fooHttpEtagResponseCreate(FooResponse, "Updated"),
 		...httpErrorResponsesCreate(fooErrorStatus, [
 			"FooNotFound",
 			"FooNameTaken",
 			"FooForbidden",
+			"FooPreconditionFailed",
 		]),
 	},
 });
@@ -146,12 +167,13 @@ const fooDeleteRoute = createRoute({
 	tags: ["foo"],
 	method: "delete",
 	path: "/{fooId}",
-	request: { params: FooParams },
+	request: { headers: fooHttpIfMatchSchema, params: FooParams },
 	responses: {
 		204: { description: "Deleted" },
 		...httpErrorResponsesCreate(fooErrorStatus, [
 			"FooNotFound",
 			"FooForbidden",
+			"FooPreconditionFailed",
 		]),
 	},
 });
@@ -187,21 +209,30 @@ export const fooRoutesCreate = (u: FooUseCases) =>
 				c.req.valid("param"),
 			);
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
-			return c.json(fooResponse(result.value), 200);
+			return c.json(
+				fooResponse(result.value),
+				200,
+				fooEtagHeader(result.value),
+			);
 		})
 		.openapi(fooUpdateRoute, async (c) => {
 			const result = await u.fooUpdate(authnServerActorRequire(c), {
 				...c.req.valid("json"),
 				...c.req.valid("param"),
+				precondition: fooPrecondition(c.req.valid("header")["If-Match"]),
 			});
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
-			return c.json(fooResponse(result.value), 200);
+			return c.json(
+				fooResponse(result.value),
+				200,
+				fooEtagHeader(result.value),
+			);
 		})
 		.openapi(fooDeleteRoute, async (c) => {
-			const result = await u.fooDelete(
-				authnServerActorRequire(c),
-				c.req.valid("param"),
-			);
+			const result = await u.fooDelete(authnServerActorRequire(c), {
+				...c.req.valid("param"),
+				precondition: fooPrecondition(c.req.valid("header")["If-Match"]),
+			});
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
 			return c.body(null, 204);
 		});

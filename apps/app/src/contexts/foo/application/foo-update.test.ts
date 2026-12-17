@@ -9,6 +9,7 @@ import {
 	FooForbiddenError,
 	FooNameTakenError,
 	FooNotFoundError,
+	FooPreconditionFailedError,
 } from "../domain/errors.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
@@ -121,5 +122,62 @@ describe("fooUpdate", () => {
 			ok: true,
 			value: foo,
 		});
+	});
+
+	it("renames when the precondition holds, and when none is given", async () => {
+		const { foo, useCases } = await setup();
+
+		const held = await useCases.fooUpdate(owner, {
+			fooId: foo.id,
+			name: "beta",
+			precondition: (locked) =>
+				locked.updatedAt.getTime() === foo.updatedAt.getTime(),
+		});
+
+		expect(held).toEqual({
+			ok: true,
+			value: expect.objectContaining({ name: "beta" }),
+		});
+	});
+
+	it("returns FooPreconditionFailedError when the precondition fails, and keeps the name", async () => {
+		const { foo, useCases } = await setup();
+
+		const result = await useCases.fooUpdate(owner, {
+			fooId: foo.id,
+			name: "beta",
+			precondition: () => false,
+		});
+
+		expect(result).toEqual(err(expect.any(FooPreconditionFailedError)));
+		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual({
+			ok: true,
+			value: expect.objectContaining({ name: "alpha" }),
+		});
+	});
+
+	it("answers a stranger with FooForbiddenError before the precondition", async () => {
+		const { foo, useCases } = await setup();
+
+		expect(
+			await useCases.fooUpdate(stranger, {
+				fooId: foo.id,
+				name: "beta",
+				precondition: () => false,
+			}),
+		).toEqual(err(expect.any(FooForbiddenError)));
+	});
+
+	it("tests the precondition on the locked foo: of two writes that read the same name, one loses", async () => {
+		const { foo, useCases } = await setup();
+		const precondition = (locked: { name: string }) => locked.name === "alpha";
+
+		const [first, second] = await Promise.all([
+			useCases.fooUpdate(owner, { fooId: foo.id, name: "beta", precondition }),
+			useCases.fooUpdate(owner, { fooId: foo.id, name: "gamma", precondition }),
+		]);
+
+		expect(first.ok).toBe(true);
+		expect(second).toEqual(err(expect.any(FooPreconditionFailedError)));
 	});
 });

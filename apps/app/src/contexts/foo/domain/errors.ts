@@ -29,6 +29,16 @@ export class FooForbiddenError extends Error {
 	}
 }
 
+// RFC 9110 13.1.1: the request's If-Match did not match the foo's current ETag, so the write was refused.
+export class FooPreconditionFailedError extends Error {
+	readonly type = "FooPreconditionFailed";
+	readonly fooId: Id<"foo">;
+	constructor(fooId: Id<"foo">) {
+		super(`Foo ${fooId} changed since it was read`);
+		this.fooId = fooId;
+	}
+}
+
 // The Foo already holds the most Bars it may.
 export class BarCapError extends Error {
 	readonly type = "BarCap";
@@ -45,5 +55,6 @@ export type FooError =
 	| FooNotFoundError
 	| FooNameTakenError
 	| FooForbiddenError
+	| FooPreconditionFailedError
 	| BarCapError;
 // wiring: errors
