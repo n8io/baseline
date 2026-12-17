@@ -98,9 +98,7 @@ archiveStale: async ({ before, limit, now }) => {
 						.select({ id: baz.id })
 						.from(baz)
 						.where(and(isNull(baz.archivedAt), lt(baz.updatedAt, before)))
-						.limit(limit)
-						// Another run's rows are skipped, not waited on, so runs split the work.
-						.for("update", { skipLocked: true }),
+						.limit(limit),
 				),
 			),
 		)
