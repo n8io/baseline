@@ -87,6 +87,7 @@ describe("httpErrorHandle", () => {
 			code: "InternalError",
 			status: 500,
 			title: "Internal Server Error",
+			type: "/problems/internal-error",
 		});
 		expect(text).not.toContain(canary);
 		expect(logged).toStrictEqual([
@@ -113,6 +114,7 @@ describe("httpErrorHandle", () => {
 			code: "AuthnRequired",
 			status: 401,
 			title: "Unauthorized",
+			type: "/problems/authn-required",
 		});
 		expect(logged).toStrictEqual([]);
 	});
@@ -188,18 +190,39 @@ describe("httpErrorHandle httpStatus bounds", () => {
 
 describe("httpErrorHandle with Hono's HTTPException", () => {
 	it.each([
-		{ code: "ValidationFailed", status: 400, title: "Bad Request" },
-		{ code: "PayloadTooLarge", status: 413, title: "Payload Too Large" },
+		{
+			code: "ValidationFailed",
+			status: 400,
+			title: "Bad Request",
+			type: "/problems/validation-failed",
+		},
+		{
+			code: "PayloadTooLarge",
+			status: 413,
+			title: "Payload Too Large",
+			type: "about:blank",
+		},
 		{
 			code: "UnsupportedMediaType",
 			status: 415,
 			title: "Unsupported Media Type",
+			type: "about:blank",
 		},
-		{ code: "ImATeapot", status: 418, title: "I'm a Teapot" },
-		{ code: "ClientError", status: 499, title: "Unknown" },
+		{
+			code: "ImATeapot",
+			status: 418,
+			title: "I'm a Teapot",
+			type: "about:blank",
+		},
+		{
+			code: "ClientError",
+			status: 499,
+			title: "Unknown",
+			type: "/problems/client-error",
+		},
 	] as const)(
 		"answers a 4xx HTTPException $status with code $code, unlogged",
-		async ({ code, status, title }) => {
+		async ({ code, status, title, type }) => {
 			const res = await appThrowing(
 				new HTTPException(statusCodeRead(status), { message: canary }),
 			).request("/foos/foo_1");
@@ -207,7 +230,7 @@ describe("httpErrorHandle with Hono's HTTPException", () => {
 
 			expect(res.status).toBe(status);
 			expect(res.headers.get("Content-Type")).toBe("application/problem+json");
-			expect(JSON.parse(text)).toStrictEqual({ code, status, title });
+			expect(JSON.parse(text)).toStrictEqual({ code, status, title, type });
 			expect(text).not.toContain(canary);
 			expect(logged).toStrictEqual([]);
 		},

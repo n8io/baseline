@@ -21,6 +21,7 @@ describe("httpNotFoundHandle", () => {
 			code: "NotFound",
 			status: 404,
 			title: "Not Found",
+			type: "about:blank",
 		});
 	});
 });

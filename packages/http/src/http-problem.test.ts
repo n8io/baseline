@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it } from "vitest";
+import { httpProblemCreate } from "./http-problem.ts";
 import { httpTestFooErrorStatus } from "./http-test-foo-error.ts";
 import { httpErrorResponsesCreate } from "./index.ts";
 
@@ -97,4 +98,37 @@ describe("an extensible error code", () => {
 			expect(result.status).toBe(1);
 		},
 	);
+});
+
+describe("the problem type", () => {
+	it("is about:blank when the code only restates the status", () => {
+		expect(httpProblemCreate(404, "NotFound")).toStrictEqual({
+			code: "NotFound",
+			status: 404,
+			title: "Not Found",
+			type: "about:blank",
+		});
+	});
+
+	it("is a relative reference named after the code otherwise", () => {
+		expect(httpProblemCreate(409, "FooNameTaken").type).toBe(
+			"/problems/foo-name-taken",
+		);
+		expect(httpProblemCreate(400, "ValidationFailed").type).toBe(
+			"/problems/validation-failed",
+		);
+	});
+
+	it("documents `type` as an optional uri-reference string", () => {
+		const schema = documentCreate(["FooNameTaken"]).paths?.["/foos"]?.post
+			?.responses?.["409"];
+
+		expect(schema).toMatchObject({
+			content: {
+				"application/problem+json": {
+					schema: { properties: { type: { type: "string" } } },
+				},
+			},
+		});
+	});
 });

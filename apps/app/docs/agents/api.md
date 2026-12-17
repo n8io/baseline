@@ -16,7 +16,7 @@ A rename or a removal is two releases. First add the new shape beside the old on
 
 ## Problem titles and statuses
 
-`httpErrorBodyCreate(error, status)` sets `title` to the status's reason phrase and `code` to the error's `type`:
+`httpErrorBodyCreate(error, status)` sets `title` to the status's reason phrase, `code` to the error's `type` and the RFC 9457 `type` URI reference to `/problems/<kebab-code>` (`about:blank` when the code only restates the status):
 
 | Status | Title                |
 | ------ | -------------------- |

@@ -1,19 +1,19 @@
 // The rate limits for the Server: per client IP on /auth/*, per Actor on /api/* (per IP while
 // anonymous). The counts live in the store `storeCreate` gives, else in this process.
+import { httpErrorBodyCreate, httpProblemHeaders } from "@n8io/baseline-http";
 import type { Context, MiddlewareHandler } from "hono";
 import { rateLimiter, type Store } from "hono-rate-limiter";
 import { rateLimitClientIp } from "./rate-limit-client-ip.ts";
 
 const windowMs = 60_000;
 
-// `httpErrorHandle` answers an error with this `httpStatus` and `type` as a problem body, and the
-// RateLimit headers the limiter already set stay on it.
-const rateLimitExceeded = (): never => {
-	throw Object.assign(new Error("RateLimited"), {
-		httpStatus: 429,
-		type: "RateLimited",
-	});
-};
+// The limiter's own RateLimit and Retry-After headers stay on this problem answer.
+const rateLimitExceeded = (c: Context): Response =>
+	c.json(
+		httpErrorBodyCreate({ type: "RateLimited" }, 429),
+		429,
+		httpProblemHeaders,
+	);
 
 export type RateLimits = {
 	api: MiddlewareHandler;

@@ -153,7 +153,12 @@ describe("liveStreamCreate", () => {
 			status: refused.status,
 			type: refused.headers.get("Content-Type"),
 		}).toEqual({
-			body: { code: "RateLimited", status: 429, title: "Too Many Requests" },
+			body: {
+				code: "RateLimited",
+				status: 429,
+				title: "Too Many Requests",
+				type: "/problems/rate-limited",
+			},
 			retryAfter: "5",
 			status: 429,
 			type: "application/problem+json",

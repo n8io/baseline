@@ -86,6 +86,7 @@ export const liveStreamBuild = (
 				code: "RateLimited",
 				status: 429,
 				title: "Too Many Requests",
+				type: "/problems/rate-limited",
 			}),
 			{
 				headers: {

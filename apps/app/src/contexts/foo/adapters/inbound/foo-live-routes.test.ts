@@ -107,6 +107,7 @@ describe("GET /live/foo/:fooId", () => {
 			code: "RateLimited",
 			status: 429,
 			title: "Too Many Requests",
+			type: "/problems/rate-limited",
 		});
 	});
 
@@ -119,6 +120,7 @@ describe("GET /live/foo/:fooId", () => {
 			code: "FooNotFound",
 			status: 404,
 			title: "Not Found",
+			type: "/problems/foo-not-found",
 		});
 	});
 
