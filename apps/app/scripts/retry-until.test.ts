@@ -73,7 +73,7 @@ describe("retryUntil", () => {
 		expect(calls).toBe(3);
 	});
 
-	it("hands each attempt a signal that aborts at the deadline", async () => {
+	it("hands each attempt an AbortSignal that aborts at the deadline", async () => {
 		const result = await retryUntil({
 			attempt: async ({ signal }) => {
 				await new Promise((done) => signal.addEventListener("abort", done));
@@ -87,7 +87,7 @@ describe("retryUntil", () => {
 		expect(result.attempts).toBe(1);
 	});
 
-	it("stops when the caller's signal aborts during a wait", async () => {
+	it("stops when the caller's AbortSignal aborts during a wait", async () => {
 		const controller = new AbortController();
 		const result = await retryUntil({
 			attempt: async ({ attempt }) => {

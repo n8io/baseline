@@ -1,8 +1,8 @@
 // Shared by the maintainer scripts and the Template's own: polls until something is ready, with a
 // deadline, and waits longer after each miss. Native TS, no dependencies.
 //
-// The deadline is an AbortSignal.timeout, so an attempt that hangs is cut off too (it gets the signal),
-// and each wait is a node:timers/promises setTimeout on that signal. The wait doubles from `baseMs`
+// The deadline is an AbortSignal.timeout, so an attempt that hangs is cut off too (it gets the AbortSignal),
+// and each wait is a node:timers/promises setTimeout on that AbortSignal. The wait doubles from `baseMs`
 // up to `maxMs` and is jittered (half to all of it), so several waiters on one service do not ask in
 // step. It gives up, rather than sleeping past the deadline, when the next wait would end after it.
 import { setTimeout } from "node:timers/promises";
@@ -24,7 +24,7 @@ export const retryUntil = async <T>({
 	signal,
 	timeoutMs,
 }: {
-	/** One try. The signal aborts at the deadline (or when `signal` aborts): pass it to a fetch. */
+	/** One try. The AbortSignal aborts at the deadline (or when the caller's own AbortSignal aborts): pass it to a fetch. */
 	attempt: (info: {
 		attempt: number;
 		signal: AbortSignal;
@@ -66,7 +66,7 @@ export const retryUntil = async <T>({
 		try {
 			await setTimeout(delayMs, undefined, { signal: stop });
 		} catch {
-			// The deadline or the caller's signal cut the wait short.
+			// The deadline or the caller's AbortSignal cut the wait short.
 			return { attempts: n, ok: false };
 		}
 	}
