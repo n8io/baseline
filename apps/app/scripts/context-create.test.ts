@@ -111,14 +111,19 @@ describe("the context-create command", () => {
 		expect(run.stdout).toContain("Usage: pnpm context-create <context>");
 	});
 
-	it("prints its usage and exits 1 on an unknown flag or no name, with no stack trace", () => {
-		for (const args of [["billing", "--bare"], []]) {
+	// One spawn per test: each loads the whole build graph, and two in one test shared one 5 s budget.
+	it.each([
+		["an unknown flag", ["billing", "--bare"]],
+		["no name", []],
+	])(
+		"prints its usage and exits 1 on %s, with no stack trace",
+		(_name, args) => {
 			const run = command(...args);
 			expect(run.status).toBe(1);
 			expect(run.stderr).toContain("Usage:");
 			expect(run.stderr).not.toMatch(/\n\s+at /);
-		}
-	});
+		},
+	);
 });
 
 describe.runIf(template)("context-create on the template", () => {
