@@ -1,6 +1,6 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { idCreate } from "@n8io/baseline-id";
-import { err, ok } from "@n8io/baseline-result";
+import { err } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
@@ -9,7 +9,6 @@ import {
 	FooForbiddenError,
 	FooNameTakenError,
 	FooNotFoundError,
-	FooPreconditionFailedError,
 } from "../domain/errors.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
@@ -139,8 +138,10 @@ describe("fooUpdate", () => {
 			precondition: (locked) => locked.name === "alpha",
 		});
 
-		expect(refused).toEqual(err(expect.any(FooPreconditionFailedError)));
-		expect(kept).toEqual(ok(foo));
+		expect(refused).toEqual(
+			err(expect.objectContaining({ type: "FooPreconditionFailed" })),
+		);
+		expect(kept).toEqual({ ok: true, value: foo });
 		expect(held).toEqual({
 			ok: true,
 			value: expect.objectContaining({ name: "beta" }),
@@ -157,6 +158,8 @@ describe("fooUpdate", () => {
 		]);
 
 		expect(first.ok).toBe(true);
-		expect(second).toEqual(err(expect.any(FooPreconditionFailedError)));
+		expect(second).toEqual(
+			err(expect.objectContaining({ type: "FooPreconditionFailed" })),
+		);
 	});
 });

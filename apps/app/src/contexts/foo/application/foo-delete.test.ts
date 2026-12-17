@@ -1,14 +1,10 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { idCreate } from "@n8io/baseline-id";
-import { err, ok } from "@n8io/baseline-result";
+import { err } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
-import {
-	FooForbiddenError,
-	FooNotFoundError,
-	FooPreconditionFailedError,
-} from "../domain/errors.ts";
+import { FooForbiddenError, FooNotFoundError } from "../domain/errors.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 const stranger: Actor = { id: "other", kind: "user", scopes: [] };
@@ -124,8 +120,10 @@ describe("fooDelete", () => {
 			precondition: (locked) => locked.id === foo.id,
 		});
 
-		expect(refused).toEqual(err(expect.any(FooPreconditionFailedError)));
-		expect(kept).toEqual(ok(foo));
+		expect(refused).toEqual(
+			err(expect.objectContaining({ type: "FooPreconditionFailed" })),
+		);
+		expect(kept).toEqual({ ok: true, value: foo });
 		expect(deleted).toEqual({ ok: true, value: undefined });
 	});
 });
