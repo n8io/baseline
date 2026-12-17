@@ -39,6 +39,13 @@ const httpExceptionCode = (status: number): string =>
 				.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
 				.join("");
 
+// RFC 9110 15.5.2: every 401 carries a challenge. A bearer token that failed verification adds
+// RFC 6750 3's `invalid_token`.
+const httpChallenge = (type: string): Record<string, string> => ({
+	"WWW-Authenticate":
+		type === "AuthnInvalid" ? 'Bearer error="invalid_token"' : "Bearer",
+});
+
 /** What `httpErrorHandleCreate` takes. */
 export type HttpErrorHandleOptions = {
 	/** Where a 500 is logged. `null` means the one `logger`. */
@@ -55,7 +62,9 @@ export const httpErrorHandleCreate = (
 			return c.json(
 				httpProblemCreate(error.httpStatus, error.type),
 				error.httpStatus,
-				httpProblemHeaders,
+				error.httpStatus === 401
+					? { ...httpProblemHeaders, ...httpChallenge(error.type) }
+					: httpProblemHeaders,
 			);
 		}
 		if (httpException4xxIs(error)) {
@@ -66,7 +75,11 @@ export const httpErrorHandleCreate = (
 			);
 		}
 		log.error(
-			{ err: error, route: c.req.routePath, status: 500 },
+			{
+				err: error,
+				"http.response.status_code": 500,
+				"http.route": c.req.routePath,
+			},
 			"Request failed; answered 500 InternalError",
 		);
 		return c.json(

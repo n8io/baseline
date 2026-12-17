@@ -62,6 +62,7 @@ logger.info({ invoiceId }, "Invoice archived");
 - Biome `noConsole`: no `console.*` outside scripts and tests.
 - [`log-message-literal.grit`](../../lint-plugins/log-message-literal.grit): a log message is a literal string, with no template value and no `+`.
 - [`log-secret-field.grit`](../../lint-plugins/log-secret-field.grit): a log's fields never use a secret's name (token, password, key, cookie, authorization, credential, session).
+- [`log-field-semconv.grit`](../../lint-plugins/log-field-semconv.grit): a log's HTTP fields use OpenTelemetry names (`http.route`, `http.response.status_code`), not `route` or `status`.
 - [`error-message-attribute.grit`](../../lint-plugins/error-message-attribute.grit): an error's message never goes on a span or into a log's fields.
 
 Whether a line is worth writing, and which level it takes, is review judgement. A reviewer checks it against the lists above.

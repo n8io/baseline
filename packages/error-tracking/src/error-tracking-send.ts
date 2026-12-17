@@ -24,7 +24,10 @@ export const errorTrackingSend = async ({
 	});
 	await response.body?.cancel();
 	if (!response.ok) {
-		logger.warn({ status: response.status }, "Sentry refused an error report");
+		logger.warn(
+			{ "http.response.status_code": response.status },
+			"Sentry refused an error report",
+		);
 	}
 	return {
 		headers: {

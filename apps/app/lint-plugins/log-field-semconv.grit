@@ -1,0 +1,24 @@
+// A log's HTTP fields use OpenTelemetry's semantic-convention names, so a log lines up with its span: `http.route`, not `route`; `http.response.status_code`, not `status`.
+language js
+
+`$logger.$level($fields, $_)` as $call where {
+	$logger <: or {
+		`logger`,
+		`log`,
+		`ctx.logger`
+	},
+	$level <: or {
+		`fatal`,
+		`error`,
+		`warn`,
+		`info`,
+		`debug`,
+		`trace`
+	},
+	$fields <: contains pair(key=$key),
+	$key <: or {
+		`route`,
+		`status`
+	},
+	register_diagnostic(span=$call, message="A log's HTTP fields use OpenTelemetry names: http.route and http.response.status_code, not route or status", severity="error")
+}

@@ -64,6 +64,18 @@ const appThrowing = (error: unknown) => {
 };
 
 describe("httpErrorHandle", () => {
+	it("answers a thrown AuthnInvalid 401 with a Bearer invalid_token challenge (RFC 6750)", async () => {
+		const error = Object.assign(new Error(canary), {
+			httpStatus: 401,
+			type: "AuthnInvalid",
+		});
+		const res = await appThrowing(error).request("/foos/foo_1");
+
+		expect(res.headers.get("WWW-Authenticate")).toBe(
+			'Bearer error="invalid_token"',
+		);
+	});
+
 	it("answers any other thrown error 500 InternalError and logs it once", async () => {
 		const error = new TypeError(canary);
 		const res = await appThrowing(error).request("/foos/foo_1");
@@ -79,7 +91,11 @@ describe("httpErrorHandle", () => {
 		expect(text).not.toContain(canary);
 		expect(logged).toStrictEqual([
 			[
-				{ err: error, route: "/foos/:fooId", status: 500 },
+				{
+					err: error,
+					"http.response.status_code": 500,
+					"http.route": "/foos/:fooId",
+				},
 				"Request failed; answered 500 InternalError",
 			],
 		]);
@@ -91,6 +107,7 @@ describe("httpErrorHandle", () => {
 		);
 
 		expect(res.status).toBe(401);
+		expect(res.headers.get("WWW-Authenticate")).toBe("Bearer");
 		expect(res.headers.get("Content-Type")).toBe("application/problem+json");
 		expect(await res.json()).toStrictEqual({
 			code: "AuthnRequired",

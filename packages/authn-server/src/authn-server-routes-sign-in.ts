@@ -71,7 +71,7 @@ export const authnServerRoutesSignInCallback = async ({
 	const finished = await issuer.signInFinish({ callbackUrl, flow });
 	if (finished.status === "refused") {
 		logger().warn(
-			{ err: finished.error, route: callbackPath },
+			{ err: finished.error, "http.route": callbackPath },
 			"Sign-in refused by the provider",
 		);
 		return c.html(authnServerSignInPageFailed(flow.returnTo), 400);

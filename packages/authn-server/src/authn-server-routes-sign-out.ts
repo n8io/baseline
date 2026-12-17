@@ -26,7 +26,7 @@ export const authnServerRoutesSignOut = async (
 		const revoked = await issuer.refreshTokenRevoke(refreshToken);
 		if (revoked.status === "failed") {
 			logger().warn(
-				{ err: revoked.error, route: "/auth/sign-out" },
+				{ err: revoked.error, "http.route": "/auth/sign-out" },
 				"Refresh token not revoked; signed out locally",
 			);
 		}

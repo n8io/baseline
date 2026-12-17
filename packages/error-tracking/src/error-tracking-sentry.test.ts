@@ -237,7 +237,7 @@ describe("errorTrackingSentryCreate", () => {
 		await boomReport({ logger: warn.logger });
 
 		expect(warn.calls).toEqual([
-			[{ status: 429 }, "Sentry refused an error report"],
+			[{ "http.response.status_code": 429 }, "Sentry refused an error report"],
 		]);
 	});
 
