@@ -5,7 +5,6 @@ import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { setTimeout } from "node:timers/promises";
 import { apiCheckCursorCapped } from "./api-check-cursor.ts";
 import { apiCheckPatchAsMergePatch } from "./api-check-patch.ts";
 import {
@@ -14,6 +13,7 @@ import {
 } from "./api-check-reads.ts";
 import { argsParse } from "./args.ts";
 import { gitRun, processRun } from "./process-run.ts";
+import { retryUntil } from "./retry-until.ts";
 
 const installLine =
 	"oasdiff is not on PATH. Install it with `brew install oasdiff`, or download v1.35.0 from https://github.com/oasdiff/oasdiff/releases.";
@@ -87,25 +87,37 @@ export const documentSave = async ({
 		},
 	);
 	try {
-		for (let attempt = 0; attempt < 30; attempt++) {
-			try {
-				const response = await fetch(new URL("/api/v1/openapi.json", appUrl));
-				if (response.ok) {
-					const document: unknown = await response.json();
-					writeFileSync(
-						file,
-						JSON.stringify(prepare ? prepare(document) : document),
+		const served = await retryUntil({
+			attempt: async ({ signal }) => {
+				try {
+					const response = await fetch(
+						new URL("/api/v1/openapi.json", appUrl),
+						{
+							signal,
+						},
 					);
-					return;
+					if (response.ok) {
+						const document: unknown = await response.json();
+						writeFileSync(
+							file,
+							JSON.stringify(prepare ? prepare(document) : document),
+						);
+						return { done: true, value: true };
+					}
+				} catch {
+					// Not listening yet.
 				}
-			} catch {
-				// Not listening yet.
-			}
-			await setTimeout(1000);
+				return { done: false };
+			},
+			baseMs: 250,
+			maxMs: 2_000,
+			timeoutMs: 30_000,
+		});
+		if (!served.ok) {
+			throw new Error(
+				`The server on port ${port} never served its OpenAPI document`,
+			);
 		}
-		throw new Error(
-			`The server on port ${port} never served its OpenAPI document`,
-		);
 	} finally {
 		server.kill();
 	}

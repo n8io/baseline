@@ -86,6 +86,7 @@ describe("authnServerMiddlewareCreate with the bearer token", () => {
 			code: "AuthnRequired",
 			status: 401,
 			title: "Unauthorized",
+			type: "/problems/authn-required",
 		});
 	});
 

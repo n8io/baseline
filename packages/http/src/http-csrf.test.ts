@@ -27,6 +27,7 @@ describe("httpCsrfCreate", () => {
 			code: "Forbidden",
 			status: 403,
 			title: "Forbidden",
+			type: "about:blank",
 		});
 	});
 

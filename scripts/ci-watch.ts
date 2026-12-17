@@ -5,6 +5,7 @@
 // Needs GITHUB_TOKEN, or `gh auth token` to work. Exit code 0: all green, 1: red, 2: gave up waiting.
 import { execFileSync } from "node:child_process";
 import { argsParse, argsUsageFail } from "../apps/app/scripts/args.ts";
+import { retryUntil } from "../apps/app/scripts/retry-until.ts";
 
 export type CiWatchCheck = {
 	conclusion: string | null;
@@ -115,47 +116,50 @@ export const ciWatch = async ({
 	every,
 	pull,
 	repo,
-	sleep,
 	write,
 }: {
 	api: CiWatchApi;
 	every: number;
 	pull: number;
 	repo: string;
-	sleep: (seconds: number) => Promise<void>;
 	write: (line: string) => void;
 }): Promise<0 | 1 | 2> => {
 	const rerun = new Set<string>();
-	// At the default minute between polls, one hour is the limit.
-	for (let poll = 0; poll < 60; poll++) {
-		const sha = headShaRead(await api(`/repos/${repo}/pulls/${pull}`));
-		const checks = checkRunsRead(
-			await api(`/repos/${repo}/commits/${sha}/check-runs?per_page=100`),
-		);
-		write(ciWatchLineWrite(checks));
-		let reran = false;
-		for (const check of checks) {
-			const run = /\/actions\/runs\/(\d+)/.exec(check.details_url ?? "")?.[1];
-			if (
-				check.status === "completed" &&
-				check.conclusion === "cancelled" &&
-				run &&
-				!rerun.has(run)
-			) {
-				rerun.add(run);
-				reran = true;
-				write(`re-running run ${run} once: ${check.name} was cancelled`);
-				await api(`/repos/${repo}/actions/runs/${run}/rerun-failed-jobs`, {
-					method: "POST",
-				});
+	// The waits start at 10 s and double up to `every`; an hour is the limit.
+	const result = await retryUntil<0 | 1>({
+		attempt: async () => {
+			const sha = headShaRead(await api(`/repos/${repo}/pulls/${pull}`));
+			const checks = checkRunsRead(
+				await api(`/repos/${repo}/commits/${sha}/check-runs?per_page=100`),
+			);
+			write(ciWatchLineWrite(checks));
+			let reran = false;
+			for (const check of checks) {
+				const run = /\/actions\/runs\/(\d+)/.exec(check.details_url ?? "")?.[1];
+				if (
+					check.status === "completed" &&
+					check.conclusion === "cancelled" &&
+					run &&
+					!rerun.has(run)
+				) {
+					rerun.add(run);
+					reran = true;
+					write(`re-running run ${run} once: ${check.name} was cancelled`);
+					await api(`/repos/${repo}/actions/runs/${run}/rerun-failed-jobs`, {
+						method: "POST",
+					});
+				}
 			}
-		}
-		const state = ciWatchStateRead(checks);
-		if (!reran && state === "green") return 0;
-		if (!reran && state === "red") return 1;
-		await sleep(every);
-	}
-	return 2;
+			const state = ciWatchStateRead(checks);
+			if (!reran && state === "green") return { done: true, value: 0 };
+			if (!reran && state === "red") return { done: true, value: 1 };
+			return { done: false };
+		},
+		baseMs: Math.min(10_000, every * 1000),
+		maxMs: every * 1000,
+		timeoutMs: 60 * 60_000,
+	});
+	return result.ok ? result.value : 2;
 };
 
 const usage = `Usage: pnpm ci:watch <pull request number> [--repo owner/name] [--every <seconds>]`;
@@ -196,8 +200,6 @@ if (import.meta.main) {
 			every: args.every,
 			pull: args.pull,
 			repo: args.repo,
-			sleep: (seconds) =>
-				new Promise((done) => setTimeout(done, seconds * 1000)),
 			write: (line) => console.log(`${new Date().toISOString()} ${line}`),
 		});
 	}

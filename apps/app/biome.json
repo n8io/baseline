@@ -831,6 +831,26 @@
 			"plugins": ["./lint-plugins/varlock-env.grit"]
 		},
 		{
+			"includes": [
+				"scripts/**",
+				"!scripts/retry-until.ts",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts"
+			],
+			"plugins": ["./lint-plugins/math-random.grit"]
+		},
+		{
+			"includes": [
+				"scripts/**",
+				"!scripts/retry-until.ts",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts"
+			],
+			"plugins": ["./lint-plugins/sleep-in-loop.grit"]
+		},
+		{
 			"includes": ["clients/sdk/sdk.ts"],
 			"linter": {
 				"enabled": false

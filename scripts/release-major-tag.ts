@@ -4,7 +4,7 @@
 // anything can see the new `app@` tag. The new `app@` tag exists only locally by then, so the one fetch
 // here names `v<major>` alone and takes no other tag. It writes to stderr only: changesets/action reads
 // "New tag:" lines from stdout.
-// Usage: PUSH_URL=<url with the App token> node scripts/release-major-tag.ts
+// Usage: PUSH_URL=<repo url; the caller sets GIT_CONFIG_* for auth> node scripts/release-major-tag.ts
 // The push goes to PUSH_URL, or to origin when it is not set.
 import { execFileSync } from "node:child_process";
 

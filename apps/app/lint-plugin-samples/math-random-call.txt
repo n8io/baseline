@@ -1,0 +1,4 @@
+// math-random: a script takes randomness from node:crypto, and jitter or sampling says why in an ignore
+// expect: Math.random() is not a secret
+// @file scripts/demo.ts
+export const demoId = `x${Math.random().toString(36).slice(2)}`;

@@ -45,7 +45,7 @@ describe("rateLimitStoreRedisCreate", () => {
 		);
 	});
 
-	it("lets requests through while Redis is unreachable", async () => {
+	it("limits per process while Redis is unreachable, never unlimited", async () => {
 		const { app, redis } = await appCreate("rl:test-down:");
 		redis.destroy();
 
@@ -53,6 +53,6 @@ describe("rateLimitStoreRedisCreate", () => {
 			(await app.request("/")).status,
 			(await app.request("/")).status,
 			(await app.request("/")).status,
-		]).toEqual([200, 200, 200]);
+		]).toEqual([200, 200, 429]);
 	});
 });

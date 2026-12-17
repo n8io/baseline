@@ -68,7 +68,6 @@ describe("ci-watch", () => {
 			every: 0,
 			pull: 5,
 			repo: "o/r",
-			sleep: async () => {},
 			write: (line) => lines.push(line),
 		});
 		expect(code).toBe(1);

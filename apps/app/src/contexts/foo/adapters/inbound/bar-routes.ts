@@ -8,7 +8,12 @@ import type { FooUseCases } from "../../application/foo-use-cases.ts";
 import { Bar, BarListInput } from "../../domain/bar.ts";
 import { Foo } from "../../domain/foo.ts";
 import { fooErrorStatus } from "../../foo-error-status.ts";
-import { fooHttpErrorAnswer, fooHttpJsonCreate } from "./foo-http.ts";
+import {
+	fooHttpCreatedCreate,
+	fooHttpErrorAnswer,
+	fooHttpJsonCreate,
+	fooHttpLocationCreate,
+} from "./foo-http.ts";
 
 // The API's own schemas: Model schemas carry no OpenAPI metadata. Dates go out as RFC 3339 UTC strings.
 const BarResponse = z
@@ -64,7 +69,7 @@ const barCreateRoute = createRoute({
 		params: BarParams,
 	},
 	responses: {
-		201: fooHttpJsonCreate(BarResponse, "Created"),
+		201: fooHttpCreatedCreate(BarResponse, "Created"),
 		...httpErrorResponsesCreate(fooErrorStatus, [
 			"FooNotFound",
 			"FooForbidden",
@@ -104,7 +109,9 @@ export const barRoutesCreate = (u: FooUseCases) =>
 				...c.req.valid("param"),
 			});
 			if (!result.ok) return fooHttpErrorAnswer(c, result.error);
-			return c.json(barResponse(result.value), 201);
+			return c.json(barResponse(result.value), 201, {
+				Location: fooHttpLocationCreate(c, result.value.id),
+			});
 		})
 		.openapi(barListRoute, async (c) => {
 			const result = await u.barList(authnServerActorRequire(c), {

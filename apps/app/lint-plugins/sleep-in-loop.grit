@@ -1,0 +1,19 @@
+// A script that waits for something polls with retryUntil (scripts/retry-until.ts): a deadline from
+// AbortSignal.timeout and waits that grow with jitter. A fixed `await setTimeout(...)` in a loop has neither.
+language js
+
+`await $call` as $wait where {
+	$call <: or {
+		`setTimeout($...)`,
+		`delay($...)`,
+		`sleep($...)`
+	},
+	$wait <: within or {
+		JsForStatement(),
+		JsWhileStatement(),
+		JsDoWhileStatement(),
+		JsForOfStatement(),
+		JsForInStatement()
+	},
+	register_diagnostic(span=$wait, message="A fixed sleep in a loop has no deadline and no backoff: poll with retryUntil from scripts/retry-until.ts", severity="error")
+}

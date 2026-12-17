@@ -71,6 +71,7 @@ const problem = ({
 	code,
 	status,
 	title,
+	type: `/problems/${code.replaceAll(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}`,
 });
 
 describe("POST /", () => {
@@ -83,6 +84,8 @@ describe("POST /", () => {
 		});
 
 		expect(res.status).toBe(201);
+		const body = (await res.clone().json()) as { id: string };
+		expect(res.headers.get("location")).toBe(`/api/v1/foos/${body.id}`);
 		expect(await res.json()).toStrictEqual({
 			archivedAt: null,
 			createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),

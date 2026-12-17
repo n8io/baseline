@@ -292,15 +292,19 @@ jobs:
       - *checkout
       - *download
       - *extract
+      # The rules come from a git checkout of this workflow's own repository at its own commit: git verifies
+      # the content against that sha, and no script is downloaded over HTTP and run unverified.
+      - name: Check out the pinned Semgrep rules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .baseline-semgrep
+          sparse-checkout: .github/semgrep
+          persist-credentials: false
       - name: Pinned Semgrep rules
-        env:
-          PIN: https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/semgrep
-        run: |
-          set -eu
-          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/rules.sh" "$PIN/rules.sh"
-          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/rules.txt" "$PIN/rules.txt"
-          sh "$RUNNER_TEMP/rules.sh" "$RUNNER_TEMP/rules.txt" "$RUNNER_TEMP/semgrep-rules"
-      - run: semgrep scan --error --metrics=off --no-rewrite-rule-ids --config "$RUNNER_TEMP/semgrep-rules"
+        run: sh .baseline-semgrep/.github/semgrep/rules.sh .baseline-semgrep/.github/semgrep/rules.txt "$RUNNER_TEMP/semgrep-rules"
+      - run: semgrep scan --error --metrics=off --no-rewrite-rule-ids --exclude .baseline-semgrep --config "$RUNNER_TEMP/semgrep-rules"
 
   # The browser tests (test/e2e): the click-through flows, the per-piece smoke tests and axe, in a real
   # Chromium against the production build on memory adapters, so no Postgres or Redis. `pnpm test:e2e`

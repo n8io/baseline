@@ -11,10 +11,13 @@ export type HttpErrorStatus<E extends { type: string }> = Record<
 
 /**
  * An RFC 9457 problem details body. Never carries text from an error message or from input.
+ * `type` is a URI reference: `about:blank` when `code` adds nothing to the status, otherwise
+ * `/problems/<kebab-code>`. `code` is an extension member: the stable tag the SDK and CLI read.
  * `traceId` is the request's trace: a caller reports it, and it finds the request's spans and
  * logs (`trace_id`). It is absent only when nothing traces the request.
  */
 export type HttpProblem = {
+	type: string;
 	status: number;
 	title: string;
 	code: string;
@@ -28,6 +31,15 @@ export const httpProblemHeaders: {
 } = {
 	"Content-Type": "application/problem+json",
 };
+
+const httpLetters = (text: string): string =>
+	text.replaceAll(/[^A-Za-z]+/g, "").toLowerCase();
+
+// RFC 9457 4.2.1: `about:blank` says the problem has no meaning beyond its status.
+const httpProblemType = (status: number, code: string): string =>
+	httpLetters(code) === httpLetters(STATUS_CODES[status] ?? "")
+		? "about:blank"
+		: `/problems/${code.replaceAll(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()}`;
 
 const httpTraceIdActive = (): string | undefined => {
 	const spanContext = trace.getActiveSpan()?.spanContext();
@@ -48,6 +60,7 @@ export const httpProblemCreate = (
 ): HttpProblem => {
 	const traceId = httpTraceIdActive();
 	return {
+		type: httpProblemType(status, code),
 		status,
 		title: STATUS_CODES[status] ?? "Unknown",
 		code,
@@ -60,6 +73,7 @@ export const httpProblemSchemaCreate = (
 	codes: readonly [string, ...string[]],
 ): z.ZodType<HttpProblem> =>
 	z.object({
+		type: z.string(),
 		status: z.number().int(),
 		title: z.string(),
 		// `x-extensible-enum`, not `enum`: oasdiff treats a new value as a compatible change, so a

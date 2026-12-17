@@ -158,6 +158,16 @@
 				"responses": {
 					"201": {
 						"description": "Created",
+						"headers": {
+							"Location": {
+								"schema": {
+									"type": "string",
+									"description": "The new resource, relative to the request's origin."
+								},
+								"required": true,
+								"description": "The new resource, relative to the request's origin."
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": { "$ref": "#/components/schemas/FooResponse" }
@@ -171,6 +181,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -190,7 +201,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -254,6 +265,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -273,7 +285,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -319,6 +331,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -338,7 +351,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -350,6 +363,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -369,7 +383,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -381,6 +395,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -400,7 +415,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -431,6 +446,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -450,7 +466,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -462,6 +478,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -481,7 +498,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -516,6 +533,16 @@
 				"responses": {
 					"201": {
 						"description": "Created",
+						"headers": {
+							"Location": {
+								"schema": {
+									"type": "string",
+									"description": "The new resource, relative to the request's origin."
+								},
+								"required": true,
+								"description": "The new resource, relative to the request's origin."
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": { "$ref": "#/components/schemas/BarResponse" }
@@ -529,6 +556,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -548,7 +576,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -560,6 +588,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -579,7 +608,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -591,6 +620,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -610,7 +640,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
@@ -657,6 +687,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"type": { "type": "string" },
 										"status": { "type": "integer" },
 										"title": { "type": "string" },
 										"code": {
@@ -676,7 +707,7 @@
 											}
 										}
 									},
-									"required": ["status", "title", "code"]
+									"required": ["type", "status", "title", "code"]
 								}
 							}
 						}
