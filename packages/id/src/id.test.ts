@@ -149,3 +149,31 @@ describe("idPatternCreate", () => {
 		);
 	});
 });
+
+describe("idFromUuid encoding", () => {
+	// The BigInt encoder this replaced, kept as the reference the output must match byte for byte.
+	const alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
+	const reference = (hex: string): string => {
+		let value = BigInt(`0x${hex}`);
+		let suffix = "";
+		for (let index = 0; index < 26; index++) {
+			suffix = alphabet.charAt(Number(value & 31n)) + suffix;
+			value >>= 5n;
+		}
+		return suffix;
+	};
+	const uuidOf = (hex: string): string =>
+		`${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+
+	it("matches the BigInt encoder for edge and random UUIDs", () => {
+		const edges = ["0", "1", "f", "8"].map((digit) => digit.repeat(32));
+		const random = Array.from({ length: 5000 }, () =>
+			Array.from({ length: 32 }, () =>
+				Math.floor(Math.random() * 16).toString(16),
+			).join(""),
+		);
+		for (const hex of [...edges, ...random]) {
+			expect(idFromUuid("foo", uuidOf(hex))).toBe(`foo_${reference(hex)}`);
+		}
+	});
+});
