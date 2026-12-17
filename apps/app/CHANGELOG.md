@@ -1,5 +1,79 @@
 # app
 
+## 29.0.0
+
+### Major Changes
+
+- afe3819: The `tests-weakened` and `pr-size` jobs run the base branch's copy of their scripts, so a pull request cannot relax the guard that checks it. A `## Removed tests` section excuses only the files it names (by path), a test file renamed out of the test pattern counts as deleted, and a changed Vitest `include` or `exclude` is flagged. The `ci / gate` job fails on any rerun (`run_attempt` above 1): push a fix instead of retrying.
+- 1ba15f1: `infisical()` references now read the Infisical environment named by the new `INFISICAL_ENVIRONMENT` item, which defaults to `dev` instead of the hard-coded `prod`, so a dev or agent session never reads production secrets. To upgrade: run `pnpm template-upgrade`, then set `INFISICAL_ENVIRONMENT=prod` wherever the Project deploys (the image's environment, the Deployment's `app-env` Secret, the runner); a deploy that does not set it reads `dev` values.
+- 781f1e7: Two Biome plugins fail `pnpm check` in `scripts/`: `math-random` bans `Math.random` (use `node:crypto`; a retry jitter or a sample keeps it with a `biome-ignore lint/plugin` that says why), and `sleep-in-loop` bans an awaited `setTimeout`, `delay` or `sleep` in a loop (poll with `retryUntil` from `scripts/retry-until.ts`). A Project's own script that does either must change.
+- 781f1e7: Every problem body now carries RFC 9457's `type`, a URI reference: `about:blank` when the code only restates the status, otherwise `/problems/<kebab-code>`. `code` stays as an extension member. `HttpProblem` and its OpenAPI schema require `type`; the live stream's 429 and the rate limiters answer the same body, and the rate limiter returns the problem instead of throwing.
+- c63b169: `app-ci.yml` gains four jobs in the `ci / gate` check: `audit` (`pnpm audit --audit-level high`), `dependency-review`, `zizmor` (policy in the new `.github/zizmor.yml`) and `dependency-exists`, which fails a pull request that adds a dependency that is not on npm, names a version that does not exist, or was first published less than `minimumReleaseAge` ago. A Project whose repository has no dependency graph enabled needs it turned on for `dependency-review`.
+- c7a4640: The Template starts every Project with the agent hooks, deny rules, sandbox, PR and issue templates, and the `tests-weakened` and `pr-size` CI jobs (now part of `ci / gate`, a new failing check) baseline uses itself (see `docs/agents/agent-hooks.md` and `docs/agents/security.md`).
+- 02cb74f: Two checks can fail a Project that passed before. Architecture rule A37 fails a Use case that calls a port other than the clock's `now` on its outer ports inside a `<name>Transaction` callback (analytics, the cache, live updates, a read repository, an outside service): move the call after the transaction returns, or use the transaction's own ports, such as publishing an Event. A lint plugin, `child-process`, fails an import or `require` of `child_process` in non-test `src/` files: the app starts no child process at runtime, so stop and ask before adding one; `scripts/` and tests are not affected. Import `lint-plugins/child-process.grit` and the new `biome.json` override with the Template upgrade.
+
+### Minor Changes
+
+- 4ca0092: The Template Stop hook also runs when the branch has commits `origin/main` lacks, and the deny rules and sandbox now guard `.claude/`, the hook and guard scripts and `.github/`, block refspec pushes to `main`, the merge API and `gh run rerun`, and hide `.env*.local`, `~/.ssh`, `~/.config/gh` and `~/.npmrc` from the sandbox.
+- 781f1e7: The `sast` job in `app-ci.yml` checks the pinned Semgrep rules out of the workflow's own commit with `actions/checkout`, in place of downloading `rules.sh` and running it.
+- 781f1e7: `POST /api/v1/foos` and `POST /api/v1/foos/{fooId}/bars` answer 201 with a `Location` header (RFC 9110 10.2.2) naming the new resource, and the OpenAPI document declares it.
+- c8f810c: Database work is safer for agents: compose creates a read-only `agent_readonly` Postgres role for diagnosis, `pnpm migration-lint` (run in CI) fails a new migration that locks or rewrites a live table, `docs/schema.md` is generated from the tables (`pnpm schema-doc`) and kept current by a test, and `docs/agents/deploy.md` gains a backup and tested-restore section. Run `pnpm dev:reset` once to get the role on an existing local volume.
+- 2dfaa87: `GET /api/v1/foos/{fooId}` and `PATCH` answer a strong `ETag` (RFC 9110 8.8.3). `PATCH` and `DELETE` take an optional `If-Match` and answer 412 `FooPreconditionFailed` when no ETag matches the foo as it stands, checked on the locked row inside the write's transaction. The OpenAPI document and the SDK declare the header and the 412.
+- 781f1e7: The Redis rate limit store no longer fails open. When Redis errors, a request is counted by a per-process `MemoryStore` (still logged at most once a minute), so `/auth/*` keeps a brute-force limit instead of none. With several instances the limit is per instance until Redis answers again.
+- 15dc6b5: A `re-export` lint rule fails an `export ... from` in any file that is not an `index.ts`: import a name from the file that defines it. A Project that splits a big script behind a re-exporting file moves its imports to the split files (or lists that file in `biome.json` under the `re-export.grit` override until it does).
+- 781f1e7: `scripts/retry-until.ts` is the one helper that polls: a deadline from `AbortSignal.timeout`, `node:timers/promises` waits that double up to a cap with jitter. `npm-tarballs-wait.ts`, `api-smoke.ts`, `api-check.ts` and `ui-server.ts` use it in place of their own fixed-sleep loops; a Project's own polling script can do the same.
+- da128d3: The api-smoke integration test now fails when the production build boots or any call answers too slowly. `docker compose up` in `pnpm dev` and the integration services waits at most 120 s. New `docs/agents/debugging.md` covers the debugging loop, tracing your own agent run into the local collector and read-only Sentry access.
+- bb5adfa: Replace home-grown shapes with open standards. Every 401 now carries a `WWW-Authenticate` challenge (RFC 9110 15.5.2), `Bearer error="invalid_token"` for a bad bearer token (RFC 6750). Logs use OpenTelemetry names (`http.route`, `http.response.status_code`), enforced by the new `log-field-semconv` lint rule. Redis reconnects wait a full-jitter exponential delay. The feature-flags domain name is a UUID, and the SDK builds its request URL with the URL API.
+- c2f3b48: Biome now fails a skipped or focused test (`it.skip`, `it.only`, `describe.skip`): fix the test instead.
+
+### Patch Changes
+
+- ccd4516: The Template upgrade walkthrough is now a `/template-upgrade` skill (`.claude/skills/template-upgrade`) that holds how to guide, with the steps still in `docs/agents/template-upgrade.md`; `docs/agents/ui.md` gains the states a page needs (empty, error, loading, keyboard) and the React Router gotchas.
+- 12742b5: The Template's production-server, telemetry-leak and Lighthouse budget tests share their setup in `production-server-memory.ts`, `telemetry-leak-journey.ts` and `lighthouse-budget-measure.ts`, so each test file keeps only what it asserts.
+- 450ffd6: A test fails when a page module in `src/ui/routes/` is missing from `src/ui/routes.ts`.
+- 8d2ea10: Drop the `Write(...)` deny rules from `.claude/settings.json`: Claude Code checks file paths only against `Read` and `Edit` rules, so they never matched. The `Edit(...)` rules already block the same paths.
+- ef61a96: The README names each piece, and the ACL and API pages name rules A17 and A18, so a root test can check that the docs and the code list the same pieces, options and architecture rules.
+- 6d32060: The Template e2e Server now stops within 3 s of SIGTERM or is killed, so a stalled stop no longer outlasts the afterAll hook that waits for it, and a teardown step still running after 1 s is named in the log.
+- 781f1e7: The flag proxy route answers with `application/problem+json` bodies (`NotFound`, `UpstreamRedirect`, `UpstreamUnavailable`) instead of empty 404 and 502, and logs a failed or redirected upstream call, with the error as `err`, instead of swallowing it.
+- 156a8ec: Flipt's image comes from `ghcr.io/flipt-io/flipt` (same digest as `docker.flipt.io`) in `compose.yaml` and `deploy/flipt/kubernetes.yaml`, so pulls run over GitHub's network and the weekly digest bump reads GitHub's registry.
+- 01b2809: Flipt no longer asks GitHub for a newer release at startup (`apps/app/deploy/flipt/default.yml`), so a slow or silent GitHub cannot leave the container unhealthy.
+- 539ea49: CI pulls the Flipt image in its own step with a 60 s limit and starts it with `--pull never`, so a stalled registry blob fails fast with a clear message instead of hanging the integration job.
+- de2f50e: The Flipt image pull in CI makes up to three 20 s attempts instead of one 60 s attempt: a pull that stalls on one blob (seen stalling about 57 s of a roughly 3 s pull) reconnects on the next attempt, and a registry that stays down still fails the job inside a minute.
+- 186fb4c: The agent sandbox lets pnpm write its store on macOS and lets tests open local ports (`.claude/settings.json`).
+- 509855d: Unit tests leave nothing running after the run: `unitEnv` sets `DO_NOT_TRACK=1`, so varlock hands no telemetry to a detached sender, and the seed test kills its child's whole process group at its budget.
+- 2dfaa87: `scripts/node-version-require.ts` checks `engines.node` with `semver` (a devDependency) instead of splitting the major by hand.
+- bb5adfa: The Kubernetes manifest adds a PodDisruptionBudget (`minAvailable: 1`) for `app-server`, so a node drain never evicts both server pods at once.
+- 0613422: The Template's context code (each context's Models, Use cases and Rules) has its own Stryker floor in `stryker.config.mjs`, run on the `unit-contexts` tests through `vitest.mutation.config.ts`; the floor starts at today's score and only goes up.
+- Updated dependencies [05ac1d5]
+- Updated dependencies [1c4bfa2]
+- Updated dependencies [93e7ad4]
+- Updated dependencies [b43cf6e]
+- Updated dependencies [67bc19e]
+- Updated dependencies [13810cc]
+- Updated dependencies [f6b7a40]
+- Updated dependencies [38b6376]
+- Updated dependencies [081d250]
+- Updated dependencies [ef61a96]
+- Updated dependencies [5898c94]
+- Updated dependencies [781f1e7]
+- Updated dependencies [bb5adfa]
+  - @n8io/baseline-authn@10.0.2
+  - @n8io/baseline-authn-client@1.0.4
+  - @n8io/baseline-authn-server@2.0.4
+  - @n8io/baseline-queue@11.0.5
+  - @n8io/baseline-postgres@9.1.0
+  - @n8io/baseline-telemetry@2.1.7
+  - @n8io/baseline-logger@5.0.1
+  - @n8io/baseline-analytics@6.0.1
+  - @n8io/baseline-error-tracking@3.0.3
+  - @n8io/baseline-shared@1.1.2
+  - @n8io/baseline-shutdown@3.6.2
+  - @n8io/baseline-feature-flags@4.0.2
+  - @n8io/baseline-http@7.0.0
+  - @n8io/baseline-live@9.0.0
+  - @n8io/baseline-id@3.0.3
+  - @n8io/baseline-redis@2.1.2
+
 ## 28.0.0
 
 ### Major Changes

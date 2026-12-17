@@ -1,5 +1,12 @@
 # @n8io/baseline-shared
 
+## 1.1.2
+
+### Patch Changes
+
+- 67bc19e: Internal refactor with no behavior change: the login, fetch, breaker and shutdown code is split into small functions, and type casts are replaced with type guards.
+- ef61a96: The test flag declarations of feature-flags and the breaker types of shared carry a doc comment that ships in the `.d.ts`. No behavior change; the `featureFlagsDefine` error message is built in one place and reads the same.
+
 ## 1.1.1
 
 ### Patch Changes

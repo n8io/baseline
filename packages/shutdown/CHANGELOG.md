@@ -1,5 +1,17 @@
 # @n8io/baseline-shutdown
 
+## 3.6.2
+
+### Patch Changes
+
+- 67bc19e: Internal refactor with no behavior change: the login, fetch, breaker and shutdown code is split into small functions, and type casts are replaced with type guards.
+- Updated dependencies [93e7ad4]
+- Updated dependencies [b43cf6e]
+- Updated dependencies [67bc19e]
+- Updated dependencies [ef61a96]
+  - @n8io/baseline-logger@5.0.1
+  - @n8io/baseline-shared@1.1.2
+
 ## 3.6.1
 
 ### Patch Changes

@@ -1,5 +1,22 @@
 # @n8io/baseline-http
 
+## 7.0.0
+
+### Major Changes
+
+- 781f1e7: Every problem body now carries RFC 9457's `type`, a URI reference: `about:blank` when the code only restates the status, otherwise `/problems/<kebab-code>`. `code` stays as an extension member. `HttpProblem` and its OpenAPI schema require `type`; the live stream's 429 and the rate limiters answer the same body, and the rate limiter returns the problem instead of throwing.
+
+### Minor Changes
+
+- bb5adfa: Replace home-grown shapes with open standards. Every 401 now carries a `WWW-Authenticate` challenge (RFC 9110 15.5.2), `Bearer error="invalid_token"` for a bad bearer token (RFC 6750). Logs use OpenTelemetry names (`http.route`, `http.response.status_code`), enforced by the new `log-field-semconv` lint rule. Redis reconnects wait a full-jitter exponential delay. The feature-flags domain name is a UUID, and the SDK builds its request URL with the URL API.
+
+### Patch Changes
+
+- 38b6376: Internal: type guards replace casts when reading a thrown error, a query string, a stored update and the browser's `EventSource`; no behavior changes.
+- Updated dependencies [93e7ad4]
+- Updated dependencies [b43cf6e]
+  - @n8io/baseline-logger@5.0.1
+
 ## 6.1.1
 
 ### Patch Changes

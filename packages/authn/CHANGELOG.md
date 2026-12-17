@@ -1,5 +1,14 @@
 # @n8io/baseline-authn
 
+## 10.0.2
+
+### Patch Changes
+
+- 05ac1d5: Internal cleanup with no behavior change: fewer type casts, and token verification, the cookie middleware and the test OIDC provider split into smaller functions.
+- Updated dependencies [67bc19e]
+- Updated dependencies [ef61a96]
+  - @n8io/baseline-shared@1.1.2
+
 ## 10.0.1
 
 ### Patch Changes

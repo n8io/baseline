@@ -1,5 +1,12 @@
 # @n8io/baseline-logger
 
+## 5.0.1
+
+### Patch Changes
+
+- 93e7ad4: Internal cleanup with no behavior change: type casts replaced by narrowing, and the span cleanup processor split into smaller functions.
+- b43cf6e: Three internals lose their type casts: `loggerTestRecord` swaps the method with `Reflect.set`, the Error report allowlist copies and trims the event, and `telemetryUseCasesTrace` fills a typed copy of the Use cases. No behavior change.
+
 ## 5.0.0
 
 ### Major Changes

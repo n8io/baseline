@@ -1,5 +1,20 @@
 # @n8io/baseline-authn-server
 
+## 2.0.4
+
+### Patch Changes
+
+- 05ac1d5: Internal cleanup with no behavior change: fewer type casts, and token verification, the cookie middleware and the test OIDC provider split into smaller functions.
+- bb5adfa: Replace home-grown shapes with open standards. Every 401 now carries a `WWW-Authenticate` challenge (RFC 9110 15.5.2), `Bearer error="invalid_token"` for a bad bearer token (RFC 6750). Logs use OpenTelemetry names (`http.route`, `http.response.status_code`), enforced by the new `log-field-semconv` lint rule. Redis reconnects wait a full-jitter exponential delay. The feature-flags domain name is a UUID, and the SDK builds its request URL with the URL API.
+- Updated dependencies [05ac1d5]
+- Updated dependencies [93e7ad4]
+- Updated dependencies [b43cf6e]
+- Updated dependencies [67bc19e]
+- Updated dependencies [ef61a96]
+  - @n8io/baseline-authn@10.0.2
+  - @n8io/baseline-logger@5.0.1
+  - @n8io/baseline-shared@1.1.2
+
 ## 2.0.3
 
 ### Patch Changes

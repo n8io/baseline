@@ -1,5 +1,17 @@
 # @n8io/baseline-analytics
 
+## 6.0.1
+
+### Patch Changes
+
+- 93e7ad4: Internal cleanup with no behavior change: type casts replaced by narrowing, and the span cleanup processor split into smaller functions.
+- Updated dependencies [93e7ad4]
+- Updated dependencies [b43cf6e]
+- Updated dependencies [67bc19e]
+- Updated dependencies [ef61a96]
+  - @n8io/baseline-logger@5.0.1
+  - @n8io/baseline-shared@1.1.2
+
 ## 6.0.0
 
 ### Major Changes

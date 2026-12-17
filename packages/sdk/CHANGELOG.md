@@ -1,5 +1,16 @@
 # @n8io/baseline-sdk
 
+## 2.2.2
+
+### Patch Changes
+
+- 67bc19e: Internal refactor with no behavior change: the login, fetch, breaker and shutdown code is split into small functions, and type casts are replaced with type guards.
+- 13810cc: Internal cleanup with no behavior change: fewer type casts in the Event publisher and `sdkFetch`, and the blocked-key check split into smaller functions.
+- bb5adfa: Replace home-grown shapes with open standards. Every 401 now carries a `WWW-Authenticate` challenge (RFC 9110 15.5.2), `Bearer error="invalid_token"` for a bad bearer token (RFC 6750). Logs use OpenTelemetry names (`http.route`, `http.response.status_code`), enforced by the new `log-field-semconv` lint rule. Redis reconnects wait a full-jitter exponential delay. The feature-flags domain name is a UUID, and the SDK builds its request URL with the URL API.
+- Updated dependencies [67bc19e]
+- Updated dependencies [ef61a96]
+  - @n8io/baseline-shared@1.1.2
+
 ## 2.2.1
 
 ### Patch Changes

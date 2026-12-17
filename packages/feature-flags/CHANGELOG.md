@@ -1,5 +1,16 @@
 # @n8io/baseline-feature-flags
 
+## 4.0.2
+
+### Patch Changes
+
+- f6b7a40: The Flipt test evaluator no longer casts an attachment: a value that is not an object is no attachment.
+- ef61a96: The test flag declarations of feature-flags and the breaker types of shared carry a doc comment that ships in the `.d.ts`. No behavior change; the `featureFlagsDefine` error message is built in one place and reads the same.
+- bb5adfa: Replace home-grown shapes with open standards. Every 401 now carries a `WWW-Authenticate` challenge (RFC 9110 15.5.2), `Bearer error="invalid_token"` for a bad bearer token (RFC 6750). Logs use OpenTelemetry names (`http.route`, `http.response.status_code`), enforced by the new `log-field-semconv` lint rule. Redis reconnects wait a full-jitter exponential delay. The feature-flags domain name is a UUID, and the SDK builds its request URL with the URL API.
+- Updated dependencies [67bc19e]
+- Updated dependencies [ef61a96]
+  - @n8io/baseline-shared@1.1.2
+
 ## 4.0.1
 
 ### Patch Changes

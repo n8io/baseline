@@ -1,5 +1,11 @@
 # @n8io/baseline-id
 
+## 3.0.3
+
+### Patch Changes
+
+- 081d250: `idCreate` and `idFromUuid` encode the id suffix with integer math instead of BigInt, about 9 times faster. The output is unchanged.
+
 ## 3.0.2
 
 ### Patch Changes
