@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { prSizeUpgradeReleaseIsNewer } from "./pr-size-upgrade.ts";
 
@@ -28,19 +26,22 @@ describe("prSizeUpgradeReleaseIsNewer", () => {
 	});
 });
 
+// The pr-size scripts as text.
+const sources = import.meta.glob(["./pr-size-*.ts", "!./pr-size-*.test.ts"], {
+	eager: true,
+	import: "default",
+	query: "?raw",
+}) as Record<string, string>;
+
 describe("the pr-size scripts", () => {
 	// The job runs them from a checkout with no `pnpm install`, so a package import dies with ERR_MODULE_NOT_FOUND.
 	it("import only node: modules and each other", () => {
-		const imports = readdirSync(import.meta.dirname)
-			.filter(
-				(name) => /^pr-size-.*\.ts$/.test(name) && !name.endsWith(".test.ts"),
-			)
-			.flatMap((name) =>
-				[
-					...readFileSync(join(import.meta.dirname, name), "utf8").matchAll(
-						/^import [^;]*? from "([^"]+)";/gm,
-					),
-				].map((match) => `${name}: ${match[1]}`),
+		expect(Object.keys(sources).length).toBeGreaterThan(3);
+		const imports = Object.entries(sources)
+			.flatMap(([name, text]) =>
+				[...text.matchAll(/^import [^;]*? from "([^"]+)";/gm)].map(
+					(match) => `${name}: ${match[1]}`,
+				),
 			)
 			.filter((line) => !/: (node:|\.\/)/.test(line));
 		expect(imports).toEqual([]);
