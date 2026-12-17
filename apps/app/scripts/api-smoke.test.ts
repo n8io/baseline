@@ -1,6 +1,5 @@
-import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { apiSmokeRoutesFind } from "./api-smoke.ts";
+import { apiSmokeMain, apiSmokeRoutesFind } from "./api-smoke.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(["./api-smoke.ts"], { query: "?raw" });
@@ -59,14 +58,26 @@ describe("apiSmokeRoutesFind", () => {
 });
 
 describe("api-smoke --help", () => {
-	it("prints the usage and exits 0 without touching the network", () => {
-		const { status, stdout } = spawnSync(
-			process.execPath,
-			["scripts/api-smoke.ts", "--help"],
-			{ encoding: "utf8" },
-		);
+	it("prints the usage and returns without touching the network", async () => {
+		const { fetch } = globalThis;
+		const { log } = console;
+		const lines: string[] = [];
+		let fetched = false;
+		console.log = (line: string) => {
+			lines.push(line);
+		};
+		globalThis.fetch = (() => {
+			fetched = true;
+			return Promise.reject(new Error("no network"));
+		}) as typeof globalThis.fetch;
 
-		expect(stdout).toContain("Usage: pnpm api-smoke");
-		expect(status).toBe(0);
+		const code = await apiSmokeMain({ args: ["--help"] }).finally(() => {
+			console.log = log;
+			globalThis.fetch = fetch;
+		});
+
+		expect(lines.join("\n")).toContain("Usage: pnpm api-smoke");
+		expect(code).toBeUndefined();
+		expect(fetched).toBe(false);
 	});
 });

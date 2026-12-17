@@ -3,7 +3,13 @@
 // reviewer can split: the pull request has no limit when it moves `.template.json`'s `release` forward.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import semver from "semver";
+
+// No dependencies on purpose: the job runs this file before any `pnpm install`, so it reads
+// `major.minor.patch` itself (a prerelease or anything else is not a release to compare).
+const partsRead = (release: string): number[] | null => {
+	const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(release);
+	return match === null ? null : [match[1], match[2], match[3]].map(Number);
+};
 
 const releaseRead = (text: string | null): string | null => {
 	if (text === null) return null;
@@ -28,10 +34,14 @@ export const prSizeUpgradeReleaseIsNewer = ({
 	const from = releaseRead(before);
 	const to = releaseRead(after);
 	if (from === null || to === null) return false;
-	const fromVersion = semver.valid(from);
-	const toVersion = semver.valid(to);
-	if (fromVersion === null || toVersion === null) return false;
-	return semver.gt(toVersion, fromVersion);
+	const fromParts = partsRead(from);
+	const toParts = partsRead(to);
+	if (fromParts === null || toParts === null) return false;
+	for (const [index, part] of toParts.entries()) {
+		const was = fromParts[index] ?? 0;
+		if (part !== was) return part > was;
+	}
+	return false;
 };
 
 const baseTextRead = (base: string): string | null => {

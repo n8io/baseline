@@ -94,8 +94,13 @@ const documentWait = async (
 };
 
 // The exit code, or undefined when argsParse has already said what it needed to.
-const main = async (): Promise<number | undefined> => {
+export const apiSmokeMain = async ({
+	args,
+}: {
+	args?: string[] | null;
+} = {}): Promise<number | undefined> => {
 	const parsed = argsParse({
+		args: args ?? null,
 		options: {
 			url: {
 				default: Object.assign(new URL("http://localhost"), {
@@ -154,7 +159,7 @@ const main = async (): Promise<number | undefined> => {
 
 if (import.meta.main) {
 	try {
-		process.exitCode = (await main()) ?? process.exitCode;
+		process.exitCode = (await apiSmokeMain()) ?? process.exitCode;
 	} catch (error) {
 		console.error(
 			`api-smoke: ${error instanceof Error ? error.message : String(error)}`,

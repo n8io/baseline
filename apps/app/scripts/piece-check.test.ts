@@ -1,11 +1,18 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
 	eachConcurrently,
 	jobEndRead,
+	jobSpawn,
 	pieceCheckFailureReport,
 } from "./piece-check-jobs.ts";
 import { pieceCheckPlanCreate } from "./piece-check-plan.ts";
 import { pieceCheckRun } from "./piece-check-run.ts";
+
+// The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
+import.meta.glob(["./piece-check-jobs.ts"], { query: "?raw" });
 
 const all = new Set([
 	"@n8io/baseline-analytics",
@@ -246,5 +253,27 @@ describe("jobEndRead", () => {
 		expect(end(4)).toEqual({ outcome: "unchecked", output: "out" });
 		expect(end(1).outcome).toBe("crashed");
 		expect(end(null).outcome).toBe("crashed");
+	});
+});
+
+describe("jobSpawn", () => {
+	it("kills a job that does not end in time and reports what it printed", async () => {
+		const directory = mkdtempSync(join(tmpdir(), "piece-check-hang-"));
+		const script = join(directory, "hang.mjs");
+		writeFileSync(
+			script,
+			'console.log("started");\nsetInterval(() => undefined, 1000);\n',
+		);
+
+		const end = await jobSpawn({
+			directory,
+			job: { tree: true },
+			script,
+			timeoutMs: 1000,
+		});
+
+		expect(end.outcome).toBe("crashed");
+		expect(end.output).toContain("started");
+		expect(end.output).toContain("did not end in 1 s");
 	});
 });
