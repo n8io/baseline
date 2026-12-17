@@ -91,14 +91,16 @@ const tools: UpgradeTools = {
 };
 
 // One initialised repo for the file, so each test copies it instead of spawning git to init and
-// configure its own; the spawns are what a slow runner multiplies past the timeout.
+// configure its own; the spawns are what a slow runner multiplies past the timeout. `core.fsync = none`:
+// the repos are throwaway, and each commit or cherry-pick would otherwise wait on the runner's disk to
+// flush objects nobody will read back after a crash.
 const base = mkdtempDisposableSync(join(tmpdir(), "template-upgrade-base-"));
 
 beforeAll(() => {
 	gitRun(base.path, ["init", "--quiet", "--initial-branch=main"]);
 	appendFileSync(
 		join(base.path, ".git/config"),
-		"[user]\n\temail = test@example.com\n\tname = Test\n",
+		"[user]\n\temail = test@example.com\n\tname = Test\n[core]\n\tfsync = none\n",
 	);
 });
 
