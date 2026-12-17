@@ -6,6 +6,7 @@ import { argsParse } from "./args.ts";
 import { prSizeCount } from "./pr-size-count.ts";
 import { prSizeFilesRead } from "./pr-size-files-read.ts";
 import { prSizeLimit } from "./pr-size-limit.ts";
+import { prSizeUpgradeIs } from "./pr-size-upgrade.ts";
 
 if (import.meta.main) {
 	const args = argsParse({
@@ -20,13 +21,19 @@ if (import.meta.main) {
 	if (args !== undefined) {
 		const limit = Number(args.values.limit);
 		if (!Number.isFinite(limit)) throw new Error("--limit must be a number");
-		const changed = prSizeCount(prSizeFilesRead(args.values.base));
-		const over = changed > limit;
-		console.log(
-			over
-				? `fail: ${changed} changed lines, over ${limit}: split the pull request (lockfiles, changesets and generated files do not count)`
-				: `ok: ${changed} changed lines, within ${limit}`,
-		);
-		process.exitCode = over ? 1 : 0;
+		if (prSizeUpgradeIs(args.values.base)) {
+			console.log(
+				"ok: a Template upgrade (`.template.json` moves to a newer release) has no size limit",
+			);
+		} else {
+			const changed = prSizeCount(prSizeFilesRead(args.values.base));
+			const over = changed > limit;
+			console.log(
+				over
+					? `fail: ${changed} changed lines, over ${limit}: split the pull request (lockfiles, changesets and generated files do not count)`
+					: `ok: ${changed} changed lines, within ${limit}`,
+			);
+			process.exitCode = over ? 1 : 0;
+		}
 	}
 }
