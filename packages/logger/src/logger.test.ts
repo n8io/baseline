@@ -103,6 +103,55 @@ describe("logger", () => {
 		expect(JSON.stringify(lines)).not.toContain(canary);
 	});
 
+	it("redacts credentials in child bindings and mixin output", () => {
+		const lines: Record<string, unknown>[] = [];
+		const stream = {
+			write: (line: string) => {
+				lines.push(JSON.parse(line));
+			},
+		};
+		const base = pino(
+			{
+				...loggerOptionsCreate("info"),
+				mixin: () => ({ ctx: { apiKey: canary }, sessionToken: canary }),
+			},
+			stream,
+		);
+		base
+			.child({ password: canary, req: { headers: { authorization: canary } } })
+			.info("hello");
+
+		expect(lines[0]).toMatchObject({
+			password: "[Redacted]",
+			req: { headers: { authorization: "[Redacted]" } },
+			ctx: { apiKey: "[Redacted]" },
+			sessionToken: "[Redacted]",
+		});
+		expect(JSON.stringify(lines)).not.toContain(canary);
+	});
+
+	it("redacts credentials inside Headers, Map and class instances", () => {
+		class Req {
+			authorization = canary;
+			url = "/foos";
+		}
+		const { lines, logger } = loggerCapture();
+		logger.info({
+			headers: new Headers({ authorization: canary, accept: "json" }),
+			map: new Map([["cookie", canary]]),
+			req: new Req(),
+			list: [new Map([["token", canary]])],
+		});
+
+		expect(lines[0]).toMatchObject({
+			headers: { authorization: "[Redacted]", accept: "json" },
+			map: { cookie: "[Redacted]" },
+			req: { authorization: "[Redacted]", url: "/foos" },
+			list: [{ token: "[Redacted]" }],
+		});
+		expect(JSON.stringify(lines)).not.toContain(canary);
+	});
+
 	it("keeps a message the caller gives", () => {
 		const { lines, logger } = loggerCapture();
 		logger.error({ err: new Error(canary) }, "request failed");
