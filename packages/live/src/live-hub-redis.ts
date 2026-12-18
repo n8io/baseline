@@ -87,7 +87,7 @@ export const liveHubRedisCreate = ({
 
 	return liveHubCreate({
 		close: async () => {
-			// A failed connect was already thrown to every stream that asked for it
+			// biome-ignore lint/plugin: a failed connect was already thrown to every stream that asked for it, so close only skips it
 			const connection = await subscriber?.catch(() => undefined);
 			await connection?.close();
 		},

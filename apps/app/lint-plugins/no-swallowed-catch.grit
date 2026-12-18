@@ -1,15 +1,31 @@
-// An error is never swallowed: `.catch(() => undefined)`, `.catch(() => {})` and `.catch(() => null)` hide a failure from every log and trace. Log or report it with the Package's logger, or, where it truly must be ignored, put `// biome-ignore lint/plugin: <why it is safe to ignore>` on the line above.
+// An error is never swallowed: `.catch(() => undefined)`, `.catch(() => {})`, `.catch(noop)`, `.catch((_e) => undefined)`, `?.catch(...)` and `.then(a, () => undefined)` hide a failure from every log and trace. Log or report it with the Package's logger, or, where it truly must be ignored, put `// biome-ignore lint/plugin: <why it is safe to ignore>` on the line above.
 language js
 
-`$promise.catch($handler)` as $call where {
-	$handler <: or {
+pattern swallow() {
+	or {
 		`() => undefined`,
 		`() => {}`,
 		`() => null`,
 		`() => void 0`,
 		`() => void $_`,
+		`($_) => undefined`,
+		`($_) => {}`,
+		`($_) => null`,
+		`($_) => void 0`,
+		`($_) => void $_`,
 		`async () => {}`,
-		`function () {}`
-	},
+		`async ($_) => {}`,
+		`function () {}`,
+		`function ($_) {}`,
+		`noop`
+	}
+}
+
+or {
+	`$promise.catch($handler)` as $call where { $handler <: swallow() },
+	`$promise?.catch($handler)` as $call where { $handler <: swallow() },
+	`$promise.then($_, $handler)` as $call where { $handler <: swallow() },
+	`$promise?.then($_, $handler)` as $call where { $handler <: swallow() }
+} where {
 	register_diagnostic(span=$call, message="Do not swallow an error with .catch(() => undefined): log it with the logger, or justify it with // biome-ignore lint/plugin: <why it is safe to ignore>", severity="error")
 }
