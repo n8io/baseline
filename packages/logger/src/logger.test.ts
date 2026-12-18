@@ -103,23 +103,25 @@ describe("logger", () => {
 		expect(JSON.stringify(lines)).not.toContain(canary);
 	});
 
-	it("redacts credentials in child bindings and mixin output", () => {
+	it("redacts credentials in bindings and mixin output", () => {
 		const lines: Record<string, unknown>[] = [];
 		const stream = {
 			write: (line: string) => {
 				lines.push(JSON.parse(line));
 			},
 		};
-		const base = pino(
+		const logger = pino(
 			{
 				...loggerOptionsCreate("info"),
+				base: {
+					password: canary,
+					req: { headers: { authorization: canary } },
+				},
 				mixin: () => ({ ctx: { apiKey: canary }, sessionToken: canary }),
 			},
 			stream,
 		);
-		base
-			.child({ password: canary, req: { headers: { authorization: canary } } })
-			.info("hello");
+		logger.info("hello");
 
 		expect(lines[0]).toMatchObject({
 			password: "[Redacted]",

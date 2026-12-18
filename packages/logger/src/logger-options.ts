@@ -32,6 +32,31 @@ const keyIsSecret = (key: string): boolean => {
 	);
 };
 
+// The key-value pairs JSON would write for an object, or undefined for one to leave alone: a Date, a
+// URL (they have toJSON), a buffer. Headers and Map become pairs, any other class instance its own fields.
+const entriesOf = (value: object): [string, unknown][] | undefined => {
+	if (value instanceof Headers) {
+		return [...value.entries()];
+	}
+	if (value instanceof Map) {
+		return [...value.entries()].map(([key, item]) => [String(key), item]);
+	}
+	if (value instanceof Set) {
+		return [...value.values()].map((item, index) => [String(index), item]);
+	}
+	if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) {
+		return undefined;
+	}
+	if (
+		Object.getPrototypeOf(value) !== Object.prototype &&
+		"toJSON" in value &&
+		typeof value.toJSON === "function"
+	) {
+		return undefined;
+	}
+	return Object.entries(value);
+};
+
 // Copies a log object with every credential censored and every Error turned into the safe shape,
 // whatever key holds it. The top-level `err` stays for pino's own serializer.
 const logClean = (value: unknown, depth: number): unknown => {
@@ -44,15 +69,15 @@ const logClean = (value: unknown, depth: number): unknown => {
 	if (Array.isArray(value)) {
 		return value.map((item) => logClean(item, depth + 1));
 	}
-	if (
-		typeof value !== "object" ||
-		value === null ||
-		Object.getPrototypeOf(value) !== Object.prototype
-	) {
+	if (typeof value !== "object" || value === null) {
+		return value;
+	}
+	const entries = entriesOf(value);
+	if (entries === undefined) {
 		return value;
 	}
 	return Object.fromEntries(
-		Object.entries(value).map(([key, item]) => [
+		entries.map(([key, item]) => [
 			key,
 			keyIsSecret(key) ? censor : logClean(item, depth + 1),
 		]),
@@ -118,6 +143,8 @@ export const loggerOptionsCreate = (level: string): LoggerOptions => ({
 		},
 	},
 	level,
-	formatters: { log: logFormat },
+	// The root's bindings get the same treatment as a call's fields. pino never runs this on a child's
+	// bindings, so `Logger` has no `child`.
+	formatters: { bindings: logFormat, log: logFormat },
 	serializers: { err: loggerErrSerialize },
 });
