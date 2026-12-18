@@ -7,6 +7,7 @@ import { type LiveHub, liveHubMemoryCreate } from "./index.ts";
 import { liveHubCreate, liveHubStreams } from "./live-hub.ts";
 import { liveLoggerDefault } from "./live-logger-default.ts";
 import {
+	liveStreamBuild,
 	liveStreamCreate,
 	liveStreamHeartbeatMs,
 	liveStreamMaxMs,
@@ -133,11 +134,15 @@ describe("liveStreamCreate", () => {
 		await sse.cancel();
 	});
 
-	it("starts over on a Last-Event-ID that is not a count", async () => {
+	it.each([
+		"abc",
+		String(Number.MAX_SAFE_INTEGER),
+		String(Number.MAX_SAFE_INTEGER + 1),
+	])("starts over on a Last-Event-ID of %s", async (lastEventId) => {
 		await using liveHub = liveHubMemoryCreate();
 		const app = liveTestAppCreate(liveHub);
 		const response = await app.request("/live/foo/foo_1", {
-			headers: { "Last-Event-ID": "abc" },
+			headers: { "Last-Event-ID": lastEventId },
 		});
 		const sse = liveTestSseRead({ response });
 
@@ -285,7 +290,7 @@ describe("liveStreamCreate", () => {
 		request.abort();
 
 		expect(await sse.end()).toMatch(
-			/^retry: \d+\n\nid: 1\nevent: ready\ndata: \n\n(retry: \d+\n\n)?$/,
+			/^retry: \d+\n\nid: 1\nevent: ready\ndata: \n\n$/,
 		);
 		await expect(liveHub.close()).resolves.toBeUndefined();
 	});
@@ -346,7 +351,7 @@ describe("liveStreamCreate", () => {
 		});
 
 		await liveHub.close();
-		expect(await sse.end()).toMatch(/^(retry: \d+\n\n){1,2}$/);
+		expect(await sse.end()).toMatch(/^retry: \d+\n\nretry: \d+\n\n$/);
 
 		listening.resolve(late);
 		await expect.poll(() => lates).toBe(1);
@@ -402,7 +407,7 @@ describe("liveStreamCreate", () => {
 			response: await liveTestAppCreate(liveHub).request("/live/foo/foo_1"),
 		});
 
-		expect(await sse.end()).toMatch(/^(retry: \d+\n\n){1,2}$/);
+		expect(await sse.end()).toMatch(/^retry: \d+\n\nretry: \d+\n\n$/);
 		expect(error.calls).toEqual([
 			[
 				{ err: new Error("subscribe failed") },
@@ -451,48 +456,55 @@ describe("liveStreamCreate", () => {
 		expect(getEventListeners(request.signal, "abort")).toHaveLength(0);
 	});
 
-	it("drops a page whose unread updates fill 64 KiB, and not sooner", async () => {
-		await using liveHub = liveHubMemoryCreate();
-		const streams = liveHubStreams(liveHub, "liveStreamCreate");
-		const untracked = untrackedCount(streams);
-		const response = liveStreamCreate({
-			channel: "foo",
-			expiresAt: Number.POSITIVE_INFINITY,
-			id: "foo_1",
-			liveHub,
-		});
-		if (!response.body) throw new Error("expected a streaming body");
-		const reader = response.body.getReader();
-		// Small updates one at a time, until the stream is dropped: it must hold 64 KiB, no more.
-		await sleep(20);
-		let sent = 0;
-		while (untracked.count === 0 && sent < 5000) {
-			await liveHub.send("foo", { id: "foo_1", type: "t" });
-			sent += 1;
-			await sleep(0);
-		}
-		await expect.poll(() => untracked.count).toBe(1);
-		let text = "";
-		let bytes = 0;
-		for (;;) {
-			const next = await reader.read();
-			if (next.done) break;
-			bytes += next.value.length;
-			text += new TextDecoder().decode(next.value);
-		}
-		const retry = /retry: \d+\n\n$/.exec(text)?.[0] ?? "";
-		const queued = text.slice(0, text.length - retry.length);
-		const last = /id: \d+\ndata: [^\n]*\n\n$/.exec(queued)?.[0] ?? "";
-		expect(retry).not.toBe("");
-		expect(last).not.toBe("");
-		// The last update crossed the line, and the one before it had not.
-		expect(new TextEncoder().encode(queued).length).toBeGreaterThanOrEqual(
-			64 * 1024,
-		);
-		expect(
-			new TextEncoder().encode(queued.slice(0, queued.length - last.length))
-				.length,
-		).toBeLessThan(64 * 1024);
-		expect(bytes).toBeGreaterThan(0);
-	});
+	// The stream opens with `retry: 1000\n\n` (13 bytes) and `id: 1\nevent: ready\ndata: \n\n` (28 bytes),
+	// then each update is `id: N\ndata: {json}\n\n`; all ASCII, so bytes equal characters.
+	it.each([
+		{ dropped: false, queued: 64 * 1024 - 1 },
+		{ dropped: true, queued: 64 * 1024 },
+	])(
+		"holds exactly 64 KiB unread: $queued bytes queued drops $dropped",
+		async ({ dropped, queued }) => {
+			await using liveHub = liveHubMemoryCreate();
+			const streams = liveHubStreams(liveHub, "liveStreamCreate");
+			const untracked = untrackedCount(streams);
+			const response = liveStreamBuild(
+				{
+					channel: "foo",
+					expiresAt: Number.POSITIVE_INFINITY,
+					id: "foo_1",
+					liveHub,
+				},
+				{ retryMs: () => 1000 },
+			);
+			if (!response.body) throw new Error("expected a streaming body");
+			const reader = response.body.getReader();
+			const opening = "retry: 1000\n\nid: 1\nevent: ready\ndata: \n\n";
+			const update = (type: string) => ({ id: "foo_1", type });
+			const eventText = (n: number, type: string) =>
+				`id: ${n}\ndata: ${JSON.stringify(update(type))}\n\n`;
+			const padding = queued - opening.length - eventText(2, "").length;
+			const type = "t".repeat(padding);
+			await sleep(20);
+
+			await liveHub.send("foo", update(type));
+			await sleep(20);
+
+			expect(untracked.count).toBe(dropped ? 1 : 0);
+			let expected = opening + eventText(2, type);
+			if (!dropped) {
+				// One byte below the line: the next update crosses it.
+				await liveHub.send("foo", update("t"));
+				expected += eventText(3, "t");
+			}
+			await expect.poll(() => untracked.count).toBe(1);
+			let text = "";
+			for (;;) {
+				const next = await reader.read();
+				if (next.done) break;
+				text += new TextDecoder().decode(next.value);
+			}
+			if (dropped) expect(expected.length).toBe(64 * 1024);
+			expect(text).toBe(`${expected}retry: 1000\n\n`);
+		},
+	);
 });

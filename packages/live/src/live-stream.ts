@@ -35,8 +35,8 @@ export type LiveStreamOptions = {
 	id: string;
 	/**
 	 * The request's `Last-Event-ID` header, which `EventSource` sends on a reconnect. The stream's
-	 * ids continue after it, so they rise across reconnects. A value that is not a whole number is
-	 * ignored. Nothing is replayed: the stream sends `ready` on every connection, and the page
+	 * ids continue after it, so they rise across reconnects. A value that is not a whole number, or is
+	 * `Number.MAX_SAFE_INTEGER` or more, is ignored. Nothing is replayed: the stream sends `ready` on every connection, and the page
 	 * reruns its loaders then, which covers whatever it missed.
 	 */
 	lastEventId?: string | null;
@@ -127,8 +127,10 @@ export const liveStreamBuild = (
 	// The id of the last event sent; a reconnect carries on from the id the page last saw.
 	const lastSeen = Number(lastEventId ?? "");
 	let eventId =
+		// Below the maximum, so the next id is still a safe integer.
 		Number.isSafeInteger(lastSeen) &&
 		lastSeen >= 0 &&
+		lastSeen < Number.MAX_SAFE_INTEGER &&
 		/^\d+$/.test(lastEventId ?? "")
 			? lastSeen
 			: 0;

@@ -192,7 +192,7 @@ describe("liveHubRedisCreate", () => {
 		const failed = await liveTestSseRead({
 			response: await app.request("/live/foo/foo_1"),
 		}).end();
-		expect(failed).toMatch(/^(retry: \d+\n\n){1,2}$/);
+		expect(failed).toMatch(/^retry: \d+\n\nretry: \d+\n\n$/);
 
 		const sse = liveTestSseRead({
 			response: await app.request("/live/foo/foo_1"),
