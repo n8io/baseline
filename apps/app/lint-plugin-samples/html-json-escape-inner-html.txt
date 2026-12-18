@@ -1,0 +1,6 @@
+// html-json-escape: JSON.stringify assigned to innerHTML is the same hole
+// expect: sharedHtmlJsonEscape
+// @file src/demo.ts
+export const demoWrite = (element: HTMLElement, data: unknown) => {
+	element.innerHTML = JSON.stringify(data);
+};

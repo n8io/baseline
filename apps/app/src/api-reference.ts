@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { httpRouterCreate } from "@n8io/baseline-http";
+import { sharedHtmlEscape, sharedHtmlJsonEscape } from "@n8io/baseline-shared";
 import type { Context } from "hono";
 import { z } from "zod";
 import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
@@ -44,12 +45,12 @@ export const apiReferenceRoutesCreate = () => {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>API reference</title>
-<link rel="stylesheet" href="${base}/swagger-ui.css">
+<link rel="stylesheet" href="${sharedHtmlEscape(base)}/swagger-ui.css">
 </head>
 <body>
 <div id="swagger-ui"></div>
-<script src="${base}/swagger-ui-bundle.js" nonce="${nonce}"></script>
-<script nonce="${nonce}">SwaggerUIBundle({ dom_id: "#swagger-ui", url: "${apiPathsOpenapi}", validatorUrl: null });</script>
+<script src="${sharedHtmlEscape(base)}/swagger-ui-bundle.js" nonce="${sharedHtmlEscape(String(nonce))}"></script>
+<script nonce="${sharedHtmlEscape(String(nonce))}">SwaggerUIBundle({ dom_id: "#swagger-ui", url: ${sharedHtmlJsonEscape(apiPathsOpenapi)}, validatorUrl: null });</script>
 </body>
 </html>
 `);

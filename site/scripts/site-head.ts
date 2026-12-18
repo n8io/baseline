@@ -1,3 +1,5 @@
+import { sharedHtmlJsonEscape } from "@n8io/baseline-shared";
+
 export type SiteHeadEntry = {
 	attrs: Record<string, string>;
 	content?: string;
@@ -64,7 +66,7 @@ export const siteHeadCreate = ({
 						meta({ content: "website", property: "og:type" }),
 						{
 							attrs: { type: "application/ld+json" },
-							content: JSON.stringify({
+							content: sharedHtmlJsonEscape({
 								"@context": "https://schema.org",
 								"@type": "SoftwareSourceCode",
 								codeRepository: repository,

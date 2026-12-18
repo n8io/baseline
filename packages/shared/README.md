@@ -1,6 +1,6 @@
 # @n8io/baseline-shared
 
-**The small helpers the other Baseline Packages share**, so each is written once: a timeout race, an integer option check, the server keep-alive timeouts and the Postgres connection checks. It is for the Packages, with one exception a Project calls too: `sharedKeepAlive`, the server keep-alive timeouts.
+**The small helpers the other Baseline Packages share**, so each is written once: a timeout race, an integer option check, the server keep-alive timeouts, the Postgres connection checks and HTML escaping. It is for the Packages, with exceptions a Project calls too: `sharedKeepAlive`, the server keep-alive timeouts, and `sharedHtmlEscape` and `sharedHtmlJsonEscape`, the one way to put text or JSON into a page.
 
 ```sh
 pnpm add @n8io/baseline-shared
@@ -45,6 +45,7 @@ await sharedTimeLimit({
 | `sharedVendorKeyRefused({ allowed, vendor })`                                                          | Returns the first key of `vendor` that `allowed` does not list, or undefined when all are listed. The caller words the error.                                                                                                   |
 | `sharedWarnThrottle({ intervalMs, now })`                                                              | Returns a function that runs a warning at most once per `intervalMs` and hands it how many calls were swallowed since the last one.                                                                                             |
 | `sharedBreakerCreate({ coolDownMs?, failureThreshold?, now? })`, `SharedBreaker`, `SharedBreakerState` | Returns `{ run, state }`: after 5 failures in a row (default) `run` skips the work for 5 s and rejects with a `BreakerOpenError`, then lets one probe through. `state()` is `closed`, `open` or `half-open`.                    |
+| `sharedHtmlEscape(text)`, `sharedHtmlJsonEscape(value)`                                                | Escapes text for HTML (`&`, `<`, `>`, `"`, `'`), and serializes JSON for a `<script>` block with `<`, `>`, `&`, U+2028 and U+2029 as `\\uXXXX`.                                                                                 |
 | `sharedLazy(create)`                                                                                   | Returns a function that runs `create` on its first call and returns that value ever after.                                                                                                                                      |
 | `sharedUrlIsLoopback(url)`                                                                             | Returns true when the URL's host is `localhost`, an address in `127.0.0.0/8` or `::1`; false for any other host or a URL that does not parse.                                                                                   |
 | `sharedUrlPathCreate({ path, query? })`                                                                | Returns `path` with `query` (anything `URLSearchParams` takes) as one relative URL (`/foos?cursor=a%2Fb`), built with the URL API, never by joining strings. Throws a `TypeError` for a `path` that names another host (`//x`). |
