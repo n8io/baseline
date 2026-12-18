@@ -88,6 +88,53 @@ describe("liveStreamCreate", () => {
 		expect(response.headers.get("Content-Type")).toBe("text/event-stream");
 	});
 
+	it("answers the headers a proxy needs to stream it", async () => {
+		await using liveHub = liveHubMemoryCreate();
+		const { response } = await open(liveTestAppCreate(liveHub));
+
+		expect(response.headers.get("Cache-Control")).toBe("no-cache, no-transform");
+		expect(response.headers.get("X-Accel-Buffering")).toBe("no");
+	});
+
+	it("opens with a retry hint and gives every event a rising id", async () => {
+		await using liveHub = liveHubMemoryCreate();
+		const { sse } = await open(
+			liveTestAppCreate(liveHub, { timing: { retryMs: () => 3000 } }),
+		);
+		await liveHub.send("foo", { id: "foo_1", type: "foo.updated" });
+		await liveHub.send("foo", { id: "foo_1", type: "foo.updated" });
+
+		const text = await sse.until("id: 3\n");
+
+		expect(text).toMatch(/^retry: 3000\n\nid: 1\nevent: ready\ndata: \n\n/);
+		expect(text).toContain('id: 2\ndata: {"id":"foo_1","type":"foo.updated"}\n\n');
+		expect(text).toContain('id: 3\ndata: {"id":"foo_1","type":"foo.updated"}\n\n');
+	});
+
+	it("continues the ids after the Last-Event-ID of a reconnect", async () => {
+		await using liveHub = liveHubMemoryCreate();
+		const app = liveTestAppCreate(liveHub);
+		const response = await app.request("/live/foo/foo_1", {
+			headers: { "Last-Event-ID": "41" },
+		});
+		const sse = liveTestSseRead({ response });
+
+		expect(await sse.until("event: ready")).toContain("id: 42\nevent: ready");
+		await sse.cancel();
+	});
+
+	it("starts over on a Last-Event-ID that is not a count", async () => {
+		await using liveHub = liveHubMemoryCreate();
+		const app = liveTestAppCreate(liveHub);
+		const response = await app.request("/live/foo/foo_1", {
+			headers: { "Last-Event-ID": "abc" },
+		});
+		const sse = liveTestSseRead({ response });
+
+		expect(await sse.until("event: ready")).toContain("id: 1\nevent: ready");
+		await sse.cancel();
+	});
+
 	it("sends a comment every 20 s", () => {
 		expect(liveStreamHeartbeatMs).toBe(20_000);
 	});
