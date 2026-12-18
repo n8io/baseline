@@ -79,6 +79,16 @@
 			}
 		},
 		{
+			"includes": [
+				"packages/**",
+				"apps/app/src/**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts"
+			],
+			"plugins": ["./apps/app/lint-plugins/no-swallowed-catch.grit"]
+		},
+		{
 			"includes": ["**"],
 			"plugins": ["./apps/app/lint-plugins/log-message-literal.grit"]
 		},

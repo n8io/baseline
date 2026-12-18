@@ -76,6 +76,7 @@ export const analyticsSendQueueCreate = ({
 		while (sending.size < inFlightMax) {
 			const send = waiting.shift();
 			if (send === undefined) return;
+			// biome-ignore lint/plugin: the logger is what failed, so there is nothing left to report to
 			const sent = sendGuarded(send)
 				.catch(drop)
 				// A logger that throws must not reject `sent`: drain races on it.

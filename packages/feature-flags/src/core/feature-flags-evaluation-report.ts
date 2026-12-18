@@ -12,6 +12,7 @@ export const featureFlagsEvaluationReport = ({
 		| undefined;
 }): void => {
 	try {
+		// biome-ignore lint/plugin: onEvaluation is the recorder, so a failure of it has nowhere to be reported
 		Promise.resolve(onEvaluation?.(evaluation)).catch(() => undefined);
 	} catch {
 		// A recorder that throws must not fail a read.

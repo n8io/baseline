@@ -87,6 +87,7 @@ export const liveHubRedisCreate = ({
 
 	return liveHubCreate({
 		close: async () => {
+			// A failed connect was already thrown to every stream that asked for it
 			const connection = await subscriber?.catch(() => undefined);
 			await connection?.close();
 		},
@@ -117,7 +118,12 @@ export const liveHubRedisCreate = ({
 				// A late SUBSCRIBE would deliver twice once the next stream retries.
 				connection
 					.unsubscribe(`live:${channel}`, deliver)
-					.catch(() => undefined);
+					.catch((unsubscribeErr: unknown) => {
+						logger().warn(
+							{ err: unsubscribeErr },
+							"Live hub could not undo a late subscribe",
+						);
+					});
 				throw err;
 			}
 		},

@@ -161,7 +161,9 @@ export const postgresPoolCreate = (
 				}),
 		);
 		// Stops new checkouts. Its own promise waits for held connections, so it is not awaited.
-		pgPool.end().catch(() => undefined);
+		pgPool.end().catch((err: unknown) => {
+			logger().warn({ err }, "Postgres pool did not end cleanly");
+		});
 		await Promise.all(ended);
 	};
 	return Object.assign(pgPool, {

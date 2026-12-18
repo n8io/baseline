@@ -25,6 +25,7 @@ export const fooCacheCreate = (store: CacheStore) => {
 		fill: (foo: Foo): void => {
 			// A store error is logged inside the cache; the catch keeps a "throw" option from ever
 			// leaving an unhandled rejection behind a fill nobody awaits.
+			// biome-ignore lint/plugin: the cache already logged the store error
 			const write = cache
 				.fill(foo)
 				.catch(() => undefined)

@@ -20,6 +20,7 @@ export const analyticsBrowserStart = ({
 	}) => Promise<Analytics | null>;
 	target: Pick<EventTarget, "addEventListener" | "removeEventListener">;
 }): (() => void) => {
+	// biome-ignore lint/plugin: analytics is optional in the browser and has no logger, so a failed open means none
 	const opened = create({ settings: config.settings })
 		.then((analytics) => {
 			analytics?.track({ actorId: config.actorId, name: "app.opened" });
@@ -27,6 +28,7 @@ export const analyticsBrowserStart = ({
 		})
 		.catch(() => null);
 	const close = () => {
+		// biome-ignore lint/plugin: closing runs on page hide, where nothing can report a failure
 		void opened.then((analytics) => analytics?.close()).catch(() => undefined);
 	};
 	target.addEventListener("pagehide", close);

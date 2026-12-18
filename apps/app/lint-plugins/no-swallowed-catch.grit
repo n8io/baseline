@@ -1,0 +1,15 @@
+// An error is never swallowed: `.catch(() => undefined)`, `.catch(() => {})` and `.catch(() => null)` hide a failure from every log and trace. Log or report it with the Package's logger, or, where it truly must be ignored, put `// biome-ignore lint/plugin: <why it is safe to ignore>` on the line above.
+language js
+
+`$promise.catch($handler)` as $call where {
+	$handler <: or {
+		`() => undefined`,
+		`() => {}`,
+		`() => null`,
+		`() => void 0`,
+		`() => void $_`,
+		`async () => {}`,
+		`function () {}`
+	},
+	register_diagnostic(span=$call, message="Do not swallow an error with .catch(() => undefined): log it with the logger, or justify it with // biome-ignore lint/plugin: <why it is safe to ignore>", severity="error")
+}

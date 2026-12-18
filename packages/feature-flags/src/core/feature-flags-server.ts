@@ -155,6 +155,7 @@ export const featureFlagsServerCreate = <
 			: fallbackFor(resolved.reason, { read, startEpoch });
 	};
 	const close = (): Promise<void> => {
+		// biome-ignore lint/plugin: closing is best effort and the core has no logger; the source reports its own close failure
 		closing ??= (async () => source.close())().catch(() => undefined);
 		return closing;
 	};

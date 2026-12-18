@@ -17,6 +17,7 @@ type CliLogin = { expiresAt: string; token: string };
 // The stored file: a login per URL. A missing or unreadable file, an older file's shape and an
 // expired login read as none, so the next `login` writes a clean file.
 const loginsRead = async (name: string): Promise<Record<string, CliLogin>> => {
+	// biome-ignore lint/plugin: a missing or unreadable file reads as no login, as the comment above says
 	const stored: unknown = await readFile(cliLoginPath(name), "utf8")
 		.then(JSON.parse)
 		.catch(() => null);

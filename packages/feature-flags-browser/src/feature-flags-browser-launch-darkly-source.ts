@@ -98,9 +98,11 @@ export const featureFlagsBrowserLaunchDarklySourceCreate = ({
 	});
 	return {
 		close: async () => {
+			// biome-ignore lint/plugin: closing is best effort and this Package has no logger to report to
 			await OpenFeature.setProviderAndWait(domain, NOOP_PROVIDER).catch(
 				() => undefined,
 			);
+			// biome-ignore lint/plugin: closing is best effort and this Package has no logger to report to
 			await OpenFeature.clearContext(domain).catch(() => undefined);
 		},
 		contextSet: (next) =>
