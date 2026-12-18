@@ -55,6 +55,7 @@
 	"dependencies": {
 		"@n8io/baseline-logger": "workspace:^",
 		"@n8io/baseline-result": "workspace:^",
+		"@n8io/baseline-shared": "workspace:^",
 		"@opentelemetry/exporter-logs-otlp-proto": "0.301.2",
 		"@opentelemetry/exporter-metrics-otlp-proto": "0.301.2",
 		"@opentelemetry/exporter-trace-otlp-proto": "0.301.2",

@@ -1012,6 +1012,9 @@ importers:
       '@n8io/baseline-result':
         specifier: workspace:^
         version: link:../result
+      '@n8io/baseline-shared':
+        specifier: workspace:^
+        version: link:../shared
       '@opentelemetry/exporter-logs-otlp-proto':
         specifier: 0.301.2
         version: 0.301.2(@opentelemetry/api@1.10.0)
