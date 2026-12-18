@@ -22,6 +22,8 @@ All three probes use `HEALTH_PORT` (9000). A dependency that is down keeps new p
 
 Values: startup `/livez` every 2 s, 30 failures allowed; readiness `/readyz` every 5 s; liveness `/livez` every 10 s, 3 failures. Never add a dependency check to liveness, and keep the pool's query timeout (15 s) well under 60 s: the Worker's rule needs a poll that fails, not one that hangs.
 
+The image also carries a Docker `HEALTHCHECK` on `/livez` for plain `docker run` and compose; Kubernetes ignores it and uses the probes above.
+
 ## Pool sizing
 
 Every process opens at most `DATABASE_POOL_MAX` Postgres connections (unset: 10 in a Server, 5 in a Worker). The queue shares that pool. A Worker runs at most pool max minus 1 Events and Schedule runs at once, whatever its number of Event handlers, so raise `DATABASE_POOL_MAX` on Workers to run more per pod.
