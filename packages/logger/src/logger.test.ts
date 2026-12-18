@@ -209,7 +209,10 @@ describe("logger", () => {
 		"serialises an Error under the %s key without its message",
 		(key) => {
 			const { lines, logger } = loggerCapture();
-			logger.info({ [key]: new TypeError(canary), route: "GET /foos" }, "failed");
+			logger.info(
+				{ [key]: new TypeError(canary), route: "GET /foos" },
+				"failed",
+			);
 
 			expect(lines[0]?.[key]).toMatchObject({ type: "TypeError" });
 			expect(JSON.stringify(lines)).not.toContain(canary);
@@ -220,7 +223,9 @@ describe("logger", () => {
 		const { lines, logger } = loggerCapture();
 		logger.info({ result: { error: new RangeError(canary) } }, "failed");
 
-		expect(lines[0]).toMatchObject({ result: { error: { type: "RangeError" } } });
+		expect(lines[0]).toMatchObject({
+			result: { error: { type: "RangeError" } },
+		});
 		expect(JSON.stringify(lines)).not.toContain(canary);
 	});
 });
