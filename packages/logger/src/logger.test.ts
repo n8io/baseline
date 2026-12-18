@@ -171,4 +171,56 @@ describe("logger", () => {
 		});
 		expect(JSON.stringify(lines)).not.toContain(canary);
 	});
+
+	it.each([
+		"Authorization",
+		"COOKIE",
+		"Set-Cookie",
+		"X-API-Key",
+		"AccessToken",
+		"PASSWORD",
+		"Api-Key",
+		"bearerToken",
+		"sessionToken",
+		"clientSecret",
+		"webhook_secret",
+	])("redacts %s whatever its case", (field) => {
+		const { lines, logger } = loggerCapture();
+		logger.info({
+			[field]: canary,
+			req: { headers: { [field]: canary } },
+		});
+
+		expect(lines[0]).toMatchObject({
+			[field]: "[Redacted]",
+			req: { headers: { [field]: "[Redacted]" } },
+		});
+		expect(JSON.stringify(lines)).not.toContain(canary);
+	});
+
+	it("keeps a field that only looks near a credential", () => {
+		const { lines, logger } = loggerCapture();
+		logger.info({ tokenCount: 3, route: "GET /foos" });
+
+		expect(lines[0]).toMatchObject({ route: "GET /foos", tokenCount: 3 });
+	});
+
+	it.each(["error", "cause", "e", "exception"])(
+		"serialises an Error under the %s key without its message",
+		(key) => {
+			const { lines, logger } = loggerCapture();
+			logger.info({ [key]: new TypeError(canary), route: "GET /foos" }, "failed");
+
+			expect(lines[0]?.[key]).toMatchObject({ type: "TypeError" });
+			expect(JSON.stringify(lines)).not.toContain(canary);
+		},
+	);
+
+	it("serialises an Error one level down", () => {
+		const { lines, logger } = loggerCapture();
+		logger.info({ result: { error: new RangeError(canary) } }, "failed");
+
+		expect(lines[0]).toMatchObject({ result: { error: { type: "RangeError" } } });
+		expect(JSON.stringify(lines)).not.toContain(canary);
+	});
 });
