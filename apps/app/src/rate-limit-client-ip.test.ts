@@ -63,6 +63,39 @@ describe("rateLimitClientIp", () => {
 		expect(await ipOf({ proxies: 1, socket: "10.0.0.9" })).toBe("10.0.0.9");
 	});
 
+	it("prefers the standard Forwarded header over X-Forwarded-For, counting from the right", async () => {
+		expect(
+			await ipOf({
+				headers: {
+					forwarded: 'for=6.6.6.6, for="[2001:db8::7]:4711";proto=https',
+					"x-forwarded-for": "9.9.9.9",
+				},
+				proxies: 1,
+				socket: "10.0.0.9",
+			}),
+		).toBe("2001:db8::7");
+	});
+
+	it("ignores Forwarded when no proxy is trusted, and falls back to X-Forwarded-For when it has no for", async () => {
+		expect(
+			await ipOf({
+				headers: { forwarded: "for=6.6.6.6" },
+				proxies: 0,
+				socket: "10.0.0.9",
+			}),
+		).toBe("10.0.0.9");
+		expect(
+			await ipOf({
+				headers: {
+					forwarded: "proto=https",
+					"x-forwarded-for": "6.6.6.6, 203.0.113.7",
+				},
+				proxies: 1,
+				socket: "10.0.0.9",
+			}),
+		).toBe("203.0.113.7");
+	});
+
 	it("is unknown where there is no socket", async () => {
 		expect(await ipOf({ proxies: 0 })).toBe("unknown");
 	});
