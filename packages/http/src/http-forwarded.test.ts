@@ -28,6 +28,19 @@ describe("httpForwardedParse", () => {
 		).toStrictEqual([{ for: "1.1.1.1" }]);
 	});
 
+	it("reads an unterminated quote's rest as one value, still quoted, without throwing", () => {
+		expect(
+			httpForwardedParse('for="1.1.1.1;proto=https, for=2.2.2.2'),
+		).toStrictEqual([{ for: '"1.1.1.1;proto=https, for=2.2.2.2' }]);
+	});
+
+	it("unescapes backslashes in a quoted value and keeps an escaped quote inside it", () => {
+		expect(httpForwardedParse('for="a\\"b,c";proto=https')).toStrictEqual([
+			{ for: 'a"b,c', proto: "https" },
+		]);
+		expect(httpForwardedParse('for="a\\\\b"')).toStrictEqual([{ for: "a\\b" }]);
+	});
+
 	it("is empty for no header", () => {
 		expect(httpForwardedParse(null)).toStrictEqual([]);
 		expect(httpForwardedParse(undefined)).toStrictEqual([]);

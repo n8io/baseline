@@ -4,15 +4,19 @@ import { rateLimitClientIp } from "./rate-limit-client-ip.ts";
 
 // A request through the app, as the Node adapter hands it: the socket's address is `env.incoming`.
 const ipOf = async ({
+	header,
 	headers,
 	proxies,
 	socket,
 }: {
+	header?: "forwarded" | "x-forwarded-for";
 	headers?: Record<string, string>;
 	proxies: number;
 	socket?: string;
 }): Promise<string> => {
-	const app = new Hono().get("/", (c) => c.text(rateLimitClientIp(c, proxies)));
+	const app = new Hono().get("/", (c) =>
+		c.text(rateLimitClientIp(c, { header: header ?? null, proxies })),
+	);
 	const env =
 		socket === undefined
 			? {}
@@ -63,9 +67,23 @@ describe("rateLimitClientIp", () => {
 		expect(await ipOf({ proxies: 1, socket: "10.0.0.9" })).toBe("10.0.0.9");
 	});
 
-	it("prefers the standard Forwarded header over X-Forwarded-For, counting from the right", async () => {
+	it("ignores a forged Forwarded header when the proxy header is X-Forwarded-For", async () => {
 		expect(
 			await ipOf({
+				headers: {
+					forwarded: "for=victim",
+					"x-forwarded-for": "6.6.6.6, 203.0.113.7",
+				},
+				proxies: 1,
+				socket: "10.0.0.9",
+			}),
+		).toBe("203.0.113.7");
+	});
+
+	it("reads Forwarded, counting from the right, when it is the proxy header", async () => {
+		expect(
+			await ipOf({
+				header: "forwarded",
 				headers: {
 					forwarded: 'for=6.6.6.6, for="[2001:db8::7]:4711";proto=https',
 					"x-forwarded-for": "9.9.9.9",
@@ -76,24 +94,39 @@ describe("rateLimitClientIp", () => {
 		).toBe("2001:db8::7");
 	});
 
-	it("ignores Forwarded when no proxy is trusted, and falls back to X-Forwarded-For when it has no for", async () => {
+	it("ignores Forwarded when no proxy is trusted", async () => {
 		expect(
 			await ipOf({
+				header: "forwarded",
 				headers: { forwarded: "for=6.6.6.6" },
 				proxies: 0,
 				socket: "10.0.0.9",
 			}),
 		).toBe("10.0.0.9");
+	});
+
+	it("keeps positions when a Forwarded element has no for", async () => {
 		expect(
 			await ipOf({
-				headers: {
-					forwarded: "proto=https",
-					"x-forwarded-for": "6.6.6.6, 203.0.113.7",
-				},
-				proxies: 1,
+				header: "forwarded",
+				headers: { forwarded: "for=6.6.6.6, for=203.0.113.7, proto=https" },
+				proxies: 2,
 				socket: "10.0.0.9",
 			}),
-		).toBe("203.0.113.7");
+		).toBe("10.0.0.9");
+	});
+
+	it("treats unknown and obfuscated Forwarded nodes as no address", async () => {
+		for (const node of ["unknown", "_hidden", "victim"]) {
+			expect(
+				await ipOf({
+					header: "forwarded",
+					headers: { forwarded: `for=6.6.6.6, for=${node}` },
+					proxies: 1,
+					socket: "10.0.0.9",
+				}),
+			).toBe("10.0.0.9");
+		}
 	});
 
 	it("is unknown where there is no socket", async () => {
