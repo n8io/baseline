@@ -87,7 +87,7 @@ describe("httpErrorHandle", () => {
 			code: "InternalError",
 			status: 500,
 			title: "Internal Server Error",
-			type: "/problems/internal-error",
+			type: "urn:baseline:problem:internal-error",
 		});
 		expect(text).not.toContain(canary);
 		expect(logged).toStrictEqual([
@@ -114,7 +114,7 @@ describe("httpErrorHandle", () => {
 			code: "AuthnRequired",
 			status: 401,
 			title: "Unauthorized",
-			type: "/problems/authn-required",
+			type: "urn:baseline:problem:authn-required",
 		});
 		expect(logged).toStrictEqual([]);
 	});
@@ -194,7 +194,7 @@ describe("httpErrorHandle with Hono's HTTPException", () => {
 			code: "ValidationFailed",
 			status: 400,
 			title: "Bad Request",
-			type: "/problems/validation-failed",
+			type: "urn:baseline:problem:validation-failed",
 		},
 		{
 			code: "PayloadTooLarge",
@@ -218,7 +218,7 @@ describe("httpErrorHandle with Hono's HTTPException", () => {
 			code: "ClientError",
 			status: 499,
 			title: "Unknown",
-			type: "/problems/client-error",
+			type: "urn:baseline:problem:client-error",
 		},
 	] as const)(
 		"answers a 4xx HTTPException $status with code $code, unlogged",
@@ -288,6 +288,7 @@ describe("problem traceId", () => {
 			await app.request("/bars"),
 		]) {
 			expect(await res.json()).toMatchObject({
+				instance: `urn:baseline:trace:${requestSpanContext.traceId}`,
 				traceId: requestSpanContext.traceId,
 			});
 		}

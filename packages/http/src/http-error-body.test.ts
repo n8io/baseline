@@ -12,7 +12,7 @@ describe("httpErrorBodyCreate", () => {
 			code: "FooNameTaken",
 			status: 409,
 			title: "Conflict",
-			type: "/problems/foo-name-taken",
+			type: "urn:baseline:problem:foo-name-taken",
 		});
 		expect(httpProblemHeaders).toStrictEqual({
 			"Content-Type": "application/problem+json",

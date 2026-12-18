@@ -49,7 +49,7 @@ T=$(curl -s $U/auth/token -H "origin: $U" -d grant_type=client_credentials -d cl
 curl -s -XPOST $U/api/v1/invoices -H "authorization: Bearer $T" -H 'content-type: application/json' -d '{"name":"INV-1"}'
 # {"id":"invoice_01m9…","name":"INV-1","createdBy":"dev-client",…}
 curl -s -XPOST $U/api/v1/invoices -H "authorization: Bearer $T" -H 'content-type: application/json' -d '{"name":"INV-1"}'
-# {"type":"/problems/invoice-name-taken","status":409,"title":"Conflict","code":"InvoiceNameTaken"}
+# {"type":"urn:baseline:problem:invoice-name-taken","status":409,"title":"Conflict","code":"InvoiceNameTaken"}
 curl -s -X QUERY $U/api/v1/invoices -H "authorization: Bearer $T" -H 'content-type: application/json' -d '{"limit":10}'
 ```
 
