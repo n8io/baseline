@@ -60,4 +60,21 @@ describe("apiReferenceRoutesCreate", () => {
 		const res = await appCreate().request("/1.0.0/swagger-ui-bundle.js");
 		expect(res.status).toBe(404);
 	});
+
+	it("escapes a hostile nonce in both script tags", async () => {
+		const app = httpRouterCreate();
+		app.use(async (c, next) => {
+			c.set(
+				"secureHeadersNonce" as never,
+				'"><script>alert(1)</script>' as never,
+			);
+			await next();
+		});
+		app.route("/", apiReferenceRoutesCreate());
+		const html = await (await app.request("/")).text();
+		expect(html).not.toContain("<script>alert");
+		expect(
+			html.match(/nonce="&quot;&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;"/g),
+		).toHaveLength(2);
+	});
 });

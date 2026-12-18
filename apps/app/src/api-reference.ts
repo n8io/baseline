@@ -37,7 +37,7 @@ export const apiReferenceRoutesCreate = () => {
 	const router = httpRouterCreate();
 	router.get("/", (c) => {
 		// httpSecureHeadersCreate sets it; the router's own Context does not type that variable.
-		const nonce = (c as Context).var["secureHeadersNonce"];
+		const nonce = (c as Context).var["secureHeadersNonce"] as string;
 		c.header("cache-control", "no-store");
 		return c.html(`<!doctype html>
 <html lang="en">
@@ -49,8 +49,8 @@ export const apiReferenceRoutesCreate = () => {
 </head>
 <body>
 <div id="swagger-ui"></div>
-<script src="${sharedHtmlEscape(base)}/swagger-ui-bundle.js" nonce="${sharedHtmlEscape(String(nonce))}"></script>
-<script nonce="${sharedHtmlEscape(String(nonce))}">SwaggerUIBundle({ dom_id: "#swagger-ui", url: ${sharedHtmlJsonEscape(apiPathsOpenapi)}, validatorUrl: null });</script>
+<script src="${sharedHtmlEscape(base)}/swagger-ui-bundle.js" nonce="${sharedHtmlEscape(nonce)}"></script>
+<script nonce="${sharedHtmlEscape(nonce)}">SwaggerUIBundle({ dom_id: "#swagger-ui", url: ${sharedHtmlJsonEscape(apiPathsOpenapi)}, validatorUrl: null });</script>
 </body>
 </html>
 `);
