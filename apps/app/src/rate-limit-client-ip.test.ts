@@ -113,7 +113,7 @@ describe("rateLimitClientIp", () => {
 				proxies: 2,
 				socket: "10.0.0.9",
 			}),
-		).toBe("10.0.0.9");
+		).toBe("203.0.113.7");
 	});
 
 	it("treats unknown and obfuscated Forwarded nodes as no address", async () => {

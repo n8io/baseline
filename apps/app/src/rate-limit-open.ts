@@ -3,7 +3,10 @@
 import { httpErrorBodyCreate, httpProblemHeaders } from "@n8io/baseline-http";
 import type { Context, MiddlewareHandler } from "hono";
 import { rateLimiter, type Store } from "hono-rate-limiter";
-import { rateLimitClientIp } from "./rate-limit-client-ip.ts";
+import {
+	type RateLimitProxyHeader,
+	rateLimitClientIp,
+} from "./rate-limit-client-ip.ts";
 
 const windowMs = 60_000;
 
@@ -20,20 +23,23 @@ export type RateLimits = {
 	auth: MiddlewareHandler;
 };
 
-// `proxies` is TRUSTED_PROXY_COUNT. `storeCreate(prefix)` gives one limiter's store, or null for the
+// `proxies` is TRUSTED_PROXY_COUNT and `proxyHeader` TRUSTED_PROXY_HEADER. `storeCreate(prefix)` gives one limiter's store, or null for the
 // memory one, which counts only what this process sees.
 export const rateLimitOpen = ({
 	apiPerMinute,
 	authPerMinute,
 	proxies,
+	proxyHeader,
 	storeCreate,
 }: {
 	apiPerMinute: number;
 	authPerMinute: number;
 	proxies: number;
+	proxyHeader?: RateLimitProxyHeader | null;
 	storeCreate?: ((prefix: string) => Store | null) | null;
 }): RateLimits => {
-	const ip = (c: Context) => `ip:${rateLimitClientIp(c, proxies)}`;
+	const ip = (c: Context) =>
+		`ip:${rateLimitClientIp(c, { header: proxyHeader ?? null, proxies })}`;
 	const common = {
 		handler: rateLimitExceeded,
 		// draft-7 sends `RateLimit` and `RateLimit-Policy`; the limiter adds `Retry-After` on a refusal.

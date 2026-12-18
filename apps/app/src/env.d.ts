@@ -61,10 +61,17 @@ export type CoercedEnvSchema = {
   
   /**
    * **TRUSTED_PROXY_COUNT**  
-   * How many reverse proxies sit in front of the Server (a load balancer, a CDN). The client IP the rate limit counts is the one that many entries from the right of the Forwarded header (RFC 7239), or of X-Forwarded-For when there is none; without it 0, and the socket's address is used, which behind a proxy is the proxy's, so one limit covers everyone. Set it only to the real number: a larger one lets a caller choose its own IP.  
+   * How many reverse proxies sit in front of the Server (a load balancer, a CDN). The client IP the rate limit counts is the one that many entries from the right of the header TRUSTED_PROXY_HEADER names; without it 0, and the socket's address is used, which behind a proxy is the proxy's, so one limit covers everyone. Set it only to the real number: a larger one lets a caller choose its own IP.  
    * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M26%2012h-4v2h4v2h-3v2h3v2h-4v2h4a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-7%2010h-6v-4a2%202%200%200%201%202-2h2v-2h-4v-2h4a2%202%200%200%201%202%202v2a2%202%200%200%201-2%202h-2v2h4ZM8%2020v-8H6v1H4v2h2v5H4v2h6v-2z%22%2F%3E%3C%2Fsvg%3E)   
    */
   TRUSTED_PROXY_COUNT?: number;
+  
+  /**
+   * **TRUSTED_PROXY_HEADER**  
+   * The header your proxies write the client IP into, the only one the rate limit reads: x-forwarded-for (the default) or forwarded (RFC 7239). Name the one your proxy appends to; the other is ignored, so a caller cannot choose its own IP by sending it.  
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M7.885%2010.23L12%203.463l4.116%206.769zm9.606%2011q-1.558%200-2.64-1.081t-1.082-2.64t1.082-2.649t2.64-1.09t2.649%201.09t1.09%202.649t-1.09%202.64t-2.649%201.082m-13.722-.5v-6.462h6.462v6.462z%22%2F%3E%3C%2Fsvg%3E)   
+   */
+  TRUSTED_PROXY_HEADER?: "x-forwarded-for" | "forwarded";
   
   /**
    * **POSTGRES_HOST_PORT**  
@@ -306,11 +313,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_f4c277f1 = CoercedEnvSchema;
+type _CoercedEnvSchema_b1595aa2 = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_f4c277f1> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_f4c277f1, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_FOO_STALE_ARCHIVE'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_b1595aa2> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_b1595aa2, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'TRUSTED_PROXY_HEADER' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_FOO_STALE_ARCHIVE'>> {}
 }
 
 
@@ -320,17 +327,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_f4c277f1 = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_b1595aa2 = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_f4c277f1 {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_b1595aa2 {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_f4c277f1 {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_b1595aa2 {}
   }
 }
