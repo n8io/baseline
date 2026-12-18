@@ -26,8 +26,8 @@ export const liveHubContract = (
 			await liveHub.send("bar", { id: "foo_1", type: "bar.updated" });
 			await liveHub.send(channel, { id: "foo_1", type: "foo.updated" });
 
-			expect(await sse.until("foo.updated")).toBe(
-				'event: ready\ndata: \n\ndata: {"id":"foo_1","type":"foo.updated"}\n\n',
+			expect(await sse.until("foo.updated")).toMatch(
+				/^retry: \d+\n\nid: 1\nevent: ready\ndata: \n\nid: 2\ndata: \{"id":"foo_1","type":"foo.updated"\}\n\n$/,
 			);
 		});
 

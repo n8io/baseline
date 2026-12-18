@@ -134,7 +134,7 @@ describe("liveHubCreate", () => {
 		lost();
 		// A second loss before the first is told is still one ready.
 		lost();
-		const ready = "event: ready\ndata: \n\nevent: ready\ndata: \n\n";
+		const ready = "id: 2\nevent: ready\ndata: \n\n";
 		await first.until(ready);
 		await second.until(ready);
 		// Long enough for a duplicate ready to arrive, were there one.
@@ -142,7 +142,7 @@ describe("liveHubCreate", () => {
 		await liveHub.close();
 
 		const twice =
-			/^event: ready\ndata: \n\nevent: ready\ndata: \n\nretry: \d+\n\n$/;
+			/^retry: \d+\n\nid: 1\nevent: ready\ndata: \n\nid: 2\nevent: ready\ndata: \n\nretry: \d+\n\n$/;
 		expect(await first.end()).toMatch(twice);
 		expect(await second.end()).toMatch(twice);
 	});

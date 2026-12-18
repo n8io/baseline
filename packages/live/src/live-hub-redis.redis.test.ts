@@ -115,8 +115,8 @@ describe("liveHubRedisCreate", () => {
 		await publisher.publish("live:foo", '{"id":"foo_1"}');
 		await liveHub.send("foo", { id: "foo_1", type: "foo.updated" });
 
-		expect(await sse.until("foo.updated")).toBe(
-			'event: ready\ndata: \n\ndata: {"id":"foo_1","type":"foo.updated"}\n\n',
+		expect(await sse.until("foo.updated")).toMatch(
+			/^retry: \d+\n\nid: 1\nevent: ready\ndata: \n\nid: 2\ndata: \{"id":"foo_1","type":"foo.updated"\}\n\n$/,
 		);
 	});
 
@@ -164,11 +164,11 @@ describe("liveHubRedisCreate", () => {
 
 		// Drops the hub's subscriber connection, as a Redis failover does.
 		await admin.sendCommand(["CLIENT", "KILL", "TYPE", "pubsub"]);
-		await sse.until("event: ready\ndata: \n\nevent: ready");
+		await sse.until("id: 2\nevent: ready");
 		await liveHub.send("foo", { id: "foo_1", type: "foo.updated" });
 
-		expect(await sse.until("foo.updated")).toBe(
-			'event: ready\ndata: \n\nevent: ready\ndata: \n\ndata: {"id":"foo_1","type":"foo.updated"}\n\n',
+		expect(await sse.until("foo.updated")).toMatch(
+			/^retry: \d+\n\nid: 1\nevent: ready\ndata: \n\nid: 2\nevent: ready\ndata: \n\nid: 3\ndata: \{"id":"foo_1","type":"foo.updated"\}\n\n$/,
 		);
 	});
 
@@ -192,12 +192,14 @@ describe("liveHubRedisCreate", () => {
 		const failed = await liveTestSseRead({
 			response: await app.request("/live/foo/foo_1"),
 		}).end();
-		expect(failed).toMatch(/^retry: \d+\n\n$/);
+		expect(failed).toMatch(/^(retry: \d+\n\n){1,2}$/);
 
 		const sse = liveTestSseRead({
 			response: await app.request("/live/foo/foo_1"),
 		});
-		expect(await sse.until("event: ready")).toBe("event: ready\ndata: \n\n");
+		expect(await sse.until("event: ready")).toMatch(
+			/^retry: \d+\n\nid: 1\nevent: ready\ndata: \n\n$/,
+		);
 		expect(duplicates).toBe(2);
 	});
 });
