@@ -145,8 +145,16 @@ export const postgresPoolCreate = (
 	});
 	// pg re-emits idle-client errors on the pool; without a listener Node exits.
 	pgPool.on("error", (error) => {
-		logger().error({ err: error }, "Postgres idle client error");
+		logger().error(
+			{ err: error },
+			"Postgres idle client error; the pool drops that connection and opens a new one on demand",
+		);
 	});
+	// Never log the URL: it carries the password.
+	logger().info(
+		{ connectTimeoutMs, max, queryTimeoutMs },
+		"Postgres pool created",
+	);
 	const open = new Set<pg.PoolClient>();
 	pgPool.on("connect", (client) => {
 		open.add(client);
@@ -162,7 +170,10 @@ export const postgresPoolCreate = (
 		);
 		// Stops new checkouts. Its own promise waits for held connections, so it is not awaited.
 		pgPool.end().catch((err: unknown) => {
-			logger().warn({ err }, "Postgres pool did not end cleanly");
+			logger().warn(
+				{ err },
+				"Postgres pool did not end cleanly; shutdown goes on without waiting for it",
+			);
 		});
 		await Promise.all(ended);
 	};

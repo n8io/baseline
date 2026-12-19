@@ -47,7 +47,7 @@ export const analyticsSendQueueCreate = ({
 		warnThrottled(() => {
 			logger().warn(
 				{ dropped, ...(err === undefined ? {} : { err }) },
-				"Dropped analytics events",
+				"Analytics events could not be kept or sent; they are dropped",
 			);
 			dropped = 0;
 		});
@@ -97,7 +97,10 @@ export const analyticsSendQueueCreate = ({
 		drain: async () => {
 			while (sending.size > 0) await Promise.race(sending);
 			if (dropped > 0) {
-				logger().warn({ dropped }, "Dropped analytics events");
+				logger().warn(
+					{ dropped },
+					"Analytics events could not be kept or sent; they are dropped",
+				);
 				dropped = 0;
 			}
 		},

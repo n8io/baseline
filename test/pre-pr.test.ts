@@ -1,3 +1,7 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { prPreCheck } from "../scripts/pr-pre-check.ts";
 
@@ -54,5 +58,27 @@ describe("pre-pr", () => {
 		expect(prPreCheck([file("AGENTS.md")])[3]?.text).toContain(
 			"`## Why this is safe`",
 		);
+	});
+});
+
+describe("pre-pr --body-file", () => {
+	it("runs the pr-tier and pr-evidence checks on a body file, so a body fails before the push", () => {
+		const dir = mkdtempSync(join(tmpdir(), "pre-pr-"));
+		const bad = join(dir, "bad.md");
+		const good = join(dir, "good.md");
+		writeFileSync(bad, "## What changed and why\n\nx\n");
+		writeFileSync(
+			good,
+			"## Risk tier\n\nMedium\n\n## Evidence\n\n```\n$ pnpm check\nok\n```\n",
+		);
+		const run = (body: string) =>
+			spawnSync(
+				process.execPath,
+				["scripts/pre-pr.ts", "--base", "HEAD", "--body-file", body],
+				{ cwd: join(import.meta.dirname, ".."), encoding: "utf8" },
+			);
+		expect(run(bad).stdout).toContain("fail: the body has no `## Evidence`");
+		expect(run(bad).status).toBe(1);
+		expect(run(good).stdout).not.toContain("fail:");
 	});
 });

@@ -83,7 +83,10 @@ const stepClose = async ({
 		await (forced && step.force ? step.force() : step.close());
 		return true;
 	} catch (error) {
-		out.error({ err: error }, `${kind} ${step.name} failed to close`);
+		out.error(
+			{ err: error },
+			`${kind} ${step.name} failed to close; shutdown goes on with the next step`,
+		);
 		return false;
 	}
 };
@@ -112,7 +115,9 @@ const intakesClose = async ({
 	const intakeResult = await Promise.race([intakesDone, cutoff]);
 	if (intakeResult === timedOut) {
 		for (const intake of open) {
-			out.warn(`Intake ${intake.name} still open at the cutoff`);
+			out.warn(
+				`Intake ${intake.name} still open at the cutoff; shutdown goes on and cuts it off`,
+			);
 		}
 		return { clean: false, forced: true };
 	}
@@ -145,7 +150,7 @@ const resourcesClose = async ({
 		if (closed === timedOut) {
 			for (const left of before.slice(index)) {
 				out.error(
-					`Resource ${left.name} still open at the last resource's reserve`,
+					`Resource ${left.name} still open at the last resource's reserve; shutdown stops waiting and exits`,
 				);
 			}
 			clean = false;
@@ -159,7 +164,9 @@ const resourcesClose = async ({
 		deadline,
 	]);
 	if (closed === timedOut) {
-		out.error(`Resource ${last.name} still open at the deadline`);
+		out.error(
+			`Resource ${last.name} still open at the deadline; shutdown stops waiting and exits`,
+		);
 	}
 	return clean && closed === true;
 };

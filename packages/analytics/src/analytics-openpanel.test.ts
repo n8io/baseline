@@ -259,7 +259,10 @@ describe("analyticsOpenpanelCreate", () => {
 		const warned = await warnsOfOneEvent(answer);
 
 		expect(warned).toEqual([
-			[{ dropped: 1, err: expect.any(Error) }, "Dropped analytics events"],
+			[
+				{ dropped: 1, err: expect.any(Error) },
+				"Analytics events could not be kept or sent; they are dropped",
+			],
 		]);
 	});
 

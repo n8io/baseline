@@ -126,7 +126,10 @@ export const liveHubCreate = (
 	const sendFailed = (channel: string, err: unknown): void => {
 		liveSendsFailedCounter().add(1, { "baseline.live.channel": channel });
 		warnThrottled((unlogged) => {
-			log.warn({ channel, err, unlogged }, "Live update not sent");
+			log.warn(
+				{ channel, err, unlogged },
+				"Live update not sent; subscribers on that channel miss it",
+			);
 		});
 	};
 
@@ -138,7 +141,7 @@ export const liveHubCreate = (
 		(message: string): void => {
 			const update = liveUpdateParse(message);
 			if (update === undefined) {
-				log.warn({ channel }, "Dropped a malformed Live update");
+				log.warn({ channel }, "Malformed Live update received; it is dropped");
 				return;
 			}
 			for (const listener of listeners.get(key(channel, update.id)) ?? []) {

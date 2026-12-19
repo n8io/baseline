@@ -90,7 +90,7 @@ export const queueSchedulesSync = async (
 	boss.on("error", (error) => {
 		logger().error(
 			{ err: queueErrorWrap(error) },
-			"Queue schedules sync error",
+			"Queue schedules sync error; the Schedules sync goes on or fails with this error",
 		);
 	});
 	try {

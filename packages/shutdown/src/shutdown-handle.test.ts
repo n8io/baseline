@@ -221,8 +221,12 @@ describe("shutdownHandleCreate", () => {
 
 		await clock.advance(1);
 		expect(logs.warn).toEqual([
-			["Intake http still open at the cutoff"],
-			["Intake queue still open at the cutoff"],
+			[
+				"Intake http still open at the cutoff; shutdown goes on and cuts it off",
+			],
+			[
+				"Intake queue still open at the cutoff; shutdown goes on and cuts it off",
+			],
 		]);
 		expect(events.slice(4)).toEqual([
 			"postgres:start",
@@ -300,7 +304,9 @@ describe("shutdownHandleCreate", () => {
 
 		await clock.advance(1);
 		expect(logs.error).toEqual([
-			["Resource postgres still open at the last resource's reserve"],
+			[
+				"Resource postgres still open at the last resource's reserve; shutdown stops waiting and exits",
+			],
 		]);
 		expect(events).toEqual([
 			"http:start",
@@ -346,7 +352,9 @@ describe("shutdownHandleCreate", () => {
 		await clock.runAll();
 
 		expect(logs.error).toEqual([
-			["Resource telemetry still open at the deadline"],
+			[
+				"Resource telemetry still open at the deadline; shutdown stops waiting and exits",
+			],
 		]);
 		expect(exits).toEqual([1]);
 	});
@@ -371,8 +379,14 @@ describe("shutdownHandleCreate", () => {
 			"telemetry:done",
 		]);
 		expect(logs.error).toEqual([
-			[{ err: expect.any(Error) }, "Intake http failed to close"],
-			[{ err: expect.any(Error) }, "Resource postgres failed to close"],
+			[
+				{ err: expect.any(Error) },
+				"Intake http failed to close; shutdown goes on with the next step",
+			],
+			[
+				{ err: expect.any(Error) },
+				"Resource postgres failed to close; shutdown goes on with the next step",
+			],
 		]);
 		expect(exits).toEqual([1]);
 	});
@@ -389,7 +403,10 @@ describe("shutdownHandleCreate", () => {
 		await clock.runAll();
 
 		expect(logs.error).toEqual([
-			[{ err: expect.any(Error) }, "Intake http failed to close"],
+			[
+				{ err: expect.any(Error) },
+				"Intake http failed to close; shutdown goes on with the next step",
+			],
 		]);
 		expect(exits).toEqual([1]);
 	});
@@ -406,7 +423,9 @@ describe("shutdownHandleCreate", () => {
 		await clock.runAll();
 
 		expect(logs.error).toEqual([
-			["Resource health still open at the last resource's reserve"],
+			[
+				"Resource health still open at the last resource's reserve; shutdown stops waiting and exits",
+			],
 		]);
 		expect(events).toEqual([
 			"postgres:start",
@@ -452,7 +471,10 @@ describe("shutdownHandleCreate", () => {
 		await clock.runAll();
 
 		expect(logs.error).toEqual([
-			[{ err: expect.any(TypeError) }, "Resource cache failed to close"],
+			[
+				{ err: expect.any(TypeError) },
+				"Resource cache failed to close; shutdown goes on with the next step",
+			],
 		]);
 		expect(events).toEqual(["telemetry:start", "telemetry:done"]);
 		expect(exits).toEqual([1]);
@@ -531,12 +553,18 @@ describe("shutdownHandleCreate", () => {
 
 		emit("uncaughtException", new Error("crash"));
 		await clock.advance(20_000);
-		expect(logs.warn).toEqual([["Intake http still open at the cutoff"]]);
+		expect(logs.warn).toEqual([
+			[
+				"Intake http still open at the cutoff; shutdown goes on and cuts it off",
+			],
+		]);
 		expect(exits).toEqual([]);
 
 		await clock.advance(5000);
 		expect(logs.error).toEqual([
-			["Resource postgres still open at the deadline"],
+			[
+				"Resource postgres still open at the deadline; shutdown stops waiting and exits",
+			],
 		]);
 		expect(exits).toEqual([1]);
 	});

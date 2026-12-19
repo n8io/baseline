@@ -155,7 +155,10 @@ describe("postgresPoolCreate", () => {
 		postgresTestDriverRead(pgPool).emit("error", error);
 
 		expect(loggerError.calls).toEqual([
-			[{ err: error }, "Postgres idle client error"],
+			[
+				{ err: error },
+				"Postgres idle client error; the pool drops that connection and opens a new one on demand",
+			],
 		]);
 	});
 

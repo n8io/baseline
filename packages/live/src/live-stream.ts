@@ -186,7 +186,10 @@ export const liveStreamBuild = (
 				listening
 					.then((late) => late())
 					.catch((err: unknown) => {
-						logger().warn({ err }, "Live stream late subscribe failed");
+						logger().warn(
+							{ err },
+							"Live stream late subscribe failed; the stream is already closed and ignores it",
+						);
 					});
 				return;
 			}
@@ -194,7 +197,10 @@ export const liveStreamBuild = (
 			ready();
 			await stop.promise;
 		} catch (err) {
-			logger().error({ err }, "Live stream failed to subscribe");
+			logger().error(
+				{ err },
+				"Live stream failed to subscribe; its client gets no updates",
+			);
 		} finally {
 			unlisten();
 			clearTimeout(resyncTimer);

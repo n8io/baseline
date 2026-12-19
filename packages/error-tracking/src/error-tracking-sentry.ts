@@ -89,7 +89,7 @@ export const errorTrackingSentryCreate = ({
 	const close = async (): Promise<void> => {
 		const flushed = await client.close(closeTimeoutMs);
 		if (!flushed) {
-			out.warn("Error reports still unsent at close");
+			out.warn("Error reports still unsent at close; they are dropped");
 		}
 	};
 	return {
@@ -105,7 +105,10 @@ export const errorTrackingSentryCreate = ({
 				);
 				reportScope.captureEvent(errorTrackingReportEventCreate(err));
 			} catch (reportError) {
-				out.warn({ err: reportError }, "Dropped an error report");
+				out.warn(
+					{ err: reportError },
+					"Error report could not be sent; it is dropped",
+				);
 			}
 		},
 	};

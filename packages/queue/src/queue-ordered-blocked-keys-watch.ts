@@ -135,14 +135,14 @@ const queueOrderedTrack = ({
 		entry.loggedAt = now;
 		logger().error(
 			{ ...fields, err: new QueueBlockedKeyError(consumer) },
-			"Event key is blocked until released",
+			"Event key is blocked until released; its later Events wait",
 		);
 	}
 	if (!entry.warned && deleteAt.getTime() - now <= remindMs) {
 		entry.warned = true;
 		logger().warn(
 			fields,
-			"Event key is blocked, and the queue deletes its failed Event from deleteAt unless it is released first",
+			"Event key is still blocked; the queue deletes its failed Event from deleteAt unless it is released first",
 		);
 	}
 	return id;
@@ -281,7 +281,10 @@ export const queueOrderedBlockedKeysWatch = (
 		checking = true;
 		check()
 			.catch((err: unknown) => {
-				logger().warn({ err }, "Queue blocked-key check failed");
+				logger().warn(
+					{ err },
+					"Queue blocked-key check failed; it runs again on the next interval",
+				);
 			})
 			.finally(() => {
 				checking = false;

@@ -288,7 +288,9 @@ describe("redisClientCreate", () => {
 			fake.dropAll();
 
 			await expect.poll(() => fake.connectedAt).toHaveLength(2);
-			expect(errors.calls[0]?.[1]).toBe("Redis client error");
+			expect(errors.calls[0]?.[1]).toBe(
+				"Redis client error; the client reconnects, and commands fail until it does",
+			);
 			expect(errors.calls[0]?.[0]).toEqual({ err: expect.any(Error) });
 		} finally {
 			redisClient.destroy();

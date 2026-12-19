@@ -379,7 +379,7 @@ describe("liveStreamCreate", () => {
 			.toEqual([
 				[
 					{ err: new Error("late subscribe failed") },
-					"Live stream late subscribe failed",
+					"Live stream late subscribe failed; the stream is already closed and ignores it",
 				],
 			]);
 	});
@@ -457,7 +457,7 @@ describe("liveStreamCreate", () => {
 		expect(error.calls).toEqual([
 			[
 				{ err: new Error("subscribe failed") },
-				"Live stream failed to subscribe",
+				"Live stream failed to subscribe; its client gets no updates",
 			],
 		]);
 		await liveHub.close();

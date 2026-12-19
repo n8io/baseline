@@ -58,7 +58,10 @@ export const liveHubRedisCreate = ({
 		const connection: LiveRedisClient = redisClient.duplicate();
 		// node-redis exits the process on an unlistened error event.
 		connection.on("error", (err: unknown) => {
-			logger().error({ err }, "Redis live subscriber error");
+			logger().error(
+				{ err },
+				"Redis live subscriber error; the connection reconnects and streams may miss updates meanwhile",
+			);
 		});
 		try {
 			await sharedTimeLimit({
@@ -131,7 +134,7 @@ export const liveHubRedisCreate = ({
 					.catch((unsubscribeErr: unknown) => {
 						logger().warn(
 							{ err: unsubscribeErr },
-							"Live hub could not undo a late subscribe",
+							"Live hub could not undo a late subscribe; the next stream may deliver an update twice",
 						);
 					});
 				throw err;

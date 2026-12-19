@@ -126,7 +126,7 @@ describe("schedules", () => {
 			});
 
 			expect(worker.stdout()).toContain(
-				"Schedule is not in the database, so it will not run: run migrate",
+				"Schedule is not in the database; it will not run until migrate runs",
 			);
 			expect(worker.stdout()).toContain("foo.stale-archive");
 			expect(await scheduled(database.databaseUrl)).toEqual([]);

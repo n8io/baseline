@@ -20,7 +20,7 @@ describe("feature-flags server log", () => {
 		expect(warns.calls).toEqual([
 			[
 				{ flag: "itemLimit", key: "item-limit", reason: "notFound" },
-				"Feature flag fell back to its default",
+				"Feature flag evaluation failed; the flag serves its default",
 			],
 		]);
 	});

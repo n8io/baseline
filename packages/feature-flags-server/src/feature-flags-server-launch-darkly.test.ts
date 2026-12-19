@@ -151,7 +151,7 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 		expect(warn.calls).toEqual([
 			[
 				{ flag: "itemLimit", key: "item-limit", reason: "vendorError" },
-				"Feature flag fell back to its default",
+				"Feature flag evaluation failed; the flag serves its default",
 			],
 		]);
 	});

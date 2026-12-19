@@ -7,7 +7,10 @@ export const featureFlagsServerLogFallback = ({
 	key,
 	reason,
 }: FeatureFlagFallback): void => {
-	logger().warn({ flag, key, reason }, "Feature flag fell back to its default");
+	logger().warn(
+		{ flag, key, reason },
+		"Feature flag evaluation failed; the flag serves its default",
+	);
 };
 
 /** The default `onRecovered`: logs that the flag service answers again. */

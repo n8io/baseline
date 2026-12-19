@@ -808,11 +808,12 @@ describe("queueOrderedBlockedKeysWatch", () => {
 				(call: unknown[]) =>
 					call[1] === message && logFieldOf(call[0], "key") === key,
 			);
-		const blockedMessage = "Event key is blocked until released";
+		const blockedMessage =
+			"Event key is blocked until released; its later Events wait";
 		const expiredMessage =
 			"Blocked Event was deleted unreleased; its key moved on without it";
 		const warnMessage =
-			"Event key is blocked, and the queue deletes its failed Event from deleteAt unless it is released first";
+			"Event key is still blocked; the queue deletes its failed Event from deleteAt unless it is released first";
 		const attributes = { "messaging.destination.name": consumer };
 		const ofMetric = (metric: string) =>
 			recorded.filter(
