@@ -219,7 +219,7 @@ describe("liveStreamCreate", () => {
 				code: "RateLimited",
 				status: 429,
 				title: "Too Many Requests",
-				type: "/problems/rate-limited",
+				type: "urn:baseline:problem:rate-limited",
 			},
 			retryAfter: "5",
 			status: 429,

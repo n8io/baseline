@@ -9,6 +9,11 @@ export {
 	type HttpErrorResponses,
 	httpErrorResponsesCreate,
 } from "./http-error-responses.ts";
+export {
+	type HttpForwardedElement,
+	httpForwardedNodeAddress,
+	httpForwardedParse,
+} from "./http-forwarded.ts";
 export { httpNotFoundHandle } from "./http-not-found-handle.ts";
 export {
 	type HttpErrorStatus,

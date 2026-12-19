@@ -110,13 +110,26 @@ describe("the problem type", () => {
 		});
 	});
 
-	it("is a relative reference named after the code otherwise", () => {
+	it("is a URN named after the code otherwise", () => {
 		expect(httpProblemCreate(409, "FooNameTaken").type).toBe(
-			"/problems/foo-name-taken",
+			"urn:baseline:problem:foo-name-taken",
 		);
 		expect(httpProblemCreate(400, "ValidationFailed").type).toBe(
-			"/problems/validation-failed",
+			"urn:baseline:problem:validation-failed",
 		);
+	});
+
+	it("documents `instance` as an optional string", () => {
+		const schema = documentCreate(["FooNameTaken"]).paths?.["/foos"]?.post
+			?.responses?.["409"];
+
+		expect(schema).toMatchObject({
+			content: {
+				"application/problem+json": {
+					schema: { properties: { instance: { type: "string" } } },
+				},
+			},
+		});
 	});
 
 	it("documents `type` as an optional uri-reference string", () => {
