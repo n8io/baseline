@@ -18,6 +18,7 @@ export const liveTestAppCreate = (
 				channel: c.req.param("channel"),
 				expiresAt: (options.expiresAt ?? (() => Date.now() + 15 * 60_000))(),
 				id: c.req.param("id"),
+				lastEventId: c.req.header("Last-Event-ID") ?? null,
 				liveHub,
 				owner: options.ownerFromQuery ? (c.req.query("owner") ?? null) : null,
 				signal: c.req.raw.signal,

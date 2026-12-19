@@ -21,6 +21,8 @@ export const fooLiveRoutesCreate = (u: FooUseCases, liveHub: LiveHub) =>
 			// No known expiry: the stream's own 5-minute limit applies.
 			expiresAt: c.var.authnExpiresAt ?? Number.POSITIVE_INFINITY,
 			id: result.value.id,
+			// EventSource sends this on a reconnect, so the stream's ids keep rising.
+			lastEventId: c.req.header("Last-Event-ID") ?? null,
 			liveHub,
 			// A sixth open stream for one Actor is answered 429.
 			owner: `${actor.kind}:${actor.id}`,

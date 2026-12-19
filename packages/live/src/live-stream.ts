@@ -33,6 +33,13 @@ export type LiveStreamOptions = {
 	expiresAt: number;
 	/** The id within the channel whose updates the stream carries. */
 	id: string;
+	/**
+	 * The request's `Last-Event-ID` header, which `EventSource` sends on a reconnect. The stream's
+	 * ids continue after it, so they rise across reconnects. A value that is not a whole number, or is
+	 * `Number.MAX_SAFE_INTEGER` or more, is ignored. Nothing is replayed: the stream sends `ready` on every connection, and the page
+	 * reruns its loaders then, which covers whatever it missed.
+	 */
+	lastEventId?: string | null;
 	/** The hub from `liveHubRedisCreate` or `liveHubMemoryCreate`. */
 	liveHub: LiveHub;
 	/** The request's signal, so the stream ends when the request is aborted. */
@@ -46,8 +53,11 @@ export type LiveStreamOptions = {
 };
 
 /**
- * An SSE response that sends a `ready` event once subscribed, then `{ type, id }`
- * for each Live update on (channel, id). It sends `ready` again, 1–5 s after the hub
+ * An SSE response that opens with a `retry:` of 1–5 s, sends a `ready` event once subscribed, then `{ type, id }`
+ * for each Live update on (channel, id). Each event carries an `id:` that rises by one, from 1, or
+ * from the request's `lastEventId` (its `Last-Event-ID` header) plus one. The answer has
+ * `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`, so a proxy neither
+ * rewrites nor buffers it. It sends `ready` again, 1–5 s after the hub
  * says updates may have been lost, so the page revalidates. It sends a comment every 20 s and closes after 5 minutes, or
  * at `expiresAt` (epoch ms) if sooner, and when `liveHub.close()` runs; each
  * close sends a `retry:` of 1–5 s first. The page revalidates on reconnect.
@@ -63,7 +73,15 @@ export const liveStreamCreate = (options: LiveStreamOptions): Response =>
 
 /** `liveStreamCreate` with its timings handed in, for tests that cannot wait 20 s or 5 minutes. */
 export const liveStreamBuild = (
-	{ channel, expiresAt, id, liveHub, owner, signal }: LiveStreamOptions,
+	{
+		channel,
+		expiresAt,
+		id,
+		lastEventId,
+		liveHub,
+		owner,
+		signal,
+	}: LiveStreamOptions,
 	timing: Partial<LiveStreamTiming> = {},
 ): Response => {
 	const heartbeatMs = timing.heartbeatMs ?? liveStreamHeartbeatMs;
@@ -106,6 +124,21 @@ export const liveStreamBuild = (
 		stop.resolve();
 	};
 
+	// The id of the last event sent; a reconnect carries on from the id the page last saw.
+	const lastSeen = Number(lastEventId ?? "");
+	let eventId =
+		// Below the maximum, so the next id is still a safe integer.
+		Number.isSafeInteger(lastSeen) &&
+		lastSeen >= 0 &&
+		lastSeen < Number.MAX_SAFE_INTEGER &&
+		/^\d+$/.test(lastEventId ?? "")
+			? lastSeen
+			: 0;
+	const event = (fields: string): string => {
+		eventId += 1;
+		return `id: ${eventId}\n${fields}\n\n`;
+	};
+
 	const run = async (write: (text: string) => void): Promise<void> => {
 		const finished = Promise.withResolvers<void>();
 		const untrack = streams.track(async () => {
@@ -127,15 +160,16 @@ export const liveStreamBuild = (
 		// done; the page revalidates on this event instead, so no update
 		// falls between its loader run and the subscribe.
 		const ready = (): void => {
-			write("event: ready\ndata: \n\n");
+			write(event("event: ready\ndata: "));
 		};
 		try {
 			if (streams.isClosed() || aborted) return;
+			write(`retry: ${retryMs()}\n\n`);
 			const listening = streams.listen({
 				channel,
 				id,
 				listener: (update) => {
-					write(`data: ${JSON.stringify(update)}\n\n`);
+					write(event(`data: ${JSON.stringify(update)}`));
 				},
 				// Spread like a reconnect, so a Redis failover does not rerun every loader at once.
 				// A loss while one is pending is covered by it, so a flapping Redis cannot put it off.
@@ -195,8 +229,9 @@ export const liveStreamBuild = (
 	);
 	return new Response(body, {
 		headers: {
-			"Cache-Control": "no-cache",
+			"Cache-Control": "no-cache, no-transform",
 			"Content-Type": "text/event-stream",
+			"X-Accel-Buffering": "no",
 		},
 	});
 };

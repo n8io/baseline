@@ -75,6 +75,20 @@ describe("GET /live/foo/:fooId", () => {
 		);
 	});
 
+	it("continues the stream's ids after the Last-Event-ID header", async () => {
+		const { app, useCases } = setup();
+		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		if (!created.ok) throw created.error;
+
+		const res = await app.request(`/live/foo/${created.value.id}`, {
+			headers: { "Last-Event-ID": "41" },
+		});
+
+		expect(await sseRead(res).until("event: ready")).toContain(
+			"id: 42\nevent: ready",
+		);
+	});
+
 	it("closes at the token expiry with a retry", async () => {
 		const { app, useCases } = setup({
 			actor: owner,
