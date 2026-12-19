@@ -201,7 +201,7 @@ export const mcpOpenRpcAnswerCreate = async ({
 		id,
 		method,
 		params,
-		protocolVersion,
+		protocolVersion: protocolVersion ?? null,
 		work: () => methodAnswer({ id, method, params, server }),
 	});
 };

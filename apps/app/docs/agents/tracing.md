@@ -45,6 +45,8 @@ Attribute keys in a Use case are checked by A16. Only these shapes pass, with `<
 
 Names, emails and other personal data never go on a span.
 
+The `mcp` Piece adds one SERVER span per MCP request, named `{mcp.method.name} {tool}` (`tools/call fooGet`, `tools/list`), in the OpenTelemetry MCP convention (`@n8io/baseline-mcp`: `mcpTelemetryAttributes`). It is a child of the `POST /mcp` span, or of the trace in the message's `params._meta`; a failed tool sets `error.type` to `tool_error`, a JSON-RPC error to its code. Each in-process API call a tool makes is a child span named by its route, so the route never renames the MCP span.
+
 One Event hop makes these spans. `<queue>` is the Event handler's queue name with `.ordered` added (`billing.customer-deleted.ordered`; the name is `<handling context>.<event model>-<event verb>`):
 
 1. `send <queue>`, one per subscribed Event handler, in the trace of the Use case that published the Event (a request, or the Schedule's tick).

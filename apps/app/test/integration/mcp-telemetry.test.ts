@@ -39,6 +39,7 @@ beforeAll(async () => {
 	const send = (message: unknown) =>
 		integrationMcpRpc({ message, token, url: server.url });
 	await send({ id: 1, jsonrpc: "2.0", method: "tools/list" });
+	await send({ id: 3, jsonrpc: "2.0", method: "tools/list" });
 	await send({
 		id: 2,
 		jsonrpc: "2.0",
@@ -59,12 +60,22 @@ afterAll(async () => {
 });
 
 describe("MCP spans from the production build", () => {
-	it("makes a SERVER span named by the method, inside the HTTP request's trace", () => {
-		const list = spans.find((span) => span.name === "tools/list");
-		expect(list?.kind).toBe(serverKind);
-		expect(attribute(list, "mcp.method.name")).toBe("tools/list");
-		const http = spans.find((span) => span.spanId === list?.parentSpanId);
-		expect(http?.traceId).toBe(list?.traceId);
+	it("makes a SERVER span per request, named by the method, inside the HTTP request's trace", () => {
+		const lists = spans.filter((span) => span.name === "tools/list");
+		expect(lists).toHaveLength(2);
+		for (const list of lists) {
+			expect(list.kind).toBe(serverKind);
+			expect(attribute(list, "mcp.method.name")).toBe("tools/list");
+			const http = spans.find((span) => span.spanId === list.parentSpanId);
+			expect(http?.name).toBe("POST /mcp");
+			expect(http?.traceId).toBe(list.traceId);
+		}
+	});
+
+	it("keeps the in-process API call's route off the MCP span, on a child span", () => {
+		const [first] = spans.filter((span) => span.name === "tools/list");
+		const api = spans.find((span) => span.name === "GET /api/v1/openapi.json");
+		expect(api?.parentSpanId).toBe(first?.spanId);
 	});
 
 	it("continues the trace in params._meta and reports a JSON-RPC error as error.type", () => {
