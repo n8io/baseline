@@ -6,7 +6,10 @@ export type HttpForwardedElement = {
 	proto?: string;
 };
 
-const httpForwardedKeys = new Set(["by", "for", "host", "proto"]);
+const httpForwardedKeys = ["by", "for", "host", "proto"] as const;
+
+const httpForwardedKeyIs = (key: string): key is keyof HttpForwardedElement =>
+	httpForwardedKeys.some((known) => known === key);
 
 // Splits on `sep` outside double quotes, so a quoted `;`, `,` or `=` stays inside its value.
 const httpForwardedSplit = (text: string, sep: string): string[] => {
@@ -60,13 +63,13 @@ export const httpForwardedParse = (
 			const key = pair.slice(0, at).trim().toLowerCase();
 			const value = httpForwardedUnquote(pair.slice(at + 1).trim());
 			if (
-				!httpForwardedKeys.has(key) ||
+				!httpForwardedKeyIs(key) ||
 				value === "" ||
 				Object.hasOwn(element, key)
 			) {
 				continue;
 			}
-			element[key as keyof HttpForwardedElement] = value;
+			element[key] = value;
 		}
 		if (Object.keys(element).length > 0) elements.push(element);
 	}
