@@ -1,22 +1,9 @@
 import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
 import { describe, expect, it } from "vitest";
-import { productionServerMemoryUse } from "./production-server-memory.ts";
+import { integrationMcpServerUse } from "./integration-mcp-rpc.ts";
 
 // The production build on memory adapters, driven over HTTP.
-const server = productionServerMemoryUse();
-
-const endpoint = () => new URL("/mcp", server.url).href;
-
-const rpc = ({ message, token }: { message: unknown; token?: string }) =>
-	fetch(endpoint(), {
-		body: JSON.stringify(message),
-		headers: {
-			accept: "application/json, text/event-stream",
-			"content-type": "application/json",
-			...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
-		},
-		method: "POST",
-	});
+const { endpoint, rpc, server } = integrationMcpServerUse();
 
 describe("MCP on the production build", () => {
 	it("publishes its protected-resource metadata without a token, with its own URL as the resource", async () => {

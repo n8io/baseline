@@ -4,23 +4,10 @@ import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { describe, expect, it } from "vitest";
 import { actorFromClaims } from "../../src/actor-from-claims.ts";
 import { fooScopes } from "../../src/contexts/foo/index.ts";
-import { productionServerMemoryUse } from "./production-server-memory.ts";
+import { integrationMcpServerUse } from "./integration-mcp-rpc.ts";
 
-// The production build on memory adapters, driven over HTTP. These tests drive foo, so the render without foo drops this file.
-const server = productionServerMemoryUse();
-
-const endpoint = () => new URL("/mcp", server.url).href;
-
-const rpc = ({ message, token }: { message: unknown; token?: string }) =>
-	fetch(endpoint(), {
-		body: JSON.stringify(message),
-		headers: {
-			accept: "application/json, text/event-stream",
-			"content-type": "application/json",
-			...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
-		},
-		method: "POST",
-	});
+// The production build on memory adapters, driven over HTTP.
+const { endpoint, rpc, server } = integrationMcpServerUse();
 
 // A token the Server's MCP accepts: the same memory issuer and secret as the Server, the MCP's audience.
 const mcpTokenCreate = async () => {
