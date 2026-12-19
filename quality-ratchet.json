@@ -95,6 +95,12 @@
 		"duplicatedLines": 0,
 		"warnings": 0
 	},
+	"packages/mcp": {
+		"casts": 0,
+		"complexity": 0,
+		"duplicatedLines": 0,
+		"warnings": 0
+	},
 	"packages/postgres": {
 		"casts": 0,
 		"complexity": 0,
@@ -146,7 +152,7 @@
 	"apps/app": {
 		"casts": 0,
 		"complexity": 0,
-		"duplicatedLines": 494,
+		"duplicatedLines": 455,
 		"warnings": 0
 	},
 	"scripts": {

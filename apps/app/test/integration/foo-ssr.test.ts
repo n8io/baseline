@@ -1,23 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { integrationServerStart } from "./integration-server.ts";
-import { integrationServerPageGet } from "./integration-server-page.ts";
-import { integrationSignIn, type SignedIn } from "./integration-sign-in.ts";
-import type { ProductionServer } from "./production-server.ts";
+import { describe, expect, it } from "vitest";
+import { integrationSuite } from "./integration-suite.ts";
 
-let server: ProductionServer;
-let session: SignedIn;
-
-beforeAll(async () => {
-	server = await integrationServerStart();
-	session = await integrationSignIn(server.url);
-});
-
-afterAll(async () => {
-	await server?.stop();
-});
-
-const page = (path: string) =>
-	integrationServerPageGet({ path, server, session });
+const suite = integrationSuite();
+const page = suite.page;
 
 describe("server-rendered foo pages on the production build", () => {
 	it("renders the list page and its create form as HTML", async () => {
@@ -32,9 +17,9 @@ describe("server-rendered foo pages on the production build", () => {
 	});
 
 	it("creates a foo from a plain form post and renders it on both pages", async () => {
-		const created = await fetch(new URL("/foos", server.url).href, {
+		const created = await fetch(new URL("/foos", suite.server().url).href, {
 			body: new URLSearchParams({ name: "Rendered on the server" }),
-			headers: { cookie: session.cookie, origin: server.url },
+			headers: { cookie: suite.session().cookie, origin: suite.server().url },
 			method: "POST",
 			redirect: "manual",
 		});
@@ -52,9 +37,12 @@ describe("server-rendered foo pages on the production build", () => {
 
 	it("refuses a cross-site form post to the create action and creates nothing", async () => {
 		const name = "Posted from another site";
-		const res = await fetch(new URL("/foos", server.url).href, {
+		const res = await fetch(new URL("/foos", suite.server().url).href, {
 			body: new URLSearchParams({ name }),
-			headers: { cookie: session.cookie, origin: "https://evil.example" },
+			headers: {
+				cookie: suite.session().cookie,
+				origin: "https://evil.example",
+			},
 			method: "POST",
 			redirect: "manual",
 		});
@@ -65,7 +53,7 @@ describe("server-rendered foo pages on the production build", () => {
 	});
 
 	it("redirects a signed-out page load to sign-in", async () => {
-		const res = await fetch(new URL("/foos", server.url).href, {
+		const res = await fetch(new URL("/foos", suite.server().url).href, {
 			redirect: "manual",
 		});
 
