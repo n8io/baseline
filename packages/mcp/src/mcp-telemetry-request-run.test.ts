@@ -143,4 +143,61 @@ describe("mcpTelemetryRequestRun", () => {
 		expect(span?.status.code).toBe(SpanStatusCode.ERROR);
 		expect(span?.attributes["error.type"]).toBe("RangeError");
 	});
+
+	it("names an initialize request by itself, not _OTHER", async () => {
+		await mcpTelemetryRequestRun({
+			errorType: ok,
+			method: "initialize",
+			params: {},
+			toolNames: [],
+			work: () => 1,
+		});
+		const [span] = spans.getFinishedSpans();
+		expect(span?.name).toBe("initialize");
+		expect(span?.attributes["mcp.method.name"]).toBe("initialize");
+	});
+
+	it("records a string id and leaves out an id that is neither a string nor a number", async () => {
+		for (const id of ["abc", {}, null, true]) {
+			await mcpTelemetryRequestRun({
+				errorType: ok,
+				id,
+				method: "ping",
+				params: {},
+				toolNames: [],
+				work: () => 1,
+			});
+		}
+		expect(
+			spans
+				.getFinishedSpans()
+				.map((span) => span.attributes["jsonrpc.request.id"]),
+		).toEqual(["abc", undefined, undefined, undefined]);
+	});
+
+	it("ignores a _meta that is not an object", async () => {
+		for (const meta of [null, [], "x", 3]) {
+			await mcpTelemetryRequestRun({
+				errorType: ok,
+				method: "ping",
+				params: { _meta: meta },
+				toolNames: [],
+				work: () => 1,
+			});
+		}
+		expect(
+			spans.getFinishedSpans().map((span) => span.parentSpanContext),
+		).toEqual([undefined, undefined, undefined, undefined]);
+	});
+
+	it("does not name a span after a tool that is not a string", async () => {
+		await mcpTelemetryRequestRun({
+			errorType: ok,
+			method: "tools/call",
+			params: { name: 5 },
+			toolNames: ["5"],
+			work: () => 1,
+		});
+		expect(spans.getFinishedSpans()[0]?.name).toBe("tools/call");
+	});
 });
