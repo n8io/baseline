@@ -6,7 +6,7 @@ import type { ProductionServer } from "./production-server.ts";
 
 /**
  * Starts the production build once for the test file that calls it and signs in as the Dev admin;
- * stops the Server after. Call it at the top level of the file. `page` GETs a path as that session.
+ * stops the Server after. Call it at the top level of the file; `server()` and `session()` throw until started. `page` GETs a path as that session.
  */
 export const integrationSuite = (): {
 	page: (path: string) => Promise<Response>;
