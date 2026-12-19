@@ -1,11 +1,11 @@
 import { telemetrySpanFailedSet } from "@n8io/baseline-telemetry/span";
 import { telemetrySpanServerRun } from "@n8io/baseline-telemetry/span-server";
+import { mcpTelemetryAttributes } from "./mcp-telemetry-attributes.ts";
 import {
-	mcpTelemetryAttributes,
 	mcpTelemetryMethods,
-	mcpTelemetryOther,
-	mcpTelemetryValues,
-} from "./mcp-telemetry-attributes.ts";
+	mcpTelemetryMethodsOther,
+} from "./mcp-telemetry-methods.ts";
+import { mcpTelemetryValues } from "./mcp-telemetry-values.ts";
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
@@ -38,7 +38,7 @@ export const mcpTelemetryRequestRun = <T>({
 }): Promise<T> => {
 	const known = mcpTelemetryMethods.includes(method)
 		? method
-		: mcpTelemetryOther;
+		: mcpTelemetryMethodsOther;
 	const asked = params["name"];
 	const toolName =
 		known === mcpTelemetryValues.toolsCall &&

@@ -1,21 +1,9 @@
-import { context, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
-import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
-import {
-	InMemorySpanExporter,
-	SimpleSpanProcessor,
-	TracerProvider,
-} from "@opentelemetry/sdk-trace";
+import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import { beforeEach, describe, expect, it } from "vitest";
+import { mcpTelemetryExporter } from "./mcp-telemetry-exporter.ts";
 import { mcpTelemetryRequestRun } from "./mcp-telemetry-request-run.ts";
 
-// What the telemetry preload registers in every process.
-const spans = new InMemorySpanExporter();
-context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
-trace.setGlobalTracerProvider(
-	new TracerProvider({
-		spanProcessors: [new SimpleSpanProcessor({ exporter: spans })],
-	}),
-);
+const spans = mcpTelemetryExporter;
 
 const traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
 const spanId = "00f067aa0ba902b7";
