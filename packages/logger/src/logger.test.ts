@@ -143,6 +143,7 @@ describe("logger", () => {
 			map: new Map([["cookie", canary]]),
 			req: new Req(),
 			list: [new Map([["token", canary]])],
+			set: new Set([{ token: canary }, "kept"]),
 		});
 
 		expect(lines[0]).toMatchObject({
@@ -150,6 +151,7 @@ describe("logger", () => {
 			map: { cookie: "[Redacted]" },
 			req: { authorization: "[Redacted]", url: "/foos" },
 			list: [{ token: "[Redacted]" }],
+			set: { "0": { token: "[Redacted]" }, "1": "kept" },
 		});
 		expect(JSON.stringify(lines)).not.toContain(canary);
 	});
@@ -277,6 +279,88 @@ describe("logger", () => {
 		expect(lines[0]).toMatchObject({
 			result: { error: { type: "RangeError" } },
 		});
+		expect(JSON.stringify(lines)).not.toContain(canary);
+	});
+
+	it("leaves a Date, a URL and a class with toJSON to JSON, and censors a plain object with the same key", () => {
+		class Money {
+			cents = 5;
+			toJSON() {
+				return "$0.05";
+			}
+		}
+		const { lines, logger } = loggerCapture();
+		logger.info({
+			at: new Date(0),
+			url: new URL("https://example.com/foos"),
+			money: new Money(),
+			nothing: null,
+		});
+
+		expect(lines[0]).toMatchObject({
+			at: "1970-01-01T00:00:00.000Z",
+			url: "https://example.com/foos",
+			money: "$0.05",
+			nothing: null,
+		});
+	});
+
+	it("leaves a typed array and an ArrayBuffer alone", () => {
+		const bytes = new Uint8Array([1, 2]);
+		const buffer = new ArrayBuffer(2);
+		const { lines, logger } = loggerCapture();
+		logger.info({ bytes, buffer });
+
+		expect(lines[0]?.["bytes"]).toEqual({ "0": 1, "1": 2 });
+		expect(lines[0]?.["buffer"]).toEqual({});
+	});
+
+	it("censors a credential down to the sixth level and no further", () => {
+		const chain = (levels: number): Record<string, unknown> =>
+			levels === 0
+				? { token: canary }
+				: { token: canary, next: chain(levels - 1) };
+		const arrays = (levels: number): unknown =>
+			levels === 0 ? { token: canary } : [arrays(levels - 1)];
+		const { lines, logger } = loggerCapture();
+		logger.info({ chain: chain(7), arrays: arrays(8) });
+
+		// chain.token is level 1's field; the 6th nested object is the last one censored.
+		let node: unknown = lines[0]?.["chain"];
+		const seen: unknown[] = [];
+		while (typeof node === "object" && node !== null && "token" in node) {
+			seen.push(node.token);
+			node = "next" in node ? node.next : undefined;
+		}
+		expect(seen).toEqual([
+			...Array.from({ length: 6 }, () => "[Redacted]"),
+			canary,
+			canary,
+		]);
+		expect(JSON.stringify(lines[0]?.["arrays"])).toContain(canary);
+		expect(JSON.stringify(arrays(5))).toContain(canary);
+	});
+
+	it("censors a credential in an object nested inside arrays within the depth limit", () => {
+		const { lines, logger } = loggerCapture();
+		logger.info({ list: [[[[{ token: canary }]]]] });
+
+		expect(lines[0]).toMatchObject({
+			list: [[[[{ token: "[Redacted]" }]]]],
+		});
+	});
+
+	it("serialises an Error under error as the first argument, and keeps a given msg", () => {
+		const { lines, logger } = loggerCapture();
+		logger.error({ error: new TypeError(canary) });
+		logger.error({ error: new TypeError(canary), msg: "kept" });
+		logger.error({ error: "not an error" });
+
+		expect(lines.map((line) => line["msg"])).toEqual([
+			"TypeError",
+			"kept",
+			undefined,
+		]);
 		expect(JSON.stringify(lines)).not.toContain(canary);
 	});
 });
