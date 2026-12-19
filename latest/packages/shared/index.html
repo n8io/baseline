@@ -145,12 +145,28 @@
 <td>Returns a function that runs <code dir="auto">create</code> on its first call and returns that value ever after.</td>
 </tr>
 <tr>
+<td><code dir="auto">sharedPromiseIgnoreFailure({ promise, reason })</code></td>
+<td>Returns a promise that never rejects: the value, or <code dir="auto">undefined</code> when <code dir="auto">promise</code> failed. <code dir="auto">reason</code> is required and says why ignoring is safe; an empty one throws a <code dir="auto">TypeError</code>.</td>
+</tr>
+<tr>
 <td><code dir="auto">sharedUrlIsLoopback(url)</code></td>
 <td>Returns true when the URL’s host is <code dir="auto">localhost</code>, an address in <code dir="auto">127.0.0.0/8</code> or <code dir="auto">::1</code>; false for any other host or a URL that does not parse.</td>
 </tr>
 <tr>
 <td><code dir="auto">sharedUrlPathCreate({ path, query? })</code></td>
 <td>Returns <code dir="auto">path</code> with <code dir="auto">query</code> (anything <code dir="auto">URLSearchParams</code> takes) as one relative URL (<code dir="auto">/foos?cursor=a%2Fb</code>), built with the URL API, never by joining strings. Throws a <code dir="auto">TypeError</code> for a <code dir="auto">path</code> that names another host (<code dir="auto">//x</code>).</td>
+</tr>
+<tr>
+<td><code dir="auto">sharedUrlIsLoopback(url)</code></td>
+<td>Returns true when the URL’s host is <code dir="auto">localhost</code>, an address in <code dir="auto">127.0.0.0/8</code> or <code dir="auto">::1</code>; false for any other host or a URL that does not parse.</td>
+</tr>
+<tr>
+<td><code dir="auto">sharedUrlPathCreate({ path, query? })</code></td>
+<td>Returns <code dir="auto">path</code> with <code dir="auto">query</code> (anything <code dir="auto">URLSearchParams</code> takes) as one relative URL (<code dir="auto">/foos?cursor=a%2Fb</code>), built with the URL API, never by joining strings. Throws a <code dir="auto">TypeError</code> for a <code dir="auto">path</code> that names another host (<code dir="auto">//x</code>).</td>
+</tr>
+<tr>
+<td><code dir="auto">sharedUrlQueryRedact({ query, all? })</code></td>
+<td>Returns <code dir="auto">query</code> with the value of every sensitive parameter (<code dir="auto">token</code>, <code dir="auto">code</code>, <code dir="auto">key</code>, <code dir="auto">secret</code>, <code dir="auto">signature</code>, <code dir="auto">password</code>, <code dir="auto">state</code> and the like, in any case) replaced by <code dir="auto">REDACTED</code>; <code dir="auto">all: true</code> replaces every value. Keys and order stay.</td>
 </tr>
 </tbody>
 </table>

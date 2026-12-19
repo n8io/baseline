@@ -64,7 +64,7 @@
 </tr>
 <tr>
 <td><strong>Credentials never logged</strong></td>
-<td>Fields named like credentials (<code dir="auto">authorization</code>, <code dir="auto">cookie</code>, <code dir="auto">password</code>, <code dir="auto">token</code> and others) log as <code dir="auto">[Redacted]</code>, also one level down and in headers.</td>
+<td>Fields named like credentials (<code dir="auto">authorization</code>, <code dir="auto">cookie</code>, <code dir="auto">password</code>, <code dir="auto">token</code> and others) log as <code dir="auto">[Redacted]</code> at any depth, in headers, <code dir="auto">Headers</code>, <code dir="auto">Map</code> and class instances, and in bindings and mixin output.</td>
 </tr>
 <tr>
 <td><strong>No message text</strong></td>
