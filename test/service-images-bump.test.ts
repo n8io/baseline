@@ -81,6 +81,7 @@ describe("service image bump", () => {
 		}
 		expect([...digests.keys()].sort()).toEqual([
 			"ghcr.io/flipt-io/flipt:v2",
+			"grafana/otel-lgtm:0.40.0",
 			"postgres:18",
 			"redis:8",
 		]);

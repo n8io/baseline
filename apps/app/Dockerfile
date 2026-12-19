@@ -13,6 +13,9 @@
 # the load balancer must speak HTTP/2 and allow long-lived responses (SSE);
 # secrets: give every entry the INFISICAL_* variables, with INFISICAL_ENVIRONMENT=prod (it defaults to dev), and outbound HTTPS to Infisical, which fetches them at
 # boot, or set every variable .env.production names in the environment, which needs no identity.
+# The HEALTHCHECK below probes /livez with node (the image has no curl) for `docker run` and compose; Kubernetes ignores it and uses its probes.
+# Docker runs the entry as PID 1: start it with `docker run --init` or compose `init: true` (compose.yaml does) so zombies are reaped
+# and signals forwarded; Kubernetes sets its own command, so an init in the image would not run there. Node 26 ships no corepack, so pnpm is installed by version.
 # Alpine (musl) in both stages, so native packages install their musl builds; its shell is BusyBox sh.
 # Build: docker build .
 
@@ -49,4 +52,7 @@ COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/.env.schema /app/.env.production ./
 USER node
 EXPOSE 3000 9000
+# NODE_OPTIONS is emptied so the probe skips the preload (secrets, tracing). The migrate entry serves no health port and reports unhealthy while it runs.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
+	CMD NODE_OPTIONS= node -e "fetch('http://127.0.0.1:'+(process.env.HEALTH_PORT||9000)+'/livez').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"
 CMD ["node", "build/server/index.js"]
