@@ -8,6 +8,7 @@ export {
 	type McpAuthMiddlewareOptions,
 	mcpAuthMiddlewareCreate,
 } from "./mcp-auth-middleware.ts";
+export { mcpTelemetryApiRun } from "./mcp-telemetry-api-run.ts";
 export {
 	mcpTelemetryAttributes,
 	mcpTelemetryValues,

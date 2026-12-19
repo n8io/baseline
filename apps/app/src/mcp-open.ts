@@ -15,9 +15,9 @@ import {
 	mcpAuthMetadataCreate,
 	mcpAuthMetadataPath,
 	mcpAuthMiddlewareCreate,
+	mcpTelemetryApiRun,
 	mcpToolsCreate,
 } from "@n8io/baseline-mcp";
-import { telemetrySpanRun } from "@n8io/baseline-telemetry/span";
 import type { Handler, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { ContextMounts } from "./contexts.ts";
@@ -106,9 +106,10 @@ const apiCreate = (mounts: ContextMounts["routes"]): McpOpenApi => {
 	// Each call runs in a child span: the router names the active span after the route that answered,
 	// which must be this call's and never the MCP request's.
 	return ({ actor, init, path }) =>
-		telemetrySpanRun(init.method ?? "GET", () =>
-			inner.request(path, init, { actor }),
-		);
+		mcpTelemetryApiRun({
+			method: init.method ?? "GET",
+			work: () => inner.request(path, init, { actor }),
+		});
 };
 
 /** What `mcpOpenRoutesCreate` takes. */
@@ -154,7 +155,7 @@ export const mcpOpenRoutesCreate = ({
 	// The tools are built once, from the API's document, on the first request: the Server's own
 	// router is complete by then. A failed read is not kept.
 	const toolsLoad = () => {
-		loaded ??= telemetrySpanRun("GET", documentGet)
+		loaded ??= mcpTelemetryApiRun({ method: "GET", work: documentGet })
 			.then((document) => ({
 				document,
 				tools: mcpToolsCreate({
