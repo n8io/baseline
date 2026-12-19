@@ -1,8 +1,8 @@
 import {
 	type McpJsonObject,
 	mcpSchemaIsObject,
-	mcpSchemaResolve,
-} from "./mcp-schema-resolve.ts";
+} from "./mcp-schema-is-object.ts";
+import { mcpSchemaResolve } from "./mcp-schema-resolve.ts";
 import type { McpTool, McpToolInputSchema } from "./mcp-tool.ts";
 import type { McpToolPolicy } from "./mcp-tool-policy.ts";
 
@@ -14,150 +14,167 @@ export type McpToolsOptions = {
 	readonly policy?: McpToolPolicy | null;
 };
 
-type OperationShape = {
-	readonly description?: unknown;
-	readonly operationId?: unknown;
-	readonly parameters?: unknown;
-	readonly requestBody?: unknown;
-	readonly summary?: unknown;
-};
-
-type ParameterShape = {
-	readonly description?: unknown;
-	readonly in?: unknown;
-	readonly name?: unknown;
-	readonly required?: unknown;
-	readonly schema?: unknown;
-};
-
-type BodySchemaShape = {
-	readonly properties?: unknown;
-	readonly required?: unknown;
-};
-
-type DocumentShape = { readonly paths?: unknown };
-
-type RequestBodyShape = {
-	readonly content?: unknown;
-	readonly required?: unknown;
+type Operation = {
+	readonly id: string;
+	readonly method: string;
+	readonly node: McpJsonObject;
+	readonly path: string;
+	readonly pathItem: McpJsonObject;
 };
 
 const readMethods: readonly string[] = ["get", "head", "query"];
 const writeMethods: readonly string[] = ["delete", "patch", "post", "put"];
 
-const operationsOf = (
-	document: McpJsonObject,
-): readonly {
+const objectOf = (value: unknown): McpJsonObject =>
+	mcpSchemaIsObject(value) ? value : {};
+
+const listOf = (value: unknown): readonly unknown[] =>
+	Array.isArray(value) ? value : [];
+
+const stringsOf = (value: unknown): readonly string[] =>
+	listOf(value).filter((item): item is string => typeof item === "string");
+
+const operationOf = ({
+	method,
+	path,
+	pathItem,
+}: {
 	readonly method: string;
-	readonly operation: OperationShape;
 	readonly path: string;
-}[] => {
-	const paths = (document as DocumentShape).paths;
+	readonly pathItem: McpJsonObject;
+}): Operation => {
+	const node = objectOf(pathItem[method]);
+	const id = node["operationId"];
+	if (typeof id !== "string") {
+		throw new TypeError(
+			`mcpToolsCreate: ${path} has an operation with no operationId`,
+		);
+	}
+	return { id, method, node, path, pathItem };
+};
+
+const operationsOf = (document: McpJsonObject): readonly Operation[] => {
+	const paths = document["paths"];
 	if (!mcpSchemaIsObject(paths)) {
 		throw new TypeError(
-			"mcpToolsCreate: document.paths must be an object, found " +
-				JSON.stringify(paths),
+			`mcpToolsCreate: document.paths must be an object, found ${JSON.stringify(paths)}`,
 		);
 	}
 	return Object.entries(paths).flatMap(([path, item]) =>
-		mcpSchemaIsObject(item)
-			? Object.entries(item).flatMap(([method, operation]) =>
-					[...readMethods, ...writeMethods].includes(method) &&
-					mcpSchemaIsObject(operation)
-						? [{ method, operation: operation as OperationShape, path }]
-						: [],
-				)
-			: [],
+		Object.keys(objectOf(item))
+			.filter((method) => [...readMethods, ...writeMethods].includes(method))
+			.map((method) => operationOf({ method, path, pathItem: objectOf(item) })),
 	);
 };
 
-const inputSchemaOf = ({
-	document,
-	name,
-	operation,
-	pathItem,
-}: {
-	readonly document: McpJsonObject;
-	readonly name: string;
-	readonly operation: OperationShape;
-	readonly pathItem: unknown;
-}): McpToolInputSchema => {
-	const parameters = [
-		...(Array.isArray((pathItem as OperationShape | undefined)?.parameters)
-			? ((pathItem as OperationShape).parameters as readonly unknown[])
-			: []),
-		...(Array.isArray(operation.parameters)
-			? (operation.parameters as readonly unknown[])
-			: []),
+const parametersOf = (
+	document: McpJsonObject,
+	operation: Operation,
+): readonly McpJsonObject[] =>
+	[
+		...listOf(operation.pathItem["parameters"]),
+		...listOf(operation.node["parameters"]),
 	]
 		.map((parameter) => mcpSchemaResolve(document, parameter))
-		.filter(mcpSchemaIsObject) as readonly ParameterShape[];
-	const requestBody = mcpSchemaIsObject(operation.requestBody)
-		? (mcpSchemaResolve(document, operation.requestBody) as RequestBodyShape)
-		: undefined;
-	const content = requestBody?.content;
-	const body = mcpSchemaIsObject(content)
-		? (
-				Object.values(content).find(mcpSchemaIsObject) as
-					| { readonly schema?: unknown }
-					| undefined
-			)?.schema
-		: undefined;
-	const bodyResolved = mcpSchemaResolve(document, body) as
-		| BodySchemaShape
-		| undefined;
-	const bodyProperties =
-		mcpSchemaIsObject(bodyResolved) &&
-		mcpSchemaIsObject(bodyResolved.properties)
-			? bodyResolved.properties
-			: null;
-	const bodyRequired =
-		mcpSchemaIsObject(bodyResolved) && Array.isArray(bodyResolved.required)
-			? (bodyResolved.required as readonly string[])
-			: [];
+		.filter(mcpSchemaIsObject);
+
+const parameterSchemaOf = (parameter: McpJsonObject): McpJsonObject => ({
+	...objectOf(parameter["schema"]),
+	...(typeof parameter["description"] === "string"
+		? { description: parameter["description"] }
+		: {}),
+});
+
+const bodyOf = (
+	document: McpJsonObject,
+	operation: Operation,
+): { readonly required: boolean; readonly schema: unknown } => {
+	const requestBody = objectOf(
+		mcpSchemaResolve(document, operation.node["requestBody"]),
+	);
+	const media = Object.values(objectOf(requestBody["content"])).find(
+		mcpSchemaIsObject,
+	);
+	return {
+		required: requestBody["required"] === true,
+		schema: mcpSchemaResolve(document, objectOf(media)["schema"]),
+	};
+};
+
+const inputSchemaOf = (
+	document: McpJsonObject,
+	operation: Operation,
+): McpToolInputSchema => {
+	const parameters = parametersOf(document, operation);
 	const parameterProperties = Object.fromEntries(
 		parameters.map((parameter) => [
-			String(parameter.name),
-			{
-				...(mcpSchemaIsObject(parameter.schema) ? parameter.schema : {}),
-				...(typeof parameter.description === "string"
-					? { description: parameter.description }
-					: {}),
-			},
+			String(parameter["name"]),
+			parameterSchemaOf(parameter),
 		]),
 	);
+	const body = bodyOf(document, operation);
+	const bodyNode = objectOf(body.schema);
+	const fields = mcpSchemaIsObject(bodyNode["properties"])
+		? bodyNode["properties"]
+		: null;
 	const clash = Object.keys(parameterProperties).find(
-		(key) => bodyProperties !== null && key in bodyProperties,
+		(key) => fields !== null && key in fields,
 	);
 	if (clash !== undefined) {
 		throw new TypeError(
-			`mcpToolsCreate: ${name} has "${clash}" as both a parameter and a body field`,
+			`mcpToolsCreate: ${operation.id} has "${clash}" as both a parameter and a body field`,
 		);
 	}
-	const bodyEntries =
-		bodyProperties !== null
-			? bodyProperties
-			: body === undefined
-				? {}
-				: { body: bodyResolved };
+	const bodyProperties =
+		fields ?? (body.schema === undefined ? {} : { body: body.schema });
+	const bodyRequired =
+		fields === null
+			? body.required && body.schema !== undefined
+				? ["body"]
+				: []
+			: stringsOf(bodyNode["required"]);
 	const required = [
 		...parameters
 			.filter(
-				(parameter) => parameter.required === true || parameter.in === "path",
+				(parameter) =>
+					parameter["required"] === true || parameter["in"] === "path",
 			)
-			.map((parameter) => String(parameter.name)),
-		...(bodyProperties !== null
-			? bodyRequired
-			: body !== undefined && requestBody?.required === true
-				? ["body"]
-				: []),
+			.map((parameter) => String(parameter["name"])),
+		...bodyRequired,
 	];
 	return {
 		additionalProperties: false,
-		properties: { ...parameterProperties, ...bodyEntries },
+		properties: { ...parameterProperties, ...bodyProperties },
 		...(required.length > 0 ? { required } : {}),
 		type: "object",
 	};
+};
+
+const descriptionOf = (operation: Operation): string =>
+	[operation.node["summary"], operation.node["description"]]
+		.filter((text): text is string => typeof text === "string" && text !== "")
+		.at(0) ?? operation.id;
+
+const checkOperations = (
+	operations: readonly Operation[],
+	writes: readonly string[],
+): void => {
+	const ids = operations.map(({ id }) => id);
+	const duplicate = ids.find((id, index) => ids.indexOf(id) !== index);
+	if (duplicate !== undefined) {
+		throw new TypeError(
+			`mcpToolsCreate: operationId "${duplicate}" is used twice`,
+		);
+	}
+	const writeIds = operations
+		.filter(({ method }) => writeMethods.includes(method))
+		.map(({ id }) => id);
+	const unknown = writes.find((id) => !writeIds.includes(id));
+	if (unknown !== undefined) {
+		throw new TypeError(
+			`mcpToolsCreate: writes lists "${unknown}", which is not a write operation, found ${JSON.stringify(writeIds)}`,
+		);
+	}
 };
 
 /**
@@ -178,54 +195,23 @@ export const mcpToolsCreate = ({
 }: McpToolsOptions): readonly McpTool[] => {
 	const writes = policy?.writes ?? [];
 	const operations = operationsOf(document);
-	const names = operations.map(({ operation, path }) => {
-		if (typeof operation.operationId !== "string") {
-			throw new TypeError(
-				`mcpToolsCreate: ${path} has an operation with no operationId`,
-			);
-		}
-		return operation.operationId;
-	});
-	const duplicate = names.find((name, index) => names.indexOf(name) !== index);
-	if (duplicate !== undefined) {
-		throw new TypeError(
-			`mcpToolsCreate: operationId "${duplicate}" is used twice`,
-		);
-	}
-	const writeNames = operations
-		.filter(({ method }) => writeMethods.includes(method))
-		.map(({ operation }) => operation.operationId);
-	const unknown = writes.find((name) => !writeNames.includes(name));
-	if (unknown !== undefined) {
-		throw new TypeError(
-			`mcpToolsCreate: writes lists "${unknown}", which is not a write operation, found ${JSON.stringify(writeNames)}`,
-		);
-	}
-	const paths = (document as DocumentShape).paths as McpJsonObject;
+	checkOperations(operations, writes);
 	return operations
-		.flatMap(({ method, operation, path }): readonly McpTool[] => {
-			const name = operation.operationId as string;
-			const access = readMethods.includes(method) ? "read" : "write";
-			if (access === "write" && !writes.includes(name)) {
-				return [];
-			}
-			const description = [operation.summary, operation.description].find(
-				(text): text is string => typeof text === "string" && text !== "",
-			);
-			return [
-				{
-					access,
-					description: description ?? name,
-					inputSchema: inputSchemaOf({
-						document,
-						name,
-						operation,
-						pathItem: paths[path],
-					}),
-					name,
-					operation: { method: method.toUpperCase(), path },
+		.filter(
+			(operation) =>
+				readMethods.includes(operation.method) || writes.includes(operation.id),
+		)
+		.map(
+			(operation): McpTool => ({
+				access: readMethods.includes(operation.method) ? "read" : "write",
+				description: descriptionOf(operation),
+				inputSchema: inputSchemaOf(document, operation),
+				name: operation.id,
+				operation: {
+					method: operation.method.toUpperCase(),
+					path: operation.path,
 				},
-			];
-		})
+			}),
+		)
 		.toSorted((a, b) => a.name.localeCompare(b.name));
 };
