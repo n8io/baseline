@@ -8,6 +8,9 @@ describe("agentHookCommandIsPush", () => {
 		"git -C /repo push origin topic",
 		"git -c core.x=y push",
 		"git commit -m x; git push",
+		"/usr/bin/git push",
+		'bash -c "git push"',
+		"git --git-dir .git push origin topic",
 	])("finds the push in %s", (command) => {
 		expect(agentHookCommandIsPush(command)).toBe(true);
 	});

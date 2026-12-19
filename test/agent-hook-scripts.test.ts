@@ -132,6 +132,9 @@ describe("agent hook scripts", () => {
 			"git -C /repo push origin topic",
 			"git -c core.x=y push",
 			"git commit -m x; git push",
+			"/usr/bin/git push",
+			'bash -c "git push"',
+			"git --git-dir .git push origin topic",
 		]) {
 			expect(agentHookCommandIsPush(command)).toBe(true);
 		}
