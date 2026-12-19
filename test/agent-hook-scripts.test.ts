@@ -3,10 +3,10 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { agentHookCommandIsPush } from "../scripts/agent-hook-command-is-push.ts";
 import { agentHookFormat } from "../scripts/agent-hook-format.ts";
 import { agentHookInputParse } from "../scripts/agent-hook-input-parse.ts";
 import { agentHookPush } from "../scripts/agent-hook-push.ts";
-import { agentHookPushIs } from "../scripts/agent-hook-push-is.ts";
 import { agentHookReviewRecord } from "../scripts/agent-hook-review-record.ts";
 import { agentHookStop } from "../scripts/agent-hook-stop.ts";
 import { agentHookSummaryWrite } from "../scripts/agent-hook-summary-write.ts";
@@ -133,7 +133,7 @@ describe("agent hook scripts", () => {
 			"git -c core.x=y push",
 			"git commit -m x; git push",
 		]) {
-			expect(agentHookPushIs(command)).toBe(true);
+			expect(agentHookCommandIsPush(command)).toBe(true);
 		}
 		for (const command of [
 			"git status",
@@ -142,7 +142,7 @@ describe("agent hook scripts", () => {
 			"pnpm push",
 			"gh api repos/n8io/baseline/pulls",
 		]) {
-			expect(agentHookPushIs(command)).toBe(false);
+			expect(agentHookCommandIsPush(command)).toBe(false);
 		}
 	});
 
@@ -155,14 +155,14 @@ describe("agent hook scripts", () => {
 		);
 		expect(
 			agentHookReviewRecord(dir, { commandName: null, skill: "simplify" }),
-		).toBe(false);
+		).toBeNull();
 		expect(agentHookPush(dir, "git push")).toContain("Push blocked");
 		expect(
 			agentHookReviewRecord(dir, {
 				commandName: null,
 				skill: "security-review",
 			}),
-		).toBe(true);
+		).toMatch(/^[0-9a-f]{40}$/);
 		expect(agentHookPush(dir, "git push -u origin work")).toBe("");
 		writeFileSync(join(dir, "b.txt"), "fixed");
 		execFileSync("git", ["add", "b.txt"], { cwd: dir });
@@ -186,7 +186,7 @@ describe("agent hook scripts", () => {
 				commandName: "security-review",
 				skill: null,
 			}),
-		).toBe(true);
+		).toMatch(/^[0-9a-f]{40}$/);
 		expect(agentHookPush(dir, "git push")).toBe("");
 	});
 

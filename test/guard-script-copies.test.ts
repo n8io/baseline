@@ -12,7 +12,7 @@ const copies = [
 	"agent-hook-input-parse.ts",
 	"agent-hook-input-read.ts",
 	"agent-hook-origin-head-set.ts",
-	"agent-hook-push-is.ts",
+	"agent-hook-command-is-push.ts",
 	"agent-hook-push.ts",
 	"agent-hook-review-record.ts",
 	"agent-hook-review-state.ts",

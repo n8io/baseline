@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { agentHookPushIs } from "./agent-hook-push-is.ts";
+import { agentHookCommandIsPush } from "./agent-hook-command-is-push.ts";
 
-describe("agentHookPushIs", () => {
+describe("agentHookCommandIsPush", () => {
 	it.each([
 		"git push -u origin claude/topic",
 		"cd /repo && git push",
@@ -9,7 +9,7 @@ describe("agentHookPushIs", () => {
 		"git -c core.x=y push",
 		"git commit -m x; git push",
 	])("finds the push in %s", (command) => {
-		expect(agentHookPushIs(command)).toBe(true);
+		expect(agentHookCommandIsPush(command)).toBe(true);
 	});
 
 	it.each([
@@ -18,6 +18,6 @@ describe("agentHookPushIs", () => {
 		"echo git pushed",
 		"pnpm push",
 	])("finds no push in %s", (command) => {
-		expect(agentHookPushIs(command)).toBe(false);
+		expect(agentHookCommandIsPush(command)).toBe(false);
 	});
 });

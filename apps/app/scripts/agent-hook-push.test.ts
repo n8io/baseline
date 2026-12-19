@@ -6,6 +6,17 @@ import { describe, expect, it } from "vitest";
 import { agentHookPush } from "./agent-hook-push.ts";
 import { agentHookReviewRecord } from "./agent-hook-review-record.ts";
 
+// The files this test runs, so `pnpm test --changed` runs it when one changes.
+import.meta.glob(
+	[
+		"./agent-hook-push.ts",
+		"./agent-hook-review-record.ts",
+		"./agent-hook-review-state.ts",
+		"./agent-hook-origin-head-set.ts",
+	],
+	{ query: "?raw" },
+);
+
 const git = (dir: string, ...args: string[]): string =>
 	execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], {
 		cwd: dir,
@@ -44,9 +55,9 @@ describe("agentHookPush", () => {
 		);
 		expect(
 			agentHookReviewRecord(dir, { commandName: null, skill: "simplify" }),
-		).toBe(false);
+		).toBeNull();
 		expect(agentHookPush(dir, "git push")).toContain("Push blocked");
-		expect(agentHookReviewRecord(dir, review)).toBe(true);
+		expect(agentHookReviewRecord(dir, review)).toMatch(/^[0-9a-f]{40}$/);
 		expect(agentHookPush(dir, "git push -u origin work")).toBe("");
 	});
 

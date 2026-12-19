@@ -4,12 +4,12 @@
 // why on stderr and exits 2, which blocks the push and tells the agent in the same turn.
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { agentHookCommandIsPush } from "./agent-hook-command-is-push.ts";
 import { agentHookInputRead } from "./agent-hook-input-read.ts";
-import { agentHookPushIs } from "./agent-hook-push-is.ts";
 import { agentHookReviewState } from "./agent-hook-review-state.ts";
 
 export const agentHookPush = (root: string, command: string): string => {
-	if (!agentHookPushIs(command)) return "";
+	if (!agentHookCommandIsPush(command)) return "";
 	const { path, tree } = agentHookReviewState(root);
 	if (path === null || tree === null) return "";
 	const reviewed = existsSync(path) ? readFileSync(path, "utf8").trim() : "";

@@ -3,4 +3,5 @@
 const push =
 	/(^|[\s;&|(])git(\s+(-[Cc]\s+\S+|--[a-z-]+=\S+|--?[a-z-]+))*\s+push(\s|$)/;
 
-export const agentHookPushIs = (command: string): boolean => push.test(command);
+export const agentHookCommandIsPush = (command: string): boolean =>
+	push.test(command);
