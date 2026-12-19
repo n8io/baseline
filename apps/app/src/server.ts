@@ -280,7 +280,8 @@ const serverCreate = async () => {
 			origin: ENV.APP_URL,
 			rateLimit: rateLimits.api,
 			rules: mcpRules,
-			version: packageJson.version,
+			// The API's own version, as its OpenAPI document states it.
+			version: "1",
 		}),
 	);
 	// piece-end: mcp
