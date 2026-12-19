@@ -10,8 +10,9 @@ import { mcpTelemetryValues } from "./mcp-telemetry-values.ts";
 
 /**
  * Runs `work`, the answer to one MCP request, in a SERVER span named `{method} {target}`: the
- * target is the tool's name for `tools/call`, and a method with none is named by itself, and a method or tool the server does not know is `_OTHER` or left out, so a name
- * never holds an id or an argument. The span continues the trace in `params._meta` (`traceparent`,
+ * target is the tool's name for `tools/call`. A method with no target is named by itself, and a
+ * method or tool the server does not know is `_OTHER` or left out, so a name never holds an id or
+ * an argument. The span continues the trace in `params._meta` (`traceparent`,
  * `tracestate`) when the client sent one, else the HTTP request's. `errorType` reads the answer for
  * the `error.type` of a failure the answer reports, `null` when it succeeded; a throw is recorded as
  * the span's failure and rethrown.
