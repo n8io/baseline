@@ -34,6 +34,7 @@ describe("mcpTelemetryRequestRun", () => {
 			method: "tools/call",
 			params: { arguments: { secret: "x" }, name: "widgetGet" },
 			protocolVersion: "2025-06-18",
+			toolNames: ["widgetGet"],
 			work: () => "answer",
 		});
 		const [span] = spans.getFinishedSpans();
@@ -55,6 +56,7 @@ describe("mcpTelemetryRequestRun", () => {
 			errorType: ok,
 			method: "tools/list",
 			params: {},
+			toolNames: ["widgetGet"],
 			work: () => 1,
 		});
 		const [span] = spans.getFinishedSpans();
@@ -62,11 +64,34 @@ describe("mcpTelemetryRequestRun", () => {
 		expect(span?.attributes).toEqual({ "mcp.method.name": "tools/list" });
 	});
 
+	it("does not name a span after a method or tool the server does not have", async () => {
+		await mcpTelemetryRequestRun({
+			errorType: ok,
+			method: "evil/".concat("x".repeat(30)),
+			params: {},
+			toolNames: [],
+			work: () => 1,
+		});
+		await mcpTelemetryRequestRun({
+			errorType: ok,
+			method: "tools/call",
+			params: { name: "madeUp" },
+			toolNames: ["widgetGet"],
+			work: () => 1,
+		});
+		const [other, call] = spans.getFinishedSpans();
+		expect(other?.name).toBe("_OTHER");
+		expect(other?.attributes["mcp.method.name"]).toBe("_OTHER");
+		expect(call?.name).toBe("tools/call");
+		expect(call?.attributes["gen_ai.tool.name"]).toBeUndefined();
+	});
+
 	it("never takes a name from a method other than tools/call", async () => {
 		await mcpTelemetryRequestRun({
 			errorType: ok,
 			method: "ping",
 			params: { name: "widgetGet" },
+			toolNames: ["widgetGet"],
 			work: () => 1,
 		});
 		expect(spans.getFinishedSpans()[0]?.name).toBe("ping");
@@ -77,6 +102,7 @@ describe("mcpTelemetryRequestRun", () => {
 			errorType: ok,
 			method: "tools/list",
 			params: { _meta: { traceparent: `00-${traceId}-${spanId}-01` } },
+			toolNames: ["widgetGet"],
 			work: () => 1,
 		});
 		const [span] = spans.getFinishedSpans();
@@ -90,6 +116,7 @@ describe("mcpTelemetryRequestRun", () => {
 				errorType: ok,
 				method: "ping",
 				params: {},
+				toolNames: ["widgetGet"],
 				work: () => 1,
 			});
 			http.end();
@@ -104,6 +131,7 @@ describe("mcpTelemetryRequestRun", () => {
 				answer.isError ? "tool_error" : null,
 			method: "tools/call",
 			params: { name: "widgetGet" },
+			toolNames: ["widgetGet"],
 			work: () => ({ isError: true }),
 		});
 		const [span] = spans.getFinishedSpans();
@@ -117,6 +145,7 @@ describe("mcpTelemetryRequestRun", () => {
 				errorType: ok,
 				method: "tools/call",
 				params: { name: "widgetGet" },
+				toolNames: ["widgetGet"],
 				work: () => {
 					throw new RangeError("boom");
 				},

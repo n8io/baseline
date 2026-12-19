@@ -78,11 +78,11 @@ describe("MCP spans from the production build", () => {
 		expect(api?.parentSpanId).toBe(first?.spanId);
 	});
 
-	it("continues the trace in params._meta and reports a JSON-RPC error as error.type", () => {
-		const call = spans.find((span) => span.name === "tools/call noSuchTool");
+	it("continues the trace in params._meta, leaves an unknown tool out of the name, and reports a JSON-RPC error as error.type", () => {
+		const call = spans.find((span) => span.name === "tools/call");
 		expect(call?.traceId).toBe(traceId);
 		expect(call?.parentSpanId).toBe(spanId);
-		expect(attribute(call, "gen_ai.tool.name")).toBe("noSuchTool");
+		expect(attribute(call, "gen_ai.tool.name")).toBeUndefined();
 		expect(attribute(call, "error.type")).toBe("-32602");
 	});
 });

@@ -11,6 +11,8 @@ export {
 export { mcpTelemetryApiRun } from "./mcp-telemetry-api-run.ts";
 export {
 	mcpTelemetryAttributes,
+	mcpTelemetryMethods,
+	mcpTelemetryOther,
 	mcpTelemetryValues,
 } from "./mcp-telemetry-attributes.ts";
 export { mcpTelemetryRequestRun } from "./mcp-telemetry-request-run.ts";

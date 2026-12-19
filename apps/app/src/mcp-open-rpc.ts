@@ -155,7 +155,9 @@ const answerErrorType = (answer: McpOpenAnswer): string | null => {
 	const body = answer.body;
 	if (!isObject(body)) return null;
 	const { error, result } = body;
-	if (isObject(error)) return String(error["code"]);
+	if (isObject(error)) {
+		return typeof error["code"] === "number" ? String(error["code"]) : "error";
+	}
 	return isObject(result) && result["isError"] === true
 		? mcpTelemetryValues.toolError
 		: null;
@@ -202,6 +204,10 @@ export const mcpOpenRpcAnswerCreate = async ({
 		method,
 		params,
 		protocolVersion: protocolVersion ?? null,
+		toolNames:
+			method === "tools/call"
+				? (await server.tools()).map((tool) => tool.name)
+				: [],
 		work: () => methodAnswer({ id, method, params, server }),
 	});
 };

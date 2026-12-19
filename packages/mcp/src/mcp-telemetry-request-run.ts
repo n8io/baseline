@@ -2,6 +2,8 @@ import { telemetrySpanFailedSet } from "@n8io/baseline-telemetry/span";
 import { telemetrySpanServerRun } from "@n8io/baseline-telemetry/span-server";
 import {
 	mcpTelemetryAttributes,
+	mcpTelemetryMethods,
+	mcpTelemetryOther,
 	mcpTelemetryValues,
 } from "./mcp-telemetry-attributes.ts";
 
@@ -10,7 +12,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * Runs `work`, the answer to one MCP request, in a SERVER span named `{method} {target}`: the
- * target is the tool's name for `tools/call`, and a method with none is named by itself, so a name
+ * target is the tool's name for `tools/call`, and a method with none is named by itself, and a method or tool the server does not know is `_OTHER` or left out, so a name
  * never holds an id or an argument. The span continues the trace in `params._meta` (`traceparent`,
  * `tracestate`) when the client sent one, else the HTTP request's. `errorType` reads the answer for
  * the `error.type` of a failure the answer reports, `null` when it succeeded; a throw is recorded as
@@ -22,6 +24,7 @@ export const mcpTelemetryRequestRun = <T>({
 	method,
 	params,
 	protocolVersion,
+	toolNames,
 	work,
 }: {
 	errorType: (answer: T) => string | null;
@@ -29,17 +32,24 @@ export const mcpTelemetryRequestRun = <T>({
 	method: string;
 	params: Readonly<Record<string, unknown>>;
 	protocolVersion?: string | null;
+	/** The tools the server has; a `tools/call` for another is not named after the client's text. */
+	toolNames: readonly string[];
 	work: () => Promise<T> | T;
 }): Promise<T> => {
+	const known = mcpTelemetryMethods.includes(method)
+		? method
+		: mcpTelemetryOther;
+	const asked = params["name"];
 	const toolName =
-		method === mcpTelemetryValues.toolsCall &&
-		typeof params["name"] === "string"
-			? params["name"]
+		known === mcpTelemetryValues.toolsCall &&
+		typeof asked === "string" &&
+		toolNames.includes(asked)
+			? asked
 			: null;
 	const meta = params["_meta"];
 	return telemetrySpanServerRun({
 		attributes: {
-			[mcpTelemetryAttributes.method]: method,
+			[mcpTelemetryAttributes.method]: known,
 			...(toolName === null
 				? {}
 				: {
@@ -55,7 +65,7 @@ export const mcpTelemetryRequestRun = <T>({
 				: {}),
 		},
 		carrier: isObject(meta) ? meta : null,
-		name: toolName === null ? method : `${method} ${toolName}`,
+		name: toolName === null ? known : `${known} ${toolName}`,
 		work: async () => {
 			const answer = await work();
 			const type = errorType(answer);
