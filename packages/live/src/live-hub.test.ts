@@ -324,6 +324,32 @@ describe("liveHubCreate", () => {
 		expect(leaving.resyncs()).toBe(1);
 	});
 
+	it("frees one slot of an owner per reservation, however often a release is called", async () => {
+		const { transport } = transportCreate();
+		await using liveHub = liveHubCreate(transport);
+		const streams = liveHubStreams(liveHub, "test");
+		const first = streams.reserve("user-1", 2);
+		const second = streams.reserve("user-1", 2);
+		expect(streams.reserve("user-1", 2)).toBeUndefined();
+
+		first?.();
+		first?.();
+
+		expect(streams.reserve("user-1", 2)).toBeTypeOf("function");
+		expect(streams.reserve("user-1", 2)).toBeUndefined();
+		second?.();
+	});
+
+	it("forgets an owner whose last slot is released", async () => {
+		const { transport } = transportCreate();
+		await using liveHub = liveHubCreate(transport);
+		const streams = liveHubStreams(liveHub, "test");
+
+		streams.reserve("user-1", 1)?.();
+
+		expect(streams.reserve("user-1", 1)).toBeTypeOf("function");
+	});
+
 	it("close() ends every tracked stream once, closes the transport once, and skips one that left", async () => {
 		const { closes, transport } = transportCreate();
 		const liveHub = liveHubCreate(transport);

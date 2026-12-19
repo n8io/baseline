@@ -357,6 +357,63 @@ describe("liveStreamCreate", () => {
 		await expect.poll(() => lates).toBe(1);
 	});
 
+	it("logs a late subscribe that fails after close() gave up on it", async () => {
+		using warn = loggerTestRecord({
+			logger: liveLoggerDefault(),
+			method: "warn",
+		});
+		const liveHub = liveHubMemoryCreate();
+		const listening = Promise.withResolvers<() => void>();
+		liveHubStreams(liveHub, "liveStreamCreate").listen = () =>
+			listening.promise;
+		const sse = liveTestSseRead({
+			response: await liveTestAppCreate(liveHub).request("/live/foo/foo_1"),
+		});
+
+		await liveHub.close();
+		await sse.end();
+		listening.reject(new Error("late subscribe failed"));
+
+		await expect
+			.poll(() => warn.calls)
+			.toEqual([
+				[
+					{ err: new Error("late subscribe failed") },
+					"Live stream late subscribe failed",
+				],
+			]);
+	});
+
+	it("holds no slot for a stream without an owner", async () => {
+		await using liveHub = liveHubMemoryCreate();
+		const app = liveTestAppCreate(liveHub);
+		const streams = await Promise.all(
+			Array.from({ length: liveStreamOwnerMax + 1 }, () => open(app)),
+		);
+		const direct = await Promise.all(
+			Array.from({ length: liveStreamOwnerMax + 1 }, async () => {
+				const sse = liveTestSseRead({
+					response: liveStreamCreate({
+						channel: "foo",
+						expiresAt: Number.POSITIVE_INFINITY,
+						id: "foo_1",
+						liveHub,
+					}),
+				});
+				await sse.until("event: ready");
+				return sse;
+			}),
+		);
+
+		expect(streams.map(({ response }) => response.status)).toEqual(
+			streams.map(() => 200),
+		);
+		expect(direct).toHaveLength(liveStreamOwnerMax + 1);
+		await Promise.all(
+			[...streams.map(({ sse }) => sse), ...direct].map((sse) => sse.cancel()),
+		);
+	});
+
 	it("refuses an expiresAt that is not a number", async () => {
 		await using liveHub = liveHubMemoryCreate();
 		const call = (expiresAt: unknown) => () =>
