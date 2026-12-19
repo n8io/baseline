@@ -1,0 +1,116 @@
+name: security-fix
+
+# Fixes known advisories in the lockfile without a person or an agent. Each day (or on demand) it:
+#   1. drops the overrides an earlier run added (keys shaped `name@<range>`), so none outlives its need;
+#   2. runs `pnpm audit --fix update`, which moves each vulnerable package to a patched release its
+#      parents' ranges allow;
+#   3. runs `pnpm audit --fix override` for what is left, which adds a range-scoped override to
+#      pnpm-workspace.yaml where a parent pins the vulnerable range;
+#   4. opens (or refreshes) one pull request on the `security-fix/auto` branch and turns on auto-merge,
+#      so the fix lands once the main ruleset's checks pass.
+# pnpm's minimumReleaseAge still holds, so a patched release younger than a day waits for the next run.
+# An advisory with no patched release cannot be fixed this way: the run keeps one open `security`
+# issue listing them for a person to decide, and closes it once none is left.
+#
+# Dependabot security updates stay on for direct dependencies; they fail on most transitive ones
+# (PnpmNoChangeError, security_update_not_possible), which is what this job covers.
+#
+# Projects call it from the Template's .github/workflows/security-fix.yml with their own App.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      app-client-id:
+        description: Client ID of a GitHub App with Contents and Pull requests write on the calling repository.
+        required: true
+        type: string
+    secrets:
+      app-private-key:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-fix
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # issues: the `security` issue for advisories with no fix, opened with GITHUB_TOKEN since it needs no checks.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # No pnpm cache: only the lockfile is resolved, nothing is installed.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Fix advisories
+        run: |
+          set -uo pipefail
+          sed -i -E '/^  [^ #:][^:]*@[<>=][^:]*: /d' pnpm-workspace.yaml
+          pnpm install --lockfile-only
+          if ! pnpm audit > /dev/null; then pnpm audit --fix update || true; fi
+          if ! pnpm audit > /dev/null; then
+            pnpm audit --fix override || true
+            pnpm install --lockfile-only
+          fi
+      - name: Advisories left
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          existing=$(gh issue list --label security --state open --json number --jq '.[0].number // empty')
+          if pnpm audit > "$RUNNER_TEMP/audit.txt" 2>&1; then
+            if [ -n "$existing" ]; then gh issue close "$existing" --comment "No advisories left: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
+            exit 0
+          fi
+          body=$(printf 'These advisories have no patched release that pnpm can reach, so security-fix.yml cannot fix them. Decide per advisory: drop or replace the dependency, or accept the risk in `auditConfig.ignoreGhsas` in pnpm-workspace.yaml with a comment saying why.\n\nRun: %s\n\n```\n%s\n```\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$(tail -n 60 "$RUNNER_TEMP/audit.txt")")
+          if [ -n "$existing" ]; then gh issue edit "$existing" --body "$body"
+          else gh label create security --color B60205 --force; gh issue create --label security --title "Security advisories with no automatic fix" --body "$body"; fi
+      - id: changed
+        run: |
+          if git diff --quiet; then
+            echo "moved=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "moved=true" >> "$GITHUB_OUTPUT"
+          fi
+      # The pull request is opened with an App token, because one made with GITHUB_TOKEN starts no checks.
+      - if: steps.changed.outputs.moved == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.app-client-id || vars.RELEASE_APP_CLIENT_ID }}
+          permission-contents: write
+          permission-pull-requests: write
+          private-key: ${{ secrets.app-private-key || secrets.RELEASE_APP_PRIVATE_KEY }}
+      - if: steps.changed.outputs.moved == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          branch="security-fix/auto"
+          title="🔒 Fix known advisories in the lockfile"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add pnpm-lock.yaml pnpm-workspace.yaml
+          git commit -m "$title"
+          basic=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 --wrap=0)
+          echo "::add-mask::$basic"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          git push --force -u "https://github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')" ]; then
+            gh pr create --base main --head "$branch" --title "$title" \
+              --body "Made by .github/workflows/security-fix.yml: \`pnpm audit --fix\` moved vulnerable packages to patched releases. Merges when the checks pass."
+          fi
+          gh pr merge --auto --squash "$branch"
