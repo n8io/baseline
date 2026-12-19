@@ -23,6 +23,7 @@
 		"@fontsource/inter": "^5.3.1",
 		"@n8io/baseline-id": "workspace:*",
 		"@n8io/baseline-queue": "workspace:*",
-		"@n8io/baseline-result": "workspace:*"
+		"@n8io/baseline-result": "workspace:*",
+		"@n8io/baseline-shared": "workspace:*"
 	}
 }

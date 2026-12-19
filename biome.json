@@ -87,6 +87,10 @@
 			"plugins": ["./apps/app/lint-plugins/url-native.grit"]
 		},
 		{
+			"includes": ["**"],
+			"plugins": ["./apps/app/lint-plugins/html-json-escape.grit"]
+		},
+		{
 			"includes": [
 				"**",
 				"!**/index.ts",

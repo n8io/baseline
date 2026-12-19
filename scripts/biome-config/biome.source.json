@@ -516,6 +516,10 @@
 			"plugins": ["./lint-plugins/url-native.grit"]
 		},
 		{
+			"includes": ["**"],
+			"plugins": ["./lint-plugins/html-json-escape.grit"]
+		},
+		{
 			"includes": ["**", "!**/index.ts", "!src/ui/lib/utils.ts"],
 			"plugins": ["./lint-plugins/re-export.grit"]
 		},

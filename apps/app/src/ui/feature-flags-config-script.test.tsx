@@ -43,6 +43,17 @@ describe("FeatureFlagsConfigScript", () => {
 		);
 	});
 
+	it("keeps a payload in the config from closing the script or splitting the line", async () => {
+		const config = {
+			actorId: "</script><img src=x onerror=alert(1)>\u2028&",
+			settings: { clientSideId: "c1" },
+		};
+		const page = await pageRender(config);
+		expect(page.querySelector("img")).toBeNull();
+		expect(featureFlagsClientConfigRead(page)).toEqual(config);
+		expect(page.querySelector("script")?.innerHTML).not.toMatch(/[<>&\u2028]/);
+	});
+
 	it("renders nothing without a config", async () => {
 		expect(featureFlagsClientConfigRead(await pageRender(null))).toBeNull();
 		expect(document.querySelector("script")).toBeNull();
