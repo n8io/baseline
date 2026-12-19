@@ -61,6 +61,7 @@ A Project starts with everything, and most Projects don't need all of it. A **pi
 | ---------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
 | `ui`             | React Router pages, their components and the Vite dev server       | The API, sign-in, live update streams and the Worker, served by Hono |
 | `api-reference`  | The interactive reference at `/api/v1/docs`                        | The OpenAPI document at `/api/v1/openapi.json`                       |
+| `mcp`            | The MCP server at `/mcp` and its sign-in audience                  | The API, unchanged                                                   |
 | `live`           | Live update streams to open pages                                  | Pages that show data as of their load                                |
 | `cache`          | The read-through cache on each Model's get                         | Every get reads Postgres                                             |
 | `redis`          | The Redis connection and its Docker service (after live and cache) | Postgres as the only data store                                      |

@@ -159,3 +159,15 @@ Add the SDK back: `git revert` the "Remove sdk" commit, then run the `sdk-genera
 The Project's CLI in `clients/cli`, a package of its own (`<project>-cli`) whose command is the Project's name; [clients.md](clients.md) says how to try it. The command deletes the folder and drops its importer from `pnpm-lock.yaml`. Nothing else uses it, so it can go in any order, and it goes before `sdk`.
 
 Add the CLI back: `git revert` the "Remove cli" commit, then run `pnpm install`.
+
+## MCP
+
+`pnpm piece-remove mcp`
+
+A Model Context Protocol server beside the API, so an agent can use the Project's API as tools. `src/mcp-open.ts` mounts it from `@n8io/baseline-mcp` at `/mcp` (Streamable HTTP, `POST` only; a `GET` is 405) and its protected-resource metadata at `/.well-known/oauth-protected-resource/mcp` (RFC 9728). The tools are built from `/api/v1/openapi.json` on the first request: a tool's name is the operation's `operationId`, every read is a tool, and a write is one only when its `operationId` is in the `writes` list of the block in `src/server.ts`, which is empty by default. A tool runs the context's own route in process as the Actor the MCP's token names, so the Use case, its scopes and its validation are the API's. The token is read once, never forwarded, and never reaches a Use case.
+
+It has its own sign-in. Its audience is its own URL (`APP_URL` with `/mcp`), made with the URL API; the API's `AUTHN_AUDIENCE` is refused here and this one there. A missing or bad token gets 401 with `WWW-Authenticate: Bearer resource_metadata="<url>"`; a request that names another `Origin` gets 403; each request counts against the API's per-Actor rate limit. No env var is added: the issuer is `AUTHN_ISSUER_URL`, and with the memory issuer (`memory://`, development and test) the app is its own issuer.
+
+The piece is `src/mcp-open*.ts` with their tests, `test/integration/mcp.test.ts`, one block in `src/server.ts` and the `@n8io/baseline-mcp` dependency. Nothing in the API imports any of it, so removing it changes no route, schema or Use case, and `pnpm piece-check mcp` proves the Project still passes `pnpm check` and `pnpm test` without it. It can go in any order.
+
+Add the MCP back: `git revert` the "Remove mcp" commit, then run `pnpm install`.

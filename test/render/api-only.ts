@@ -1,16 +1,16 @@
 // node test/render/api-only.ts <directory> [case]: renders this checkout's apps/app as app-create
 // does, with the customer context, and drives the rendered Project's own `pnpm piece-remove`:
-// - each of ui, live, cache, analytics, error-tracking, feature-flags, api-reference and cli removed alone, and sdk
+// - each of ui, live, cache, analytics, error-tracking, feature-flags, api-reference, mcp and cli removed alone, and sdk
 //   after cli, and queue after live and cache, passes check, unit tests and build, and git revert of its commits gives
 //   back the starting tree;
 // - redis alone is refused, because the cache and live updates run on it, queue alone, because they follow each change
 //   through its Events, and sdk alone, because the cli runs on it;
-// - all eleven removed together, each passing check, then reverted, give back the starting tree,
+// - all twelve removed together, each passing check, then reverted, give back the starting tree,
 //   which passes check unchanged;
-// - all eleven removed, then invoice-line added with context-create and model-create, pass check, unit tests and build
+// - all twelve removed, then invoice-line added with context-create and model-create, pass check, unit tests and build
 //   and the built server serves the API with its security guards.
 // With no case, one render serves every check. CI runs one render per case so they run side by side:
-// alone-1 (ui, live, cache, then queue after them), alone-2 (analytics, error-tracking, feature-flags, api-reference, cli then sdk) and
+// alone-1 (ui, live, cache, then queue after them), alone-2 (analytics, error-tracking, feature-flags, api-reference, mcp, cli then sdk) and
 // all (the refusals, every piece together, then the revert check) and all-serve (every piece together, then the served API). `pnpm piece-check` is not one of them:
 // render-and-test's `pieces` job runs it on the render that job checks.
 import { spawn, spawnSync } from "node:child_process";
@@ -407,6 +407,7 @@ const aloneEachRun = ({
 					"error-tracking",
 					"feature-flags",
 					"api-reference",
+					"mcp",
 				] as const)
 			: []),
 	];
@@ -491,6 +492,7 @@ const allPieces: Piece[] = [
 	"error-tracking",
 	"feature-flags",
 	"api-reference",
+	"mcp",
 	"cli",
 	"sdk",
 ];

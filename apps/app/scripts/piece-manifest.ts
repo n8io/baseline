@@ -268,5 +268,21 @@ export const pieceManifest = {
 		],
 		template: { paths: [/^src\/ui\//] },
 	},
+	mcp: {
+		packages: ["@n8io/baseline-mcp"],
+		paths: [
+			"src/mcp-open.ts",
+			"src/mcp-open.test.ts",
+			"src/mcp-open-call.ts",
+			"src/mcp-open-call.test.ts",
+			"src/mcp-open-operation.ts",
+			"src/mcp-open-operation.test.ts",
+			"src/mcp-open-rpc.ts",
+			"src/mcp-open-rpc.test.ts",
+			"test/integration/foo-mcp.test.ts",
+			"test/integration/integration-mcp.ts",
+			"test/integration/mcp.test.ts",
+		],
+	},
 	// pnpm piece-add inserts new entries above this line.
 } as const satisfies Record<string, PieceEntry>;

@@ -58,7 +58,7 @@ jobs:
             # Its own line, so a failed diff fails the job (and the jobs run) instead of reading as empty.
             files=$(git diff --name-only --no-renames "$BASE...HEAD")
             if ! grep -qv '\.md$' <<< "$files"; then code=false; fi
-            # The piece jobs (11 of them) run on a pull request only when its diff can change what a
+            # The piece jobs (12 of them) run on a pull request only when its diff can change what a
             # piece removal touches: a manifest, the piece tooling, or a piece marker line. Every
             # other run (the nightly run on main, a dispatch, baseline's render) runs them all.
             pieces=false
@@ -453,6 +453,7 @@ jobs:
           - cli
           - sdk
           - ui
+          - mcp
     steps:
       - *checkout
       - *download

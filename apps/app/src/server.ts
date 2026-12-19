@@ -48,6 +48,7 @@ import { connectionsBootOpen } from "./connections.ts";
 import { type ContextMounts, contextsCreate } from "./contexts.ts";
 import { featureFlagsOpenSettingsGet } from "./feature-flags-open.ts";
 import { featureFlagsProxyRoutesCreate } from "./feature-flags-proxy-routes.ts";
+import { mcpOpenRoutesCreate, mcpOpenRulesCreate } from "./mcp-open.ts";
 import { type RateLimits, rateLimitOpen } from "./rate-limit-open.ts";
 // piece-start: redis
 import { rateLimitStoreRedisCreate } from "./rate-limit-store-redis.ts";
@@ -250,8 +251,42 @@ const serverCreate = async () => {
 				: rateLimitStoreRedisCreate({ prefix, redis: connections.redis }),
 		// piece-end: redis
 	});
+	const app = appCreate({ authn, mounts, rateLimits });
+	// piece-start: mcp
+	// The MCP beside the API, with its own audience: a token for one is refused at the other. It
+	// reads the OpenAPI document through this app and calls the contexts' routes in process.
+	const mcpRules = mcpOpenRulesCreate({ env: ENV, scopes });
+	app.route(
+		"/",
+		mcpOpenRoutesCreate({
+			authn: await authnCreate({
+				...authnProviderOptionsCreate(ENV),
+				actorFromClaims,
+				audience: mcpRules.audience,
+				logger,
+				memoryClients: authnMemoryClientsCreate(scopes),
+				memoryUsers: authnMemoryUsersCreate(scopes),
+				memoryIssuerAllowed: envLocal,
+			}),
+			documentGet: async () => {
+				const res = await app.request(apiPathsOpenapi);
+				if (!res.ok) {
+					throw new Error(`The OpenAPI document answered ${res.status}`);
+				}
+				return (await res.json()) as Record<string, unknown>;
+			},
+			mounts: mounts.flatMap((m) => m.routes),
+			name: packageJson.name,
+			origin: ENV.APP_URL,
+			rateLimit: rateLimits.api,
+			rules: mcpRules,
+			// The API's own version, as its OpenAPI document states it.
+			version: "1",
+		}),
+	);
+	// piece-end: mcp
 	return {
-		app: appCreate({ authn, mounts, rateLimits }),
+		app,
 		health,
 		// wiring: contexts-start
 		contexts,
