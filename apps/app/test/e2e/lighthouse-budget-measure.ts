@@ -2,7 +2,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import lighthouse from "lighthouse";
 import { lighthouseFlags } from "./lighthouse-flags.ts";
-import { lighthouseMedianRun } from "./lighthouse-median-run.ts";
+import {
+	lighthouseMedianRun,
+	lighthouseMedianRunValue,
+} from "./lighthouse-median-run.ts";
 
 type LighthouseReport = NonNullable<
 	Awaited<ReturnType<typeof lighthouse>>
@@ -33,7 +36,7 @@ export const lighthouseBudgetMeasure = async ({
 	lhr: LighthouseReport | undefined;
 	measured: LighthouseBudgetMeasured;
 }> => {
-	const result = await lighthouseMedianRun(() =>
+	const { median, runs } = await lighthouseMedianRun(() =>
 		lighthouse(url, {
 			logLevel: "error",
 			onlyCategories: ["performance"],
@@ -42,7 +45,7 @@ export const lighthouseBudgetMeasure = async ({
 			...lighthouseFlags,
 		}),
 	);
-	const lhr = result?.lhr;
+	const lhr = median?.lhr;
 	const reportDir = process.env["LIGHTHOUSE_REPORT_DIR"];
 	if (reportDir !== undefined && reportDir !== "") {
 		mkdirSync(reportDir, { recursive: true });
@@ -53,14 +56,17 @@ export const lighthouseBudgetMeasure = async ({
 	}
 	const numberOf = (id: string): number =>
 		lhr?.audits[id]?.numericValue ?? Number.NaN;
-	const requests = lhr?.audits["network-requests"]?.details;
+	const requestCountOf = (run: (typeof runs)[number]): number => {
+		const details = run?.lhr.audits["network-requests"]?.details;
+		return details?.type === "table" ? details.items.length : Number.NaN;
+	};
 	return {
 		lhr,
 		measured: {
 			bytes: numberOf("total-byte-weight"),
 			cls: numberOf("cumulative-layout-shift"),
 			lcpMs: numberOf("largest-contentful-paint"),
-			requests: requests?.type === "table" ? requests.items.length : Number.NaN,
+			requests: lighthouseMedianRunValue(runs.map(requestCountOf)),
 			score: lhr?.categories["performance"]?.score ?? Number.NaN,
 			tbtMs: numberOf("total-blocking-time"),
 		},
