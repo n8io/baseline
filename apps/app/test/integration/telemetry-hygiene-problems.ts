@@ -1,7 +1,7 @@
 import type { OtlpMetric, OtlpSpan } from "./otlp-receiver.ts";
 import {
-	telemetryNameKeyProblem,
 	telemetryNameProblem,
+	telemetryNameProblemKey,
 } from "./telemetry-name-problem.ts";
 import { telemetryShapesFind } from "./telemetry-shapes-find.ts";
 
@@ -33,9 +33,9 @@ export const telemetryHygieneProblems = ({
 				.filter(({ name }) => !instrumentedNames.test(name))
 				.map(({ name }) => telemetryNameProblem(name)),
 			...[...attributes.map(({ key }) => key), ...metricKeys].map(
-				telemetryNameKeyProblem,
+				telemetryNameProblemKey,
 			),
-			...metrics.map(({ name }) => telemetryNameKeyProblem(name)),
+			...metrics.map(({ name }) => telemetryNameProblemKey(name)),
 			...attributes
 				.filter(
 					({ key, value }) =>

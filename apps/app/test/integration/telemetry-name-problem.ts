@@ -35,7 +35,7 @@ export const telemetryNameProblem = (name: string): string | undefined =>
 		: undefined;
 
 /** What is wrong with an attribute or metric key, or undefined. */
-export const telemetryNameKeyProblem = (key: string): string | undefined => {
+export const telemetryNameProblemKey = (key: string): string | undefined => {
 	if (!keyPattern.test(key))
 		return `key "${key}" is not lower-case dotted snake_case`;
 	return bannedKeys.has(key) ||
