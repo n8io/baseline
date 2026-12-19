@@ -60,7 +60,9 @@ const probesRun = async (urls: string[]): Promise<Probe[]> => {
 };
 
 if (import.meta.main) {
-	const probes = await probesRun(urlsList());
+	const urls = urlsList();
+	if (urls.length === 0) throw new Error("found no URLs to check");
+	const probes = await probesRun(urls);
 	const failed = probes.filter(
 		({ status }) => status === "network" || gone.has(status),
 	);

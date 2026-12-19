@@ -4,7 +4,7 @@ import { vendorDtsProblems } from "../scripts/vendor-dts-problems.ts";
 import { vendorDtsRead } from "../scripts/vendor-dts-read.ts";
 
 // The source scan misses a vendor type that the build infers into a Package's .d.ts. The scan itself needs a built
-// tree, so it runs after `pnpm build` (nightly and in the Packages job); this covers how it reads one.
+// tree, so it runs after `pnpm build`, in the nightly audit; this covers how it reads one.
 describe("built Package vendor scan", () => {
 	const files = [
 		{

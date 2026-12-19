@@ -50,7 +50,10 @@ const runLatest = (
 if (import.meta.main) {
 	const [repository = ""] = process.argv.slice(2);
 	const now = Date.now();
-	const problems = auditWorkflowsList()
+	const files = auditWorkflowsList();
+	if (files.length === 0)
+		throw new Error("found no scheduled workflows to check");
+	const problems = files
 		.map((file) =>
 			auditWorkflowProblem({
 				file,
