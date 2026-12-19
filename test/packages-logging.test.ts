@@ -110,7 +110,7 @@ it("opens each connecting Package with one info line, so a boot shows what it op
 
 it("never puts a connection URL in a log", () => {
 	const leaks = callsList().filter((call) =>
-		/\b(url|databaseUrl|connectionString|dsn)\b/i.test(call.text),
+		/url|connectionstring|\bdsn\b/i.test(call.text),
 	);
 	expect(leaks.map((call) => call.file)).toEqual([]);
 });
