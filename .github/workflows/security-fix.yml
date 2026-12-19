@@ -56,13 +56,13 @@ jobs:
           node-version-file: .node-version
       - name: Fix advisories
         run: |
-          set -uo pipefail
+          set -euo pipefail
           sed -i -E '/^  [^ #:][^:]*@[<>=][^:]*: /d' pnpm-workspace.yaml
-          pnpm install --lockfile-only
+          pnpm install --lockfile-only --no-frozen-lockfile
           if ! pnpm audit > /dev/null; then pnpm audit --fix update || true; fi
           if ! pnpm audit > /dev/null; then
             pnpm audit --fix override || true
-            pnpm install --lockfile-only
+            pnpm install --lockfile-only --no-frozen-lockfile
           fi
       - name: Advisories left
         env:
@@ -71,6 +71,14 @@ jobs:
           set -uo pipefail
           existing=$(gh issue list --label security --state open --json number --jq '.[0].number // empty')
           if pnpm audit > "$RUNNER_TEMP/audit.txt" 2>&1; then
+            clean=true
+          elif grep -q "vulnerabilit" "$RUNNER_TEMP/audit.txt"; then
+            clean=false
+          else
+            # A registry or network error, not a finding: fail the run rather than file it as an advisory.
+            cat "$RUNNER_TEMP/audit.txt"; exit 1
+          fi
+          if [ "$clean" = true ]; then
             if [ -n "$existing" ]; then gh issue close "$existing" --comment "No advisories left: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
             exit 0
           fi
