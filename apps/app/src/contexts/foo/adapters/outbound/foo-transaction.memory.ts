@@ -1,6 +1,7 @@
 import type { Inbox } from "@n8io/baseline-queue";
 import { queueEventsPublisherMemoryCreate } from "@n8io/baseline-queue";
 import { ok, type Result } from "@n8io/baseline-result";
+import { sharedPromiseIgnoreFailure } from "@n8io/baseline-shared";
 import { transactionPortsGuard } from "../../../../transaction-ports-guard.ts";
 import type {
 	FooTransaction,
@@ -74,7 +75,11 @@ export const fooTransactionMemoryCreate = (
 
 	return ((...args: Parameters<typeof run>) => {
 		const result = tail.then(() => run(...args));
-		tail = result.catch(() => undefined);
+		tail = sharedPromiseIgnoreFailure({
+			promise: result,
+			reason:
+				"the caller gets `result`; `tail` only keeps the next run waiting its turn",
+		});
 		return result;
 	}) as FooTransaction;
 };

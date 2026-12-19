@@ -1,4 +1,8 @@
-import { sharedBreakerCreate, sharedTimeLimit } from "@n8io/baseline-shared";
+import {
+	sharedBreakerCreate,
+	sharedPromiseIgnoreFailure,
+	sharedTimeLimit,
+} from "@n8io/baseline-shared";
 import { type LiveHub, liveHubCreate } from "./live-hub.ts";
 import { liveLoggerDefault as logger } from "./live-logger-default.ts";
 
@@ -87,7 +91,14 @@ export const liveHubRedisCreate = ({
 
 	return liveHubCreate({
 		close: async () => {
-			const connection = await subscriber?.catch(() => undefined);
+			const connection =
+				subscriber === undefined
+					? undefined
+					: await sharedPromiseIgnoreFailure({
+							promise: subscriber,
+							reason:
+								"a failed connect was already thrown to every stream that asked for it, so close only skips it",
+						});
 			await connection?.close();
 		},
 		resyncListen: (listener) => {
@@ -117,7 +128,12 @@ export const liveHubRedisCreate = ({
 				// A late SUBSCRIBE would deliver twice once the next stream retries.
 				connection
 					.unsubscribe(`live:${channel}`, deliver)
-					.catch(() => undefined);
+					.catch((unsubscribeErr: unknown) => {
+						logger().warn(
+							{ err: unsubscribeErr },
+							"Live hub could not undo a late subscribe",
+						);
+					});
 				throw err;
 			}
 		},

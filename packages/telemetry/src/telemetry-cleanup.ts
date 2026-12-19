@@ -1,5 +1,6 @@
 // The subpath creates no logger: the preload must not load pino before the SDK starts.
 import { loggerErrSerialize } from "@n8io/baseline-logger/err-serialize";
+import { sharedUrlQueryRedact } from "@n8io/baseline-shared";
 import { type Attributes, SpanStatusCode } from "@opentelemetry/api";
 import type { LogRecordProcessor } from "@opentelemetry/sdk-logs";
 import type { Span, SpanProcessor } from "@opentelemetry/sdk-trace";
@@ -7,17 +8,9 @@ import type { Span, SpanProcessor } from "@opentelemetry/sdk-trace";
 // Export-time cleanup: nothing that can hold input text leaves
 // the process. Both processors run first, before the exporting processors.
 
-const queryValue = "REDACTED";
-
 /** Replaces every value and keeps every key: "a=1&b" becomes "a=REDACTED&b". */
 export const telemetryCleanupQueryRedact = (query: string): string =>
-	query
-		.split("&")
-		.map((pair) => {
-			const at = pair.indexOf("=");
-			return at === -1 ? pair : `${pair.slice(0, at)}=${queryValue}`;
-		})
-		.join("&");
+	sharedUrlQueryRedact({ all: true, query });
 
 const urlFullRedact = (url: string): string => {
 	const start = url.indexOf("?");

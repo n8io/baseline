@@ -1,3 +1,4 @@
+import { sharedPromiseIgnoreFailure } from "@n8io/baseline-shared";
 import {
 	type FeatureFlagContextResolved,
 	type FeatureFlagKinds,
@@ -155,7 +156,11 @@ export const featureFlagsServerCreate = <
 			: fallbackFor(resolved.reason, { read, startEpoch });
 	};
 	const close = (): Promise<void> => {
-		closing ??= (async () => source.close())().catch(() => undefined);
+		closing ??= sharedPromiseIgnoreFailure({
+			promise: (async () => source.close())(),
+			reason:
+				"closing is best effort and the core has no logger; the source reports its own close failure",
+		});
 		return closing;
 	};
 	return {

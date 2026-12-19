@@ -8,7 +8,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import { sdkFetchCreate } from "@n8io/baseline-sdk";
-import { sharedUrlIsLoopback } from "@n8io/baseline-shared";
+import {
+	sharedPromiseIgnoreFailure,
+	sharedUrlIsLoopback,
+} from "@n8io/baseline-shared";
 import { cliEnvPrefix } from "./cli-env-prefix.ts";
 import { cliRecordOf } from "./cli-record.ts";
 
@@ -17,9 +20,11 @@ type CliLogin = { expiresAt: string; token: string };
 // The stored file: a login per URL. A missing or unreadable file, an older file's shape and an
 // expired login read as none, so the next `login` writes a clean file.
 const loginsRead = async (name: string): Promise<Record<string, CliLogin>> => {
-	const stored: unknown = await readFile(cliLoginPath(name), "utf8")
-		.then(JSON.parse)
-		.catch(() => null);
+	const stored: unknown = await sharedPromiseIgnoreFailure({
+		promise: readFile(cliLoginPath(name), "utf8").then(JSON.parse),
+		reason:
+			"a missing or unreadable file reads as no login, as the comment above says",
+	});
 	return Object.fromEntries(
 		Object.entries(
 			typeof stored === "object" && stored !== null ? stored : {},

@@ -11,6 +11,7 @@ import type { Consumer } from "./queue-consumer.ts";
 import { queueConsumersSubscribe } from "./queue-consumers-subscribe.ts";
 import { queueField } from "./queue-field.ts";
 import { queueJobRun } from "./queue-job-run.ts";
+import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
 import { queueOrderedName } from "./queue-ordered.ts";
 import { type QueueSlots, queueSlotsGet } from "./queue-slots.ts";
 
@@ -112,7 +113,9 @@ const consumerJobSettle = async ({
 	await (result.status === "completed"
 		? boss.complete(name, result.id)
 		: boss.fail(name, result.id, result.output)
-	).catch(() => undefined);
+	).catch((err: unknown) => {
+		logger().warn({ err, queue: name }, "Queue job could not be settled");
+	});
 };
 
 // Works one queue for a Consumer. Up to `lanes` jobs of a fetch run at once, each holding one of

@@ -1,3 +1,4 @@
+import { sharedPromiseIgnoreFailure } from "@n8io/baseline-shared";
 import type {
 	FeatureFlagsBrowser,
 	FeatureFlagsClient,
@@ -117,7 +118,11 @@ export const featureFlagsClientCreate = <
 		closing ??= (async () => {
 			unsubscribe();
 			listeners.clear();
-			await (async () => source.close())().catch(() => undefined);
+			await sharedPromiseIgnoreFailure({
+				promise: (async () => source.close())(),
+				reason:
+					"closing is best effort and the core has no logger; the source reports its own close failure",
+			});
 		})();
 		return closing;
 	};
@@ -127,10 +132,12 @@ export const featureFlagsClientCreate = <
 			if (closing !== undefined) {
 				return;
 			}
-			await (async () =>
-				source.contextSet(featureFlagsContextFreeze(context)))().catch(
-				() => undefined,
-			);
+			await sharedPromiseIgnoreFailure({
+				promise: (async () =>
+					source.contextSet(featureFlagsContextFreeze(context)))(),
+				reason:
+					"a context the source refuses leaves the last one in place, and the core has no logger",
+			});
 			refresh();
 		},
 		flags: {

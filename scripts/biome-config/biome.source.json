@@ -508,6 +508,15 @@
 			"plugins": ["./lint-plugins/child-process.grit"]
 		},
 		{
+			"includes": [
+				"src/**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts"
+			],
+			"plugins": ["./lint-plugins/no-swallowed-catch.grit"]
+		},
+		{
 			"includes": ["**"],
 			"plugins": ["./lint-plugins/log-message-literal.grit"]
 		},

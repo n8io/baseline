@@ -1,3 +1,4 @@
+import { sharedPromiseIgnoreFailure } from "@n8io/baseline-shared";
 import type {
 	FeatureFlagFallback,
 	FeatureFlagsOnFallback,
@@ -15,7 +16,11 @@ export const featureFlagsFallbackReport = ({
 	onFallback: FeatureFlagsOnFallback | null | undefined;
 }): void => {
 	try {
-		Promise.resolve(onFallback?.(fallback)).catch(() => undefined);
+		void sharedPromiseIgnoreFailure({
+			promise: Promise.resolve(onFallback?.(fallback)),
+			reason:
+				"onFallback is the logger, so a failure of it has nowhere to be reported",
+		});
 	} catch {
 		// A logger that throws must not fail a read.
 	}

@@ -183,7 +183,11 @@ export const liveStreamBuild = (
 			// Never let a slow subscribe hold up close() or the lifetime.
 			const listened = await Promise.race([listening, stop.promise]);
 			if (listened === undefined) {
-				listening.then((late) => late()).catch(() => undefined);
+				listening
+					.then((late) => late())
+					.catch((err: unknown) => {
+						logger().warn({ err }, "Live stream late subscribe failed");
+					});
 				return;
 			}
 			unlisten = listened;

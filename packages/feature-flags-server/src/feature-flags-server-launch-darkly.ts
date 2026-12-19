@@ -27,6 +27,7 @@ import {
 	featureFlagsServerLogFallback,
 	featureFlagsServerLogRecovered,
 } from "./feature-flags-server-log.ts";
+import { featureFlagsServerLoggerDefault as logger } from "./feature-flags-server-logger-default.ts";
 
 // Bounds close(), so shutdown never waits long on LaunchDarkly delivering its last events.
 const closeTimeoutMs = 2000;
@@ -85,7 +86,9 @@ export const featureFlagsServerLaunchDarklyCreate = <
 			await sharedTimeRace({
 				ms: closeTimeoutMs,
 				value: undefined,
-				work: provider.onClose().catch(() => undefined),
+				work: provider.onClose().catch((err: unknown) => {
+					logger().warn({ err }, "Feature flag provider did not close cleanly");
+				}),
 			});
 			OpenFeature.setProvider(domain, NOOP_PROVIDER);
 		},

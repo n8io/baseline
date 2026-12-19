@@ -1,6 +1,10 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { sharedUrlIsLoopback, sharedUrlPathCreate } from "./shared-url.ts";
+import {
+	sharedUrlIsLoopback,
+	sharedUrlPathCreate,
+	sharedUrlQueryRedact,
+} from "./shared-url.ts";
 
 describe("sharedUrlIsLoopback", () => {
 	it.each([
@@ -81,6 +85,89 @@ describe("sharedUrlPathCreate", () => {
 					expect(built.startsWith(path)).toBe(true);
 				},
 			),
+		);
+	});
+});
+
+describe("sharedUrlQueryRedact", () => {
+	it("replaces the value of a sensitive parameter and keeps the rest", () => {
+		expect(
+			sharedUrlQueryRedact({
+				query: "code=abc&page=2&flag&state=xyz&q=hello",
+			}),
+		).toBe("code=REDACTED&page=2&flag&state=REDACTED&q=hello");
+	});
+
+	it.each([
+		"token",
+		"Token",
+		"access_token",
+		"accessToken",
+		"X-Api-Key",
+		"api_key",
+		"key",
+		"client_secret",
+		"access_key",
+		"private_key",
+		"signing_key",
+		"session_key",
+		"apikey",
+		"auth",
+		"session",
+		"sid",
+		"otp",
+		"pwd",
+		"pass",
+		"bearer",
+		"csrf",
+		"X-XSRF-Token",
+		"cookie",
+		"signature",
+		"X-Amz-Signature",
+		"sig",
+		"password",
+		"sessionid",
+		"jwt",
+		"auth",
+		"id%5Ftoken",
+	])("redacts %s whatever its case", (key) => {
+		expect(sharedUrlQueryRedact({ query: `${key}=canary&page=2` })).toBe(
+			`${key}=REDACTED&page=2`,
+		);
+	});
+
+	it("keeps a parameter that only resembles a credential", () => {
+		expect(
+			sharedUrlQueryRedact({ query: "tokenCount=3&keyword=a&codes=b" }),
+		).toBe("tokenCount=3&keyword=a&codes=b");
+	});
+
+	it("keeps a leading question mark and an empty query", () => {
+		expect(sharedUrlQueryRedact({ query: "?token=a&b=c" })).toBe(
+			"?token=REDACTED&b=c",
+		);
+		expect(sharedUrlQueryRedact({ query: "" })).toBe("");
+	});
+
+	it("replaces every value with all: true, keeping every key", () => {
+		expect(sharedUrlQueryRedact({ all: true, query: "a=1&b&c=" })).toBe(
+			"a=REDACTED&b&c=REDACTED",
+		);
+	});
+
+	it("never leaves a sensitive value, whatever the input", () => {
+		fc.assert(
+			fc.property(fc.string(), fc.string(), (value, other) => {
+				const query = [
+					"token=",
+					value.replace(/&/g, ""),
+					"&x=",
+					other.replace(/&/g, ""),
+				].join("");
+				expect(sharedUrlQueryRedact({ query }).split("&")[0]).toBe(
+					"token=REDACTED",
+				);
+			}),
 		);
 	});
 });
