@@ -45,4 +45,4 @@ const tool: McpTool = {
 
 </details>
 
-**Needs** nothing: no peers and no env.
+**Needs** nothing: no peers and no env. Nothing consumes the contract yet; the server and the Template wiring are later tickets in epic #1098.
