@@ -98,7 +98,7 @@ Projects depend on these. They are public on npmjs, so `pnpm add @n8io/baseline-
 | answer `/livez` and `/readyz`                                         | [`health`](packages/health)                               |                     |
 | call the API from the generated SDK, with timeouts and safe retries   | [`sdk`](packages/sdk)                                     | ky                  |
 | give API clients a command line, from the OpenAPI document            | [`cli`](packages/cli)                                     | commander           |
-| let an agent call the API as tools (contract only)                    | [`mcp`](packages/mcp)                                     |                     |
+| let an agent call the API as tools                                    | [`mcp`](packages/mcp)                                     |                     |
 | shut down gracefully, in order                                        | [`shutdown`](packages/shutdown)                           |                     |
 | read a feature flag, with a safe fallback when the service is down    | [`feature-flags`](packages/feature-flags)                 |                     |
 | read the flags on the server, recorded as telemetry                   | [`feature-flags-server`](packages/feature-flags-server)   | LaunchDarkly, Flipt |
