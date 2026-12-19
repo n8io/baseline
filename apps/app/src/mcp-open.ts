@@ -211,7 +211,7 @@ export const mcpOpenRoutesCreate = ({
 
 	const router = httpRouterCreate();
 	router.route(mcpOpenPath, endpoint);
-	// A connector URL pasted with a trailing slash reaches the same endpoint.
+	// A URL pasted into Claude with a trailing slash reaches the same endpoint.
 	router.route(new URL("mcp/", pathBase).pathname, endpoint);
 	const metadata = mcpAuthMetadataCreate(rules);
 	const metadataGet: Handler = (c) =>

@@ -161,7 +161,7 @@ describe("mcpOpenRoutesCreate", () => {
 		expect(await root.json()).toEqual(await suffixed.json());
 	});
 
-	it("walks the handshake a Claude custom connector makes: challenge, metadata, initialize, initialized, list, call", async () => {
+	it("walks the handshake Claude makes for a custom integration: challenge, metadata, initialize, initialized, list, call", async () => {
 		const { app, mcpToken, rpc } = await setup();
 		const challenge = await rpc({
 			message: { id: 0, jsonrpc: "2.0", method: "initialize" },
@@ -208,7 +208,7 @@ describe("mcpOpenRoutesCreate", () => {
 		expect(await toolNames(list)).toEqual(["thingGet"]);
 	});
 
-	it("answers the endpoint with a trailing slash too, the form a pasted connector URL may take", async () => {
+	it("answers the endpoint with a trailing slash too, the form a URL pasted into Claude may take", async () => {
 		const { app, mcpToken } = await setup();
 		const res = await app.request(`${mcpOpenPath}/`, {
 			body: JSON.stringify({ id: 1, jsonrpc: "2.0", method: "tools/list" }),
