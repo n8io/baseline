@@ -17,6 +17,10 @@ Read before writing or changing a README (root, a Package, the Template) or a RE
   Inside Reference, a folded part's old headings become `###` or a `<summary>`: the test reads every `##` outside code as a section.
 - **Template** (`apps/app/README.md`): it becomes each Project's README. It keeps a `# app` title, one bold description line and a `<sub>` line about the Template, which the render turns into the Project's name, description and release link ([template.md](template.md)); it then says what runs, the commands and the pieces. The Content, Images and Diagrams rules apply.
 
+## Order
+
+A list of names whose order carries no meaning (Packages, pieces, options) is alphabetical, and so is the site's sidebar, which takes its order from the root README's Package table. `test/markdown-order.test.ts` checks every Markdown table and bullet list whose rows start with a lowercase-hyphen code name. A list whose order matters (severity levels, steps) carries `<!-- ordered: why -->` before it.
+
 ## Content
 
 - **Nothing is lost.** A rewrite never drops a documented feature, export, env var, runbook or upgrade note: reference goes into a `<details>` fold. Shorter at the top, never thinner overall.

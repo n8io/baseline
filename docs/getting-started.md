@@ -63,9 +63,9 @@ A Project depends on the Packages for the pieces it kept and wires each once, so
 | ---------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | `authn`    | `actor: Actor`                                                           | Who is calling, as one Actor for a user or a machine client           |
 | `id`       | `idCreate("invoice")`                                                    | `invoice_01m9…`: another Model's id fails to parse as this one        |
-| `result`   | returns `Result<Invoice, InvoiceNameTakenError>`                         | The duplicate name above is a value that becomes a 409, never a throw |
 | `postgres` | `ports.invoiceTransaction(…)`                                            | The insert and the Event commit together or not at all                |
 | `queue`    | `transaction.invoiceEvents.publish({ name: "invoice.created", key: … })` | The Worker delivers it to each Event handler, in order per Event key  |
+| `result`   | returns `Result<Invoice, InvoiceNameTakenError>`                         | The duplicate name above is a value that becomes a 409, never a throw |
 
 The rest you turn on per Model, or read from the one wiring file:
 
