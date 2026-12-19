@@ -35,6 +35,16 @@ const ownerStreamsOpen = (app: ReturnType<typeof liveTestAppCreate>) =>
 		),
 	);
 
+// A stream on `liveHub` whose subscribe has not finished: `listening` settles it, `sse` is the open response.
+const subscribePendingOpen = async (liveHub: LiveHub) => {
+	const listening = Promise.withResolvers<() => void>();
+	liveHubStreams(liveHub, "liveStreamCreate").listen = () => listening.promise;
+	const sse = liveTestSseRead({
+		response: await liveTestAppCreate(liveHub).request("/live/foo/foo_1"),
+	});
+	return { listening, sse };
+};
+
 // A stream on `liveHub` that its request can abort, read up to its ready event.
 const abortableOpen = async (liveHub: LiveHub) => {
 	const request = new AbortController();
@@ -343,12 +353,7 @@ describe("liveStreamCreate", () => {
 		const late = () => {
 			lates += 1;
 		};
-		const listening = Promise.withResolvers<() => void>();
-		liveHubStreams(liveHub, "liveStreamCreate").listen = () =>
-			listening.promise;
-		const sse = liveTestSseRead({
-			response: await liveTestAppCreate(liveHub).request("/live/foo/foo_1"),
-		});
+		const { listening, sse } = await subscribePendingOpen(liveHub);
 
 		await liveHub.close();
 		expect(await sse.end()).toMatch(/^retry: \d+\n\nretry: \d+\n\n$/);
@@ -363,12 +368,7 @@ describe("liveStreamCreate", () => {
 			method: "warn",
 		});
 		const liveHub = liveHubMemoryCreate();
-		const listening = Promise.withResolvers<() => void>();
-		liveHubStreams(liveHub, "liveStreamCreate").listen = () =>
-			listening.promise;
-		const sse = liveTestSseRead({
-			response: await liveTestAppCreate(liveHub).request("/live/foo/foo_1"),
-		});
+		const { listening, sse } = await subscribePendingOpen(liveHub);
 
 		await liveHub.close();
 		await sse.end();
@@ -391,27 +391,16 @@ describe("liveStreamCreate", () => {
 			Array.from({ length: liveStreamOwnerMax + 1 }, () => open(app)),
 		);
 		const direct = await Promise.all(
-			Array.from({ length: liveStreamOwnerMax + 1 }, async () => {
-				const sse = liveTestSseRead({
-					response: liveStreamCreate({
-						channel: "foo",
-						expiresAt: Number.POSITIVE_INFINITY,
-						id: "foo_1",
-						liveHub,
-					}),
-				});
-				await sse.until("event: ready");
-				return sse;
-			}),
+			Array.from({ length: liveStreamOwnerMax + 1 }, () =>
+				abortableOpen(liveHub),
+			),
 		);
 
 		expect(streams.map(({ response }) => response.status)).toEqual(
 			streams.map(() => 200),
 		);
 		expect(direct).toHaveLength(liveStreamOwnerMax + 1);
-		await Promise.all(
-			[...streams.map(({ sse }) => sse), ...direct].map((sse) => sse.cancel()),
-		);
+		await Promise.all([...streams, ...direct].map(({ sse }) => sse.cancel()));
 	});
 
 	it("refuses an expiresAt that is not a number", async () => {
