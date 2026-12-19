@@ -161,8 +161,8 @@ const pgSpans = await spansRun(async () => {
 await telemetryReset();
 
 describe("telemetryStart's database instrumentations", () => {
-	it("makes a Redis span for a command inside a span, and none outside one", () => {
-		expect(telemetryRedisCommandTexts(redisSpans)).toEqual(["GET inside"]);
+	it("makes a Redis span for a command inside a span, none outside one, and exports the command name only", () => {
+		expect(telemetryRedisCommandTexts(redisSpans)).toEqual(["GET"]);
 	});
 
 	it("makes a pg span for a query inside a span, none outside one, and exports no query values", () => {
