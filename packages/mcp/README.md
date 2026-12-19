@@ -1,10 +1,12 @@
 # @n8io/baseline-mcp
 
-**The contract for an MCP server beside an API**: what a tool is, which tools are read-only, and what a client must present. `mcpToolsCreate` turns the API's OpenAPI document into tools; the server comes later.
+**The contract for an MCP server beside an API**: what a tool is, which tools are read-only, and what a client must present. `mcpToolsCreate` turns the API's OpenAPI document into tools, and an auth middleware to guard the endpoint you serve them from.
 
 ```sh
 pnpm add @n8io/baseline-mcp
 ```
+
+![A client posts to /mcp and gets a 401 challenge, reads the protected-resource metadata, obtains a token whose audience is the MCP, then calls a tool, which runs the API's Use case as the Actor the token names](https://raw.githubusercontent.com/n8io/baseline/main/docs/readme/mcp-request.svg)
 
 ## Guarantees
 
@@ -52,4 +54,4 @@ const tools = mcpToolsCreate({ document, policy: { writes: ["fooCreate"] } });
 
 </details>
 
-**Needs** `hono` as a peer, and an `Authn` of its own from `@n8io/baseline-authn` whose `audience` is the MCP's. No env. Nothing consumes the tools yet; the server and the Template wiring are later tickets in epic #1098.
+**Needs** `hono` as a peer, and an `Authn` of its own from `@n8io/baseline-authn` whose `audience` is the MCP's. No env.

@@ -96,7 +96,7 @@ Projects depend on these. They are public on npmjs, so `pnpm add @n8io/baseline-
 | give a model a prefixed id no other model's id can pass for           | [`id`](packages/id)                                       | TypeID, UUIDv7      |
 | refresh open pages when data changes                                  | [`live`](packages/live)                                   | SSE, Redis pub/sub  |
 | log through the one logger, with credentials redacted                 | [`logger`](packages/logger)                               | pino                |
-| let an agent call the API as tools (contract only)                    | [`mcp`](packages/mcp)                                     |                     |
+| let an agent call the API as tools                                    | [`mcp`](packages/mcp)                                     |                     |
 | save a Model in one transaction, migrate, page by keyset, take a lock | [`postgres`](packages/postgres)                           | pg, Drizzle         |
 | tell another context something happened, or run on a Schedule         | [`queue`](packages/queue)                                 | pg-boss             |
 | share one connection between the cache and live updates               | [`redis`](packages/redis)                                 | node-redis          |
