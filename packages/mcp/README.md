@@ -22,7 +22,7 @@ pnpm add @n8io/baseline-mcp
 import { mcpToolsCreate } from "@n8io/baseline-mcp";
 
 const document = await (
-  await fetch("https://api.example.com/api/v1/openapi.json")
+	await fetch("https://api.example.com/api/v1/openapi.json")
 ).json();
 
 // Every read is a tool; fooCreate is exposed because it is listed.
