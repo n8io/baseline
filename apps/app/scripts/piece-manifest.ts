@@ -279,6 +279,7 @@ export const pieceManifest = {
 			"src/mcp-open-operation.test.ts",
 			"src/mcp-open-rpc.ts",
 			"src/mcp-open-rpc.test.ts",
+			"test/integration/foo-mcp-budget.test.ts",
 			"test/integration/foo-mcp.test.ts",
 			"test/integration/integration-mcp.ts",
 			"test/integration/mcp-telemetry.test.ts",

@@ -8,7 +8,6 @@ describe("MCP tool types", () => {
 			annotations: {
 				openWorldHint: false,
 				readOnlyHint: true,
-				title: "Finds a foo",
 			},
 			description: "Finds a foo",
 			inputSchema: { type: "object" },

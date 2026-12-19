@@ -13,14 +13,13 @@ export type McpToolInputSchema = {
  * The MCP spec's `ToolAnnotations`, filled in from the operation's HTTP method: a read has
  * `readOnlyHint` true; a write has it false, `destructiveHint` true only for `DELETE`, and
  * `idempotentHint` true for `PUT` and `DELETE`. `openWorldHint` is always false: a tool only
- * calls the API it came from.
+ * calls the API it came from. There is no `title`: it would repeat the description a client already reads.
  */
 export type McpToolAnnotations = {
 	readonly destructiveHint?: boolean;
 	readonly idempotentHint?: boolean;
 	readonly openWorldHint: false;
 	readonly readOnlyHint: boolean;
-	readonly title: string;
 };
 
 /**

@@ -39,7 +39,6 @@ const tool = (method: string, path: string): McpTool => ({
 		idempotentHint: true,
 		openWorldHint: false,
 		readOnlyHint: true,
-		title: "Get a thing",
 	},
 	description: "",
 	inputSchema: {},
@@ -150,5 +149,36 @@ describe("mcpOpenCallRun", () => {
 				}),
 			).rejects.toThrow(McpOpenCallArgumentError);
 		}
+	});
+
+	it("asks a list tool for a small page when the client names no limit, and keeps one it names", async () => {
+		const listing = { ...tool("GET", "/api/v1/things/{thingId}") };
+		const withLimit = {
+			...listing,
+			inputSchema: { properties: { limit: { type: "integer" } } },
+		};
+		const paths: string[] = [];
+		const api: McpOpenApi = (call) => {
+			paths.push(call.path);
+			return new Response("{}");
+		};
+		for (const args of [{ thingId: "a" }, { limit: 3, thingId: "a" }]) {
+			await mcpOpenCallRun({ actor, api, args, document, tool: withLimit });
+		}
+		expect(paths).toEqual([
+			"/api/v1/things/a?limit=20",
+			"/api/v1/things/a?limit=3",
+		]);
+	});
+
+	it("answers JSON without null fields", async () => {
+		const result = await mcpOpenCallRun({
+			actor,
+			api: () => new Response('{"a":null,"b":1}'),
+			args: { thingId: "a" },
+			document,
+			tool: tool("GET", "/api/v1/things/{thingId}"),
+		});
+		expect(result.text).toBe('{"b":1}');
 	});
 });

@@ -8,6 +8,8 @@ export {
 	type McpAuthMiddlewareOptions,
 	mcpAuthMiddlewareCreate,
 } from "./mcp-auth-middleware.ts";
+export { mcpBudget } from "./mcp-budget.ts";
+export { mcpResultCompact } from "./mcp-result-compact.ts";
 export { mcpTelemetryApiRun } from "./mcp-telemetry-api-run.ts";
 export { mcpTelemetryAttributes } from "./mcp-telemetry-attributes.ts";
 export { mcpTelemetryRequestRun } from "./mcp-telemetry-request-run.ts";
@@ -18,6 +20,8 @@ export type {
 	McpToolAnnotations,
 	McpToolInputSchema,
 } from "./mcp-tool.ts";
+export { type McpToolListed, mcpToolListed } from "./mcp-tool-listed.ts";
 export type { McpToolPolicy } from "./mcp-tool-policy.ts";
 export type { McpToolsOptions } from "./mcp-tools.ts";
 export { mcpToolsCreate } from "./mcp-tools.ts";
+export { mcpToolsBudgetCheck } from "./mcp-tools-budget-check.ts";

@@ -1,7 +1,7 @@
 // Runs one MCP tool: its operation is called in this process as the Actor the MCP token names. The
 // client's token is never read here and never sent on. Part of the `mcp` Piece.
 import type { Actor } from "@n8io/baseline-authn";
-import type { McpTool } from "@n8io/baseline-mcp";
+import { type McpTool, mcpBudget, mcpResultCompact } from "@n8io/baseline-mcp";
 import { sharedUrlPathCreate } from "@n8io/baseline-shared";
 import {
 	type McpOpenJson,
@@ -23,6 +23,9 @@ export type McpOpenCallResult = {
 
 /** An argument the tool cannot use; its message is safe to show the client. */
 export class McpOpenCallArgumentError extends TypeError {}
+
+const objectOf = (value: unknown): Record<string, unknown> =>
+	typeof value === "object" && value !== null ? { ...value } : {};
 
 const noBody = new Set(["DELETE", "GET", "HEAD"]);
 
@@ -92,7 +95,12 @@ export const mcpOpenCallRun = async ({
 		const name = /^\{(.+)\}$/.exec(segment)?.[1];
 		return name === undefined ? [] : [name];
 	});
-	const rest = Object.entries(args).filter(
+	// A list answers one small page unless the client asks for more, so a model reads fewer tokens.
+	const sized =
+		"limit" in objectOf(tool.inputSchema["properties"]) && !("limit" in args)
+			? { ...args, limit: mcpBudget.listLimit }
+			: args;
+	const rest = Object.entries(sized).filter(
 		([name]) => !template.includes(name),
 	);
 	const inQuery = rest.filter(
@@ -120,5 +128,8 @@ export const mcpOpenCallRun = async ({
 			query: queryOf(inQuery),
 		}),
 	});
-	return { isError: !response.ok, text: await response.text() };
+	return {
+		isError: !response.ok,
+		text: mcpResultCompact({ text: await response.text() }),
+	};
 };
