@@ -233,4 +233,42 @@ describe("mcpToolsCreate", () => {
 			type: "object",
 		});
 	});
+
+	it("annotates a read as read-only and a closed world", () => {
+		const tool = mcpToolsCreate({ document }).find((t) => t.name === "fooGet");
+		expect(tool?.annotations).toEqual({
+			openWorldHint: false,
+			readOnlyHint: true,
+			title: "fooGet",
+		});
+	});
+
+	it("marks only a delete destructive and a put or delete idempotent", () => {
+		const writes = ["fooCreate", "fooDelete"];
+		const tools = mcpToolsCreate({ document, policy: { writes } });
+		expect(tools.find((t) => t.name === "fooCreate")?.annotations).toEqual({
+			destructiveHint: false,
+			idempotentHint: false,
+			openWorldHint: false,
+			readOnlyHint: false,
+			title: "Create one foo",
+		});
+		expect(
+			tools.find((t) => t.name === "fooDelete")?.annotations,
+		).toMatchObject({
+			destructiveHint: true,
+			idempotentHint: true,
+			readOnlyHint: false,
+		});
+	});
+
+	it("refuses an operationId that is not a valid MCP tool name", () => {
+		expect(() =>
+			mcpToolsCreate({
+				document: { paths: { "/x": { get: { operationId: "get x" } } } },
+			}),
+		).toThrow(
+			/operationId must be 1 to 128 characters of A-Z a-z 0-9 _ - \. , found "get x"/,
+		);
+	});
 });

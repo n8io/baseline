@@ -3,5 +3,5 @@
 export const siteBasePathCreate = (base: string, path: string): string => {
 	const url = new URL(path, new URL(base, "https://site.invalid"));
 
-	return `${url.pathname}${url.search}${url.hash}`;
+	return url.href.slice(url.origin.length);
 };

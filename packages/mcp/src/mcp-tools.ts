@@ -3,7 +3,11 @@ import {
 	mcpSchemaIsObject,
 } from "./mcp-schema-is-object.ts";
 import { mcpSchemaResolve } from "./mcp-schema-resolve.ts";
-import type { McpTool, McpToolInputSchema } from "./mcp-tool.ts";
+import type {
+	McpTool,
+	McpToolAnnotations,
+	McpToolInputSchema,
+} from "./mcp-tool.ts";
 import type { McpToolPolicy } from "./mcp-tool-policy.ts";
 
 /** What `mcpToolsCreate` reads: the API's OpenAPI document and which writes to expose. */
@@ -155,11 +159,39 @@ const descriptionOf = (operation: Operation): string =>
 		.filter((text): text is string => typeof text === "string" && text !== "")
 		.at(0) ?? operation.id;
 
+const toolNamePattern = /^[A-Za-z0-9_.-]{1,128}$/;
+
+const annotationsOf = (operation: Operation): McpToolAnnotations => {
+	const readOnly = readMethods.includes(operation.method);
+	return {
+		...(readOnly
+			? {}
+			: {
+					destructiveHint: operation.method === "delete",
+					idempotentHint: ["delete", "put"].includes(operation.method),
+				}),
+		openWorldHint: false,
+		readOnlyHint: readOnly,
+		title: titleOf(operation),
+	};
+};
+
+const titleOf = (operation: Operation): string => {
+	const summary = operation.node["summary"];
+	return typeof summary === "string" && summary !== "" ? summary : operation.id;
+};
+
 const checkOperations = (
 	operations: readonly Operation[],
 	writes: readonly string[],
 ): void => {
 	const ids = operations.map(({ id }) => id);
+	const badName = ids.find((id) => !toolNamePattern.test(id));
+	if (badName !== undefined) {
+		throw new TypeError(
+			`mcpToolsCreate: operationId must be 1 to 128 characters of A-Z a-z 0-9 _ - . , found "${badName}"`,
+		);
+	}
 	const duplicate = ids.find((id, index) => ids.indexOf(id) !== index);
 	if (duplicate !== undefined) {
 		throw new TypeError(
@@ -183,9 +215,10 @@ const checkOperations = (
  * only when their `operationId` is in `policy.writes`. A tool's `name` is the `operationId`,
  * its `description` the operation's `summary` (then `description`), and its `inputSchema` one
  * object holding the path and query parameters and the body's fields, with every `$ref`
- * inlined. A body that is not an object goes under `body`.
+ * inlined. A body that is not an object goes under `body`. Each tool also carries MCP
+ * `annotations` (`McpToolAnnotations`).
  *
- * Throws `TypeError` when `document.paths` is missing, an operation has no `operationId`, two
+ * Throws `TypeError` when `document.paths` is missing, an operation has no `operationId` or one that is not 1 to 128 characters of `A-Z a-z 0-9 _ - .` (the MCP spec's tool-name rule), two
  * operations share one, a `writes` entry names no write operation (a typo must not silently
  * hide a tool), a `$ref` cannot be followed, or a parameter and a body field share a name.
  */
@@ -204,6 +237,7 @@ export const mcpToolsCreate = ({
 		.map(
 			(operation): McpTool => ({
 				access: readMethods.includes(operation.method) ? "read" : "write",
+				annotations: annotationsOf(operation),
 				description: descriptionOf(operation),
 				inputSchema: inputSchemaOf(document, operation),
 				name: operation.id,
