@@ -1,8 +1,11 @@
+import { mcpBudget } from "./mcp-budget.ts";
+import { mcpSchemaCompact } from "./mcp-schema-compact.ts";
 import {
 	type McpJsonObject,
 	mcpSchemaIsObject,
 } from "./mcp-schema-is-object.ts";
 import { mcpSchemaResolve } from "./mcp-schema-resolve.ts";
+import { mcpTextShorten } from "./mcp-text-shorten.ts";
 import type {
 	McpTool,
 	McpToolAnnotations,
@@ -148,16 +151,26 @@ const inputSchemaOf = (
 	];
 	return {
 		additionalProperties: false,
-		properties: { ...parameterProperties, ...bodyProperties },
+		properties: Object.fromEntries(
+			Object.entries({ ...parameterProperties, ...bodyProperties }).map(
+				([name, schema]) => [name, mcpSchemaCompact(schema)],
+			),
+		),
 		...(required.length > 0 ? { required } : {}),
 		type: "object",
 	};
 };
 
 const descriptionOf = (operation: Operation): string =>
-	[operation.node["summary"], operation.node["description"]]
-		.filter((text): text is string => typeof text === "string" && text !== "")
-		.at(0) ?? operation.id;
+	mcpTextShorten({
+		max: mcpBudget.descriptionChars,
+		text:
+			[operation.node["summary"], operation.node["description"]]
+				.filter(
+					(text): text is string => typeof text === "string" && text !== "",
+				)
+				.at(0) ?? operation.id,
+	});
 
 const toolNamePattern = /^[A-Za-z0-9_.-]{1,128}$/;
 
@@ -172,13 +185,7 @@ const annotationsOf = (operation: Operation): McpToolAnnotations => {
 				}),
 		openWorldHint: false,
 		readOnlyHint: readOnly,
-		title: titleOf(operation),
 	};
-};
-
-const titleOf = (operation: Operation): string => {
-	const summary = operation.node["summary"];
-	return typeof summary === "string" && summary !== "" ? summary : operation.id;
 };
 
 const checkOperations = (

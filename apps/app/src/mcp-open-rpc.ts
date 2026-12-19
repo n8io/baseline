@@ -4,6 +4,7 @@ import {
 	type McpTool,
 	mcpTelemetryRequestRun,
 	mcpTelemetryValues,
+	mcpToolListed,
 } from "@n8io/baseline-mcp";
 import {
 	McpOpenCallArgumentError,
@@ -63,12 +64,6 @@ const success = (id: unknown, result: unknown): McpOpenAnswer => ({
 	body: { id, jsonrpc: "2.0", result },
 	status: 200,
 });
-
-/** The tool as `tools/list` shows it: the contract's fields without how the Template runs it. */
-const toolListed = (tool: McpTool) => {
-	const { access, operation, ...listed } = tool;
-	return listed;
-};
 
 const toolCall = async ({
 	id,
@@ -137,7 +132,7 @@ const methodAnswer = async ({
 		case "ping":
 			return success(id, {});
 		case "tools/list":
-			return success(id, { tools: (await server.tools()).map(toolListed) });
+			return success(id, { tools: (await server.tools()).map(mcpToolListed) });
 		case "tools/call":
 			return toolCall({ id, params, server });
 		default:

@@ -14,7 +14,6 @@ const thingGet: McpTool = {
 		idempotentHint: true,
 		openWorldHint: false,
 		readOnlyHint: true,
-		title: "Get a thing",
 	},
 	description: "Get a thing",
 	inputSchema: { type: "object" },

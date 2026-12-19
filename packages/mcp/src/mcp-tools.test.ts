@@ -239,7 +239,6 @@ describe("mcpToolsCreate", () => {
 		expect(tool?.annotations).toEqual({
 			openWorldHint: false,
 			readOnlyHint: true,
-			title: "fooGet",
 		});
 	});
 
@@ -251,7 +250,6 @@ describe("mcpToolsCreate", () => {
 			idempotentHint: false,
 			openWorldHint: false,
 			readOnlyHint: false,
-			title: "Create one foo",
 		});
 		expect(
 			tools.find((t) => t.name === "fooDelete")?.annotations,
@@ -270,5 +268,35 @@ describe("mcpToolsCreate", () => {
 		).toThrow(
 			/operationId must be 1 to 128 characters of A-Z a-z 0-9 _ - \. , found "get x"/,
 		);
+	});
+});
+
+describe("mcpToolsCreate budget", () => {
+	it("keeps a description to its first sentence and a schema to what builds a call", () => {
+		const [tool] = mcpToolsCreate({
+			document: {
+				paths: {
+					"/foos": {
+						get: {
+							description: "Long text. More.",
+							operationId: "fooList",
+							parameters: [
+								{
+									description: "Page size. Max 100.",
+									in: "query",
+									name: "limit",
+									schema: { default: 50, maximum: 100, type: "integer" },
+								},
+							],
+							summary: "List foos. Newest first.",
+						},
+					},
+				},
+			},
+		});
+		expect(tool?.description).toBe("List foos.");
+		expect(tool?.inputSchema["properties"]).toEqual({
+			limit: { description: "Page size.", maximum: 100, type: "integer" },
+		});
 	});
 });
