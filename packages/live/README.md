@@ -24,19 +24,18 @@ pnpm add @n8io/baseline-live
 
 ```ts
 import { liveStreamCreate } from "@n8io/baseline-live";
-// Server: a route that streams one foo's updates (Hono here; any web Response works).
+// Server (Hono here; any web Response works): stream one foo's updates.
 app.get("/live/foo/:fooId", (c) => {
 	const live = liveStreamCreate({
 		channel: "foo",
 		expiresAt: c.var.authnExpiresAt ?? Number.POSITIVE_INFINITY,
 		id: c.req.param("fooId"),
-		lastEventId: c.req.header("Last-Event-ID") ?? null, // ids keep rising across reconnects
+		lastEventId: c.req.header("Last-Event-ID") ?? null,
 		liveHub,
 		signal: c.req.raw.signal,
 	});
 	return c.newResponse(live.body, live); // keeps headers that middleware set
 });
-
 // After a change commits. No catch: a send never rejects.
 await liveHub.send("foo", { id: foo.id, type: "foo.updated" });
 ```
