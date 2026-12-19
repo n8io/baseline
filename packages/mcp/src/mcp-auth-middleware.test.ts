@@ -219,7 +219,7 @@ describe("mcpAuthMiddlewareCreate", () => {
 	it("refuses an Authn that did not come from authnCreate and names the caller", () => {
 		expect(() =>
 			mcpAuthMiddlewareCreate({
-				authn: {} as Parameters<typeof mcpAuthMiddlewareCreate>[0]["authn"],
+				authn: Object.create(null),
 				rules,
 			}),
 		).toThrow("mcpAuthMiddlewareCreate: authn must come from authnCreate");
