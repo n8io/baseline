@@ -1,6 +1,6 @@
 # @n8io/baseline-mcp
 
-**The contract for an MCP server beside an API**: what a tool is, which tools are read-only, and what a client must present. `mcpToolsCreate` turns the API's OpenAPI document into tools, and the auth middleware guards the endpoint that serves them.
+**The contract for an MCP server beside an API**: what a tool is, which tools are read-only, and what a client must present. `mcpToolsCreate` turns the API's OpenAPI document into tools, and an auth middleware to guard the endpoint you serve them from.
 
 ```sh
 pnpm add @n8io/baseline-mcp
@@ -54,4 +54,4 @@ const tools = mcpToolsCreate({ document, policy: { writes: ["fooCreate"] } });
 
 </details>
 
-**Needs** `hono` as a peer, and an `Authn` of its own from `@n8io/baseline-authn` whose `audience` is the MCP's. No env. The Template's `mcp` piece (`apps/app/src/mcp-open.ts`) serves the tools at `/mcp`; the next step, Claude custom connector support, is in epic #1098.
+**Needs** `hono` as a peer, and an `Authn` of its own from `@n8io/baseline-authn` whose `audience` is the MCP's. No env.
