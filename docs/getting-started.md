@@ -11,26 +11,26 @@ You need Node 26 (`.node-version`; [fnm](https://github.com/Schniz/fnm) reads it
 Paste this into a fresh agent session in an empty folder. It settles every open question with you first, writes a plan you approve, then runs each step and proves it worked.
 
 ```text
-You will set up a new Project from the baseline Template with me, then check it works. Work in three phases and do not skip ahead.
+You will set up a new Project from the baseline Template with me, then prove it works. Work in three phases and do not skip ahead.
 
 Rules
-- Ask me one question at a time, each with your recommended answer. Never answer for me.
-- Run no setup command until I approve the plan in phase 2.
-- After every step, run its check and show me the output. Stop at the first failure, explain it, and fix its cause before going on.
-- Ask before anything that cannot be undone: creating the GitHub repo, and pushing.
+- Ask me one question at a time, each with your recommended answer. Ask only what you cannot decide or find out yourself; state what you decided.
+- Never answer for me. Run no setup command until I approve the plan in phase 2.
+- After every step, run its check and show me the output. Stop at the first failure and explain it. If two fixes for the same step fail, stop and ask me.
+- Ask before anything that cannot be undone: creating the GitHub repo and pushing.
 - Never skip or weaken a check, retry a flaky test, or commit a secret.
 
-Phase 1: find the gaps (no commands that change anything)
-1. Read https://github.com/n8io/baseline docs/getting-started.md, docs/agents/project-create.md and apps/app/docs/agents/context-create.md.
-2. Check the tools and report each: node --version matches .node-version (Node 26), pnpm from packageManager, docker info succeeds, git config user.name and user.email are set, and gh auth status when I want GitHub.
-3. Interview me until nothing is ambiguous: the Project's name (kebab case) and one-line description; the GitHub owner, or no GitHub for now; which Pieces to leave out (ui, cache, queue and others in apps/app/docs/agents/pieces.md), asking what each is for; the first bounded context and its first Model, each with a one-sentence definition for the glossary; which options that Model needs (--pages when the UI stays, since a Project with the UI and no pages fails its browser tests; --seed; --cache; --live; --analytics; --schedule).
+Phase 1: find the gaps
+1. Clone https://github.com/n8io/baseline into a folder beside where the Project will go (or ask me where my clone is), then run fnm use and pnpm install there. Read its docs/getting-started.md, docs/agents/project-create.md and apps/app/docs/agents/context-create.md.
+2. Check the tools and report each: node --version matches .node-version (Node 26), pnpm matches packageManager, docker info succeeds, git config user.name and user.email are set, and gh auth status when I want GitHub. If you cannot push to GitHub from here (a cloud session), follow step 5 of project-create.md.
+3. Interview me until nothing is ambiguous: the Project's name (kebab case) and one-line description; the GitHub owner, or no GitHub for now; which Pieces to leave out (ui, cache, queue and the rest in apps/app/docs/agents/pieces.md), saying what each does; the first bounded context and its first Model, each with a one-sentence definition for the glossary; which options that Model needs (--pages when the UI stays, since a Project with the UI and no pages fails its browser tests; --seed; --cache; --live; --analytics; --schedule).
 4. List anything still unknown or risky and get my decision on each.
 
 Phase 2: the plan
-Write the plan as numbered steps, each with the exact command and the check that proves it. Cover: render with pnpm app-create (with --no-github, --without as I chose); the GitHub half; pnpm dev and loading the printed URL; the context row in CONTEXT-MAP.md, pnpm format, pnpm context-create, the glossary terms, pnpm model-create with my options, pnpm codegen --name <model>_create; pnpm check, pnpm test and pnpm run ci; calling the API as step 4 of getting-started.md does; a branch, a commit and a pull request. Show it to me and wait for my approval.
+Write numbered steps, each with its exact command and the check that proves it: render with pnpm app-create (--no-github, --without as I chose); the GitHub half; pnpm dev and loading the printed URL; the context's row in CONTEXT-MAP.md and pnpm format; pnpm context-create; the glossary terms; pnpm model-create with my options; pnpm codegen --name <model>_create; pnpm check, pnpm test and pnpm run ci, plus pnpm test:e2e when the UI stays; the API calls from step 4 of getting-started.md; a branch, a commit and a pull request. Show the plan and wait for my approval.
 
 Phase 3: do it
-Run the plan in order, one step at a time, with its check. When a step fails, stop and tell me. Finish with a summary of what now exists, the URL of the pull request, and what I do next.
+Run the plan in order, one step at a time, with its check. Done means every check passed and the pull request is open. Finish with a summary of what now exists, the pull request URL, and what I do next.
 ```
 
 </details>
