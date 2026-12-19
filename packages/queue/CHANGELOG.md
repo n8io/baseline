@@ -1,5 +1,15 @@
 # @n8io/baseline-queue
 
+## 11.1.0
+
+### Minor Changes
+
+- cf998c0: Log one info line when the Postgres pool is created, the Redis client connects and the Queue starts, so a boot shows what each Package opened (no URLs).
+
+### Patch Changes
+
+- cf998c0: Every warn and error message now says what happened, then what the system does next ("Cache store failed; serving without the cache"), so a log line states its reason.
+
 ## 11.0.6
 
 ### Patch Changes

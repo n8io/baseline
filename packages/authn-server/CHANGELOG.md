@@ -1,5 +1,13 @@
 # @n8io/baseline-authn-server
 
+## 2.0.6
+
+### Patch Changes
+
+- cf998c0: Every warn and error message now says what happened, then what the system does next ("Cache store failed; serving without the cache"), so a log line states its reason.
+- Updated dependencies [e857cc2]
+  - @n8io/baseline-authn@10.1.0
+
 ## 2.0.5
 
 ### Patch Changes

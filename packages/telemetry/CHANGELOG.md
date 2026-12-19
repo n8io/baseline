@@ -1,5 +1,15 @@
 # @n8io/baseline-telemetry
 
+## 2.2.0
+
+### Minor Changes
+
+- 3eb8a28: Add `telemetrySpanServerRun` (`/span-server`), a SERVER span that continues a `traceparent` carried in a message body, and `telemetrySpanFailedSet`, which marks the active span failed with an `error.type`.
+
+### Patch Changes
+
+- 90e84f7: A Redis span now holds the command name and no key or argument. The rate limiter's key held the client's IP address, which a span must not carry.
+
 ## 2.1.8
 
 ### Patch Changes

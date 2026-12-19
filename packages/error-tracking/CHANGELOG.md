@@ -1,5 +1,11 @@
 # @n8io/baseline-error-tracking
 
+## 3.0.5
+
+### Patch Changes
+
+- cf998c0: Every warn and error message now says what happened, then what the system does next ("Cache store failed; serving without the cache"), so a log line states its reason.
+
 ## 3.0.4
 
 ### Patch Changes
