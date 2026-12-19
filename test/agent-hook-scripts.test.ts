@@ -3,8 +3,11 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { agentHookCommandIsPush } from "../scripts/agent-hook-command-is-push.ts";
 import { agentHookFormat } from "../scripts/agent-hook-format.ts";
 import { agentHookInputParse } from "../scripts/agent-hook-input-parse.ts";
+import { agentHookPush } from "../scripts/agent-hook-push.ts";
+import { agentHookReviewRecord } from "../scripts/agent-hook-review-record.ts";
 import { agentHookStop } from "../scripts/agent-hook-stop.ts";
 import { agentHookSummaryWrite } from "../scripts/agent-hook-summary-write.ts";
 
@@ -55,9 +58,18 @@ describe("agent hook scripts", () => {
 					tool_input: { file_path: "a.ts" },
 				}),
 			),
-		).toEqual({ filePath: "a.ts", stopHookActive: true });
+		).toEqual({
+			command: null,
+			commandName: null,
+			filePath: "a.ts",
+			skill: null,
+			stopHookActive: true,
+		});
 		expect(agentHookInputParse("")).toEqual({
+			command: null,
+			commandName: null,
 			filePath: null,
+			skill: null,
 			stopHookActive: false,
 		});
 	});
@@ -111,5 +123,85 @@ describe("agent hook scripts", () => {
 		expect(
 			agentHookStop(dir, () => ({ status: 0, stderr: "", stdout: "" })),
 		).toBe("");
+	});
+
+	it("tells a git push apart from other commands", () => {
+		for (const command of [
+			"git push -u origin claude/topic",
+			"cd /repo && git push",
+			"git -C /repo push origin topic",
+			"git -c core.x=y push",
+			"git commit -m x; git push",
+			"/usr/bin/git push",
+			'bash -c "git push"',
+			"git --git-dir .git push origin topic",
+		]) {
+			expect(agentHookCommandIsPush(command)).toBe(true);
+		}
+		for (const command of [
+			"git status",
+			"git commit -m 'push it'",
+			"echo git pushed",
+			"pnpm push",
+			"gh api repos/n8io/baseline/pulls",
+		]) {
+			expect(agentHookCommandIsPush(command)).toBe(false);
+		}
+	});
+
+	it("blocks a push until /security-review ran on the code in HEAD", () => {
+		const dir = gitRepoMake();
+		gitCommit(dir);
+		expect(agentHookPush(dir, "git status")).toBe("");
+		expect(agentHookPush(dir, "git push -u origin work")).toContain(
+			"Push blocked",
+		);
+		expect(
+			agentHookReviewRecord(dir, { commandName: null, skill: "simplify" }),
+		).toBeNull();
+		expect(agentHookPush(dir, "git push")).toContain("Push blocked");
+		expect(
+			agentHookReviewRecord(dir, {
+				commandName: null,
+				skill: "security-review",
+			}),
+		).toMatch(/^[0-9a-f]{40}$/);
+		expect(agentHookPush(dir, "git push -u origin work")).toBe("");
+		writeFileSync(join(dir, "b.txt"), "fixed");
+		execFileSync("git", ["add", "b.txt"], { cwd: dir });
+		execFileSync(
+			"git",
+			[
+				"-c",
+				"user.name=t",
+				"-c",
+				"user.email=t@t",
+				"commit",
+				"-q",
+				"-m",
+				"fix",
+			],
+			{ cwd: dir },
+		);
+		expect(agentHookPush(dir, "git push")).toContain("Push blocked");
+		expect(
+			agentHookReviewRecord(dir, {
+				commandName: "security-review",
+				skill: null,
+			}),
+		).toMatch(/^[0-9a-f]{40}$/);
+		expect(agentHookPush(dir, "git push")).toBe("");
+	});
+
+	it("points a missing origin/HEAD at origin/main when /security-review loads", () => {
+		const dir = gitRepoMake();
+		const originHead = () =>
+			execFileSync("git", ["symbolic-ref", "-q", "refs/remotes/origin/HEAD"], {
+				cwd: dir,
+				encoding: "utf8",
+			}).trim();
+		expect(originHead).toThrow();
+		agentHookReviewRecord(dir, { commandName: null, skill: "security-review" });
+		expect(originHead()).toBe("refs/remotes/origin/main");
 	});
 });

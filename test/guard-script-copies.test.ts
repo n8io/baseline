@@ -9,8 +9,14 @@ import { repoRoot } from "./repo-root.ts";
 // imports, a different turbo run) and are not listed.
 const copies = [
 	"agent-hook-format.ts",
+	"agent-hook-git-out.ts",
 	"agent-hook-input-parse.ts",
 	"agent-hook-input-read.ts",
+	"agent-hook-origin-head-set.ts",
+	"agent-hook-command-is-push.ts",
+	"agent-hook-push.ts",
+	"agent-hook-review-record.ts",
+	"agent-hook-review-state.ts",
 	"agent-hook-stop-is-changed.ts",
 	"pr-size-count.ts",
 	"pr-size-limit.ts",
