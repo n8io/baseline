@@ -1,24 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { integrationServerStart } from "./integration-server.ts";
-import { integrationSignIn, type SignedIn } from "./integration-sign-in.ts";
-import type { ProductionServer } from "./production-server.ts";
+import { describe, expect, it } from "vitest";
+import { integrationSuite } from "./integration-suite.ts";
 
-let server: ProductionServer;
-let session: SignedIn;
-
-beforeAll(async () => {
-	server = await integrationServerStart();
-	session = await integrationSignIn(server.url);
-});
-
-afterAll(async () => {
-	await server?.stop();
-});
+const suite = integrationSuite();
 
 const formPost = (path: string, headers: Record<string, string>) =>
-	fetch(`${server.url}${path}`, {
+	fetch(`${suite.server().url}${path}`, {
 		body: new URLSearchParams({ who: "dev-admin" }),
-		headers: { cookie: session.cookie, ...headers },
+		headers: { cookie: suite.session().cookie, ...headers },
 		method: "POST",
 		redirect: "manual",
 	});
@@ -64,7 +52,7 @@ describe("cross-site requests to cookie routes on the production build", () => {
 
 	it("ignores x-forwarded-proto: the origin must match APP_URL", async () => {
 		const res = await formPost("/auth/sign-in", {
-			origin: server.url.replace("http:", "https:"),
+			origin: suite.server().url.replace("http:", "https:"),
 			"x-forwarded-proto": "https",
 		});
 
@@ -72,7 +60,9 @@ describe("cross-site requests to cookie routes on the production build", () => {
 	});
 
 	it("signs out from the same origin", async () => {
-		const res = await formPost("/auth/sign-out", { origin: server.url });
+		const res = await formPost("/auth/sign-out", {
+			origin: suite.server().url,
+		});
 
 		expect(res.status).toBe(302);
 		expect(res.headers.getSetCookie().join("\n")).toContain("__Host-authn=;");

@@ -1,30 +1,15 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { cspNonce } from "./csp-nonce.ts";
-import { integrationServerStart } from "./integration-server.ts";
-import { integrationServerPageGet } from "./integration-server-page.ts";
-import { integrationSignIn, type SignedIn } from "./integration-sign-in.ts";
-import type { ProductionServer } from "./production-server.ts";
+import { integrationSuite } from "./integration-suite.ts";
 
-let server: ProductionServer;
-let session: SignedIn;
-
-beforeAll(async () => {
-	server = await integrationServerStart();
-	session = await integrationSignIn(server.url);
-});
-
-afterAll(async () => {
-	await server?.stop();
-});
-
-const page = (path: string) =>
-	integrationServerPageGet({ path, server, session });
+const suite = integrationSuite();
+const page = suite.page;
 
 describe("security headers on the production build's foo pages", () => {
 	it("enforces the CSP on the foo list and detail pages, with the nonce on every script", async () => {
-		const created = await fetch(new URL("/foos", server.url).href, {
+		const created = await fetch(new URL("/foos", suite.server().url).href, {
 			body: new URLSearchParams({ name: "Under a CSP" }),
-			headers: { cookie: session.cookie, origin: server.url },
+			headers: { cookie: suite.session().cookie, origin: suite.server().url },
 			method: "POST",
 			redirect: "manual",
 		});
