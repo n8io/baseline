@@ -119,7 +119,7 @@ index 1273f1f..251f28f 100644
  	invoiceLineGet: invoiceLineGet(ports),
  	invoiceLineList: invoiceLineList(ports),
 diff --git a/src/contexts/invoice-line/domain/invoice-line.ts b/src/contexts/invoice-line/domain/invoice-line.ts
-index 169c3f7..5c94d77 100644
+index 59a47a2..a571357 100644
 --- a/src/contexts/invoice-line/domain/invoice-line.ts
 +++ b/src/contexts/invoice-line/domain/invoice-line.ts
 @@ -18,6 +18,8 @@ export const InvoiceLine = z.object({
@@ -131,7 +131,7 @@ index 169c3f7..5c94d77 100644
  });
  export type InvoiceLine = Readonly<z.infer<typeof InvoiceLine>>;
  
-@@ -47,6 +49,21 @@ export type InvoiceLineDeleteInput = Readonly<
+@@ -57,6 +59,21 @@ export type InvoiceLineDeleteInput = Readonly<
  	z.infer<typeof InvoiceLineDeleteInput>
  >;
  
@@ -153,7 +153,7 @@ index 169c3f7..5c94d77 100644
  // The page size bounds. The API's query schema reuses them: it coerces text, so it cannot reuse the schema.
  export const invoiceLineListLimit = { default: 50, max: 100, min: 1 } as const;
  
-@@ -144,6 +161,19 @@ export const invoiceLineRename = (
+@@ -154,6 +171,19 @@ export const invoiceLineRename = (
  		? ok({ ...invoiceLine, name: name ?? invoiceLine.name, updatedAt: now })
  		: err(new InvoiceLineForbiddenError(invoiceLine.id));
  
@@ -206,10 +206,10 @@ index 6c4f928..5724ee3 100644
  		],
  		schedules: [
 diff --git a/src/env.d.ts b/src/env.d.ts
-index 01033f0..a7ce790 100644
+index 71b6228..70bfc29 100644
 --- a/src/env.d.ts
 +++ b/src/env.d.ts
-@@ -297,13 +297,32 @@ export type CoercedEnvSchema = {
+@@ -304,13 +304,32 @@ export type CoercedEnvSchema = {
     */
    INFISICAL_CLIENT_ID?: string;
    
@@ -234,36 +234,36 @@ index 01033f0..a7ce790 100644
 +  
  };
  
--type _CoercedEnvSchema_74309256 = CoercedEnvSchema;
-+type _CoercedEnvSchema_8a35cc1e = CoercedEnvSchema;
+-type _CoercedEnvSchema_cdfc5fa8 = CoercedEnvSchema;
++type _CoercedEnvSchema_3d119957 = CoercedEnvSchema;
  
  declare module 'varlock/env' {
--  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_74309256> {}
--  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_74309256, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID'>> {}
-+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_8a35cc1e> {}
-+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_8a35cc1e, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_PAYMENT_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_CONTACT_STALE_ARCHIVE'>> {}
+-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_cdfc5fa8> {}
+-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_cdfc5fa8, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'TRUSTED_PROXY_HEADER' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID'>> {}
++  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_3d119957> {}
++  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_3d119957, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'TRUSTED_PROXY_HEADER' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_PAYMENT_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_CONTACT_STALE_ARCHIVE'>> {}
  }
  
  
-@@ -313,17 +332,17 @@ export type EnvSchemaAsStrings = {
+@@ -320,17 +339,17 @@ export type EnvSchemaAsStrings = {
        : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
  };
  
--type _EnvSchemaAsStrings_74309256 = EnvSchemaAsStrings;
-+type _EnvSchemaAsStrings_8a35cc1e = EnvSchemaAsStrings;
+-type _EnvSchemaAsStrings_cdfc5fa8 = EnvSchemaAsStrings;
++type _EnvSchemaAsStrings_3d119957 = EnvSchemaAsStrings;
  declare global {
  
    // add types for global import.meta.env
--  interface ImportMetaEnv extends _EnvSchemaAsStrings_74309256 {}
-+  interface ImportMetaEnv extends _EnvSchemaAsStrings_8a35cc1e {}
+-  interface ImportMetaEnv extends _EnvSchemaAsStrings_cdfc5fa8 {}
++  interface ImportMetaEnv extends _EnvSchemaAsStrings_3d119957 {}
    interface ImportMeta {
      readonly env: ImportMetaEnv;
    }
  
    // add types for global process.env
    namespace NodeJS {
--    interface ProcessEnv extends _EnvSchemaAsStrings_74309256 {}
-+    interface ProcessEnv extends _EnvSchemaAsStrings_8a35cc1e {}
+-    interface ProcessEnv extends _EnvSchemaAsStrings_cdfc5fa8 {}
++    interface ProcessEnv extends _EnvSchemaAsStrings_3d119957 {}
    }
  }
 \ No newline at end of file

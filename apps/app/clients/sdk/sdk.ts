@@ -104,6 +104,7 @@ export type FooCreate409 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: FooCreate409ErrorsItem[];
@@ -118,6 +119,7 @@ export type FooGet404 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: FooGet404ErrorsItem[];
@@ -132,6 +134,7 @@ export type FooUpdate403 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: FooUpdate403ErrorsItem[];
@@ -146,6 +149,7 @@ export type FooUpdate404 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: FooUpdate404ErrorsItem[];
@@ -160,6 +164,7 @@ export type FooUpdate409 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: FooUpdate409ErrorsItem[];
@@ -174,6 +179,7 @@ export type FooUpdate412 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: FooUpdate412ErrorsItem[];
@@ -188,6 +194,7 @@ export type FooDelete403 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: FooDelete403ErrorsItem[];
@@ -202,6 +209,7 @@ export type FooDelete404 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: FooDelete404ErrorsItem[];
@@ -216,6 +224,7 @@ export type FooDelete412 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: FooDelete412ErrorsItem[];
@@ -230,6 +239,7 @@ export type BarCreate403 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: BarCreate403ErrorsItem[];
@@ -244,6 +254,7 @@ export type BarCreate404 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: BarCreate404ErrorsItem[];
@@ -258,6 +269,7 @@ export type BarCreate409 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: BarCreate409ErrorsItem[];
@@ -272,6 +284,7 @@ export type BarList404 = {
 	type: string;
 	status: number;
 	title: string;
+	instance?: string;
 	code: string;
 	traceId?: string;
 	errors?: BarList404ErrorsItem[];

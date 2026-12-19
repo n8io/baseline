@@ -1,5 +1,19 @@
 # @n8io/baseline-feature-flags-server
 
+## 2.0.3
+
+### Patch Changes
+
+- 8b67c38: Log a failure that was swallowed (queue settle, worker stop and blocked-key check, live late subscribe, postgres pool end, LaunchDarkly provider close) through the Package's logger; every remaining ignored failure goes through `sharedPromiseIgnoreFailure`, which says why it is safe.
+- Updated dependencies [0f94c87]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+  - @n8io/baseline-shared@1.2.0
+  - @n8io/baseline-logger@6.0.0
+  - @n8io/baseline-feature-flags@4.0.3
+
 ## 2.0.2
 
 ### Patch Changes

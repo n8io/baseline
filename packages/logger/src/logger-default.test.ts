@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { loggerDefaultCreate } from "./logger-default.ts";
 
 const moduleUrl = new URL("./logger-default.ts", import.meta.url).href;
@@ -19,6 +19,13 @@ const childRun = (level: string, body: string) =>
 		{ encoding: "utf8", env: { ...process.env, LOG_LEVEL: level } },
 	);
 
+const levelOriginal = process.env["LOG_LEVEL"];
+
+afterEach(() => {
+	if (levelOriginal === undefined) delete process.env["LOG_LEVEL"];
+	else process.env["LOG_LEVEL"] = levelOriginal;
+});
+
 describe("loggerDefaultCreate", () => {
 	it("makes a getter without throwing when LOG_LEVEL is not a level", () => {
 		const result = childRun("verbose", 'process.stdout.write("made");');
@@ -33,6 +40,17 @@ describe("loggerDefaultCreate", () => {
 
 		expect(result.status).toBe(1);
 		expect(result.stderr).toContain("TypeError: LOG_LEVEL must be one of");
+	});
+
+	it("throws the LOG_LEVEL TypeError from the getter in this process, and again at the next call", () => {
+		process.env["LOG_LEVEL"] = "verbose";
+		const getter = loggerDefaultCreate();
+
+		expect(() => getter()).toThrow(TypeError);
+		expect(() => getter()).toThrow('found "verbose"');
+
+		process.env["LOG_LEVEL"] = "warn";
+		expect(getter().level).toBe("warn");
 	});
 
 	it("reads LOG_LEVEL at the first call, not when the getter is made", () => {

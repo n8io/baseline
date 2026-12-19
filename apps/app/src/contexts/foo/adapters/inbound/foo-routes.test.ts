@@ -93,7 +93,7 @@ const problem = ({
 	code,
 	status,
 	title,
-	type: `/problems/${code.replaceAll(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}`,
+	type: `urn:baseline:problem:${code.replaceAll(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}`,
 });
 
 const preconditionFailed = problem({
