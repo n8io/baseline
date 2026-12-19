@@ -110,6 +110,9 @@ jobs:
       - if: ${{ !cancelled() && github.ref != 'refs/heads/main' }}
         working-directory: apps/app
         run: pnpm glossary-check
+      # Only the Version packages PR: a Package npm has never seen cannot publish, which strands the release tags.
+      - if: github.event_name == 'pull_request' && github.head_ref == 'changeset-release/main'
+        run: node scripts/release-npm-first-publish-check.ts
       - if: github.ref == 'refs/heads/main'
         run: find .turbo/cache -type f -mtime +7 -delete
       - if: github.ref == 'refs/heads/main'
