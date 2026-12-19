@@ -258,7 +258,12 @@ export const telemetryStart = (): void => {
 				enhancedDatabaseReporting: false,
 				requireParentSpan: true,
 			}),
-			new RedisInstrumentation({ requireParentSpan: true }),
+			// dbStatementSerializer: the command name alone. Its keys and arguments can hold input (the rate
+			// limiter's key holds the client's IP address), and a span carries no input.
+			new RedisInstrumentation({
+				dbStatementSerializer: (command) => command,
+				requireParentSpan: true,
+			}),
 			new PinoInstrumentation(),
 			new RuntimeNodeInstrumentation(),
 		],
