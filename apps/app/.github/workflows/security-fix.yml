@@ -16,7 +16,7 @@ permissions:
 jobs:
   fix:
     if: vars.UPGRADE_APP_CLIENT_ID != ''
-    uses: n8io/baseline/.github/workflows/security-fix.yml@v29
+    uses: n8io/baseline/.github/workflows/security-fix.yml@v30
     permissions:
       contents: read
       issues: write
