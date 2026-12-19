@@ -27,7 +27,7 @@
 	"@types/pg": "types for the pg client a caller passes (postgres)",
 	"commander": "parses command line arguments and builds help (cli)",
 	"drizzle-orm": "SQL queries and table schemas on Postgres; pinned exactly to its release candidate until 1.0 is out (postgres)",
-	"hono": "the HTTP framework (http, authn-server)",
+	"hono": "the HTTP framework (http, authn-server, mcp)",
 	"jose": "verifies JWTs (authn)",
 	"ky": "fetch with timeouts and retries, in Node and browsers; pinned exactly, as sdk-fetch.ts copies how ky reads retry headers to predict its wait (sdk)",
 	"openid-client": "the OpenID Connect sign-in flow (authn)",
