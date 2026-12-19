@@ -9,7 +9,7 @@ export const lighthouseMedianRunCount = 3;
 
 type LighthouseResult = Awaited<ReturnType<typeof lighthouse>>;
 
-export const lighthouseMedianOf = (values: readonly number[]): number =>
+export const lighthouseMedianRunValue = (values: readonly number[]): number =>
 	values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? Number.NaN;
 
 export const lighthouseMedianRun = async (

@@ -3,8 +3,8 @@ import { join } from "node:path";
 import lighthouse from "lighthouse";
 import { lighthouseFlags } from "./lighthouse-flags.ts";
 import {
-	lighthouseMedianOf,
 	lighthouseMedianRun,
+	lighthouseMedianRunValue,
 } from "./lighthouse-median-run.ts";
 
 type LighthouseReport = NonNullable<
@@ -66,7 +66,7 @@ export const lighthouseBudgetMeasure = async ({
 			bytes: numberOf("total-byte-weight"),
 			cls: numberOf("cumulative-layout-shift"),
 			lcpMs: numberOf("largest-contentful-paint"),
-			requests: lighthouseMedianOf(runs.map(requestCountOf)),
+			requests: lighthouseMedianRunValue(runs.map(requestCountOf)),
 			score: lhr?.categories["performance"]?.score ?? Number.NaN,
 			tbtMs: numberOf("total-blocking-time"),
 		},
