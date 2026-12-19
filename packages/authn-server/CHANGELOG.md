@@ -1,5 +1,17 @@
 # @n8io/baseline-authn-server
 
+## 2.0.5
+
+### Patch Changes
+
+- 0f94c87: The sign-in pages escape `'` too, through the shared HTML escape.
+- Updated dependencies [0f94c87]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+  - @n8io/baseline-shared@1.2.0
+  - @n8io/baseline-logger@6.0.0
+
 ## 2.0.4
 
 ### Patch Changes

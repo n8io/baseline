@@ -1,5 +1,17 @@
 # @n8io/baseline-telemetry
 
+## 2.1.8
+
+### Patch Changes
+
+- 8b67c38: Add `sharedUrlQueryRedact`, a tested query-string redactor with a list of sensitive parameters (token, code, key, secret, signature and the like), and make telemetry's cleanup use it.
+- Updated dependencies [0f94c87]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+  - @n8io/baseline-shared@1.2.0
+  - @n8io/baseline-logger@6.0.0
+
 ## 2.1.7
 
 ### Patch Changes
