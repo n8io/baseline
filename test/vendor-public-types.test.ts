@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { vendorModule } from "../scripts/vendor-modules.ts";
 import { repoRoot } from "./repo-root.ts";
 
 // A Package's public API names no vendor (docs/adr/0005-vendor-escape-hatch.md), so a Project can
@@ -31,8 +32,6 @@ const packagesChecked = [
 	"queue",
 	"redis",
 ] as const;
-const vendorModule =
-	/^(?:pg|pg-boss|redis|pino|jose|openid-client|drizzle-orm(?:\/.+)?|@redis\/.+|@sentry\/.+|@launchdarkly\/.+|@openfeature\/.+|@flipt-io\/.+|@openpanel\/.+|zod|valibot|@valibot\/.+|arktype|@hono\/zod-openapi)$/;
 
 // Exports that still name a vendor, each with the reason and the change that removes it. The test
 // fails on a new one, and on an entry that no longer names a vendor, so the list only shrinks.

@@ -13,7 +13,7 @@ Never return the vendor's client from a neutral handle. Why it is these two ways
 
 ## Options and handles
 
-One rule for each thing that drifted between Packages. Function inputs follow the root [AGENTS.md](../../AGENTS.md#function-inputs).
+One rule for each thing that drifted between Packages. Function inputs follow the root [AGENTS.md](../../AGENTS.md#code-shape).
 
 - **Options type.** A factory that takes an options object exports its type as `<Subject>Options`, the subject being the factory's name without `Create` (`PostgresPoolOptions`, `SdkFetchOptions`), and its `vendor` key's type as `<Subject>VendorOptions`. A test helper's options type follows the same rule (`QueueTestConsumerRunOptions`). `ShutdownOptions` keeps its published name: its subject is the shutdown handle.
 - **Optional fields** are `?: T | null`, and `null` means the default, as leaving it out does. The one exception says so in its JSDoc: `PostgresPoolOptions.queryTimeoutMs: null` turns the limit off. A `vendor` type keeps the vendor's own optional keys as the vendor writes them, and an overload switch (`CacheOptions.keyOf?: undefined`) is not an option.

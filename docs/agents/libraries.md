@@ -2,7 +2,7 @@
 
 Read the docs below before writing code against a library here; prefer them over memory. Most of these shipped, or changed their API, after your training data ends. When the docs and your memory disagree, the docs win; when the docs and the code disagree, the installed source wins.
 
-Versions are the Template's (`apps/app/package.json`), plus Node (`.node-version`) and pnpm (`packageManager`). `test/libraries-doc.test.ts` fails when a version here drifts from them, so update the row in the same PR that bumps the library. A link ending `llms.txt` is the library's own index for agents; fetch it, then the pages it names.
+Every runtime dependency of the Template has a row, except a companion or small utility of a listed library; `test/libraries-doc.test.ts` names each of those with its reason. Versions are the Template's (`apps/app/package.json`), plus Node (`.node-version`) and pnpm (`packageManager`). `test/libraries-doc.test.ts` fails when a version here drifts from them, so update the row in the same PR that bumps the library. A link ending `llms.txt` is the library's own index for agents; fetch it, then the pages it names.
 
 | Library                       | Version    | Docs                                                           |
 | ----------------------------- | ---------- | -------------------------------------------------------------- |

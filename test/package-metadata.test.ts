@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { packagesReadDirs, packagesReadText } from "./packages-read.ts";
 
 // Every Package commits the MIT notice, and every package.json reads the same way, so npm shows
 // every Package in one voice and a diff of one manifest never reorders it.
@@ -25,10 +26,8 @@ const keyOrder = [
 // docs/agents/packages.md: Packages carry none of these.
 const keysBanned = ["keywords", "homepage", "bugs"];
 
-const textRead = (path: string): string =>
-	readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-
-const packageDirs = readdirSync(new URL("../packages/", import.meta.url));
+const textRead = packagesReadText;
+const packageDirs = packagesReadDirs;
 
 type PackageManifest = {
 	description?: string;
