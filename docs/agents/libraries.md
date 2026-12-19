@@ -16,7 +16,7 @@ Versions are the Template's (`apps/app/package.json`), plus Node (`.node-version
 | @tailwindcss/vite             | ^4.3.5     | https://tailwindcss.com/docs                                   |
 | drizzle-orm                   | 1.0.0-rc.6 | https://orm.drizzle.team/llms.txt                              |
 | fast-check                    | ^4.11.0    | https://fast-check.dev/llms.txt                                |
-| hono                          | ^5.0.1   | https://hono.dev/llms.txt                                      |
+| hono                          | ^5.0.1     | https://hono.dev/llms.txt                                      |
 | node                          | 26         | https://nodejs.org/llms.txt                                    |
 | orval                         | 8.51.0     | https://orval.dev/llms.txt                                     |
 | playwright                    | 1.65.2     | https://playwright.dev/docs/intro                              |
