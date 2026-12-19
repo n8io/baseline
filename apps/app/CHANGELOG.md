@@ -1,5 +1,44 @@
 # app
 
+## 30.1.0
+
+### Minor Changes
+
+- 835fb4b: The MCP endpoint now suits a Claude custom integration: the protected-resource metadata is also served at the root well-known path, and `/mcp/` with a trailing slash reaches the endpoint.
+- a61a975: Add the `mcp` piece: a Model Context Protocol server at `/mcp` beside the API, with its own audience, tools built from the OpenAPI document (reads only until a write is listed), and `pnpm piece-remove mcp` to take it out without touching the API.
+- 3eb8a28: Trace each MCP request as a span named `{mcp.method.name} {tool}` with the OpenTelemetry MCP attributes; an in-process API call a tool makes is a child span, so its route no longer names the MCP span.
+- 1314e93: Keep MCP tool results small: `null` fields are dropped, a result is cut at 12000 bytes with a marker, a list tool answers 20 items unless the client passes `limit`, and a test holds the Template's `tools/list` to its byte budget.
+- fea54d1: Agents must run /security-review before a push: a `PreToolUse` hook on Bash blocks `git push` until the skill has loaded on exactly the code in HEAD, and the hook that records the review points a missing `origin/HEAD` at `origin/main` so the skill no longer fails in cloud clones.
+- 90e84f7: An integration test now fails when exported spans, metrics or logs break the OpenTelemetry naming rules or hold a personal data or secret shape (an email, a token, a card number), whether or not a canary was planted.
+- 58095b3: The `url-native` lint also flags a `pathname` or well-known path with another value run straight onto it in a template literal.
+
+### Patch Changes
+
+- Updated dependencies [e857cc2]
+- Updated dependencies [cf998c0]
+- Updated dependencies [cf998c0]
+- Updated dependencies [6a49f08]
+- Updated dependencies [e857cc2]
+- Updated dependencies [33def86]
+- Updated dependencies [9de56d2]
+- Updated dependencies [3eb8a28]
+- Updated dependencies [1314e93]
+- Updated dependencies [bfcde75]
+- Updated dependencies [90e84f7]
+- Updated dependencies [3eb8a28]
+  - @n8io/baseline-authn@10.1.0
+  - @n8io/baseline-postgres@9.2.0
+  - @n8io/baseline-queue@11.1.0
+  - @n8io/baseline-redis@2.2.0
+  - @n8io/baseline-analytics@6.0.3
+  - @n8io/baseline-authn-server@2.0.6
+  - @n8io/baseline-error-tracking@3.0.5
+  - @n8io/baseline-feature-flags-server@2.0.4
+  - @n8io/baseline-live@10.0.1
+  - @n8io/baseline-shutdown@3.6.4
+  - @n8io/baseline-mcp@1.0.0
+  - @n8io/baseline-telemetry@2.2.0
+
 ## 30.0.0
 
 ### Major Changes

@@ -1,5 +1,11 @@
 # @n8io/baseline-authn
 
+## 10.1.0
+
+### Minor Changes
+
+- e857cc2: `AuthnState` now carries `audience`, so an adapter can check that an `Authn` was made for the audience it expects.
+
 ## 10.0.2
 
 ### Patch Changes

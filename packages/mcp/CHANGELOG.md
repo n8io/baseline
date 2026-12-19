@@ -1,0 +1,24 @@
+# @n8io/baseline-mcp
+
+## 1.0.0
+
+### Major Changes
+
+- 6a49f08: Add the MCP contract types: a tool, the read-only policy and the auth rules.
+
+### Minor Changes
+
+- e857cc2: Add the MCP's own auth: `mcpAuthMiddlewareCreate` (401 challenge with `resource_metadata`, 403 `insufficient_scope`, tokens for another audience refused), `mcpAuthMetadataCreate` and `mcpAuthMetadataPath` for the RFC 9728 protected-resource metadata.
+- 3eb8a28: Add `mcpTelemetryRequestRun`, `mcpTelemetryAttributes` and `mcpTelemetryValues`: one SERVER span per MCP request in the OpenTelemetry MCP convention, with `error.type` on a failure and the trace continued from `params._meta`.
+- 1314e93: Make the server cheap for a model to read: one-sentence descriptions, schemas without `pattern`, `default`, `examples` and `title`, no `annotations.title` (breaking: `McpToolAnnotations` loses `title`), and `mcpBudget`, `mcpToolsBudgetCheck`, `mcpResultCompact` and `mcpToolListed` for the byte budgets, result cutting and the listed shape.
+- bfcde75: Add `mcpToolsCreate`, which builds read-only tools from an OpenAPI document, with writes opt-in by `operationId`.
+
+### Patch Changes
+
+- 33def86: Add the request diagram to the README and say that the Template's `mcp` piece now serves the tools.
+- 9de56d2: The request span reads `params._meta` with the same object check the schema code uses, so there is one copy of it; behavior is unchanged.
+- Updated dependencies [e857cc2]
+- Updated dependencies [90e84f7]
+- Updated dependencies [3eb8a28]
+  - @n8io/baseline-authn@10.1.0
+  - @n8io/baseline-telemetry@2.2.0
