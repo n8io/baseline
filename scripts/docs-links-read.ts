@@ -35,23 +35,3 @@ export const docsLinksRead = (markdown: string): DocLink[] => {
 		];
 	});
 };
-
-// GitHub's heading anchors: lower case, punctuation dropped, spaces turned into hyphens.
-export const docsAnchorOf = (heading: string): string =>
-	heading
-		.trim()
-		.toLowerCase()
-		.replace(/`/g, "")
-		.replace(/[^\p{L}\p{N}\s-]/gu, "")
-		.replace(/\s/g, "-");
-
-export const docsAnchorsRead = (markdown: string): Set<string> => {
-	let inFence = false;
-	const anchors = new Set<string>();
-	for (const text of markdown.split("\n")) {
-		if (isFence(text)) inFence = !inFence;
-		const heading = inFence ? null : /^#{1,6}\s+(.*)$/.exec(text);
-		if (heading !== null) anchors.add(docsAnchorOf(heading[1] ?? ""));
-	}
-	return anchors;
-};

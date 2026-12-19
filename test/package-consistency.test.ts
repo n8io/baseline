@@ -1,12 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { packagesReadDirs, packagesReadText } from "./packages-read.ts";
 
 // Packages are written one at a time, so their build and publish settings drift apart unnoticed. This reads every
 // Package's tsconfig, tsdown config and manifest and names each one that left the shared shape.
-const textRead = (path: string): string =>
-	readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-
-const packageDirs = readdirSync(new URL("../packages/", import.meta.url));
+const textRead = packagesReadText;
+const packageDirs = packagesReadDirs;
 
 type Manifest = {
 	devDependencies?: Record<string, string>;

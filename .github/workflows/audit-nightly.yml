@@ -1,0 +1,40 @@
+name: audit-nightly
+
+# The audits that need no agent: dead doc links and URLs, vendor names in built Package types, and scheduled
+# workflows that failed or stopped running (scripts/audit-list.ts). The fast offline ones also run on every pull
+# request as root tests. A failure fails this run and opens or updates one `nightly-audit` issue; a green run closes it.
+on:
+  schedule:
+    - cron: "11 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-nightly
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      # The built types are what the vendor audit reads.
+      - run: pnpm turbo run build --filter='./packages/*'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/audit-nightly.ts "$GITHUB_REPOSITORY" "$GITHUB_STEP_SUMMARY"

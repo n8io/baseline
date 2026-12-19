@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { docsAnchorOf } from "../scripts/docs-anchor-of.ts";
 import { docsLinksCheck } from "../scripts/docs-links-check.ts";
-import { docsAnchorOf, docsLinksRead } from "../scripts/docs-links-read.ts";
+import { docsLinksRead } from "../scripts/docs-links-read.ts";
 import { docsUrlsRead } from "../scripts/docs-urls-read.ts";
 
 // A doc that points at a file, heading or path that moved sends an agent to nothing. The same check runs on every
