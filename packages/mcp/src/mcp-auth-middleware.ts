@@ -25,7 +25,7 @@ export type McpAuthMiddlewareOptions = {
 };
 
 const bearerFrom = (header: string | undefined): string | undefined =>
-	header === undefined ? undefined : /^Bearer ([^\s]+)$/i.exec(header)?.[1];
+	header === undefined ? undefined : /^Bearer +([^\s]+)$/i.exec(header)?.[1];
 
 /**
  * Guards the MCP endpoint. A missing token gets 401 with `WWW-Authenticate: Bearer
@@ -43,6 +43,11 @@ export const mcpAuthMiddlewareCreate = ({
 }: McpAuthMiddlewareOptions): MiddlewareHandler => {
 	mcpAuthRulesCheck("mcpAuthMiddlewareCreate", rules);
 	const state = authnState(authn, "mcpAuthMiddlewareCreate");
+	if (state.audience !== rules.audience) {
+		throw new TypeError(
+			`mcpAuthMiddlewareCreate: authn audience must equal rules.audience "${rules.audience}", found "${state.audience}"`,
+		);
+	}
 	const required = scopes ?? [];
 	return async (c, next) => {
 		const token = bearerFrom(c.req.header("Authorization"));

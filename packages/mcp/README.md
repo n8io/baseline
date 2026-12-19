@@ -43,6 +43,7 @@ const tool: McpTool = {
 | `McpAuthRules`                 | The MCP's `audience`, `resource`, `authorizationServers` and `scopes`.                                                                         |
 | `McpProtectedResourceMetadata` | The body of `/.well-known/oauth-protected-resource/mcp` (RFC 9728).                                                                            |
 | `mcpAuthMiddlewareCreate`      | Hono middleware: 401 with the `WWW-Authenticate` challenge, 403 `insufficient_scope`, else sets `c.var.mcpActor`. Takes the MCP's own `Authn`. |
+| `McpAuthMiddlewareOptions`     | What the middleware takes: `authn`, `rules`, optional `scopes`.                                                                                |
 | `mcpAuthMetadataCreate`        | The metadata body for `rules`.                                                                                                                 |
 | `mcpAuthMetadataPath`          | The well-known path to serve it at.                                                                                                            |
 

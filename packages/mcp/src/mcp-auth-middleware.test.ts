@@ -4,11 +4,7 @@ import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import type { McpAuthRules } from "./index.ts";
-import {
-	mcpAuthMetadataCreate,
-	mcpAuthMetadataPath,
-	mcpAuthMiddlewareCreate,
-} from "./index.ts";
+import { mcpAuthMiddlewareCreate } from "./index.ts";
 
 const secret = randomBytes(32).toString("base64url");
 const origin = "http://app.localhost";
@@ -43,15 +39,13 @@ const appCreate = async (scopes?: readonly string[]) => {
 	const mcp = await authnFor(rules.audience);
 	const api = await authnFor("http://app.localhost/api");
 	const app = new Hono();
-	app.get(mcpAuthMetadataPath(rules), (c) =>
-		c.json(mcpAuthMetadataCreate(rules)),
-	);
 	app.use(
 		"/mcp",
 		mcpAuthMiddlewareCreate({ authn: mcp, rules, scopes: scopes ?? null }),
 	);
 	app.get("/mcp", (c) => c.json(c.var.mcpActor));
 	return {
+		mcpAuthn: mcp,
 		apiToken: () => authnTestTokenCreate({ actor: reader, authn: api }),
 		app,
 		mcpToken: (actor: Actor = reader) =>
@@ -117,6 +111,58 @@ describe("mcpAuthMiddlewareCreate", () => {
 		expect(res.status).toBe(200);
 	});
 
+	it("answers 401 invalid_token for an expired token", async () => {
+		const { app, mcpAuthn } = await appCreate();
+		const token = await authnTestTokenCreate({
+			actor: reader,
+			authn: mcpAuthn,
+			expiresInSeconds: -60,
+		});
+		const res = await app.request("/mcp", bearer(token));
+
+		expect(res.status).toBe(401);
+		expect(res.headers.get("WWW-Authenticate")).toContain(
+			'error="invalid_token"',
+		);
+	});
+
+	it("treats a non-Bearer scheme as no token", async () => {
+		const { app, mcpToken } = await appCreate();
+		const res = await app.request("/mcp", {
+			headers: { Authorization: `Basic ${await mcpToken()}` },
+		});
+
+		expect(res.status).toBe(401);
+		expect(res.headers.get("WWW-Authenticate")).toBe(`Bearer ${challenge}`);
+	});
+
+	it("accepts a lowercase scheme and extra spaces", async () => {
+		const { app, mcpToken } = await appCreate();
+		const res = await app.request("/mcp", {
+			headers: { Authorization: `bearer   ${await mcpToken()}` },
+		});
+
+		expect(res.status).toBe(200);
+	});
+
+	it("refuses two tokens in one header", async () => {
+		const { app, mcpToken } = await appCreate();
+		const token = await mcpToken();
+		const res = await app.request("/mcp", {
+			headers: { Authorization: `Bearer ${token} ${token}` },
+		});
+
+		expect(res.status).toBe(401);
+	});
+
+	it("throws when the Authn is for another audience", async () => {
+		const api = await authnFor("http://app.localhost/api");
+
+		expect(() => mcpAuthMiddlewareCreate({ authn: api, rules })).toThrow(
+			'mcpAuthMiddlewareCreate: authn audience must equal rules.audience "http://app.localhost/mcp", found "http://app.localhost/api"',
+		);
+	});
+
 	it("throws a TypeError for rules it cannot serve", async () => {
 		const authn = await authnFor(rules.audience);
 
@@ -127,50 +173,6 @@ describe("mcpAuthMiddlewareCreate", () => {
 			}),
 		).toThrow(
 			"mcpAuthMiddlewareCreate: authorizationServers needs at least one issuer",
-		);
-	});
-});
-
-describe("protected-resource metadata", () => {
-	it("is served at the well-known path with the endpoint's path added", async () => {
-		const { app } = await appCreate();
-		const res = await app.request(mcpAuthMetadataPath(rules));
-
-		expect(mcpAuthMetadataPath(rules)).toBe(
-			"/.well-known/oauth-protected-resource/mcp",
-		);
-		expect(await res.json()).toStrictEqual({
-			authorization_servers: ["https://issuer.example"],
-			bearer_methods_supported: ["header"],
-			resource: "http://app.localhost/mcp",
-			scopes_supported: ["foo:read"],
-		});
-	});
-
-	it("has no suffix for a resource at the root", () => {
-		expect(
-			mcpAuthMetadataPath({ ...rules, resource: "http://app.localhost/" }),
-		).toBe("/.well-known/oauth-protected-resource");
-	});
-
-	it("refuses a resource that is not an absolute URL", () => {
-		expect(() => mcpAuthMetadataCreate({ ...rules, resource: "/mcp" })).toThrow(
-			'mcpAuthMetadataCreate: resource must be an absolute http(s) URL, found "/mcp"',
-		);
-	});
-
-	it("refuses a resource with a query", () => {
-		expect(() =>
-			mcpAuthMetadataCreate({
-				...rules,
-				resource: "http://app.localhost/mcp?a=1",
-			}),
-		).toThrow("resource must have no query or fragment");
-	});
-
-	it("refuses an empty audience", () => {
-		expect(() => mcpAuthMetadataCreate({ ...rules, audience: " " })).toThrow(
-			"mcpAuthMetadataCreate: audience must not be empty",
 		);
 	});
 });

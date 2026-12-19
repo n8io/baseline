@@ -71,6 +71,7 @@ export const authnCreate = async (options: AuthnOptions): Promise<Authn> => {
 	if (options.issuerUrl === memoryIssuerUrl) {
 		const { issuer, key } = authnMemoryIssuerCreate(options);
 		return authnFromState({
+			audience: options.audience,
 			clientId: options.clientId,
 			cookieKey,
 			issuer,
@@ -85,6 +86,7 @@ export const authnCreate = async (options: AuthnOptions): Promise<Authn> => {
 	}
 	const { issuer, issuerId, jwks } = await authnOidcIssuerCreate(options);
 	return authnFromState({
+		audience: options.audience,
 		clientId: options.clientId,
 		cookieKey,
 		issuer,

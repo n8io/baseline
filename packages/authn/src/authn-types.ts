@@ -140,6 +140,8 @@ export type Authn = { readonly [authnBrand]: true };
 
 /** What an authn adapter (the routes and middleware of `@n8io/baseline-authn-server`) reaches through an Authn, by `authnState`. */
 export type AuthnState = {
+	/** The `aud` every access token must carry, as `authnCreate` was given. */
+	readonly audience: string;
 	readonly clientId: string;
 	readonly cookieKey: Uint8Array;
 	readonly issuer: AuthnMemoryIssuer | AuthnOidcIssuer;
