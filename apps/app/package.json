@@ -83,7 +83,7 @@
 		"class-variance-authority": "^0.7.1",
 		"cn": "^0.5.2",
 		"drizzle-orm": "1.0.0-rc.6",
-		"hono": "^4.13.23",
+		"hono": "^5.0.1",
 		"hono-rate-limiter": "0.5.4",
 		"import-in-the-middle": "^3.7.2",
 		"pg": "^8.23.1",
