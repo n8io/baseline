@@ -29,7 +29,7 @@ describe("telemetry hygiene from the production build", () => {
 		expect(
 			telemetryHygieneProblems({
 				metrics: journey.receiver.metrics(),
-				signals: otlpReceiverSignals(journey.server, journey.receiver),
+				texts: otlpReceiverSignals(journey.server, journey.receiver),
 				spans: journey.receiver.spans(),
 			}),
 		).toEqual([]);

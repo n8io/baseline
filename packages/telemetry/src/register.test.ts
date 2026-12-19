@@ -277,7 +277,7 @@ describe("@n8io/baseline-telemetry/register", () => {
 			const { fixture, spans } = redisSetup();
 			const { code } = await fixture.go();
 			expect(code).toBe(0);
-			expect(telemetryRedisCommandTexts(spans)).toEqual(["GET inside"]);
+			expect(telemetryRedisCommandTexts(spans)).toEqual(["GET"]);
 		});
 	});
 

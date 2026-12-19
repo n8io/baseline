@@ -1,4 +1,4 @@
-// The personal-data and secret shapes a telemetry signal must never hold, found without knowing the value in advance:
+// The personal-data and secret shapes a telemetry export must never hold, found without knowing the value in advance:
 // the canary tests plant known values, this finds the ones nobody planted.
 const luhnPasses = (digits: string): boolean => {
 	let sum = 0;

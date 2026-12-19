@@ -11,14 +11,14 @@ const literalPattern = /'[^']*'|\b\d{5,}\b/;
 // Instrumentation names these after the Redis client, not by the span-name convention; the Packages do not own them.
 const instrumentedNames = /^redis-[A-Za-z]+$/;
 
-/** Every way the spans, metrics and signal text an app sent break the OpenTelemetry naming rules or hold personal data. */
+/** Every way the spans, metrics and exported text an app sent break the OpenTelemetry naming rules or hold personal data. */
 export const telemetryHygieneProblems = ({
 	metrics,
-	signals,
+	texts,
 	spans,
 }: {
 	metrics: readonly OtlpMetric[];
-	signals: Readonly<Record<string, string>>;
+	texts: Readonly<Record<string, string>>;
 	spans: readonly OtlpSpan[];
 }): string[] => {
 	const attributes = spans.flatMap((span) => span.attributes);
@@ -46,8 +46,8 @@ export const telemetryHygieneProblems = ({
 					() =>
 						"db.query.text holds a literal value; a statement carries $1 placeholders only",
 				),
-			...Object.entries(signals).flatMap(([signal, text]) =>
-				telemetryShapesFind(text).map((shape) => `${signal} holds a ${shape}`),
+			...Object.entries(texts).flatMap(([name, text]) =>
+				telemetryShapesFind(text).map((shape) => `${name} holds a ${shape}`),
 			),
 		]),
 	].filter((problem) => problem !== undefined);
