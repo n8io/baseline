@@ -24,6 +24,8 @@ Values: startup `/livez` every 2 s, 30 failures allowed; readiness `/readyz` eve
 
 The image also carries a Docker `HEALTHCHECK` on `/livez` for plain `docker run` and compose; Kubernetes ignores it and uses the probes above.
 
+Pin the app image in `deploy/kubernetes.yaml` as `repo:tag@sha256:<digest>` once your release pushes it: a tag can move, a digest cannot. The otel-lgtm digest in `compose.yaml` was checked against its `0.40.0` tag in the registry.
+
 ## Pool sizing
 
 Every process opens at most `DATABASE_POOL_MAX` Postgres connections (unset: 10 in a Server, 5 in a Worker). The queue shares that pool. A Worker runs at most pool max minus 1 Events and Schedule runs at once, whatever its number of Event handlers, so raise `DATABASE_POOL_MAX` on Workers to run more per pod.
