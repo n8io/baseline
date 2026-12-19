@@ -1,6 +1,6 @@
 import { trace } from "@opentelemetry/api";
 import type { MiddlewareHandler } from "hono";
-import { routePath } from "hono/route";
+import { httpRoutePath } from "./http-route-path.ts";
 
 /**
  * `app.use(httpRouteName)`: names the HTTP server span after the route that answered
@@ -9,7 +9,7 @@ import { routePath } from "hono/route";
  */
 export const httpRouteName: MiddlewareHandler = async (c, next) => {
 	await next();
-	const route = routePath(c);
+	const route = httpRoutePath(c);
 	if (route.endsWith("*")) return;
 	const span = trace.getActiveSpan();
 	span?.updateName(`${c.req.method} ${route}`);

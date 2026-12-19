@@ -5,6 +5,7 @@ import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { httpLoggerDefault as logger } from "./http-logger-default.ts";
 import { httpProblemCreate, httpProblemHeaders } from "./http-problem.ts";
+import { httpRoutePath } from "./http-route-path.ts";
 
 type HttpStatusError = { httpStatus: ContentfulStatusCode; type: string };
 
@@ -78,7 +79,7 @@ export const httpErrorHandleCreate = (
 			{
 				err: error,
 				"http.response.status_code": 500,
-				"http.route": c.req.routePath,
+				"http.route": httpRoutePath(c),
 			},
 			"Request failed; answered 500 InternalError",
 		);
