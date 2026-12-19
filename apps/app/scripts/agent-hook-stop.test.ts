@@ -42,9 +42,16 @@ const failing = () => ({
 });
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
-import.meta.glob(["./agent-hook-stop.ts", "./agent-hook-stop-is-changed.ts"], {
-	query: "?raw",
-});
+import.meta.glob(
+	[
+		"./agent-hook-stop.ts",
+		"./agent-hook-stop-is-changed.ts",
+		"./agent-hook-git-out.ts",
+	],
+	{
+		query: "?raw",
+	},
+);
 
 // Each fixture repo is built once, before the tests, so the git spawns (slow on a busy runner) sit in
 // the hook and not inside a test's 5 s limit. A test then copies the directory instead of spawning git.

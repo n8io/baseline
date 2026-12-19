@@ -12,6 +12,7 @@ import.meta.glob(
 		"./agent-hook-push.ts",
 		"./agent-hook-review-record.ts",
 		"./agent-hook-review-state.ts",
+		"./agent-hook-git-out.ts",
 		"./agent-hook-origin-head-set.ts",
 	],
 	{ query: "?raw" },

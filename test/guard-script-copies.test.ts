@@ -9,6 +9,7 @@ import { repoRoot } from "./repo-root.ts";
 // imports, a different turbo run) and are not listed.
 const copies = [
 	"agent-hook-format.ts",
+	"agent-hook-git-out.ts",
 	"agent-hook-input-parse.ts",
 	"agent-hook-input-read.ts",
 	"agent-hook-origin-head-set.ts",
