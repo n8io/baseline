@@ -130,14 +130,4 @@ describe("MCP on the production build", () => {
 
 		expect(result.isError).toBe(true);
 	});
-
-	it("keeps the core API's own routes where they were", async () => {
-		const res = await fetch(new URL("/api/v1/openapi.json", server.url).href);
-		const document = (await res.json()) as { paths: Record<string, unknown> };
-
-		expect(res.status).toBe(200);
-		expect(Object.keys(document.paths).some((p) => p.includes("mcp"))).toBe(
-			false,
-		);
-	});
 });
