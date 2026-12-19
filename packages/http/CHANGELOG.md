@@ -1,5 +1,11 @@
 # @n8io/baseline-http
 
+## 8.1.0
+
+### Minor Changes
+
+- e6d5cf4: Support Hono 5: `httpRouteName` and `httpErrorHandle` read the answering route's pattern through `hono/route` instead of the removed `c.req.routePath`.
+
 ## 8.0.0
 
 ### Major Changes
