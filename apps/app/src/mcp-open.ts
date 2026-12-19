@@ -18,6 +18,7 @@ import {
 	mcpToolsCreate,
 } from "@n8io/baseline-mcp";
 import type { MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { ContextMounts } from "./contexts.ts";
 import { type McpOpenApi, mcpOpenCallRun } from "./mcp-open-call.ts";
 import type { McpOpenJson } from "./mcp-open-operation.ts";
@@ -48,6 +49,12 @@ export const mcpOpenRulesCreate = ({
 	env: McpOpenEnv;
 	scopes: readonly string[];
 }): McpAuthRules => {
+	// The audience is the URL the route answers at, so a base path would make them differ.
+	if (new URL(env.APP_URL).pathname !== "/") {
+		throw new TypeError(
+			`mcpOpenRulesCreate: APP_URL must be an origin with no path, found "${env.APP_URL}"`,
+		);
+	}
 	const resource = new URL(mcpOpenPath, env.APP_URL).href;
 	return {
 		audience: resource,
@@ -151,6 +158,7 @@ export const mcpOpenRoutesCreate = ({
 
 	const endpoint = httpRouterCreate();
 	endpoint.use("*", originGuardCreate(origin));
+	endpoint.use("*", bodyLimit({ maxSize: 1024 * 1024 }));
 	endpoint.use("*", mcpAuthMiddlewareCreate({ authn, rules }));
 	// The limiter keys on `actor`, which the API's own sign-in sets; here the MCP's does.
 	endpoint.use("*", async (c, next) => {

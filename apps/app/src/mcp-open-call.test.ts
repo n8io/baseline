@@ -1,7 +1,11 @@
 import type { Actor } from "@n8io/baseline-authn";
 import type { McpTool } from "@n8io/baseline-mcp";
 import { describe, expect, it } from "vitest";
-import { type McpOpenApi, mcpOpenCallRun } from "./mcp-open-call.ts";
+import {
+	type McpOpenApi,
+	McpOpenCallArgumentError,
+	mcpOpenCallRun,
+} from "./mcp-open-call.ts";
 
 const actor: Actor = { id: "u1", kind: "user", scopes: [] };
 const document = {
@@ -130,5 +134,10 @@ describe("mcpOpenCallRun", () => {
 				path: "/api/v1/foos/{fooId}",
 			}),
 		).rejects.toThrow(TypeError);
+		for (const fooId of ["..", ".", ""]) {
+			await expect(
+				run({ args: { fooId }, method: "GET", path: "/api/v1/foos/{fooId}" }),
+			).rejects.toThrow(McpOpenCallArgumentError);
+		}
 	});
 });

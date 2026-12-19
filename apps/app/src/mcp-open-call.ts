@@ -21,6 +21,9 @@ export type McpOpenCallResult = {
 	readonly text: string;
 };
 
+/** An argument the tool cannot use; its message is safe to show the client. */
+export class McpOpenCallArgumentError extends TypeError {}
+
 const noBody = new Set(["DELETE", "GET", "HEAD"]);
 
 const isPrimitive = (value: unknown): value is boolean | number | string =>
@@ -40,8 +43,16 @@ const pathFill = ({
 			const name = /^\{(.+)\}$/.exec(segment)?.[1];
 			if (name === undefined) return segment;
 			const value = args[name];
-			if (!isPrimitive(value)) {
-				throw new TypeError(`the argument "${name}" is required`);
+			if (!isPrimitive(value) || String(value) === "") {
+				throw new McpOpenCallArgumentError(
+					`the argument "${name}" is required`,
+				);
+			}
+			// A dot segment would climb out of the operation's path, to a route that is not a tool.
+			if (/^\.{1,2}$/.test(String(value))) {
+				throw new McpOpenCallArgumentError(
+					`the argument "${name}" must not be "." or ".."`,
+				);
 			}
 			return encodeURIComponent(String(value));
 		})
@@ -60,7 +71,7 @@ const queryOf = (entries: readonly [string, unknown][]): URLSearchParams =>
 /**
  * Calls `tool`'s operation. Its path arguments fill the path, its query parameters go in the query
  * (and every other argument of a body-less method too), and the rest is the JSON body. Throws a
- * `TypeError` for a missing path argument, which the caller reports as a failed call.
+ * `TypeError` for a missing or dot path argument, which the caller reports as a failed call.
  */
 export const mcpOpenCallRun = async ({
 	actor,

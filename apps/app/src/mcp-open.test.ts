@@ -105,6 +105,18 @@ const call = (name: string, args: unknown) => ({
 });
 
 describe("mcpOpenRulesCreate", () => {
+	it("refuses an APP_URL with a path", () => {
+		expect(() =>
+			mcpOpenRulesCreate({
+				env: {
+					APP_URL: "https://x.example/base",
+					AUTHN_ISSUER_URL: "memory://",
+				},
+				scopes: [],
+			}),
+		).toThrow("origin with no path");
+	});
+
 	it("makes the endpoint's own URL its audience and resource, built with the URL API", () => {
 		expect(rules).toEqual({
 			audience: "http://app.localhost/mcp",

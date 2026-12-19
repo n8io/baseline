@@ -1,5 +1,6 @@
 import type { McpTool } from "@n8io/baseline-mcp";
 import { describe, expect, it } from "vitest";
+import { McpOpenCallArgumentError } from "./mcp-open-call.ts";
 import {
 	type McpOpenServer,
 	mcpOpenRpcAnswerCreate,
@@ -113,7 +114,7 @@ describe("mcpOpenRpcAnswerCreate", () => {
 		const typed = await send(
 			request("tools/call", { name: "fooGet" }),
 			async () => {
-				throw new TypeError('the argument "fooId" is required');
+				throw new McpOpenCallArgumentError('the argument "fooId" is required');
 			},
 		);
 		const other = await send(

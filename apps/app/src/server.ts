@@ -268,10 +268,13 @@ const serverCreate = async () => {
 				memoryUsers: authnMemoryUsersCreate(scopes),
 				memoryIssuerAllowed: envLocal,
 			}),
-			documentGet: async () =>
-				(await app.request(apiPathsOpenapi)).json() as Promise<
-					Record<string, unknown>
-				>,
+			documentGet: async () => {
+				const res = await app.request(apiPathsOpenapi);
+				if (!res.ok) {
+					throw new Error(`The OpenAPI document answered ${res.status}`);
+				}
+				return (await res.json()) as Record<string, unknown>;
+			},
 			mounts: mounts.flatMap((m) => m.routes),
 			name: packageJson.name,
 			origin: ENV.APP_URL,

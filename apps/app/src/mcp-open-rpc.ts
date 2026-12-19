@@ -1,7 +1,10 @@
 // The MCP's JSON-RPC 2.0 messages over Streamable HTTP (revisions 2025-03-26, 2025-06-18 and
 // 2025-11-25), stateless: no session, no stream, one JSON answer per request. Part of the `mcp` Piece.
 import type { McpTool } from "@n8io/baseline-mcp";
-import type { McpOpenCallResult } from "./mcp-open-call.ts";
+import {
+	McpOpenCallArgumentError,
+	type McpOpenCallResult,
+} from "./mcp-open-call.ts";
 import type { McpOpenJson } from "./mcp-open-operation.ts";
 
 /** Newest first: the one `initialize` answers when the client names none of them. */
@@ -13,7 +16,7 @@ export const mcpOpenRpcProtocolVersions = [
 
 /** What the server behind the messages is and does. */
 export type McpOpenServer = {
-	/** Runs one tool as the signed-in Actor; throws a `TypeError` for arguments it cannot use. */
+	/** Runs one tool as the signed-in Actor; throws a `McpOpenCallArgumentError` for arguments it cannot use. */
 	call: (input: {
 		args: McpOpenJson;
 		tool: McpTool;
@@ -95,7 +98,7 @@ const toolCall = async ({
 		.call({ args: args ?? {}, tool })
 		.catch(
 			(error: unknown): McpOpenCallResult =>
-				error instanceof TypeError
+				error instanceof McpOpenCallArgumentError
 					? { isError: true, text: error.message }
 					: { isError: true, text: "The tool could not run." },
 		);
