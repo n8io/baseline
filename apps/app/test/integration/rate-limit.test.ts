@@ -50,7 +50,7 @@ const clientIp = (): string => `198.51.${randomInt(256)}.${randomInt(256)}`;
 describe("the rate limits", () => {
 	it("counts a trusted proxy's client IP, and answers 429 with headers past the limit", async () => {
 		const client = clientIp();
-		const otherClient = `${client}0`;
+		const otherClient = `203.0.${randomInt(256)}.${randomInt(256)}`;
 		const statuses: number[] = [];
 		for (let sent = 0; sent < 2; sent += 1) {
 			statuses.push((await apiRead(behindProxy, client)).status);
