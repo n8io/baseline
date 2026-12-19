@@ -51,4 +51,57 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 			"mcpAuthMetadataCreate: audience must not be empty",
 		);
 	});
+
+	it("keeps every segment of a resource's path", () => {
+		expect(
+			mcpAuthMetadataPath({
+				...rules,
+				resource: "http://app.localhost/a/b/mcp",
+			}),
+		).toBe("/.well-known/oauth-protected-resource/a/b/mcp");
+	});
+
+	it("names the caller in the error of a path it refuses", () => {
+		expect(() => mcpAuthMetadataPath({ ...rules, audience: " " })).toThrow(
+			"mcpAuthMetadataPath: audience must not be empty",
+		);
+	});
+
+	it("refuses a resource that is not http or https", () => {
+		expect(() =>
+			mcpAuthMetadataCreate({ ...rules, resource: "ftp://app.localhost/mcp" }),
+		).toThrow(
+			'mcpAuthMetadataCreate: resource must be an absolute http(s) URL, found "ftp://app.localhost/mcp"',
+		);
+	});
+
+	it("refuses a resource with a fragment", () => {
+		expect(() =>
+			mcpAuthMetadataCreate({
+				...rules,
+				resource: "http://app.localhost/mcp#x",
+			}),
+		).toThrow(
+			'mcpAuthMetadataCreate: resource must have no query or fragment, found "http://app.localhost/mcp#x"',
+		);
+	});
+
+	it("refuses an issuer that is not an absolute http or https URL", () => {
+		for (const server of ["ftp://issuer.example", "issuer.example"]) {
+			expect(() =>
+				mcpAuthMetadataCreate({ ...rules, authorizationServers: [server] }),
+			).toThrow(
+				`mcpAuthMetadataCreate: authorizationServers must be absolute http(s) URLs, found "${server}"`,
+			);
+		}
+	});
+
+	it("refuses a second issuer that is not a URL even when the first is", () => {
+		expect(() =>
+			mcpAuthMetadataCreate({
+				...rules,
+				authorizationServers: ["https://issuer.example", "nope"],
+			}),
+		).toThrow('found "nope"');
+	});
 });

@@ -269,6 +269,256 @@ describe("mcpToolsCreate", () => {
 			/operationId must be 1 to 128 characters of A-Z a-z 0-9 _ - \. , found "get x"/,
 		);
 	});
+
+	describe("one operation at a time", () => {
+		const readMethods = ["get", "head", "query"];
+		const toolOf = (
+			operation: Record<string, unknown>,
+			options: { method?: string; pathItem?: Record<string, unknown> } = {},
+		) => {
+			const method = options.method ?? "get";
+			const [tool] = mcpToolsCreate({
+				document: {
+					paths: {
+						"/x": {
+							...options.pathItem,
+							[method]: { operationId: "xOp", ...operation },
+						},
+					},
+				},
+				policy: {
+					writes: readMethods.includes(method) ? [] : ["xOp"],
+				},
+			});
+			return tool;
+		};
+
+		it("lists a required query parameter and leaves an optional one out", () => {
+			const tool = toolOf({
+				parameters: [
+					{
+						in: "query",
+						name: "must",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						in: "query",
+						name: "may",
+						required: false,
+						schema: { type: "string" },
+					},
+					{ in: "query", name: "bare", schema: { type: "string" } },
+				],
+			});
+
+			expect(tool?.inputSchema["required"]).toStrictEqual(["must"]);
+			expect(Object.keys(tool?.inputSchema["properties"] ?? {})).toStrictEqual([
+				"must",
+				"may",
+				"bare",
+			]);
+		});
+
+		it("lists a path parameter as required even without the flag", () => {
+			const tool = toolOf({
+				parameters: [{ in: "path", name: "id", schema: { type: "string" } }],
+			});
+
+			expect(tool?.inputSchema["required"]).toStrictEqual(["id"]);
+		});
+
+		it("takes parameters from the path item and the operation, path item first", () => {
+			const tool = toolOf(
+				{ parameters: [{ in: "query", name: "own", required: true }] },
+				{
+					pathItem: {
+						parameters: [{ in: "query", name: "shared", required: true }],
+					},
+				},
+			);
+
+			expect(tool?.inputSchema["required"]).toStrictEqual(["shared", "own"]);
+		});
+
+		it("ignores a path item key that is not an operation", () => {
+			const tool = toolOf(
+				{},
+				{ pathItem: { description: "Many", summary: "Many", servers: [] } },
+			);
+
+			expect(tool?.name).toBe("xOp");
+		});
+
+		it("carries a parameter's description and nothing else when it has none", () => {
+			const tool = toolOf({
+				parameters: [
+					{
+						description: "How many",
+						in: "query",
+						name: "n",
+						schema: { type: "integer" },
+					},
+					{ in: "query", name: "m", schema: { type: "integer" } },
+					{
+						description: 5,
+						in: "query",
+						name: "o",
+						schema: { type: "integer" },
+					},
+				],
+			});
+
+			expect(tool?.inputSchema["properties"]).toStrictEqual({
+				m: { type: "integer" },
+				n: { description: "How many", type: "integer" },
+				o: { type: "integer" },
+			});
+		});
+
+		it("makes a parameter with no schema an empty schema", () => {
+			const tool = toolOf({ parameters: [{ in: "query", name: "n" }] });
+
+			expect(tool?.inputSchema["properties"]).toStrictEqual({ n: {} });
+		});
+
+		it("has no properties and no required for an operation with no input", () => {
+			expect(toolOf({})?.inputSchema).toStrictEqual({
+				additionalProperties: false,
+				properties: {},
+				type: "object",
+			});
+		});
+
+		const body = (required: unknown, schema: unknown = { type: "string" }) => ({
+			requestBody: { content: { "application/json": { schema } }, required },
+		});
+
+		it("requires a body that is not an object only when the body is required", () => {
+			expect(toolOf(body(true), { method: "post" })?.inputSchema).toStrictEqual(
+				{
+					additionalProperties: false,
+					properties: { body: { type: "string" } },
+					required: ["body"],
+					type: "object",
+				},
+			);
+			expect(
+				toolOf(body(false), { method: "post" })?.inputSchema["required"],
+			).toBeUndefined();
+			expect(
+				toolOf(body("yes"), { method: "post" })?.inputSchema["required"],
+			).toBeUndefined();
+		});
+
+		it("requires nothing for a required body that has no content", () => {
+			const tool = toolOf(
+				{ requestBody: { required: true } },
+				{ method: "post" },
+			);
+
+			expect(tool?.inputSchema).toStrictEqual({
+				additionalProperties: false,
+				properties: {},
+				type: "object",
+			});
+		});
+
+		it("takes the first media type that holds an object", () => {
+			const tool = toolOf(
+				{
+					requestBody: {
+						content: {
+							"text/plain": "not an object",
+							"application/json": { schema: { type: "integer" } },
+						},
+					},
+				},
+				{ method: "post" },
+			);
+
+			expect(tool?.inputSchema["properties"]).toStrictEqual({
+				body: { type: "integer" },
+			});
+		});
+
+		it("keeps only the string names in a body's required list, after the parameters", () => {
+			const tool = toolOf(
+				{
+					parameters: [{ in: "query", name: "q", required: true }],
+					requestBody: {
+						content: {
+							"application/json": {
+								schema: {
+									properties: { a: {}, b: {} },
+									required: ["a", 5, null, "b"],
+									type: "object",
+								},
+							},
+						},
+					},
+				},
+				{ method: "post" },
+			);
+
+			expect(tool?.inputSchema["required"]).toStrictEqual(["q", "a", "b"]);
+		});
+
+		it("names the operation's description, summary first, skipping an empty one", () => {
+			expect(
+				toolOf({ description: "Long", summary: "Short" })?.description,
+			).toBe("Short");
+			expect(toolOf({ description: "Long", summary: "" })?.description).toBe(
+				"Long",
+			);
+			expect(toolOf({ description: "Long", summary: 3 })?.description).toBe(
+				"Long",
+			);
+			expect(toolOf({ description: "", summary: "" })?.description).toBe("xOp");
+			expect(toolOf({})?.description).toBe("xOp");
+		});
+
+		it("marks each write method by what it does", () => {
+			const hints = (method: string) => {
+				const { destructiveHint, idempotentHint } =
+					toolOf({}, { method })?.annotations ?? {};
+				return { destructiveHint, idempotentHint };
+			};
+
+			expect(hints("delete")).toStrictEqual({
+				destructiveHint: true,
+				idempotentHint: true,
+			});
+			expect(hints("put")).toStrictEqual({
+				destructiveHint: false,
+				idempotentHint: true,
+			});
+			expect(hints("patch")).toStrictEqual({
+				destructiveHint: false,
+				idempotentHint: false,
+			});
+			expect(hints("post")).toStrictEqual({
+				destructiveHint: false,
+				idempotentHint: false,
+			});
+		});
+
+		it("makes head and query reads and the four writes writes", () => {
+			const access = (method: string) => toolOf({}, { method })?.access;
+
+			expect(["head", "query", "get"].map(access)).toStrictEqual([
+				"read",
+				"read",
+				"read",
+			]);
+			expect(["delete", "patch", "post", "put"].map(access)).toStrictEqual([
+				"write",
+				"write",
+				"write",
+				"write",
+			]);
+		});
+	});
 });
 
 describe("mcpToolsCreate budget", () => {

@@ -175,4 +175,53 @@ describe("mcpAuthMiddlewareCreate", () => {
 			"mcpAuthMiddlewareCreate: authorizationServers needs at least one issuer",
 		);
 	});
+
+	it("answers a missing token with the unauthorized body", async () => {
+		const { app } = await appCreate();
+		const res = await app.request("/mcp");
+
+		expect(await res.json()).toStrictEqual({ error: "unauthorized" });
+	});
+
+	it("answers a bad token with the invalid_token body", async () => {
+		const { app } = await appCreate();
+		const res = await app.request("/mcp", bearer("nonsense"));
+
+		expect(await res.json()).toStrictEqual({ error: "invalid_token" });
+	});
+
+	it("answers a missing scope with the insufficient_scope body", async () => {
+		const { app, mcpToken } = await appCreate(["foo:write"]);
+		const res = await app.request("/mcp", bearer(await mcpToken()));
+
+		expect(await res.json()).toStrictEqual({ error: "insufficient_scope" });
+	});
+
+	it("needs every required scope, not one of them", async () => {
+		const { app, mcpToken } = await appCreate(["foo:read", "foo:write"]);
+		const res = await app.request("/mcp", bearer(await mcpToken()));
+
+		expect(res.status).toBe(403);
+		expect(res.headers.get("WWW-Authenticate")).toContain(
+			'scope="foo:read foo:write"',
+		);
+	});
+
+	it("reads the scheme only at the start of the header", async () => {
+		const { app, mcpToken } = await appCreate();
+		const res = await app.request("/mcp", {
+			headers: { Authorization: `x Bearer ${await mcpToken()}` },
+		});
+
+		expect(res.status).toBe(401);
+	});
+
+	it("refuses an Authn that did not come from authnCreate and names the caller", () => {
+		expect(() =>
+			mcpAuthMiddlewareCreate({
+				authn: {} as Parameters<typeof mcpAuthMiddlewareCreate>[0]["authn"],
+				rules,
+			}),
+		).toThrow("mcpAuthMiddlewareCreate: authn must come from authnCreate");
+	});
 });

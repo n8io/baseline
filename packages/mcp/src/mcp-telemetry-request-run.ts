@@ -1,14 +1,12 @@
 import { telemetrySpanFailedSet } from "@n8io/baseline-telemetry/span";
 import { telemetrySpanServerRun } from "@n8io/baseline-telemetry/span-server";
+import { mcpSchemaIsObject } from "./mcp-schema-is-object.ts";
 import { mcpTelemetryAttributes } from "./mcp-telemetry-attributes.ts";
 import {
 	mcpTelemetryMethods,
 	mcpTelemetryMethodsOther,
 } from "./mcp-telemetry-methods.ts";
 import { mcpTelemetryValues } from "./mcp-telemetry-values.ts";
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
  * Runs `work`, the answer to one MCP request, in a SERVER span named `{method} {target}`: the
@@ -64,7 +62,7 @@ export const mcpTelemetryRequestRun = <T>({
 				? { [mcpTelemetryAttributes.requestId]: String(id) }
 				: {}),
 		},
-		carrier: isObject(meta) ? meta : null,
+		carrier: mcpSchemaIsObject(meta) ? meta : null,
 		name: toolName === null ? known : `${known} ${toolName}`,
 		work: async () => {
 			const answer = await work();
