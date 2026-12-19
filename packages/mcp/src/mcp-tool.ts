@@ -10,14 +10,31 @@ export type McpToolInputSchema = {
 };
 
 /**
+ * The MCP spec's `ToolAnnotations`, filled in from the operation's HTTP method: a read has
+ * `readOnlyHint` true; a write has it false, `destructiveHint` true only for `DELETE`, and
+ * `idempotentHint` true for `PUT` and `DELETE`. `openWorldHint` is always false: a tool only
+ * calls the API it came from.
+ */
+export type McpToolAnnotations = {
+	readonly destructiveHint?: boolean;
+	readonly idempotentHint?: boolean;
+	readonly openWorldHint: false;
+	readonly readOnlyHint: boolean;
+	readonly title: string;
+};
+
+/**
  * One tool a client can call. The name is the operation's `operationId`, which is its Use case
  * name, so a tool and the API operation it wraps always share one word. The tool calls that
  * operation as the signed-in Actor and holds no rule of its own.
  */
 export type McpTool = {
 	readonly access: McpToolAccess;
+	/** Hints a client may show or use, never trusts (MCP `ToolAnnotations`). */
+	readonly annotations: McpToolAnnotations;
 	readonly description: string;
 	readonly inputSchema: McpToolInputSchema;
+	/** 1 to 128 characters of `A-Z a-z 0-9 _ - .`, as the MCP spec says a tool name should be. */
 	readonly name: string;
 	/**
 	 * The API operation the tool wraps: its upper-case HTTP `method` (`QUERY` for a read with input)

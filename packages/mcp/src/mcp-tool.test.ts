@@ -5,6 +5,11 @@ describe("MCP tool types", () => {
 	it("keeps a tool read-only or write and nothing else", () => {
 		const tool: McpTool = {
 			access: "read",
+			annotations: {
+				openWorldHint: false,
+				readOnlyHint: true,
+				title: "Finds a foo",
+			},
 			description: "Finds a foo",
 			inputSchema: { type: "object" },
 			name: "fooFind",

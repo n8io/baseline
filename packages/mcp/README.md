@@ -38,7 +38,8 @@ const tools = mcpToolsCreate({ document, policy: { writes: ["fooCreate"] } });
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `mcpToolsCreate`               | Builds the sorted tools from an OpenAPI document; throws `TypeError` on a bad document or a `writes` typo.                                     |
 | `McpToolsOptions`              | `document` and optional `policy`.                                                                                                              |
-| `McpTool`                      | A tool: `name`, `description`, `inputSchema`, `access`, `operation` (`method`, `path`).                                                        |
+| `McpTool`                      | A tool: `name`, `description`, `inputSchema`, `annotations`, `access`, `operation` (`method`, `path`).                                         |
+| `McpToolAnnotations`           | The MCP spec's tool annotations: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` (always `false`) and `title`.            |
 | `McpToolAccess`                | `"read"` or `"write"`.                                                                                                                         |
 | `McpToolInputSchema`           | The JSON Schema of a tool's input, copied from the OpenAPI document's request body or parameters.                                              |
 | `McpToolPolicy`                | `writes`: the `operationId`s opted in as write tools; empty by default.                                                                        |
