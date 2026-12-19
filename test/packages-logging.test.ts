@@ -21,27 +21,48 @@ const sourcesList = (directory: string): string[] =>
 
 type Call = { file: string; level: string; text: string };
 
-const callsList = (): Call[] =>
-	readdirSync(root)
-		.filter((name) =>
-			statSync(join(root, name, "src"), {
-				throwIfNoEntry: false,
-			})?.isDirectory(),
-		)
-		.flatMap((name) => sourcesList(join(root, name, "src")))
-		.flatMap((path) => {
-			const source = readFileSync(path, "utf8");
-			const file = path.slice(root.length + 1);
-			return [
-				...source.matchAll(
-					/\b(?:logger\(\)|logger|log|out)\.(info|debug|warn|error)\(([^;]*?)\);/gs,
+const stringsStrip = (text: string): string =>
+	text.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
+
+// The call's text up to its closing paren, with string literals blanked so a message never counts as code.
+const callEnd = (source: string, from: number): number => {
+	let depth = 1;
+	for (let at = from; at < source.length; at += 1) {
+		const char = source[at];
+		if (char === '"' || char === "'" || char === "`") {
+			const close = source.indexOf(char, at + 1);
+			at = close === -1 ? source.length : close;
+		} else if (char === "(") depth += 1;
+		else if (char === ")" && --depth === 0) return at;
+	}
+	return source.length;
+};
+
+const calls: Call[] = readdirSync(root)
+	.filter((name) =>
+		statSync(join(root, name, "src"), { throwIfNoEntry: false })?.isDirectory(),
+	)
+	.flatMap((name) => sourcesList(join(root, name, "src")))
+	.flatMap((path) => {
+		const source = readFileSync(path, "utf8");
+		const file = path.slice(root.length + 1);
+		return [
+			...source.matchAll(
+				/\b(?:logger\(\)|logger|log|out)\??\.(info|debug|warn|error)\(/g,
+			),
+		].map((match) => ({
+			file,
+			level: match[1] ?? "",
+			text: stringsStrip(
+				source.slice(
+					match.index + match[0].length,
+					callEnd(source, match.index + match[0].length),
 				),
-			].map((match) => ({
-				file,
-				level: match[1] ?? "",
-				text: match[2] ?? "",
-			}));
-		});
+			),
+		}));
+	});
+
+const callsList = (): Call[] => calls;
 
 // Info and debug are for events a person reads while troubleshooting a boot or a stop, never for a request path. Add a line here only with a reason.
 const quietAllowed = new Set([
