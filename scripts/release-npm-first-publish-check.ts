@@ -19,14 +19,23 @@ export const releaseNpmFirstPublishCheckMissing = async ({
 export const releaseNpmFirstPublishCheckMessage = (missing: string[]): string =>
 	`${missing.join(", ")} not on npmjs yet. A person must publish each once and add its trusted publisher before this release merges: see "Package not on npm yet" in docs/agents/release.md.`;
 
+// 404 is the only answer that means "not on npmjs"; any other failure is the registry's, not the Package's.
+export const releaseNpmFirstPublishCheckIsOnNpm = (status: number): boolean => {
+	if (status === 404) return false;
+	if (status >= 200 && status < 300) return true;
+	throw new Error(`npmjs answered ${status}; try again`);
+};
+
 if (import.meta.main) {
 	const missing = await releaseNpmFirstPublishCheckMissing({
 		exists: async (name) =>
-			(
-				await fetch(new URL(name, "https://registry.npmjs.org/"), {
-					method: "HEAD",
-				})
-			).ok,
+			releaseNpmFirstPublishCheckIsOnNpm(
+				(
+					await fetch(new URL(name, "https://registry.npmjs.org/"), {
+						method: "HEAD",
+					})
+				).status,
+			),
 		names: releaseVerifyPackagesRead(process.cwd()).map(({ name }) => name),
 	});
 	if (missing.length > 0)

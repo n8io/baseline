@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	releaseNpmFirstPublishCheckIsOnNpm,
 	releaseNpmFirstPublishCheckMessage,
 	releaseNpmFirstPublishCheckMissing,
 } from "../scripts/release-npm-first-publish-check.ts";
@@ -29,5 +30,11 @@ describe("release-npm-first-publish-check", () => {
 		expect(
 			releaseNpmFirstPublishCheckMessage(["@n8io/baseline-new"]),
 		).toContain("docs/agents/release.md");
+	});
+
+	it("counts only a 404 as missing and fails on a registry error", () => {
+		expect(releaseNpmFirstPublishCheckIsOnNpm(200)).toBe(true);
+		expect(releaseNpmFirstPublishCheckIsOnNpm(404)).toBe(false);
+		expect(() => releaseNpmFirstPublishCheckIsOnNpm(503)).toThrow("503");
 	});
 });
