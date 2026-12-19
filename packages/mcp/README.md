@@ -34,14 +34,14 @@ const tool: McpTool = {
 
 <details><summary><b>Exports</b></summary>
 
-| Export                         | Does                                                                    |
-| ------------------------------ | ----------------------------------------------------------------------- |
-| `McpTool`                      | A tool: `name`, `description`, `inputSchema`, `access`.                 |
-| `McpToolAccess`                | `"read"` or `"write"`.                                                  |
-| `McpToolInputSchema`           | The JSON Schema of a tool's input, copied from the OpenAPI document.    |
-| `McpToolPolicy`                | `writes`: the `operationId`s opted in as write tools; empty by default. |
-| `McpAuthRules`                 | The MCP's `audience`, `resource`, `authorizationServers` and `scopes`.  |
-| `McpProtectedResourceMetadata` | The body of `/.well-known/oauth-protected-resource` (RFC 9728).         |
+| Export                         | Does                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `McpTool`                      | A tool: `name`, `description`, `inputSchema`, `access`.                                           |
+| `McpToolAccess`                | `"read"` or `"write"`.                                                                            |
+| `McpToolInputSchema`           | The JSON Schema of a tool's input, copied from the OpenAPI document's request body or parameters. |
+| `McpToolPolicy`                | `writes`: the `operationId`s opted in as write tools; empty by default.                           |
+| `McpAuthRules`                 | The MCP's `audience`, `resource`, `authorizationServers` and `scopes`.                            |
+| `McpProtectedResourceMetadata` | The body of `/.well-known/oauth-protected-resource/mcp` (RFC 9728).                               |
 
 </details>
 

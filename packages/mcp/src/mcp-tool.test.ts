@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { McpTool, McpToolAccess, McpToolPolicy } from "./index.ts";
 
-describe("MCP contract types", () => {
+describe("MCP tool types", () => {
 	it("keeps a tool read-only or write and nothing else", () => {
 		const tool: McpTool = {
 			access: "read",

@@ -6,7 +6,7 @@
  * - A token is never passed on: a tool calls its Use case in the same process as the Actor the
  *   token names, and never sends the client's token, or a copy of it, to another service.
  * - A request with a missing or invalid token gets 401 with
- *   `WWW-Authenticate: Bearer resource_metadata="<metadataUrl>"` (RFC 9728, MCP authorization).
+ *   `WWW-Authenticate: Bearer resource_metadata="<metadata URL>"` (RFC 9728, MCP authorization). A token that lacks a scope gets 403 with `error="insufficient_scope"`.
  */
 export type McpAuthRules = {
 	readonly audience: string;
@@ -18,7 +18,7 @@ export type McpAuthRules = {
 };
 
 /**
- * The body of `/.well-known/oauth-protected-resource` (RFC 9728), which tells a client where to
+ * The body of `/.well-known/oauth-protected-resource/mcp` (RFC 9728, the well-known path with the endpoint's path added), which tells a client where to
  * get a token for this server. Names are the RFC's own, so a generic client reads them.
  */
 export type McpProtectedResourceMetadata = {

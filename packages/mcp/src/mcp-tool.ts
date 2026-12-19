@@ -2,7 +2,7 @@
 export type McpToolAccess = "read" | "write";
 
 /**
- * The JSON Schema (draft 2020-12) of a tool's input, copied from the operation's request body in
+ * The JSON Schema (draft 2020-12) of a tool's input, copied from the operation's request body or parameters in
  * `/api/v1/openapi.json`. A plain JSON object, so no schema library shows in the contract.
  */
 export type McpToolInputSchema = {
