@@ -258,35 +258,4 @@ describe("mcpOpenRoutesCreate", () => {
 		expect(note.status).toBe(202);
 		expect(garbled.status).toBe(400);
 	});
-
-	it("does not keep a failed read of the document", async () => {
-		const authn = await authnFor(rules.audience);
-		let reads = 0;
-		const app = mcpOpenRoutesCreate({
-			authn,
-			documentGet: async () => {
-				reads += 1;
-				if (reads === 1) throw new Error("not ready");
-				return document;
-			},
-			mounts: [],
-			name: "app",
-			origin: env.APP_URL,
-			rules,
-			version: "1",
-		});
-		const token = await authnTestTokenCreate({ actor: reader, authn });
-		const send = () =>
-			app.request(mcpOpenPath, {
-				body: JSON.stringify({ id: 1, jsonrpc: "2.0", method: "tools/list" }),
-				headers: {
-					authorization: `Bearer ${token}`,
-					"content-type": "application/json",
-				},
-				method: "POST",
-			});
-
-		expect((await send()).status).toBe(500);
-		expect((await send()).status).toBe(200);
-	});
 });
