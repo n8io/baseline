@@ -15,6 +15,11 @@ export const auditList: readonly Audit[] = [
 		what: "an external URL in a doc or README is gone",
 	},
 	{
+		name: "packages-logging",
+		script: "scripts/packages-logging-check.ts",
+		what: "a Package logs at info or debug outside a boot or a stop, drops err from an error log, names a URL, or words a warn or error without its next step",
+	},
+	{
 		name: "vendor-dts",
 		script: "scripts/vendor-dts-check.ts",
 		what: "a built Package type names a vendor module outside a vendor entry",
