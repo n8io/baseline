@@ -8,7 +8,7 @@ import {
 	mcpOpenOperationParts,
 } from "./mcp-open-operation.ts";
 
-/** Calls the API in process as `actor`; `path` is a path with its query, such as `/api/v1/foos?limit=2`. */
+/** Calls the API in process as `actor`; `path` is a path with its query, such as `/api/v1/widgets?limit=2`. */
 export type McpOpenApi = (input: {
 	actor: Actor;
 	init: RequestInit;

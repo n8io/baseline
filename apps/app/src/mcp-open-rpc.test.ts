@@ -7,18 +7,18 @@ import {
 	mcpOpenRpcProtocolVersions,
 } from "./mcp-open-rpc.ts";
 
-const fooGet: McpTool = {
+const thingGet: McpTool = {
 	access: "read",
-	description: "Get a foo",
+	description: "Get a thing",
 	inputSchema: { type: "object" },
-	name: "fooGet",
-	operation: { method: "GET", path: "/api/v1/foos/{fooId}" },
+	name: "thingGet",
+	operation: { method: "GET", path: "/api/v1/things/{thingId}" },
 };
 
 const server = (call?: McpOpenServer["call"]): McpOpenServer => ({
 	call: call ?? (async () => ({ isError: false, text: "{}" })),
 	name: "app",
-	tools: async () => [fooGet],
+	tools: async () => [thingGet],
 	version: "1.2.3",
 });
 
@@ -65,9 +65,9 @@ describe("mcpOpenRpcAnswerCreate", () => {
 			result: {
 				tools: [
 					{
-						description: "Get a foo",
+						description: "Get a thing",
 						inputSchema: { type: "object" },
-						name: "fooGet",
+						name: "thingGet",
 					},
 				],
 			},
@@ -91,7 +91,7 @@ describe("mcpOpenRpcAnswerCreate", () => {
 
 	it("runs a tool and wraps its text in a result, with isError from the call", async () => {
 		const answer = await send(
-			request("tools/call", { arguments: { fooId: "1" }, name: "fooGet" }),
+			request("tools/call", { arguments: { thingId: "1" }, name: "thingGet" }),
 			async ({ args, tool }) => ({
 				isError: true,
 				text: `${tool.name} ${JSON.stringify(args)}`,
@@ -102,7 +102,7 @@ describe("mcpOpenRpcAnswerCreate", () => {
 			id: 7,
 			jsonrpc: "2.0",
 			result: {
-				content: [{ text: 'fooGet {"fooId":"1"}', type: "text" }],
+				content: [{ text: 'thingGet {"thingId":"1"}', type: "text" }],
 				isError: true,
 			},
 		});
@@ -110,20 +110,22 @@ describe("mcpOpenRpcAnswerCreate", () => {
 
 	it("reports a TypeError from a call as a failed tool result, and hides any other error", async () => {
 		const typed = await send(
-			request("tools/call", { name: "fooGet" }),
+			request("tools/call", { name: "thingGet" }),
 			async () => {
-				throw new McpOpenCallArgumentError('the argument "fooId" is required');
+				throw new McpOpenCallArgumentError(
+					'the argument "thingId" is required',
+				);
 			},
 		);
 		const other = await send(
-			request("tools/call", { name: "fooGet" }),
+			request("tools/call", { name: "thingGet" }),
 			async () => {
 				throw new Error("db password is hunter2");
 			},
 		);
 
 		expect(JSON.stringify(typed.body)).toContain(
-			'the argument \\"fooId\\" is required',
+			'the argument \\"thingId\\" is required',
 		);
 		expect(JSON.stringify(other.body)).toContain("The tool could not run.");
 		expect(JSON.stringify(other.body)).not.toContain("hunter2");
@@ -132,7 +134,7 @@ describe("mcpOpenRpcAnswerCreate", () => {
 	it("answers an unknown tool and bad arguments with -32602, and an unknown method with -32601", async () => {
 		const unknown = await send(request("tools/call", { name: "nope" }));
 		const bad = await send(
-			request("tools/call", { arguments: [], name: "fooGet" }),
+			request("tools/call", { arguments: [], name: "thingGet" }),
 		);
 		const method = await send(request("resources/list"));
 

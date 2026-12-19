@@ -10,7 +10,7 @@ import {
 const actor: Actor = { id: "u1", kind: "user", scopes: [] };
 const document = {
 	paths: {
-		"/api/v1/foos": {
+		"/api/v1/things": {
 			post: {
 				requestBody: {
 					content: {
@@ -26,7 +26,7 @@ const document = {
 				},
 			},
 		},
-		"/api/v1/foos/{fooId}": {
+		"/api/v1/things/{thingId}": {
 			delete: {},
 			get: { parameters: [{ in: "query", name: "expand", schema: {} }] },
 		},
@@ -69,12 +69,12 @@ const run = async ({
 describe("mcpOpenCallRun", () => {
 	it("fills the path from the arguments, encoded as one segment, and puts the rest in the query", async () => {
 		const { call, result } = await run({
-			args: { expand: "a b", fooId: "x/../y" },
+			args: { expand: "a b", thingId: "x/../y" },
 			method: "GET",
-			path: "/api/v1/foos/{fooId}",
+			path: "/api/v1/things/{thingId}",
 		});
 
-		expect(call?.path).toBe("/api/v1/foos/x%2F..%2Fy?expand=a+b");
+		expect(call?.path).toBe("/api/v1/things/x%2F..%2Fy?expand=a+b");
 		expect(call?.init.method).toBe("GET");
 		expect(call?.init.body).toBeUndefined();
 		expect(call?.actor).toBe(actor);
@@ -83,22 +83,22 @@ describe("mcpOpenCallRun", () => {
 
 	it("sends a body-less method's every other argument in the query", async () => {
 		const { call } = await run({
-			args: { fooId: "1", extra: ["a", "b"] },
+			args: { thingId: "1", extra: ["a", "b"] },
 			method: "DELETE",
-			path: "/api/v1/foos/{fooId}",
+			path: "/api/v1/things/{thingId}",
 		});
 
-		expect(call?.path).toBe("/api/v1/foos/1?extra=a&extra=b");
+		expect(call?.path).toBe("/api/v1/things/1?extra=a&extra=b");
 	});
 
 	it("sends a QUERY or POST's arguments as the JSON body in the document's media type", async () => {
 		const { call } = await run({
 			args: { name: "n" },
 			method: "POST",
-			path: "/api/v1/foos",
+			path: "/api/v1/things",
 		});
 
-		expect(call?.path).toBe("/api/v1/foos");
+		expect(call?.path).toBe("/api/v1/things");
 		expect(call?.init.body).toBe('{"name":"n"}');
 		expect(call?.init.headers).toEqual({
 			accept: "application/json",
@@ -107,16 +107,16 @@ describe("mcpOpenCallRun", () => {
 		const query = await run({
 			args: { tag: "a" },
 			method: "QUERY",
-			path: "/api/v1/foos",
+			path: "/api/v1/things",
 		});
 		expect(query.call?.init.body).toBe('{"tag":"a"}');
 	});
 
 	it("reports a failed operation as an error result with its text", async () => {
 		const { result } = await run({
-			args: { fooId: "1" },
+			args: { thingId: "1" },
 			method: "GET",
-			path: "/api/v1/foos/{fooId}",
+			path: "/api/v1/things/{thingId}",
 			status: 404,
 		});
 
@@ -125,18 +125,22 @@ describe("mcpOpenCallRun", () => {
 
 	it("throws for a path argument that is missing or not a plain value", async () => {
 		await expect(
-			run({ args: {}, method: "GET", path: "/api/v1/foos/{fooId}" }),
-		).rejects.toThrow('the argument "fooId" is required');
+			run({ args: {}, method: "GET", path: "/api/v1/things/{thingId}" }),
+		).rejects.toThrow('the argument "thingId" is required');
 		await expect(
 			run({
-				args: { fooId: { a: 1 } },
+				args: { thingId: { a: 1 } },
 				method: "GET",
-				path: "/api/v1/foos/{fooId}",
+				path: "/api/v1/things/{thingId}",
 			}),
 		).rejects.toThrow(TypeError);
-		for (const fooId of ["..", ".", ""]) {
+		for (const thingId of ["..", ".", ""]) {
 			await expect(
-				run({ args: { fooId }, method: "GET", path: "/api/v1/foos/{fooId}" }),
+				run({
+					args: { thingId },
+					method: "GET",
+					path: "/api/v1/things/{thingId}",
+				}),
 			).rejects.toThrow(McpOpenCallArgumentError);
 		}
 	});

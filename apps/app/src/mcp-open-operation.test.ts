@@ -6,7 +6,7 @@ const document = {
 		parameters: { limit: { in: "query", name: "limit", schema: {} } },
 	},
 	paths: {
-		"/foos": {
+		"/things": {
 			get: { parameters: [{ $ref: "#/components/parameters/limit" }] },
 			post: {
 				parameters: [{ in: "query", name: "dry", schema: {} }],
@@ -32,13 +32,13 @@ const document = {
 describe("mcpOpenOperationParts", () => {
 	it("follows a referenced query parameter and finds no body on a read", () => {
 		expect(
-			mcpOpenOperationParts({ document, method: "GET", path: "/foos" }),
+			mcpOpenOperationParts({ document, method: "GET", path: "/things" }),
 		).toEqual({ bodyMedia: null, bodyWhole: false, query: new Set(["limit"]) });
 	});
 
 	it("names the body's media type and takes an object body field by field", () => {
 		expect(
-			mcpOpenOperationParts({ document, method: "POST", path: "/foos" }),
+			mcpOpenOperationParts({ document, method: "POST", path: "/things" }),
 		).toEqual({
 			bodyMedia: "application/json",
 			bodyWhole: false,
@@ -48,7 +48,7 @@ describe("mcpOpenOperationParts", () => {
 
 	it("takes a body that is not an object whole, in its own media type", () => {
 		expect(
-			mcpOpenOperationParts({ document, method: "PUT", path: "/foos" }),
+			mcpOpenOperationParts({ document, method: "PUT", path: "/things" }),
 		).toEqual({
 			bodyMedia: "application/merge-patch+json",
 			bodyWhole: true,

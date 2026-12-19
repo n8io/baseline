@@ -11,8 +11,8 @@ import {
 
 const secret = randomBytes(32).toString("base64url");
 const env = { APP_URL: "http://app.localhost", AUTHN_ISSUER_URL: "memory://" };
-const rules = mcpOpenRulesCreate({ env, scopes: ["foo:read"] });
-const reader: Actor = { id: "u1", kind: "user", scopes: ["foo:read"] };
+const rules = mcpOpenRulesCreate({ env, scopes: ["thing:read"] });
+const reader: Actor = { id: "u1", kind: "user", scopes: ["thing:read"] };
 
 const authnFor = (audience: string) =>
 	authnCreate({
@@ -33,15 +33,15 @@ const authnFor = (audience: string) =>
 	});
 
 // A context's router: it answers with the Actor it finds, as a Use case would read it.
-const foos = httpRouterCreate();
-foos.get("/:fooId", (c) =>
-	c.json({ actor: c.get("actor"), fooId: c.req.param("fooId") }),
+const things = httpRouterCreate();
+things.get("/:thingId", (c) =>
+	c.json({ actor: c.get("actor"), thingId: c.req.param("thingId") }),
 );
 const document = {
 	paths: {
-		"/api/v1/foos/{fooId}": {
-			get: { operationId: "fooGet", summary: "Get a foo" },
-			post: { operationId: "fooReset", summary: "Reset a foo" },
+		"/api/v1/things/{thingId}": {
+			get: { operationId: "thingGet", summary: "Get a thing" },
+			post: { operationId: "thingReset", summary: "Reset a thing" },
 		},
 	},
 };
@@ -56,7 +56,7 @@ const setup = async ({ writes }: { writes?: string[] } = {}) => {
 			documentReads += 1;
 			return document;
 		},
-		mounts: [{ path: "/api/v1/foos", router: foos }],
+		mounts: [{ path: "/api/v1/things", router: things }],
 		name: "app",
 		origin: env.APP_URL,
 		rules,
@@ -122,7 +122,7 @@ describe("mcpOpenRulesCreate", () => {
 			audience: "http://app.localhost/mcp",
 			authorizationServers: ["http://app.localhost"],
 			resource: "http://app.localhost/mcp",
-			scopes: ["foo:read"],
+			scopes: ["thing:read"],
 		});
 		expect(
 			mcpOpenRulesCreate({
@@ -146,15 +146,15 @@ describe("mcpOpenRoutesCreate", () => {
 			authorization_servers: ["http://app.localhost"],
 			bearer_methods_supported: ["header"],
 			resource: "http://app.localhost/mcp",
-			scopes_supported: ["foo:read"],
+			scopes_supported: ["thing:read"],
 		});
 	});
 
 	it("challenges a request with no token or with a token for the API's audience, and never reads the document", async () => {
 		const { documentReads, otherToken, rpc } = await setup();
-		const none = await rpc({ message: call("fooGet", {}) });
+		const none = await rpc({ message: call("thingGet", {}) });
 		const wrong = await rpc({
-			message: call("fooGet", {}),
+			message: call("thingGet", {}),
 			token: await otherToken(),
 		});
 
@@ -211,25 +211,25 @@ describe("mcpOpenRoutesCreate", () => {
 		});
 		const names = await toolNames(res);
 
-		expect(names).toEqual(["fooGet"]);
+		expect(names).toEqual(["thingGet"]);
 		expect(documentReads()).toBe(1);
 	});
 
 	it("exposes a write only when it is listed", async () => {
-		const { mcpToken, rpc } = await setup({ writes: ["fooReset"] });
+		const { mcpToken, rpc } = await setup({ writes: ["thingReset"] });
 		const res = await rpc({
 			message: { id: 1, jsonrpc: "2.0", method: "tools/list" },
 			token: await mcpToken(),
 		});
 		const names = await toolNames(res);
 
-		expect(names).toEqual(["fooGet", "fooReset"]);
+		expect(names).toEqual(["thingGet", "thingReset"]);
 	});
 
 	it("runs a tool in process as the Actor the token names, without the token", async () => {
 		const { mcpToken, rpc } = await setup();
 		const res = await rpc({
-			message: call("fooGet", { fooId: "f1" }),
+			message: call("thingGet", { thingId: "f1" }),
 			token: await mcpToken(),
 		});
 		const { result } = (await res.json()) as {
@@ -239,7 +239,7 @@ describe("mcpOpenRoutesCreate", () => {
 		expect(result.isError).toBe(false);
 		expect(JSON.parse(result.content[0]?.text ?? "")).toEqual({
 			actor: reader,
-			fooId: "f1",
+			thingId: "f1",
 		});
 	});
 
