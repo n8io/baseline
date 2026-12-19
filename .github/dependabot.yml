@@ -19,9 +19,12 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-  # The Template's compose.yaml images (postgres, redis, otel-lgtm).
+  # The Template's compose.yaml images (postgres, redis, otel-lgtm). service-images.yml owns the Flipt digest, which
+  # the compose file and its Kubernetes manifest must pin together, so Dependabot leaves Flipt alone.
   - package-ecosystem: docker-compose
     directory: /apps/app
+    ignore:
+      - dependency-name: flipt-io/flipt
     schedule:
       interval: weekly
     cooldown:
