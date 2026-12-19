@@ -7,6 +7,7 @@ export default defineConfig({
 		"src/register.ts",
 		"src/telemetry-feature-flag.ts",
 		"src/telemetry-span.ts",
+		"src/telemetry-span-server.ts",
 	],
 	fixedExtension: false,
 	format: "esm",

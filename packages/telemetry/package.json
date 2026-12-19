@@ -16,7 +16,8 @@
 		".": "./src/index.ts",
 		"./feature-flag": "./src/telemetry-feature-flag.ts",
 		"./register": "./src/register.ts",
-		"./span": "./src/telemetry-span.ts"
+		"./span": "./src/telemetry-span.ts",
+		"./span-server": "./src/telemetry-span-server.ts"
 	},
 	"files": [
 		"dist",
@@ -40,6 +41,10 @@
 			"./span": {
 				"types": "./dist/telemetry-span.d.ts",
 				"default": "./dist/telemetry-span.js"
+			},
+			"./span-server": {
+				"types": "./dist/telemetry-span-server.d.ts",
+				"default": "./dist/telemetry-span-server.js"
 			}
 		},
 		"registry": "https://registry.npmjs.org"
@@ -56,6 +61,7 @@
 		"@n8io/baseline-logger": "workspace:^",
 		"@n8io/baseline-result": "workspace:^",
 		"@n8io/baseline-shared": "workspace:^",
+		"@opentelemetry/core": "3.1.2",
 		"@opentelemetry/exporter-logs-otlp-proto": "0.302.0",
 		"@opentelemetry/exporter-metrics-otlp-proto": "0.302.0",
 		"@opentelemetry/exporter-trace-otlp-proto": "0.302.0",

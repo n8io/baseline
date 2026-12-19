@@ -10,13 +10,14 @@ pnpm add @n8io/baseline-mcp
 
 ## Guarantees
 
-| You get                    | How                                                                                                               |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **One word per operation** | A tool's name is the operation's `operationId`, which is its Use case name.                                       |
-| **Reads first**            | Every read is a tool; a write is a tool only when its `operationId` is in `writes`.                               |
-| **Its own auth**           | The MCP has its own audience; an API token is refused there and the reverse.                                      |
-| **No token passthrough**   | The token names the Actor; it is never sent on to another service.                                                |
-| **Removable on its own**   | Nothing in the API imports it. The decision: [ADR 0016](../../docs/adr/0016-mcp-is-a-removable-sibling-piece.md). |
+| You get                    | How                                                                                                                                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One word per operation** | A tool's name is the operation's `operationId`, which is its Use case name.                                                                                                                         |
+| **Reads first**            | Every read is a tool; a write is a tool only when its `operationId` is in `writes`.                                                                                                                 |
+| **Its own auth**           | The MCP has its own audience; an API token is refused there and the reverse.                                                                                                                        |
+| **No token passthrough**   | The token names the Actor; it is never sent on to another service.                                                                                                                                  |
+| **Traced by convention**   | `mcpTelemetryRequestRun` makes one SERVER span per request, `tools/call widgetGet`, with the OpenTelemetry MCP attributes and `error.type` on a failure, and continues the trace in `params._meta`. |
+| **Removable on its own**   | Nothing in the API imports it. The decision: [ADR 0016](../../docs/adr/0016-mcp-is-a-removable-sibling-piece.md).                                                                                   |
 
 ## Example
 
@@ -36,21 +37,24 @@ const tools = mcpToolsCreate({ document, policy: { writes: ["fooCreate"] } });
 
 <details><summary><b>Exports</b></summary>
 
-| Export                         | Does                                                                                                                                           |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcpToolsCreate`               | Builds the sorted tools from an OpenAPI document; throws `TypeError` on a bad document or a `writes` typo.                                     |
-| `McpToolsOptions`              | `document` and optional `policy`.                                                                                                              |
-| `McpTool`                      | A tool: `name`, `description`, `inputSchema`, `annotations`, `access`, `operation` (`method`, `path`).                                         |
-| `McpToolAnnotations`           | The MCP spec's tool annotations: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` (always `false`) and `title`.            |
-| `McpToolAccess`                | `"read"` or `"write"`.                                                                                                                         |
-| `McpToolInputSchema`           | The JSON Schema of a tool's input, copied from the OpenAPI document's request body or parameters.                                              |
-| `McpToolPolicy`                | `writes`: the `operationId`s opted in as write tools; empty by default.                                                                        |
-| `McpAuthRules`                 | The MCP's `audience`, `resource`, `authorizationServers` and `scopes`.                                                                         |
-| `McpProtectedResourceMetadata` | The body of `/.well-known/oauth-protected-resource/mcp` (RFC 9728).                                                                            |
-| `mcpAuthMiddlewareCreate`      | Hono middleware: 401 with the `WWW-Authenticate` challenge, 403 `insufficient_scope`, else sets `c.var.mcpActor`. Takes the MCP's own `Authn`. |
-| `McpAuthMiddlewareOptions`     | What the middleware takes: `authn`, `rules`, optional `scopes`.                                                                                |
-| `mcpAuthMetadataCreate`        | The metadata body for `rules`.                                                                                                                 |
-| `mcpAuthMetadataPath`          | The well-known path to serve it at.                                                                                                            |
+| Export                                         | Does                                                                                                                                                                                                                                |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcpToolsCreate`                               | Builds the sorted tools from an OpenAPI document; throws `TypeError` on a bad document or a `writes` typo.                                                                                                                          |
+| `McpToolsOptions`                              | `document` and optional `policy`.                                                                                                                                                                                                   |
+| `McpTool`                                      | A tool: `name`, `description`, `inputSchema`, `annotations`, `access`, `operation` (`method`, `path`).                                                                                                                              |
+| `McpToolAnnotations`                           | The MCP spec's tool annotations: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` (always `false`) and `title`.                                                                                                 |
+| `mcpTelemetryRequestRun`                       | Runs the answer to one request in a SERVER span named `{mcp.method.name} {tool}` (the tool only for `tools/call`); `errorType` reads the answer for `error.type`, `tool_error` for a failed tool and the code for a JSON-RPC error. |
+| `mcpTelemetryApiRun`                           | Runs an in-process API call in a child span, so the route a router names the span after never renames the MCP request's span.                                                                                                       |
+| `mcpTelemetryAttributes`, `mcpTelemetryValues` | The span attribute keys and values, in one file so a convention rename is one line.                                                                                                                                                 |
+| `McpToolAccess`                                | `"read"` or `"write"`.                                                                                                                                                                                                              |
+| `McpToolInputSchema`                           | The JSON Schema of a tool's input, copied from the OpenAPI document's request body or parameters.                                                                                                                                   |
+| `McpToolPolicy`                                | `writes`: the `operationId`s opted in as write tools; empty by default.                                                                                                                                                             |
+| `McpAuthRules`                                 | The MCP's `audience`, `resource`, `authorizationServers` and `scopes`.                                                                                                                                                              |
+| `McpProtectedResourceMetadata`                 | The body of `/.well-known/oauth-protected-resource/mcp` (RFC 9728).                                                                                                                                                                 |
+| `mcpAuthMiddlewareCreate`                      | Hono middleware: 401 with the `WWW-Authenticate` challenge, 403 `insufficient_scope`, else sets `c.var.mcpActor`. Takes the MCP's own `Authn`.                                                                                      |
+| `McpAuthMiddlewareOptions`                     | What the middleware takes: `authn`, `rules`, optional `scopes`.                                                                                                                                                                     |
+| `mcpAuthMetadataCreate`                        | The metadata body for `rules`.                                                                                                                                                                                                      |
+| `mcpAuthMetadataPath`                          | The well-known path to serve it at.                                                                                                                                                                                                 |
 
 </details>
 

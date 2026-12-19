@@ -1,4 +1,4 @@
-import { trace } from "@opentelemetry/api";
+import { SpanStatusCode, trace } from "@opentelemetry/api";
 import { telemetryScope } from "./telemetry-scope.ts";
 import { telemetrySpanErrorSet } from "./telemetry-span-error.ts";
 
@@ -30,3 +30,10 @@ export const telemetrySpanRun = <T>(
 			span.end();
 		}
 	});
+
+/** Marks the active span failed with `type` as its `error.type`, for a failure that was returned, not thrown. */
+export const telemetrySpanFailedSet = (type: string): void => {
+	const span = trace.getActiveSpan();
+	span?.setAttribute("error.type", type);
+	span?.setStatus({ code: SpanStatusCode.ERROR, message: type });
+};

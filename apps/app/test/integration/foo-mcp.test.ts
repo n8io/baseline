@@ -1,33 +1,16 @@
 // The MCP of the Template's foo context.
-import { authnCreate } from "@n8io/baseline-authn";
-import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { describe, expect, it } from "vitest";
-import { actorFromClaims } from "../../src/actor-from-claims.ts";
 import { fooScopes } from "../../src/contexts/foo/index.ts";
-import { integrationMcpServerUse } from "./integration-mcp.ts";
+import {
+	integrationMcpServerUse,
+	integrationMcpTokenCreate,
+} from "./integration-mcp.ts";
 
 // The production build on memory adapters, driven over HTTP.
-const { endpoint, rpc, server } = integrationMcpServerUse();
+const { rpc, server } = integrationMcpServerUse();
 
-// A token the Server's MCP accepts: the same memory issuer and secret as the Server, the MCP's audience.
-const mcpTokenCreate = async () => {
-	const secret = process.env["AUTHN_SECRET"];
-	if (secret === undefined) throw new Error("AUTHN_SECRET is not loaded");
-	const authn = await authnCreate({
-		actorFromClaims: actorFromClaims,
-		audience: endpoint(),
-		clientId: "dev",
-		clientSecret: "x",
-		issuerUrl: "memory://",
-		memoryIssuerAllowed: true,
-		origin: new URL(server.url).origin,
-		secret,
-	});
-	return authnTestTokenCreate({
-		actor: { id: "dev-admin", kind: "user", scopes: [...fooScopes] },
-		authn,
-	});
-};
+const mcpTokenCreate = () =>
+	integrationMcpTokenCreate({ scopes: fooScopes, url: server.url });
 
 const toolsCall = async ({ args, name }: { args: unknown; name: string }) => {
 	const res = await rpc({
