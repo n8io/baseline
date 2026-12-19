@@ -65,5 +65,5 @@ jobs:
           git push -u "https://github.com/${GITHUB_REPOSITORY}.git" "$branch"
           gh pr create --base main --head "$branch" \
             --title "🔒 Bump the service image digests" \
-            --body "The weekly job re-resolved the postgres and redis digests that CI, compose.yaml and the test setups pin. Merges when the checks pass."
+            --body "$(printf '## Risk tier\nLow: image digests only.\n\n## Evidence\n```\n$ git diff --stat\n%s\n```\n\nThe weekly job re-resolved the postgres, redis and flipt digests that CI, compose.yaml and the test setups pin. Merges when the checks pass.' "$(git diff --stat HEAD~1)")"
           gh pr merge --auto --squash "$branch"

@@ -45,13 +45,13 @@
 	"dependencies": {
 		"@n8io/baseline-logger": "workspace:^",
 		"@n8io/baseline-shared": "workspace:^",
-		"@sentry/core": "^11.23.0"
+		"@sentry/core": "^11.27.0"
 	},
 	"devDependencies": {
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"@opentelemetry/api": "^1.10.0",
-		"@opentelemetry/context-async-hooks": "3.1.1"
+		"@opentelemetry/context-async-hooks": "3.1.2"
 	},
 	"peerDependencies": {
 		"@opentelemetry/api": "^1.10.0"
