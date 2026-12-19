@@ -1,6 +1,6 @@
 # @n8io/baseline-mcp
 
-**The contract for an MCP server beside an API**: what a tool is, which tools are read-only, and what a client must present. Types only; the server comes later.
+**The contract for an MCP server beside an API**: what a tool is, which tools are read-only, and what a client must present. `mcpToolsCreate` turns the API's OpenAPI document into tools; the server comes later.
 
 ```sh
 pnpm add @n8io/baseline-mcp
@@ -19,15 +19,15 @@ pnpm add @n8io/baseline-mcp
 ## Example
 
 ```ts
-import type { McpTool, McpToolPolicy } from "@n8io/baseline-mcp";
+import { mcpToolsCreate } from "@n8io/baseline-mcp";
 
-const policy: McpToolPolicy = { writes: ["fooCreate"] };
-const tool: McpTool = {
-	access: "read",
-	description: "Finds a foo",
-	inputSchema: { type: "object" },
-	name: "fooFind",
-};
+const document = await (
+	await fetch("https://api.example.com/api/v1/openapi.json")
+).json();
+
+// Every read is a tool; fooCreate is exposed because it is listed.
+const tools = mcpToolsCreate({ document, policy: { writes: ["fooCreate"] } });
+// [{ name: "fooGet", access: "read", operation: { method: "GET", path: "/api/v1/foos/{fooId}" }, ... }]
 ```
 
 ## Reference
@@ -36,7 +36,9 @@ const tool: McpTool = {
 
 | Export                         | Does                                                                                                                                           |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `McpTool`                      | A tool: `name`, `description`, `inputSchema`, `access`.                                                                                        |
+| `mcpToolsCreate`               | Builds the sorted tools from an OpenAPI document; throws `TypeError` on a bad document or a `writes` typo.                                     |
+| `McpToolsOptions`              | `document` and optional `policy`.                                                                                                              |
+| `McpTool`                      | A tool: `name`, `description`, `inputSchema`, `access`, `operation` (`method`, `path`).                                                        |
 | `McpToolAccess`                | `"read"` or `"write"`.                                                                                                                         |
 | `McpToolInputSchema`           | The JSON Schema of a tool's input, copied from the OpenAPI document's request body or parameters.                                              |
 | `McpToolPolicy`                | `writes`: the `operationId`s opted in as write tools; empty by default.                                                                        |
@@ -49,4 +51,4 @@ const tool: McpTool = {
 
 </details>
 
-**Needs** `hono` as a peer, and an `Authn` of its own from `@n8io/baseline-authn` whose `audience` is the MCP's. No env. Nothing consumes the contract yet; the server and the Template wiring are later tickets in epic #1098.
+**Needs** `hono` as a peer, and an `Authn` of its own from `@n8io/baseline-authn` whose `audience` is the MCP's. No env. Nothing consumes the tools yet; the server and the Template wiring are later tickets in epic #1098.

@@ -1,0 +1,217 @@
+import {
+	type McpJsonObject,
+	mcpSchemaIsObject,
+} from "./mcp-schema-is-object.ts";
+import { mcpSchemaResolve } from "./mcp-schema-resolve.ts";
+import type { McpTool, McpToolInputSchema } from "./mcp-tool.ts";
+import type { McpToolPolicy } from "./mcp-tool-policy.ts";
+
+/** What `mcpToolsCreate` reads: the API's OpenAPI document and which writes to expose. */
+export type McpToolsOptions = {
+	/** The parsed `/api/v1/openapi.json`. */
+	readonly document: McpJsonObject;
+	/** Defaults to no writes. */
+	readonly policy?: McpToolPolicy | null;
+};
+
+type Operation = {
+	readonly id: string;
+	readonly method: string;
+	readonly node: McpJsonObject;
+	readonly path: string;
+	readonly pathItem: McpJsonObject;
+};
+
+const readMethods: readonly string[] = ["get", "head", "query"];
+const writeMethods: readonly string[] = ["delete", "patch", "post", "put"];
+
+const objectOf = (value: unknown): McpJsonObject =>
+	mcpSchemaIsObject(value) ? value : {};
+
+const listOf = (value: unknown): readonly unknown[] =>
+	Array.isArray(value) ? value : [];
+
+const stringsOf = (value: unknown): readonly string[] =>
+	listOf(value).filter((item): item is string => typeof item === "string");
+
+const operationOf = ({
+	method,
+	path,
+	pathItem,
+}: {
+	readonly method: string;
+	readonly path: string;
+	readonly pathItem: McpJsonObject;
+}): Operation => {
+	const node = objectOf(pathItem[method]);
+	const id = node["operationId"];
+	if (typeof id !== "string") {
+		throw new TypeError(
+			`mcpToolsCreate: ${path} has an operation with no operationId`,
+		);
+	}
+	return { id, method, node, path, pathItem };
+};
+
+const operationsOf = (document: McpJsonObject): readonly Operation[] => {
+	const paths = document["paths"];
+	if (!mcpSchemaIsObject(paths)) {
+		throw new TypeError(
+			`mcpToolsCreate: document.paths must be an object, found ${JSON.stringify(paths)}`,
+		);
+	}
+	return Object.entries(paths).flatMap(([path, item]) =>
+		Object.keys(objectOf(item))
+			.filter((method) => [...readMethods, ...writeMethods].includes(method))
+			.map((method) => operationOf({ method, path, pathItem: objectOf(item) })),
+	);
+};
+
+const parametersOf = (
+	document: McpJsonObject,
+	operation: Operation,
+): readonly McpJsonObject[] =>
+	[
+		...listOf(operation.pathItem["parameters"]),
+		...listOf(operation.node["parameters"]),
+	]
+		.map((parameter) => mcpSchemaResolve(document, parameter))
+		.filter(mcpSchemaIsObject);
+
+const parameterSchemaOf = (parameter: McpJsonObject): McpJsonObject => ({
+	...objectOf(parameter["schema"]),
+	...(typeof parameter["description"] === "string"
+		? { description: parameter["description"] }
+		: {}),
+});
+
+const bodyOf = (
+	document: McpJsonObject,
+	operation: Operation,
+): { readonly required: boolean; readonly schema: unknown } => {
+	const requestBody = objectOf(
+		mcpSchemaResolve(document, operation.node["requestBody"]),
+	);
+	const media = Object.values(objectOf(requestBody["content"])).find(
+		mcpSchemaIsObject,
+	);
+	return {
+		required: requestBody["required"] === true,
+		schema: mcpSchemaResolve(document, objectOf(media)["schema"]),
+	};
+};
+
+const inputSchemaOf = (
+	document: McpJsonObject,
+	operation: Operation,
+): McpToolInputSchema => {
+	const parameters = parametersOf(document, operation);
+	const parameterProperties = Object.fromEntries(
+		parameters.map((parameter) => [
+			String(parameter["name"]),
+			parameterSchemaOf(parameter),
+		]),
+	);
+	const body = bodyOf(document, operation);
+	const bodyNode = objectOf(body.schema);
+	const fields = mcpSchemaIsObject(bodyNode["properties"])
+		? bodyNode["properties"]
+		: null;
+	const clash = Object.keys(parameterProperties).find(
+		(key) => fields !== null && key in fields,
+	);
+	if (clash !== undefined) {
+		throw new TypeError(
+			`mcpToolsCreate: ${operation.id} has "${clash}" as both a parameter and a body field`,
+		);
+	}
+	const bodyProperties =
+		fields ?? (body.schema === undefined ? {} : { body: body.schema });
+	const bodyRequired =
+		fields === null
+			? body.required && body.schema !== undefined
+				? ["body"]
+				: []
+			: stringsOf(bodyNode["required"]);
+	const required = [
+		...parameters
+			.filter(
+				(parameter) =>
+					parameter["required"] === true || parameter["in"] === "path",
+			)
+			.map((parameter) => String(parameter["name"])),
+		...bodyRequired,
+	];
+	return {
+		additionalProperties: false,
+		properties: { ...parameterProperties, ...bodyProperties },
+		...(required.length > 0 ? { required } : {}),
+		type: "object",
+	};
+};
+
+const descriptionOf = (operation: Operation): string =>
+	[operation.node["summary"], operation.node["description"]]
+		.filter((text): text is string => typeof text === "string" && text !== "")
+		.at(0) ?? operation.id;
+
+const checkOperations = (
+	operations: readonly Operation[],
+	writes: readonly string[],
+): void => {
+	const ids = operations.map(({ id }) => id);
+	const duplicate = ids.find((id, index) => ids.indexOf(id) !== index);
+	if (duplicate !== undefined) {
+		throw new TypeError(
+			`mcpToolsCreate: operationId "${duplicate}" is used twice`,
+		);
+	}
+	const writeIds = operations
+		.filter(({ method }) => writeMethods.includes(method))
+		.map(({ id }) => id);
+	const unknown = writes.find((id) => !writeIds.includes(id));
+	if (unknown !== undefined) {
+		throw new TypeError(
+			`mcpToolsCreate: writes lists "${unknown}", which is not a write operation, found ${JSON.stringify(writeIds)}`,
+		);
+	}
+};
+
+/**
+ * Builds the tools for an API from its OpenAPI document, sorted by name. Every read
+ * (`get`, `head`, `query`) becomes a tool; `delete`, `patch`, `post` and `put` become tools
+ * only when their `operationId` is in `policy.writes`. A tool's `name` is the `operationId`,
+ * its `description` the operation's `summary` (then `description`), and its `inputSchema` one
+ * object holding the path and query parameters and the body's fields, with every `$ref`
+ * inlined. A body that is not an object goes under `body`.
+ *
+ * Throws `TypeError` when `document.paths` is missing, an operation has no `operationId`, two
+ * operations share one, a `writes` entry names no write operation (a typo must not silently
+ * hide a tool), a `$ref` cannot be followed, or a parameter and a body field share a name.
+ */
+export const mcpToolsCreate = ({
+	document,
+	policy,
+}: McpToolsOptions): readonly McpTool[] => {
+	const writes = policy?.writes ?? [];
+	const operations = operationsOf(document);
+	checkOperations(operations, writes);
+	return operations
+		.filter(
+			(operation) =>
+				readMethods.includes(operation.method) || writes.includes(operation.id),
+		)
+		.map(
+			(operation): McpTool => ({
+				access: readMethods.includes(operation.method) ? "read" : "write",
+				description: descriptionOf(operation),
+				inputSchema: inputSchemaOf(document, operation),
+				name: operation.id,
+				operation: {
+					method: operation.method.toUpperCase(),
+					path: operation.path,
+				},
+			}),
+		)
+		.toSorted((a, b) => a.name.localeCompare(b.name));
+};
