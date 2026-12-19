@@ -1,0 +1,4 @@
+// url-native: R5: a pathname with another value run onto it
+// expect: url-native: build URLs with new URL(path, base)
+// @file src/demo.ts
+export const demoPath = (wellKnown: string, pathname: string) => `${wellKnown}${pathname}`;
