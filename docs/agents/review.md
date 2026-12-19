@@ -23,6 +23,8 @@ The tier is computed from the changed paths, highest wins: `pnpm pre-pr` prints 
 - The `## Evidence` section holds a code block with a `$ command` line and its output; `pr-evidence` fails without both (it runs from the base commit and reads the live body, so edit the body and re-run the job).
 - Every review thread is answered, and a deferred item is written down in the body.
 
+Before opening or editing a body, run `pnpm pre-pr --body-file <path>`: it runs the `pr-tier` and `pr-evidence` checks on the file, so a body fails there and not after the push. A re-run never turns `ci` green after a body edit (the gate reads the body at run start); push a commit.
+
 ## Pull requests from forks
 
 A pull request from a fork must not run workflows with secrets until a maintainer has read it: GitHub's setting "Require approval for all external contributors" holds each run for approval ([Actions settings](https://github.com/n8io/baseline/settings/actions)). Agents cannot read that setting, so Nate confirms it once. Never approve a fork's workflow run that changes `.github/` before reading the change.
