@@ -111,7 +111,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add pnpm-lock.yaml pnpm-workspace.yaml
+          # `--fix update` can also raise a direct dependency's range in a package.json.
+          git add -u
           git commit -m "$title"
           basic=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 --wrap=0)
           echo "::add-mask::$basic"
