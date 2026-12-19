@@ -16,7 +16,12 @@ const root = import.meta.dirname;
 type Settings = {
 	hooks: {
 		PostToolUse: { hooks: { command: string }[]; matcher: string }[];
+		PreToolUse: {
+			hooks: { command: string; onFailure?: string }[];
+			matcher: string;
+		}[];
 		Stop: { hooks: { command: string }[] }[];
+		UserPromptExpansion: { hooks: { command: string }[]; matcher: string }[];
 	};
 	permissions: { deny: string[] };
 	sandbox: {
@@ -170,6 +175,45 @@ describe("agent settings", () => {
 		}
 		expect(commands.join("\n")).toContain("agent-hook-format.ts");
 		expect(commands.join("\n")).toContain("agent-hook-stop.ts");
+	});
+
+	it("gates git push on a /security-review of HEAD, recorded when the skill loads", () => {
+		const scriptOf = (
+			entries: { hooks: { command: string }[]; matcher: string }[],
+			matcher: string,
+		) =>
+			entries
+				.filter((entry) => entry.matcher === matcher)
+				.flatMap((entry) => entry.hooks.map((hook) => hook.command));
+		const { PreToolUse, UserPromptExpansion } = settings.hooks;
+		expect(scriptOf(PreToolUse, "Bash").join("\n")).toContain(
+			"agent-hook-push.ts",
+		);
+		expect(
+			PreToolUse.find((entry) => entry.matcher === "Bash")?.hooks[0]?.onFailure,
+		).toBe("block");
+		expect(scriptOf(PreToolUse, "Skill").join("\n")).toContain(
+			"agent-hook-review-record.ts",
+		);
+		expect(
+			scriptOf(UserPromptExpansion, "security-review").join("\n"),
+		).toContain("agent-hook-review-record.ts");
+		for (const script of [
+			"agent-hook-push.ts",
+			"agent-hook-review-record.ts",
+		]) {
+			expect(existsSync(join(root, "scripts", script))).toBe(true);
+		}
+		expect(
+			denies(settings.permissions.deny, "Edit", ".git/claude-security-review"),
+		).toBe(true);
+		expect(
+			denies(
+				settings.permissions.deny,
+				"Bash",
+				"echo x > .git/claude-security-review",
+			),
+		).toBe(true);
 	});
 
 	it("keeps the sandbox on, with no escape hatch and a wildcard-free host list", () => {
