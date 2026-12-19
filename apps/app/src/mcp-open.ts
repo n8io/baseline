@@ -72,7 +72,7 @@ const metadataCacheControl = "public, max-age=3600";
 
 // A request from a browser page names its origin; one from another site could be a DNS rebinding
 // attack on a server reachable at a local address, so only this app's own origin passes (MCP
-// transport security). A client that is not a browser sends no Origin.
+// spec security rule). A client that is not a browser sends no Origin.
 const originGuardCreate = (origin: string): MiddlewareHandler => {
 	const allowed = new URL(origin).origin;
 	return async (c, next) => {
