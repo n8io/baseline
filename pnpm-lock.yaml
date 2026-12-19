@@ -277,6 +277,9 @@ importers:
       '@n8io/baseline-logger':
         specifier: workspace:^
         version: link:../../packages/logger
+      '@n8io/baseline-mcp':
+        specifier: workspace:^
+        version: link:../../packages/mcp
       '@n8io/baseline-postgres':
         specifier: workspace:^
         version: link:../../packages/postgres

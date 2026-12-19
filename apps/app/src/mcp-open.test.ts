@@ -1,0 +1,280 @@
+import { randomBytes } from "node:crypto";
+import { type Actor, authnCreate } from "@n8io/baseline-authn";
+import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
+import { httpRouterCreate } from "@n8io/baseline-http";
+import { describe, expect, it } from "vitest";
+import {
+	mcpOpenPath,
+	mcpOpenRoutesCreate,
+	mcpOpenRulesCreate,
+} from "./mcp-open.ts";
+
+const secret = randomBytes(32).toString("base64url");
+const env = { APP_URL: "http://app.localhost", AUTHN_ISSUER_URL: "memory://" };
+const rules = mcpOpenRulesCreate({ env, scopes: ["foo:read"] });
+const reader: Actor = { id: "u1", kind: "user", scopes: ["foo:read"] };
+
+const authnFor = (audience: string) =>
+	authnCreate({
+		actorFromClaims: (claims) => ({
+			id: String(claims["sub"]),
+			kind: "user",
+			scopes: String(claims["scope"] ?? "")
+				.split(" ")
+				.filter(Boolean),
+		}),
+		audience,
+		clientId: "test",
+		clientSecret: "test",
+		issuerUrl: "memory://",
+		memoryIssuerAllowed: true,
+		origin: env.APP_URL,
+		secret,
+	});
+
+// A context's router: it answers with the Actor it finds, as a Use case would read it.
+const foos = httpRouterCreate();
+foos.get("/:fooId", (c) =>
+	c.json({ actor: c.get("actor"), fooId: c.req.param("fooId") }),
+);
+const document = {
+	paths: {
+		"/api/v1/foos/{fooId}": {
+			get: { operationId: "fooGet", summary: "Get a foo" },
+			post: { operationId: "fooReset", summary: "Reset a foo" },
+		},
+	},
+};
+
+const setup = async ({ writes }: { writes?: string[] } = {}) => {
+	const authn = await authnFor(rules.audience);
+	const other = await authnFor("http://app.localhost/api");
+	let documentReads = 0;
+	const app = mcpOpenRoutesCreate({
+		authn,
+		documentGet: async () => {
+			documentReads += 1;
+			return document;
+		},
+		mounts: [{ path: "/api/v1/foos", router: foos }],
+		name: "app",
+		origin: env.APP_URL,
+		rules,
+		version: "1.0.0",
+		writes: writes ?? null,
+	});
+	const rpc = async ({
+		headers,
+		message,
+		token,
+	}: {
+		headers?: Record<string, string>;
+		message: unknown;
+		token?: string;
+	}) =>
+		app.request(mcpOpenPath, {
+			body: JSON.stringify(message),
+			headers: {
+				"content-type": "application/json",
+				...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+				...headers,
+			},
+			method: "POST",
+		});
+	return {
+		app,
+		documentReads: () => documentReads,
+		mcpToken: () => authnTestTokenCreate({ actor: reader, authn }),
+		otherToken: () => authnTestTokenCreate({ actor: reader, authn: other }),
+		rpc,
+	};
+};
+
+const toolNames = async (res: Response): Promise<string[]> => {
+	const { result } = (await res.json()) as {
+		result: { tools: { name: string }[] };
+	};
+	return result.tools.map((tool) => tool.name);
+};
+
+const call = (name: string, args: unknown) => ({
+	id: 1,
+	jsonrpc: "2.0",
+	method: "tools/call",
+	params: { arguments: args, name },
+});
+
+describe("mcpOpenRulesCreate", () => {
+	it("makes the endpoint's own URL its audience and resource, built with the URL API", () => {
+		expect(rules).toEqual({
+			audience: "http://app.localhost/mcp",
+			authorizationServers: ["http://app.localhost"],
+			resource: "http://app.localhost/mcp",
+			scopes: ["foo:read"],
+		});
+		expect(
+			mcpOpenRulesCreate({
+				env: {
+					APP_URL: "https://app.example",
+					AUTHN_ISSUER_URL: "https://issuer.example",
+				},
+				scopes: [],
+			}).authorizationServers,
+		).toEqual(["https://issuer.example"]);
+	});
+});
+
+describe("mcpOpenRoutesCreate", () => {
+	it("serves the protected-resource metadata at its well-known path without a token", async () => {
+		const { app } = await setup();
+		const res = await app.request("/.well-known/oauth-protected-resource/mcp");
+
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({
+			authorization_servers: ["http://app.localhost"],
+			bearer_methods_supported: ["header"],
+			resource: "http://app.localhost/mcp",
+			scopes_supported: ["foo:read"],
+		});
+	});
+
+	it("challenges a request with no token or with a token for the API's audience, and never reads the document", async () => {
+		const { documentReads, otherToken, rpc } = await setup();
+		const none = await rpc({ message: call("fooGet", {}) });
+		const wrong = await rpc({
+			message: call("fooGet", {}),
+			token: await otherToken(),
+		});
+
+		expect(none.status).toBe(401);
+		expect(none.headers.get("www-authenticate")).toBe(
+			'Bearer resource_metadata="http://app.localhost/.well-known/oauth-protected-resource/mcp"',
+		);
+		expect(wrong.status).toBe(401);
+		expect(documentReads()).toBe(0);
+	});
+
+	it("refuses a request from another origin before it checks the token", async () => {
+		const { mcpToken, rpc } = await setup();
+		const res = await rpc({
+			headers: { origin: "https://evil.example" },
+			message: { id: 1, jsonrpc: "2.0", method: "ping" },
+			token: await mcpToken(),
+		});
+
+		expect(res.status).toBe(403);
+		const own = await rpc({
+			headers: { origin: "http://app.localhost" },
+			message: { id: 1, jsonrpc: "2.0", method: "ping" },
+			token: await mcpToken(),
+		});
+		expect(own.status).toBe(200);
+	});
+
+	it("answers a GET or DELETE with 405 and an unsupported protocol version with 400", async () => {
+		const { app, mcpToken, rpc } = await setup();
+		const authorization = `Bearer ${await mcpToken()}`;
+		const get = await app.request(mcpOpenPath, { headers: { authorization } });
+		const bad = await rpc({
+			headers: { "mcp-protocol-version": "1999-01-01" },
+			message: { id: 1, jsonrpc: "2.0", method: "ping" },
+			token: await mcpToken(),
+		});
+
+		expect(get.status).toBe(405);
+		expect(get.headers.get("allow")).toBe("POST");
+		expect(bad.status).toBe(400);
+	});
+
+	it("lists only the reads by default and reads the document once", async () => {
+		const { documentReads, mcpToken, rpc } = await setup();
+		const token = await mcpToken();
+		const res = await rpc({
+			message: { id: 1, jsonrpc: "2.0", method: "tools/list" },
+			token,
+		});
+		await rpc({
+			message: { id: 2, jsonrpc: "2.0", method: "tools/list" },
+			token,
+		});
+		const names = await toolNames(res);
+
+		expect(names).toEqual(["fooGet"]);
+		expect(documentReads()).toBe(1);
+	});
+
+	it("exposes a write only when it is listed", async () => {
+		const { mcpToken, rpc } = await setup({ writes: ["fooReset"] });
+		const res = await rpc({
+			message: { id: 1, jsonrpc: "2.0", method: "tools/list" },
+			token: await mcpToken(),
+		});
+		const names = await toolNames(res);
+
+		expect(names).toEqual(["fooGet", "fooReset"]);
+	});
+
+	it("runs a tool in process as the Actor the token names, without the token", async () => {
+		const { mcpToken, rpc } = await setup();
+		const res = await rpc({
+			message: call("fooGet", { fooId: "f1" }),
+			token: await mcpToken(),
+		});
+		const { result } = (await res.json()) as {
+			result: { content: { text: string }[]; isError: boolean };
+		};
+
+		expect(result.isError).toBe(false);
+		expect(JSON.parse(result.content[0]?.text ?? "")).toEqual({
+			actor: reader,
+			fooId: "f1",
+		});
+	});
+
+	it("answers a notification with 202 and a body that is not JSON with 400", async () => {
+		const { app, mcpToken, rpc } = await setup();
+		const note = await rpc({
+			message: { jsonrpc: "2.0", method: "notifications/initialized" },
+			token: await mcpToken(),
+		});
+		const garbled = await app.request(mcpOpenPath, {
+			body: "{",
+			headers: { authorization: `Bearer ${await mcpToken()}` },
+			method: "POST",
+		});
+
+		expect(note.status).toBe(202);
+		expect(garbled.status).toBe(400);
+	});
+
+	it("does not keep a failed read of the document", async () => {
+		const authn = await authnFor(rules.audience);
+		let reads = 0;
+		const app = mcpOpenRoutesCreate({
+			authn,
+			documentGet: async () => {
+				reads += 1;
+				if (reads === 1) throw new Error("not ready");
+				return document;
+			},
+			mounts: [],
+			name: "app",
+			origin: env.APP_URL,
+			rules,
+			version: "1",
+		});
+		const token = await authnTestTokenCreate({ actor: reader, authn });
+		const send = () =>
+			app.request(mcpOpenPath, {
+				body: JSON.stringify({ id: 1, jsonrpc: "2.0", method: "tools/list" }),
+				headers: {
+					authorization: `Bearer ${token}`,
+					"content-type": "application/json",
+				},
+				method: "POST",
+			});
+
+		expect((await send()).status).toBe(500);
+		expect((await send()).status).toBe(200);
+	});
+});

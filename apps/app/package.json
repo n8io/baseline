@@ -66,6 +66,7 @@
 		"@n8io/baseline-id": "workspace:^",
 		"@n8io/baseline-live": "workspace:^",
 		"@n8io/baseline-logger": "workspace:^",
+		"@n8io/baseline-mcp": "workspace:^",
 		"@n8io/baseline-postgres": "workspace:^",
 		"@n8io/baseline-queue": "workspace:^",
 		"@n8io/baseline-redis": "workspace:^",

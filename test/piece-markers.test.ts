@@ -12,12 +12,13 @@ import { repoRoot } from "./repo-root.ts";
 // 104: server.ts picks the rate limit store on Redis, an import and a call (#892).
 // 108: browser analytics: the root loader and layout, and server.ts's CSP origin and load context (#927).
 // 111: the Flipt service in compose.yaml, and server.ts's /flags route and CSP script source (#936).
-const markersMax = 111;
+// 112: the mcp piece's one block in server.ts mounts /mcp.
+const markersMax = 112;
 const markersPerFileMax = 6;
 // It opens every piece, one block each.
 const markersPerFileAllowed: Record<string, number> = {
 	"apps/app/src/connections.ts": 13,
-	"apps/app/src/server.ts": 13,
+	"apps/app/src/server.ts": 14,
 };
 
 // The marker line that scripts/pieces-markers.ts deletes from; Markdown only describes markers.
