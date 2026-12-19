@@ -328,6 +328,16 @@ const getHeaders = (
 	>;
 };
 
+const jsonRequestOptions = <Method extends string>(
+	method: Method,
+	body: unknown,
+	headers: globalThis.Parameters<typeof getHeaders>[number],
+) => ({
+	method,
+	headers: getHeaders({ "Content-Type": "application/json" }, headers),
+	body: JSON.stringify(body),
+});
+
 export type fooCreateResponse201 = {
 	data: FooResponse;
 	status: 201;
@@ -362,12 +372,7 @@ export const fooCreate = async (
 ): Promise<fooCreateResponse> => {
 	return sdkFetch<fooCreateResponse>(getFooCreateUrl(), {
 		...options,
-		method: "POST",
-		headers: getHeaders(
-			{ "Content-Type": "application/json" },
-			options?.headers,
-		),
-		body: JSON.stringify(fooCreateBody),
+		...jsonRequestOptions("POST", fooCreateBody, options?.headers),
 	});
 };
 
@@ -395,12 +400,7 @@ export const fooList = async (
 ): Promise<fooListResponse> => {
 	return sdkFetch<fooListResponse>(getFooListUrl(), {
 		...options,
-		method: "QUERY",
-		headers: getHeaders(
-			{ "Content-Type": "application/json" },
-			options?.headers,
-		),
-		body: JSON.stringify(fooListBody),
+		...jsonRequestOptions("QUERY", fooListBody, options?.headers),
 	});
 };
 
@@ -605,12 +605,7 @@ export const barCreate = async (
 ): Promise<barCreateResponse> => {
 	return sdkFetch<barCreateResponse>(getBarCreateUrl(fooId), {
 		...options,
-		method: "POST",
-		headers: getHeaders(
-			{ "Content-Type": "application/json" },
-			options?.headers,
-		),
-		body: JSON.stringify(barCreateBody),
+		...jsonRequestOptions("POST", barCreateBody, options?.headers),
 	});
 };
 
@@ -647,11 +642,6 @@ export const barList = async (
 ): Promise<barListResponse> => {
 	return sdkFetch<barListResponse>(getBarListUrl(fooId), {
 		...options,
-		method: "QUERY",
-		headers: getHeaders(
-			{ "Content-Type": "application/json" },
-			options?.headers,
-		),
-		body: JSON.stringify(barListBody),
+		...jsonRequestOptions("QUERY", barListBody, options?.headers),
 	});
 };
