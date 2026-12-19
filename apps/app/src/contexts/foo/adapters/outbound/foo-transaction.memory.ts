@@ -74,8 +74,11 @@ export const fooTransactionMemoryCreate = (
 
 	return ((...args: Parameters<typeof run>) => {
 		const result = tail.then(() => run(...args));
-		// biome-ignore lint/plugin: the caller gets `result`; `tail` only keeps the next run waiting its turn
-		tail = result.catch(() => undefined);
+		tail = sharedPromiseIgnoreFailure({
+			promise: result,
+			reason:
+				"the caller gets `result`; `tail` only keeps the next run waiting its turn",
+		});
 		return result;
 	}) as FooTransaction;
 };

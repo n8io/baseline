@@ -1,4 +1,4 @@
-// An error is never swallowed: `.catch(() => undefined)`, `.catch(() => {})`, `.catch(noop)`, `.catch((_e) => undefined)`, `?.catch(...)` and `.then(a, () => undefined)` hide a failure from every log and trace. Log or report it with the Package's logger, or, where it truly must be ignored, put `// biome-ignore lint/plugin: <why it is safe to ignore>` on the line above.
+// An error is never swallowed: `.catch(() => undefined)`, `.catch(() => {})`, `.catch(noop)`, `.catch((_e) => undefined)`, `?.catch(...)` and `.then(a, () => undefined)` hide a failure from every log and trace. Log or report it with the Package's logger, or, where it truly must be ignored, wrap the promise in `sharedPromiseIgnoreFailure({ promise, reason })` from `@n8io/baseline-shared`, whose `reason` says why it is safe to ignore.
 language js
 
 pattern swallow() {
@@ -27,5 +27,5 @@ or {
 	`$promise.then($_, $handler)` as $call where { $handler <: swallow() },
 	`$promise?.then($_, $handler)` as $call where { $handler <: swallow() }
 } where {
-	register_diagnostic(span=$call, message="Do not swallow an error with .catch(() => undefined): log it with the logger, or justify it with // biome-ignore lint/plugin: <why it is safe to ignore>", severity="error")
+	register_diagnostic(span=$call, message="Do not swallow an error with .catch(() => undefined): log it with the logger, or use sharedPromiseIgnoreFailure({ promise, reason }) from @n8io/baseline-shared", severity="error")
 }

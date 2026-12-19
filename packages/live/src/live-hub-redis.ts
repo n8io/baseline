@@ -1,4 +1,8 @@
-import { sharedBreakerCreate, sharedTimeLimit } from "@n8io/baseline-shared";
+import {
+	sharedBreakerCreate,
+	sharedPromiseIgnoreFailure,
+	sharedTimeLimit,
+} from "@n8io/baseline-shared";
 import { type LiveHub, liveHubCreate } from "./live-hub.ts";
 import { liveLoggerDefault as logger } from "./live-logger-default.ts";
 
@@ -87,8 +91,14 @@ export const liveHubRedisCreate = ({
 
 	return liveHubCreate({
 		close: async () => {
-			// biome-ignore lint/plugin: a failed connect was already thrown to every stream that asked for it, so close only skips it
-			const connection = await subscriber?.catch(() => undefined);
+			const connection =
+				subscriber === undefined
+					? undefined
+					: await sharedPromiseIgnoreFailure({
+							promise: subscriber,
+							reason:
+								"a failed connect was already thrown to every stream that asked for it, so close only skips it",
+						});
 			await connection?.close();
 		},
 		resyncListen: (listener) => {

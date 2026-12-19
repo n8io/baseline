@@ -1,4 +1,8 @@
-import { sharedBreakerCreate, sharedWarnThrottle } from "@n8io/baseline-shared";
+import {
+	sharedBreakerCreate,
+	sharedPromiseIgnoreFailure,
+	sharedWarnThrottle,
+} from "@n8io/baseline-shared";
 import { analyticsLoggerDefault as logger } from "./analytics-logger-default.ts";
 
 // Beyond this many requests open, events wait in the queue instead of piling up sockets.
@@ -76,15 +80,15 @@ export const analyticsSendQueueCreate = ({
 		while (sending.size < inFlightMax) {
 			const send = waiting.shift();
 			if (send === undefined) return;
-			// biome-ignore lint/plugin: the logger is what failed, so there is nothing left to report to
-			const sent = sendGuarded(send)
-				.catch(drop)
-				// A logger that throws must not reject `sent`: drain races on it.
-				.catch(() => undefined)
-				.finally(() => {
-					sending.delete(sent);
-					pump();
-				});
+			// A logger that throws must not reject `sent`: drain races on it.
+			const sent = sharedPromiseIgnoreFailure({
+				promise: sendGuarded(send).catch(drop),
+				reason:
+					"the logger is what failed, so there is nothing left to report to",
+			}).finally(() => {
+				sending.delete(sent);
+				pump();
+			});
 			sending.add(sent);
 		}
 	};

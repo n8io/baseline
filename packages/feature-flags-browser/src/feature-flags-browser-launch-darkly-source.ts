@@ -4,7 +4,10 @@ import type {
 	FeatureFlagRead,
 	FeatureFlagsClientSource,
 } from "@n8io/baseline-feature-flags/adapter";
-import { sharedTimeRace } from "@n8io/baseline-shared";
+import {
+	sharedPromiseIgnoreFailure,
+	sharedTimeRace,
+} from "@n8io/baseline-shared";
 import {
 	ClientProviderStatus,
 	ErrorCode,
@@ -98,12 +101,16 @@ export const featureFlagsBrowserLaunchDarklySourceCreate = ({
 	});
 	return {
 		close: async () => {
-			// biome-ignore lint/plugin: closing is best effort and this Package has no logger to report to
-			await OpenFeature.setProviderAndWait(domain, NOOP_PROVIDER).catch(
-				() => undefined,
-			);
-			// biome-ignore lint/plugin: closing is best effort and this Package has no logger to report to
-			await OpenFeature.clearContext(domain).catch(() => undefined);
+			await sharedPromiseIgnoreFailure({
+				promise: OpenFeature.setProviderAndWait(domain, NOOP_PROVIDER),
+				reason:
+					"closing is best effort and this Package has no logger to report to",
+			});
+			await sharedPromiseIgnoreFailure({
+				promise: OpenFeature.clearContext(domain),
+				reason:
+					"closing is best effort and this Package has no logger to report to",
+			});
 		},
 		contextSet: (next) =>
 			OpenFeature.setContext(
