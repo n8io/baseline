@@ -1,0 +1,19 @@
+import type { McpAuthRules, McpProtectedResourceMetadata } from "./mcp-auth.ts";
+import { mcpAuthRulesCheck } from "./mcp-auth-rules-check.ts";
+
+/**
+ * The protected-resource metadata of `rules` (RFC 9728), the body served at
+ * `mcpAuthMetadataPath(rules)`. The audience is not in it: a client asks for `resource` and the
+ * issuer puts it in `aud`. Throws a `TypeError` for rules that `mcpAuthRulesCheck` refuses.
+ */
+export const mcpAuthMetadataCreate = (
+	rules: McpAuthRules,
+): McpProtectedResourceMetadata => {
+	mcpAuthRulesCheck("mcpAuthMetadataCreate", rules);
+	return {
+		authorization_servers: [...rules.authorizationServers],
+		bearer_methods_supported: ["header"],
+		resource: rules.resource,
+		scopes_supported: [...rules.scopes],
+	};
+};

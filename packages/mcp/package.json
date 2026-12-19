@@ -37,8 +37,15 @@
 		"test:mutation": "stryker run",
 		"test:unit": "vitest run"
 	},
+	"dependencies": {
+		"@n8io/baseline-authn": "workspace:^"
+	},
 	"devDependencies": {
 		"@stryker-mutator/core": "^10.1.1",
-		"@stryker-mutator/vitest-runner": "^10.1.1"
+		"@stryker-mutator/vitest-runner": "^10.1.1",
+		"hono": "^5.0.1"
+	},
+	"peerDependencies": {
+		"hono": "^5.0.1"
 	}
 }

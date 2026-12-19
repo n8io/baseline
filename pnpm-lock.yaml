@@ -847,6 +847,10 @@ importers:
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.12))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
 
   packages/mcp:
+    dependencies:
+      '@n8io/baseline-authn':
+        specifier: workspace:^
+        version: link:../authn
     devDependencies:
       '@stryker-mutator/core':
         specifier: ^10.1.1
@@ -854,6 +858,9 @@ importers:
       '@stryker-mutator/vitest-runner':
         specifier: ^10.1.1
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.12))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+      hono:
+        specifier: ^5.0.1
+        version: 5.0.3
 
   packages/postgres:
     dependencies:
