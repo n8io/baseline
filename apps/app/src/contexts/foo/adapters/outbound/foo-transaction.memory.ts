@@ -1,6 +1,7 @@
 import type { Inbox } from "@n8io/baseline-queue";
 import { queueEventsPublisherMemoryCreate } from "@n8io/baseline-queue";
 import { ok, type Result } from "@n8io/baseline-result";
+import { sharedPromiseIgnoreFailure } from "@n8io/baseline-shared";
 import { transactionPortsGuard } from "../../../../transaction-ports-guard.ts";
 import type {
 	FooTransaction,

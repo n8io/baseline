@@ -1,4 +1,5 @@
 import { type CacheStore, cacheCreate } from "@n8io/baseline-cache";
+import { sharedPromiseIgnoreFailure } from "@n8io/baseline-shared";
 import { z } from "zod";
 import { Foo } from "../../domain/foo.ts";
 
