@@ -4,8 +4,6 @@ import { McpOpenCallArgumentError } from "./mcp-open-call.ts";
 import {
 	type McpOpenServer,
 	mcpOpenRpcAnswerCreate,
-	mcpOpenRpcParse,
-	mcpOpenRpcParseFailure,
 	mcpOpenRpcProtocolVersions,
 } from "./mcp-open-rpc.ts";
 
@@ -156,16 +154,5 @@ describe("mcpOpenRpcAnswerCreate", () => {
 			expect(answer.status, JSON.stringify(message)).toBe(400);
 			expect(answer.body).toMatchObject({ error: { code: -32600 }, id: null });
 		}
-	});
-});
-
-describe("mcpOpenRpcParse", () => {
-	it("returns the message, or null for a body that is not JSON", () => {
-		expect(mcpOpenRpcParse('{"a":1}')).toEqual({ message: { a: 1 } });
-		expect(mcpOpenRpcParse("{")).toBeNull();
-		expect(mcpOpenRpcParseFailure()).toMatchObject({
-			body: { error: { code: -32700 } },
-			status: 400,
-		});
 	});
 });
