@@ -8,6 +8,7 @@ describe("MCP tool types", () => {
 			description: "Finds a foo",
 			inputSchema: { type: "object" },
 			name: "fooFind",
+			operation: { method: "QUERY", path: "/api/v1/foos" },
 		};
 		expectTypeOf(tool.access).toEqualTypeOf<McpToolAccess>();
 		expectTypeOf<McpToolAccess>().toEqualTypeOf<"read" | "write">();

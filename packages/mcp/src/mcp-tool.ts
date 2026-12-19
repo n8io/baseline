@@ -19,4 +19,12 @@ export type McpTool = {
 	readonly description: string;
 	readonly inputSchema: McpToolInputSchema;
 	readonly name: string;
+	/**
+	 * The API operation the tool wraps: its upper-case HTTP `method` (`QUERY` for a read with input)
+	 * and its `path` template. A path parameter in `inputSchema` fills `{name}` in `path`.
+	 */
+	readonly operation: {
+		readonly method: string;
+		readonly path: string;
+	};
 };
