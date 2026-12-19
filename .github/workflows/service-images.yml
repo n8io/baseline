@@ -1,6 +1,6 @@
 name: service-images
 
-# Re-resolves the digests pinned for the service images (postgres, redis, flipt, otel-lgtm) in CI, the Template's
+# Re-resolves the digests pinned for the service images (postgres, redis, flipt) in CI, the Template's
 # compose.yaml, the Flipt manifest and the root test setups, and opens a pull request when one moved. The PR merges
 # itself once the main ruleset's checks pass, so a service image's security fix reaches CI within
 # a week without a person.
