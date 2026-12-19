@@ -37,7 +37,7 @@ describe("siteContentCreate", () => {
 	});
 
 	it("orders Packages as the README's table does and drops the README heading", () => {
-		expect(page("packages/postgres.md")).toContain('"order":0');
+		expect(page("packages/analytics.md")).toContain('"order":0');
 		expect(page("packages/result.md")).toContain(
 			'title: "@n8io/baseline-result"',
 		);

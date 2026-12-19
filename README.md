@@ -59,18 +59,18 @@ A Project starts with everything, and most Projects don't need all of it. A **pi
 
 | Piece            | What goes                                                          | What you're left with                                                |
 | ---------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `ui`             | React Router pages, their components and the Vite dev server       | The API, sign-in, live update streams and the Worker, served by Hono |
-| `api-reference`  | The interactive reference at `/api/v1/docs`                        | The OpenAPI document at `/api/v1/openapi.json`                       |
-| `mcp`            | The MCP server at `/mcp` and its sign-in audience                  | The API, unchanged                                                   |
-| `live`           | Live update streams to open pages                                  | Pages that show data as of their load                                |
-| `cache`          | The read-through cache on each Model's get                         | Every get reads Postgres                                             |
-| `redis`          | The Redis connection and its Docker service (after live and cache) | Postgres as the only data store                                      |
-| `queue`          | Events, Schedules and the Worker process                           | One long-running process; plain Postgres transactions                |
 | `analytics`      | Analytics events and `OPENPANEL_CLIENT_ID`                         | Nothing sent to product analytics                                    |
+| `api-reference`  | The interactive reference at `/api/v1/docs`                        | The OpenAPI document at `/api/v1/openapi.json`                       |
+| `cache`          | The read-through cache on each Model's get                         | Every get reads Postgres                                             |
+| `cli`            | The Project's CLI in `clients/cli`                                 | The typed SDK for TypeScript callers                                 |
 | `error-tracking` | Error reports and `SENTRY_DSN`                                     | Errors still logged                                                  |
 | `feature-flags`  | Feature flags and `LAUNCHDARKLY_SDK_KEY`                           | No flags; code that reads one is removed with it                     |
-| `cli`            | The Project's CLI in `clients/cli`                                 | The typed SDK for TypeScript callers                                 |
+| `live`           | Live update streams to open pages                                  | Pages that show data as of their load                                |
+| `mcp`            | The MCP server at `/mcp` and its sign-in audience                  | The API, unchanged                                                   |
+| `queue`          | Events, Schedules and the Worker process                           | One long-running process; plain Postgres transactions                |
+| `redis`          | The Redis connection and its Docker service (after live and cache) | Postgres as the only data store                                      |
 | `sdk`            | The typed SDK in `clients/sdk` and its publishing (after cli)      | The API and its OpenAPI document                                     |
+| `ui`             | React Router pages, their components and the Vite dev server       | The API, sign-in, live update streams and the Worker, served by Hono |
 
 `pnpm model-create` leaves a removed piece out of every new Model, and `pnpm template-upgrade` keeps it out. The `pieces` CI job removes each piece on a throwaway copy on every pull request that changes code, so they stay removable. The [pieces guide](apps/app/docs/agents/pieces.md) has the order rules and how to add one back.
 
@@ -80,31 +80,31 @@ Projects depend on these. They are public on npmjs, so `pnpm add @n8io/baseline-
 
 | I need to…                                                            | Package                                                   | Runs on             |
 | --------------------------------------------------------------------- | --------------------------------------------------------- | ------------------- |
-| save a Model in one transaction, migrate, page by keyset, take a lock | [`postgres`](packages/postgres)                           | pg, Drizzle         |
-| tell another context something happened, or run on a Schedule         | [`queue`](packages/queue)                                 | pg-boss             |
-| refresh open pages when data changes                                  | [`live`](packages/live)                                   | SSE, Redis pub/sub  |
-| skip a slow read, and keep working when the store is down             | [`cache`](packages/cache)                                 | Redis or memory     |
-| share one connection between the cache and live updates               | [`redis`](packages/redis)                                 | node-redis          |
-| know who is calling: OIDC sign-in, JWT checks and the Actor           | [`authn`](packages/authn)                                 | any OIDC provider   |
-| mount sign-in and put the Actor on every API and page request         | [`authn-server`](packages/authn-server)                   | Hono                |
-| read the Actor in loaders, and refresh its token in the browser       | [`authn-client`](packages/authn-client)                   | React Router        |
-| return an expected business error as `err(…)`, not a throw            | [`result`](packages/result)                               |                     |
-| give a model a prefixed id no other model's id can pass for           | [`id`](packages/id)                                       | TypeID, UUIDv7      |
-| shape API errors and add the API helpers                              | [`http`](packages/http)                                   | Hono                |
-| see a request across processes                                        | [`telemetry`](packages/telemetry)                         | OpenTelemetry       |
-| log through the one logger, with credentials redacted                 | [`logger`](packages/logger)                               | pino                |
-| hear about unexpected errors, linked to their trace                   | [`error-tracking`](packages/error-tracking)               | Sentry              |
 | track what an Actor did, sent without blocking                        | [`analytics`](packages/analytics)                         | OpenPanel           |
-| answer `/livez` and `/readyz`                                         | [`health`](packages/health)                               |                     |
-| call the API from the generated SDK, with timeouts and safe retries   | [`sdk`](packages/sdk)                                     | ky                  |
+| know who is calling: OIDC sign-in, JWT checks and the Actor           | [`authn`](packages/authn)                                 | any OIDC provider   |
+| read the Actor in loaders, and refresh its token in the browser       | [`authn-client`](packages/authn-client)                   | React Router        |
+| mount sign-in and put the Actor on every API and page request         | [`authn-server`](packages/authn-server)                   | Hono                |
+| skip a slow read, and keep working when the store is down             | [`cache`](packages/cache)                                 | Redis or memory     |
 | give API clients a command line, from the OpenAPI document            | [`cli`](packages/cli)                                     | commander           |
-| let an agent call the API as tools (contract only)                    | [`mcp`](packages/mcp)                                     |                     |
-| shut down gracefully, in order                                        | [`shutdown`](packages/shutdown)                           |                     |
+| hear about unexpected errors, linked to their trace                   | [`error-tracking`](packages/error-tracking)               | Sentry              |
 | read a feature flag, with a safe fallback when the service is down    | [`feature-flags`](packages/feature-flags)                 |                     |
-| read the flags on the server, recorded as telemetry                   | [`feature-flags-server`](packages/feature-flags-server)   | LaunchDarkly, Flipt |
 | read the flags in the browser, live                                   | [`feature-flags-browser`](packages/feature-flags-browser) | LaunchDarkly, Flipt |
 | read a flag in a React component, typed from its declaration          | [`feature-flags-react`](packages/feature-flags-react)     | React               |
+| read the flags on the server, recorded as telemetry                   | [`feature-flags-server`](packages/feature-flags-server)   | LaunchDarkly, Flipt |
+| answer `/livez` and `/readyz`                                         | [`health`](packages/health)                               |                     |
+| shape API errors and add the API helpers                              | [`http`](packages/http)                                   | Hono                |
+| give a model a prefixed id no other model's id can pass for           | [`id`](packages/id)                                       | TypeID, UUIDv7      |
+| refresh open pages when data changes                                  | [`live`](packages/live)                                   | SSE, Redis pub/sub  |
+| log through the one logger, with credentials redacted                 | [`logger`](packages/logger)                               | pino                |
+| let an agent call the API as tools (contract only)                    | [`mcp`](packages/mcp)                                     |                     |
+| save a Model in one transaction, migrate, page by keyset, take a lock | [`postgres`](packages/postgres)                           | pg, Drizzle         |
+| tell another context something happened, or run on a Schedule         | [`queue`](packages/queue)                                 | pg-boss             |
+| share one connection between the cache and live updates               | [`redis`](packages/redis)                                 | node-redis          |
+| return an expected business error as `err(…)`, not a throw            | [`result`](packages/result)                               |                     |
+| call the API from the generated SDK, with timeouts and safe retries   | [`sdk`](packages/sdk)                                     | ky                  |
 | write a helper once for the Packages (a Project never calls it)       | [`shared`](packages/shared)                               |                     |
+| shut down gracefully, in order                                        | [`shutdown`](packages/shutdown)                           |                     |
+| see a request across processes                                        | [`telemetry`](packages/telemetry)                         | OpenTelemetry       |
 
 ## In a Project
 

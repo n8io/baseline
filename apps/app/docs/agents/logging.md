@@ -19,6 +19,8 @@ Never log once per item in a loop, once per poll or Schedule tick when nothing c
 
 The logger's method names map to OpenTelemetry severity. The OTLP export sends each line with the SeverityText and SeverityNumber below; the stdout JSON keeps pino's own number in `level`.
 
+<!-- ordered: severity rises down the table -->
+
 | Method  | SeverityText | SeverityNumber | Use it for                                                                       |
 | ------- | ------------ | -------------- | -------------------------------------------------------------------------------- |
 | `trace` | TRACE        | 1              | Step detail for chasing one bug locally. Never on in production.                 |

@@ -20,10 +20,10 @@ describe("landingRead", () => {
 			"pnpm dev",
 		]);
 		expect(landing.inside).toHaveLength(9);
-		expect(landing.pieces[0]?.piece).toBe("`ui`");
+		expect(landing.pieces[0]?.piece).toBe("`analytics`");
 		expect(landing.packages[0]).toMatchObject({
-			name: "postgres",
-			runsOn: "pg, Drizzle",
+			name: "analytics",
+			runsOn: "OpenPanel",
 		});
 		expect(landing.project[0]).toEqual({
 			command: "`pnpm check`",
