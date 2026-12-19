@@ -11,6 +11,7 @@ export {
 export type {
 	McpTool,
 	McpToolAccess,
+	McpToolAnnotations,
 	McpToolInputSchema,
 } from "./mcp-tool.ts";
 export type { McpToolPolicy } from "./mcp-tool-policy.ts";
