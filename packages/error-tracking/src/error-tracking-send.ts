@@ -26,7 +26,7 @@ export const errorTrackingSend = async ({
 	if (!response.ok) {
 		logger.warn(
 			{ "http.response.status_code": response.status },
-			"Sentry refused an error report",
+			"Sentry refused an error report; it is dropped",
 		);
 	}
 	return {

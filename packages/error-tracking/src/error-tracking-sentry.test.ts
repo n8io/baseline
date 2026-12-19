@@ -237,7 +237,10 @@ describe("errorTrackingSentryCreate", () => {
 		await boomReport({ logger: warn.logger });
 
 		expect(warn.calls).toEqual([
-			[{ "http.response.status_code": 429 }, "Sentry refused an error report"],
+			[
+				{ "http.response.status_code": 429 },
+				"Sentry refused an error report; it is dropped",
+			],
 		]);
 	});
 
@@ -282,7 +285,9 @@ describe("errorTrackingSentryCreate", () => {
 		errorTracking.report(new Error("stuck"));
 		await errorTracking.close();
 
-		expect(warn.calls).toEqual([["Error reports still unsent at close"]]);
+		expect(warn.calls).toEqual([
+			["Error reports still unsent at close; they are dropped"],
+		]);
 	});
 
 	it.each(["https://example.com", "garbage"])(
@@ -446,7 +451,10 @@ describe("errorTrackingSentryCreate", () => {
 
 		expect(requests).toEqual([]);
 		expect(warn.calls).toEqual([
-			[{ err: expect.any(Error) }, "Dropped an error report"],
+			[
+				{ err: expect.any(Error) },
+				"Error report could not be sent; it is dropped",
+			],
 		]);
 	});
 

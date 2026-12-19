@@ -73,7 +73,7 @@ describe("queueSchedulesStart", () => {
 		expect(warn.calls).toEqual([
 			[
 				{ schedule: "foo.stale-archive" },
-				"Schedule is not in the database, so it will not run: run migrate",
+				"Schedule is not in the database; it will not run until migrate runs",
 			],
 		]);
 		expect(working(queue)).not.toContain("foo.stale-archive");

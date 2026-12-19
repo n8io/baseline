@@ -272,7 +272,9 @@ export const queueErrorWrap = (error: unknown): Error => {
 	const message = queueField(error, "message");
 	const stack = queueField(error, "stack");
 	const wrapped: Error & { code?: unknown } = new Error(
-		typeof message === "string" ? message : "Queue error",
+		typeof message === "string"
+			? message
+			: "Queue error; the queue keeps polling and logs this at most once per 30 s",
 		{ cause: error },
 	);
 	if (typeof stack === "string") {
@@ -305,7 +307,7 @@ const queueErrorHandleCreate = (boss: PgBoss) => {
 			boss.offWork(name, { wait: false }).catch((err: unknown) => {
 				logger().warn(
 					{ err },
-					"Queue worker could not stop polling a removed queue",
+					"Queue worker could not stop polling a removed queue; it keeps raising errors until it restarts",
 				);
 			});
 			return;
@@ -323,7 +325,7 @@ const queueErrorHandleCreate = (boss: PgBoss) => {
 				err: queueErrorWrap(error),
 				...(name !== undefined && { queue: name }),
 			},
-			"Queue error",
+			"Queue error; the queue keeps polling and logs this at most once per 30 s",
 		);
 	};
 };

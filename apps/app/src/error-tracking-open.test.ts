@@ -77,13 +77,18 @@ describe("errorTrackingOpen", () => {
 		});
 		class QueueFailure extends Error {}
 
-		logger.error({ err: new QueueFailure("boom") }, "Queue error");
+		logger.error(
+			{ err: new QueueFailure("boom") },
+			"Queue error; the queue keeps polling and logs this at most once per 30 s",
+		);
 
 		expect(opened.resources.map((s) => s.name)).toEqual(["error tracking"]);
 		await opened.resources[0]?.close();
 		expect(bodies).toHaveLength(1);
 		expect(bodies[0]).toContain("QueueFailure");
 
-		expect(written.join("")).toContain("Queue error");
+		expect(written.join("")).toContain(
+			"Queue error; the queue keeps polling and logs this at most once per 30 s",
+		);
 	});
 });

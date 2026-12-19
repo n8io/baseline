@@ -67,7 +67,7 @@ describe("liveHubCreate", () => {
 		expect(warnings).toEqual([
 			[
 				{ channel: "foo", err: new Error("Transport is down"), unlogged: 0 },
-				"Live update not sent",
+				"Live update not sent; subscribers on that channel miss it",
 			],
 		]);
 		expect(increments).toEqual([
@@ -102,7 +102,7 @@ describe("liveHubCreate", () => {
 		expect(warnings).toHaveLength(2);
 		expect(warnings.at(-1)).toEqual([
 			expect.objectContaining({ unlogged: 4 }),
-			"Live update not sent",
+			"Live update not sent; subscribers on that channel miss it",
 		]);
 	});
 
@@ -236,7 +236,10 @@ describe("liveHubCreate", () => {
 
 		expect(listening.updates).toEqual([]);
 		expect(warnings).toEqual(
-			bad.map(() => [{ channel: "foo" }, "Dropped a malformed Live update"]),
+			bad.map(() => [
+				{ channel: "foo" },
+				"Malformed Live update received; it is dropped",
+			]),
 		);
 	});
 

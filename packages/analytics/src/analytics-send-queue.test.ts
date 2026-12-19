@@ -50,7 +50,10 @@ describe("analyticsSendQueueCreate", () => {
 
 		expect(sends).toHaveLength(4);
 		expect(warn.calls).toStrictEqual([
-			[{ dropped: 1 }, "Dropped analytics events"],
+			[
+				{ dropped: 1 },
+				"Analytics events could not be kept or sent; they are dropped",
+			],
 		]);
 		// 1004 would be queued: 4 open + 1000 waiting. One was dropped above, so 1004 are held.
 		sends[0]?.settle();
@@ -118,7 +121,10 @@ describe("analyticsSendQueueCreate", () => {
 		await queue.drain();
 
 		expect(warn.calls).toEqual([
-			[{ dropped: 1, err: expect.any(Error) }, "Dropped analytics events"],
+			[
+				{ dropped: 1, err: expect.any(Error) },
+				"Analytics events could not be kept or sent; they are dropped",
+			],
 		]);
 	});
 

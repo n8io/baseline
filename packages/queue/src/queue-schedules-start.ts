@@ -35,7 +35,7 @@ export const queueSchedulesStart = async ({
 		if (held.length === 0) {
 			logger().warn(
 				{ schedule: schedule.name },
-				"Schedule is not in the database, so it will not run: run migrate",
+				"Schedule is not in the database; it will not run until migrate runs",
 			);
 			continue;
 		}

@@ -114,7 +114,10 @@ const consumerJobSettle = async ({
 		? boss.complete(name, result.id)
 		: boss.fail(name, result.id, result.output)
 	).catch((err: unknown) => {
-		logger().warn({ err, queue: name }, "Queue job could not be settled");
+		logger().warn(
+			{ err, queue: name },
+			"Queue job could not be settled; the queue runs it again once its expiry passes",
+		);
 	});
 };
 

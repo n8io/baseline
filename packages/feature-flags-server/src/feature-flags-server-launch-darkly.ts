@@ -87,7 +87,10 @@ export const featureFlagsServerLaunchDarklyCreate = <
 				ms: closeTimeoutMs,
 				value: undefined,
 				work: provider.onClose().catch((err: unknown) => {
-					logger().warn({ err }, "Feature flag provider did not close cleanly");
+					logger().warn(
+						{ err },
+						"Feature flag provider did not close cleanly; shutdown goes on and recent events may be unsent",
+					);
 				}),
 			});
 			OpenFeature.setProvider(domain, NOOP_PROVIDER);

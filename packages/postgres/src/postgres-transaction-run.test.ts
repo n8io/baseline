@@ -132,7 +132,10 @@ describe("postgresTransactionRun client handling", () => {
 		});
 
 		expect(loggerError.calls).toEqual([
-			[{ err: error }, "Postgres transaction client error"],
+			[
+				{ err: error },
+				"Postgres transaction client error; the connection is discarded, not returned to the pool",
+			],
 		]);
 		expect(releases).toEqual([true]);
 		expect(pgClient.listenerCount("error")).toBe(0);

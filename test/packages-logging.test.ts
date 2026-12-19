@@ -19,7 +19,12 @@ const sourcesList = (directory: string): string[] =>
 			: [];
 	});
 
-type Call = { file: string; level: string; text: string };
+type Call = {
+	file: string;
+	level: string;
+	message: string | undefined;
+	text: string;
+};
 
 const stringsStrip = (text: string): string =>
 	text.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
@@ -38,6 +43,9 @@ const callEnd = (source: string, from: number): number => {
 	return source.length;
 };
 
+const lastLiteral = (call: string): string | undefined =>
+	call.match(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g)?.at(-1);
+
 const calls: Call[] = readdirSync(root)
 	.filter((name) =>
 		statSync(join(root, name, "src"), { throwIfNoEntry: false })?.isDirectory(),
@@ -53,6 +61,12 @@ const calls: Call[] = readdirSync(root)
 		].map((match) => ({
 			file,
 			level: match[1] ?? "",
+			message: lastLiteral(
+				source.slice(
+					match.index + match[0].length,
+					callEnd(source, match.index + match[0].length),
+				),
+			),
 			text: stringsStrip(
 				source.slice(
 					match.index + match[0].length,
@@ -113,4 +127,14 @@ it("never puts a connection URL in a log", () => {
 		/url|connectionstring|\bdsn\b/i.test(call.text),
 	);
 	expect(leaks.map((call) => call.file)).toEqual([]);
+});
+
+it("words every warn and error as what happened, a semicolon, then what the system does next, so no log lacks a clear reason", () => {
+	const unclear = callsList().filter(
+		(call) =>
+			(call.level === "warn" || call.level === "error") &&
+			call.message !== undefined &&
+			!call.message.includes("; "),
+	);
+	expect(unclear.map((call) => `${call.file}: ${call.message}`)).toEqual([]);
 });

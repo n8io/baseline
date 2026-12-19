@@ -268,7 +268,7 @@ describe("queueCreate", () => {
 		expect(error.calls).toHaveLength(2);
 		expect(error.calls[0]).toEqual([
 			{ err: expect.any(Error), queue: "foo.stale-archive" },
-			"Queue error",
+			"Queue error; the queue keeps polling and logs this at most once per 30 s",
 		]);
 		const logged = error.calls.map((call) => Reflect.get(call[0] ?? {}, "err"));
 		expect(logged[0]?.message).toBe(reported.message);

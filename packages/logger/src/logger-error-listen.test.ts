@@ -15,7 +15,10 @@ describe("loggerErrorListen", () => {
 		const first = new Error("first");
 		const second = new TypeError("second");
 
-		logger.error({ err: first }, "Postgres idle client error");
+		logger.error(
+			{ err: first },
+			"Postgres idle client error; the pool drops that connection and opens a new one on demand",
+		);
 		logger.fatal(second);
 		stop();
 

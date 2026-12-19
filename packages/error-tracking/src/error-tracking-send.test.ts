@@ -93,7 +93,10 @@ describe("errorTrackingSend", () => {
 		});
 
 		expect(warn.calls).toEqual([
-			[{ "http.response.status_code": 500 }, "Sentry refused an error report"],
+			[
+				{ "http.response.status_code": 500 },
+				"Sentry refused an error report; it is dropped",
+			],
 		]);
 		expect(out).toEqual({
 			headers: { "retry-after": null, "x-sentry-rate-limits": null },
