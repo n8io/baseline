@@ -30,7 +30,7 @@ Phase 2: the plan
 Write numbered steps, each with its exact command and the check that proves it: render with pnpm app-create (--no-github, --without as I chose); the GitHub half; pnpm dev and loading the printed URL; the context's row in CONTEXT-MAP.md and pnpm format; pnpm context-create; the glossary terms; pnpm model-create with my options; pnpm codegen --name <model>_create; pnpm check, pnpm test and pnpm run ci, plus pnpm test:e2e when the UI stays; the API calls from step 4 of getting-started.md; a branch, a commit and a pull request. Show the plan and wait for my approval.
 
 Phase 3: do it
-Run the plan in order, one step at a time, with its check. Done means every check passed and the pull request is open. Finish with a summary of what now exists, the pull request URL, and what I do next.
+Run the plan in order, one step at a time, with its check. Once the Project is rendered, read its AGENTS.md and follow it from then on. Done means every check passed and the pull request is open. Finish with a summary of what now exists, the pull request URL, and what I do next.
 ```
 
 </details>
