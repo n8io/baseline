@@ -4,6 +4,37 @@ From nothing to a running Project with its first bounded context and a call to i
 
 You need Node 26 (`.node-version`; [fnm](https://github.com/Schniz/fnm) reads it), pnpm 12, Docker, and for the GitHub half a signed-in [GitHub CLI](https://cli.github.com).
 
+## Or let your agent drive
+
+<details><summary><b>Setup prompt for your agent</b></summary>
+
+Paste this into a fresh agent session in an empty folder. It settles every open question with you first, writes a plan you approve, then runs each step and proves it worked.
+
+```text
+You will set up a new Project from the baseline Template with me, then check it works. Work in three phases and do not skip ahead.
+
+Rules
+- Ask me one question at a time, each with your recommended answer. Never answer for me.
+- Run no setup command until I approve the plan in phase 2.
+- After every step, run its check and show me the output. Stop at the first failure, explain it, and fix its cause before going on.
+- Ask before anything that cannot be undone: creating the GitHub repo, and pushing.
+- Never skip or weaken a check, retry a flaky test, or commit a secret.
+
+Phase 1: find the gaps (no commands that change anything)
+1. Read https://github.com/n8io/baseline docs/getting-started.md, docs/agents/project-create.md and apps/app/docs/agents/context-create.md.
+2. Check the tools and report each: node --version matches .node-version (Node 26), pnpm from packageManager, docker info succeeds, git config user.name and user.email are set, and gh auth status when I want GitHub.
+3. Interview me until nothing is ambiguous: the Project's name (kebab case) and one-line description; the GitHub owner, or no GitHub for now; which Pieces to leave out (ui, cache, queue and others in apps/app/docs/agents/pieces.md), asking what each is for; the first bounded context and its first Model, each with a one-sentence definition for the glossary; which options that Model needs (--pages when the UI stays, since a Project with the UI and no pages fails its browser tests; --seed; --cache; --live; --analytics; --schedule).
+4. List anything still unknown or risky and get my decision on each.
+
+Phase 2: the plan
+Write the plan as numbered steps, each with the exact command and the check that proves it. Cover: render with pnpm app-create (with --no-github, --without as I chose); the GitHub half; pnpm dev and loading the printed URL; the context row in CONTEXT-MAP.md, pnpm format, pnpm context-create, the glossary terms, pnpm model-create with my options, pnpm codegen --name <model>_create; pnpm check, pnpm test and pnpm run ci; calling the API as step 4 of getting-started.md does; a branch, a commit and a pull request. Show it to me and wait for my approval.
+
+Phase 3: do it
+Run the plan in order, one step at a time, with its check. When a step fails, stop and tell me. Finish with a summary of what now exists, the URL of the pull request, and what I do next.
+```
+
+</details>
+
 ## 1. Make the Project
 
 ```sh
@@ -32,11 +63,11 @@ A new Project has none. Agree its name and a Model's term first, in the glossary
 pnpm format                     # the map's table must be aligned
 pnpm context-create invoice     # the shell; its lint errors clear in the next step
 # 2. in src/contexts/invoice/CONTEXT.md, under "## Language":  **Invoice**: An amount owed by a customer.
-pnpm model-create invoice invoice --bare --seed
+pnpm model-create invoice invoice --bare --pages --seed
 pnpm codegen --name invoice_create
 ```
 
-`model-create` writes the Model (`id`, a unique `name`, `createdBy`, timestamps), its table, Use cases, HTTP routes, tests and an Event, wires them in, then runs `pnpm check` and `pnpm test`. `--bare` is the core; `--seed` adds development rows. `codegen` writes the migration from the table. Shape the Model in `src/contexts/invoice/domain/invoice.ts` and its table in `adapters/outbound/invoice-table.ts`, then run `pnpm codegen --name <what_changed>` again. More: [context-create.md](../apps/app/docs/agents/context-create.md).
+`model-create` writes the Model (`id`, a unique `name`, `createdBy`, timestamps), its table, Use cases, HTTP routes, tests and an Event, wires them in, then runs `pnpm check` and `pnpm test`. `--bare` is the core; `--pages` adds its list and detail pages (a Project with the UI needs them); `--seed` adds development rows. `codegen` writes the migration from the table. Shape the Model in `src/contexts/invoice/domain/invoice.ts` and its table in `adapters/outbound/invoice-table.ts`, then run `pnpm codegen --name <what_changed>` again. More: [context-create.md](../apps/app/docs/agents/context-create.md).
 
 ## 4. Call it
 
