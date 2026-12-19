@@ -34,17 +34,21 @@ const tools = mcpToolsCreate({ document, policy: { writes: ["fooCreate"] } });
 
 <details><summary><b>Exports</b></summary>
 
-| Export                         | Does                                                                                                       |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `mcpToolsCreate`               | Builds the sorted tools from an OpenAPI document; throws `TypeError` on a bad document or a `writes` typo. |
-| `McpToolsOptions`              | `document` and optional `policy`.                                                                          |
-| `McpTool`                      | A tool: `name`, `description`, `inputSchema`, `access`, `operation` (`method`, `path`).                    |
-| `McpToolAccess`                | `"read"` or `"write"`.                                                                                     |
-| `McpToolInputSchema`           | The JSON Schema of a tool's input, copied from the OpenAPI document's request body or parameters.          |
-| `McpToolPolicy`                | `writes`: the `operationId`s opted in as write tools; empty by default.                                    |
-| `McpAuthRules`                 | The MCP's `audience`, `resource`, `authorizationServers` and `scopes`.                                     |
-| `McpProtectedResourceMetadata` | The body of `/.well-known/oauth-protected-resource/mcp` (RFC 9728).                                        |
+| Export                         | Does                                                                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcpToolsCreate`               | Builds the sorted tools from an OpenAPI document; throws `TypeError` on a bad document or a `writes` typo.                                     |
+| `McpToolsOptions`              | `document` and optional `policy`.                                                                                                              |
+| `McpTool`                      | A tool: `name`, `description`, `inputSchema`, `access`, `operation` (`method`, `path`).                                                        |
+| `McpToolAccess`                | `"read"` or `"write"`.                                                                                                                         |
+| `McpToolInputSchema`           | The JSON Schema of a tool's input, copied from the OpenAPI document's request body or parameters.                                              |
+| `McpToolPolicy`                | `writes`: the `operationId`s opted in as write tools; empty by default.                                                                        |
+| `McpAuthRules`                 | The MCP's `audience`, `resource`, `authorizationServers` and `scopes`.                                                                         |
+| `McpProtectedResourceMetadata` | The body of `/.well-known/oauth-protected-resource/mcp` (RFC 9728).                                                                            |
+| `mcpAuthMiddlewareCreate`      | Hono middleware: 401 with the `WWW-Authenticate` challenge, 403 `insufficient_scope`, else sets `c.var.mcpActor`. Takes the MCP's own `Authn`. |
+| `McpAuthMiddlewareOptions`     | What the middleware takes: `authn`, `rules`, optional `scopes`.                                                                                |
+| `mcpAuthMetadataCreate`        | The metadata body for `rules`.                                                                                                                 |
+| `mcpAuthMetadataPath`          | The well-known path to serve it at.                                                                                                            |
 
 </details>
 
-**Needs** nothing: no peers and no env. Nothing consumes the tools yet; the server and the Template wiring are later tickets in epic #1098.
+**Needs** `hono` as a peer, and an `Authn` of its own from `@n8io/baseline-authn` whose `audience` is the MCP's. No env. Nothing consumes the tools yet; the server and the Template wiring are later tickets in epic #1098.

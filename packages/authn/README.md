@@ -100,7 +100,7 @@ Only test files import `/testing`. See Testing.
 
 <details><summary><b>For authn adapters</b></summary>
 
-Exported from `@n8io/baseline-authn/adapter`: what `@n8io/baseline-authn-server` and `@n8io/baseline-authn-client` build on. A Project calls none of it; another web framework's adapter would.
+Exported from `@n8io/baseline-authn/adapter`: what `@n8io/baseline-authn-server`, `@n8io/baseline-authn-client` and `@n8io/baseline-mcp` build on. A Project calls none of it; another web framework's adapter would.
 
 | Export                                                                                                      | Does                                                                                                                                                                                                                 |
 | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
