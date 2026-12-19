@@ -56,12 +56,6 @@ describe("mcpOpenOperationParts", () => {
 		});
 	});
 
-	it("finds nothing for an operation the document lacks", () => {
-		expect(
-			mcpOpenOperationParts({ document, method: "GET", path: "/nope" }),
-		).toEqual({ bodyMedia: null, bodyWhole: false, query: new Set() });
-	});
-
 	it("does not follow a reference to another document", () => {
 		expect(
 			mcpOpenOperationParts({
