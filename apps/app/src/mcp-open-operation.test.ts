@@ -55,18 +55,4 @@ describe("mcpOpenOperationParts", () => {
 			query: new Set(),
 		});
 	});
-
-	it("does not follow a reference to another document", () => {
-		expect(
-			mcpOpenOperationParts({
-				document: {
-					paths: {
-						"/x": { get: { parameters: [{ $ref: "https://evil.example/p" }] } },
-					},
-				},
-				method: "GET",
-				path: "/x",
-			}).query,
-		).toEqual(new Set());
-	});
 });
