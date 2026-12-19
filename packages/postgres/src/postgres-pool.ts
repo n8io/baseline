@@ -147,6 +147,11 @@ export const postgresPoolCreate = (
 	pgPool.on("error", (error) => {
 		logger().error({ err: error }, "Postgres idle client error");
 	});
+	// Never log the URL: it carries the password.
+	logger().info(
+		{ connectTimeoutMs, max, queryTimeoutMs },
+		"Postgres pool created",
+	);
 	const open = new Set<pg.PoolClient>();
 	pgPool.on("connect", (client) => {
 		open.add(client);

@@ -190,6 +190,7 @@ export const redisClientCreate = async ({
 		throw err;
 	}
 	connected = true;
+	logger().info("Redis connected");
 	return Object.assign(redisClient, {
 		[Symbol.asyncDispose]: () => redisClient.close(),
 	});

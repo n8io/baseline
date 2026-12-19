@@ -247,6 +247,7 @@ export const queueCreate = async (options: QueueOptions): Promise<Queue> => {
 	try {
 		const queue = await queueStarted(boss, worker);
 		queueConcurrencies.set(queue, concurrency);
+		logger().info({ concurrency, role }, "Queue started");
 		return queue;
 	} catch (error) {
 		// A half-started worker would keep polling the pool with nothing left to stop it.
