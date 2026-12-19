@@ -854,7 +854,19 @@ importers:
       '@n8io/baseline-authn':
         specifier: workspace:^
         version: link:../authn
+      '@n8io/baseline-telemetry':
+        specifier: workspace:^
+        version: link:../telemetry
     devDependencies:
+      '@opentelemetry/api':
+        specifier: ^1.10.0
+        version: 1.10.0
+      '@opentelemetry/context-async-hooks':
+        specifier: 3.1.2
+        version: 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace':
+        specifier: 3.1.2
+        version: 3.1.2(@opentelemetry/api@1.10.0)
       '@stryker-mutator/core':
         specifier: ^10.1.1
         version: 10.1.1(@types/node@26.6.12)
@@ -1034,6 +1046,9 @@ importers:
       '@n8io/baseline-shared':
         specifier: workspace:^
         version: link:../shared
+      '@opentelemetry/core':
+        specifier: 3.1.2
+        version: 3.1.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/exporter-logs-otlp-proto':
         specifier: 0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)

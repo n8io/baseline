@@ -1,6 +1,10 @@
 // The MCP's JSON-RPC 2.0 messages over Streamable HTTP (revisions 2025-03-26, 2025-06-18 and
 // 2025-11-25), stateless: no session, no stream, one JSON answer per request. Part of the `mcp` Piece.
-import type { McpTool } from "@n8io/baseline-mcp";
+import {
+	type McpTool,
+	mcpTelemetryRequestRun,
+	mcpTelemetryValues,
+} from "@n8io/baseline-mcp";
 import {
 	McpOpenCallArgumentError,
 	type McpOpenCallResult,
@@ -108,38 +112,17 @@ const toolCall = async ({
 	});
 };
 
-/**
- * Answers one JSON-RPC message. A notification or a response gets 202 and no body; a request gets
- * its result or a JSON-RPC error, and a message that is not JSON-RPC 2.0 gets 400. Supports
- * `initialize`, `ping`, `tools/list` and `tools/call`; the server declares the `tools` capability
- * alone, with no list change notifications, so there is no other method to answer.
- */
-export const mcpOpenRpcAnswerCreate = async ({
-	message,
+const methodAnswer = async ({
+	id,
+	method,
+	params,
 	server,
 }: {
-	message: unknown;
+	id: unknown;
+	method: string;
+	params: McpOpenJson;
 	server: McpOpenServer;
 }): Promise<McpOpenAnswer> => {
-	if (
-		!isObject(message) ||
-		message["jsonrpc"] !== "2.0" ||
-		(typeof message["method"] !== "string" &&
-			message["result"] === undefined &&
-			message["error"] === undefined)
-	) {
-		return failure({
-			code: invalidRequest,
-			id: null,
-			message: "Invalid Request: send one JSON-RPC 2.0 message",
-			status: 400,
-		});
-	}
-	const { id, method } = message;
-	if (id === undefined || typeof method !== "string") {
-		return { body: null, status: 202 };
-	}
-	const params = isObject(message["params"]) ? message["params"] : {};
 	switch (method) {
 		case "initialize": {
 			const asked = params["protocolVersion"];
@@ -165,6 +148,62 @@ export const mcpOpenRpcAnswerCreate = async ({
 				status: 200,
 			});
 	}
+};
+
+// The `error.type` an answer reports: a failed tool call is `tool_error`, a JSON-RPC error is its code.
+const answerErrorType = (answer: McpOpenAnswer): string | null => {
+	const body = answer.body;
+	if (!isObject(body)) return null;
+	const { error, result } = body;
+	if (isObject(error)) return String(error["code"]);
+	return isObject(result) && result["isError"] === true
+		? mcpTelemetryValues.toolError
+		: null;
+};
+
+/**
+ * Answers one JSON-RPC message. A notification or a response gets 202 and no body; a request gets
+ * its result or a JSON-RPC error, and a message that is not JSON-RPC 2.0 gets 400. Supports
+ * `initialize`, `ping`, `tools/list` and `tools/call`; the server declares the `tools` capability
+ * alone, with no list change notifications, so there is no other method to answer.
+ */
+export const mcpOpenRpcAnswerCreate = async ({
+	message,
+	protocolVersion,
+	server,
+}: {
+	message: unknown;
+	/** The `MCP-Protocol-Version` header the client sent, for the span. */
+	protocolVersion?: string | null;
+	server: McpOpenServer;
+}): Promise<McpOpenAnswer> => {
+	if (
+		!isObject(message) ||
+		message["jsonrpc"] !== "2.0" ||
+		(typeof message["method"] !== "string" &&
+			message["result"] === undefined &&
+			message["error"] === undefined)
+	) {
+		return failure({
+			code: invalidRequest,
+			id: null,
+			message: "Invalid Request: send one JSON-RPC 2.0 message",
+			status: 400,
+		});
+	}
+	const { id, method } = message;
+	if (id === undefined || typeof method !== "string") {
+		return { body: null, status: 202 };
+	}
+	const params = isObject(message["params"]) ? message["params"] : {};
+	return mcpTelemetryRequestRun({
+		errorType: answerErrorType,
+		id,
+		method,
+		params,
+		protocolVersion,
+		work: () => methodAnswer({ id, method, params, server }),
+	});
 };
 
 /** The JSON-RPC error for a body that is not JSON. */

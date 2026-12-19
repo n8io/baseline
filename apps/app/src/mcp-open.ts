@@ -180,6 +180,7 @@ export const mcpOpenRoutesCreate = ({
 				? mcpOpenRpcParseFailure()
 				: await mcpOpenRpcAnswerCreate({
 						message: parsed.message,
+						protocolVersion: sentVersion,
 						server: {
 							call: async ({ args, tool }) =>
 								mcpOpenCallRun({
