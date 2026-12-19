@@ -17,7 +17,7 @@ import {
 	mcpAuthMiddlewareCreate,
 	mcpToolsCreate,
 } from "@n8io/baseline-mcp";
-import type { MiddlewareHandler } from "hono";
+import type { Handler, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { ContextMounts } from "./contexts.ts";
 import { type McpOpenApi, mcpOpenCallRun } from "./mcp-open-call.ts";
@@ -67,6 +67,13 @@ export const mcpOpenRulesCreate = ({
 		scopes,
 	};
 };
+
+// A host no one can reach (RFC 2606): the origin a path is resolved against, then dropped.
+const pathBase = new URL("http://path.invalid/");
+const rootMetadataPath = new URL(
+	".well-known/oauth-protected-resource",
+	pathBase,
+).pathname;
 
 const metadataCacheControl = "public, max-age=3600";
 
@@ -204,9 +211,14 @@ export const mcpOpenRoutesCreate = ({
 
 	const router = httpRouterCreate();
 	router.route(mcpOpenPath, endpoint);
+	// A URL pasted into Claude with a trailing slash reaches the same endpoint.
+	router.route(new URL("mcp/", pathBase).pathname, endpoint);
 	const metadata = mcpAuthMetadataCreate(rules);
-	router.get(mcpAuthMetadataPath(rules), (c) =>
-		c.json(metadata, 200, { "cache-control": metadataCacheControl }),
-	);
+	const metadataGet: Handler = (c) =>
+		c.json(metadata, 200, { "cache-control": metadataCacheControl });
+	// A client that skips the resource's path suffix asks the root well-known path; same body.
+	for (const path of [mcpAuthMetadataPath(rules), rootMetadataPath]) {
+		router.get(path, metadataGet);
+	}
 	return router;
 };

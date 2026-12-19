@@ -150,6 +150,78 @@ describe("mcpOpenRoutesCreate", () => {
 		});
 	});
 
+	it("serves the same metadata at the root well-known path, where a client that skips the path suffix looks", async () => {
+		const { app } = await setup();
+		const [suffixed, root] = await Promise.all([
+			app.request("/.well-known/oauth-protected-resource/mcp"),
+			app.request("/.well-known/oauth-protected-resource"),
+		]);
+
+		expect(root.status).toBe(200);
+		expect(await root.json()).toEqual(await suffixed.json());
+	});
+
+	it("walks the handshake Claude makes for a custom integration: challenge, metadata, initialize, initialized, list, call", async () => {
+		const { app, mcpToken, rpc } = await setup();
+		const challenge = await rpc({
+			message: { id: 0, jsonrpc: "2.0", method: "initialize" },
+		});
+		const header = challenge.headers.get("www-authenticate") ?? "";
+		const metadataUrl = new URL(
+			/resource_metadata="([^"]+)"/.exec(header)?.[1] ?? "",
+		);
+		const metadata = await app.request(metadataUrl.pathname);
+		const token = await mcpToken();
+		const headers = {
+			accept: "application/json, text/event-stream",
+			"mcp-protocol-version": "2025-06-18",
+		};
+		const init = await rpc({
+			headers,
+			message: {
+				id: 1,
+				jsonrpc: "2.0",
+				method: "initialize",
+				params: {
+					capabilities: {},
+					clientInfo: { name: "claude-ai", version: "0.1.0" },
+					protocolVersion: "2025-06-18",
+				},
+			},
+			token,
+		});
+		const initialized = await rpc({
+			headers,
+			message: { jsonrpc: "2.0", method: "notifications/initialized" },
+			token,
+		});
+		const list = await rpc({
+			headers,
+			message: { id: 2, jsonrpc: "2.0", method: "tools/list" },
+			token,
+		});
+
+		expect(challenge.status).toBe(401);
+		expect(metadata.status).toBe(200);
+		expect(init.status).toBe(200);
+		expect(initialized.status).toBe(202);
+		expect(await toolNames(list)).toEqual(["thingGet"]);
+	});
+
+	it("answers the endpoint with a trailing slash too, the form a URL pasted into Claude may take", async () => {
+		const { app, mcpToken } = await setup();
+		const res = await app.request(`${mcpOpenPath}/`, {
+			body: JSON.stringify({ id: 1, jsonrpc: "2.0", method: "tools/list" }),
+			headers: {
+				authorization: `Bearer ${await mcpToken()}`,
+				"content-type": "application/json",
+			},
+			method: "POST",
+		});
+
+		expect(res.status).toBe(200);
+	});
+
 	it("challenges a request with no token or with a token for the API's audience, and never reads the document", async () => {
 		const { documentReads, otherToken, rpc } = await setup();
 		const none = await rpc({ message: call("thingGet", {}) });
