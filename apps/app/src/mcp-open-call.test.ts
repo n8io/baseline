@@ -34,6 +34,13 @@ const document = {
 };
 const tool = (method: string, path: string): McpTool => ({
 	access: "read",
+	annotations: {
+		destructiveHint: false,
+		idempotentHint: true,
+		openWorldHint: false,
+		readOnlyHint: true,
+		title: "Get a thing",
+	},
 	description: "",
 	inputSchema: {},
 	name: "t",

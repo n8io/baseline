@@ -4,7 +4,7 @@ import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { describe, expect, it } from "vitest";
 import { actorFromClaims } from "../../src/actor-from-claims.ts";
 import { fooScopes } from "../../src/contexts/foo/index.ts";
-import { integrationMcpServerUse } from "./integration-mcp-rpc.ts";
+import { integrationMcpServerUse } from "./integration-mcp.ts";
 
 // The production build on memory adapters, driven over HTTP.
 const { endpoint, rpc, server } = integrationMcpServerUse();

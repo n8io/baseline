@@ -9,6 +9,13 @@ import {
 
 const thingGet: McpTool = {
 	access: "read",
+	annotations: {
+		destructiveHint: false,
+		idempotentHint: true,
+		openWorldHint: false,
+		readOnlyHint: true,
+		title: "Get a thing",
+	},
 	description: "Get a thing",
 	inputSchema: { type: "object" },
 	name: "thingGet",
@@ -65,6 +72,7 @@ describe("mcpOpenRpcAnswerCreate", () => {
 			result: {
 				tools: [
 					{
+						annotations: thingGet.annotations,
 						description: "Get a thing",
 						inputSchema: { type: "object" },
 						name: "thingGet",

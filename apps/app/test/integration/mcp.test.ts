@@ -1,6 +1,6 @@
 import { authnMemoryTokenFetch } from "@n8io/baseline-authn";
 import { describe, expect, it } from "vitest";
-import { integrationMcpServerUse } from "./integration-mcp-rpc.ts";
+import { integrationMcpServerUse } from "./integration-mcp.ts";
 
 // The production build on memory adapters, driven over HTTP.
 const { endpoint, rpc, server } = integrationMcpServerUse();
