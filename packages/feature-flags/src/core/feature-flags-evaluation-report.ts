@@ -1,3 +1,4 @@
+import { sharedPromiseIgnoreFailure } from "@n8io/baseline-shared";
 import type { FeatureFlagEvaluation } from "./feature-flags-resolve-types.ts";
 
 /** Passes an evaluation to telemetry. A recorder that throws must not fail a read. */
@@ -12,7 +13,11 @@ export const featureFlagsEvaluationReport = ({
 		| undefined;
 }): void => {
 	try {
-		Promise.resolve(onEvaluation?.(evaluation)).catch(() => undefined);
+		void sharedPromiseIgnoreFailure({
+			promise: Promise.resolve(onEvaluation?.(evaluation)),
+			reason:
+				"onEvaluation is the recorder, so a failure of it has nowhere to be reported",
+		});
 	} catch {
 		// A recorder that throws must not fail a read.
 	}

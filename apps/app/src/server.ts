@@ -241,6 +241,7 @@ const serverCreate = async () => {
 			ENV.RATE_LIMIT_AUTH_PER_MINUTE ??
 			(ENV.APP_ENV === "test" ? 1_000_000 : 20),
 		proxies: ENV.TRUSTED_PROXY_COUNT ?? 0,
+		proxyHeader: ENV.TRUSTED_PROXY_HEADER ?? null,
 		// piece-start: redis
 		// On Redis every instance counts together; on memory:// each counts its own.
 		storeCreate: (prefix) =>

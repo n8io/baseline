@@ -1,5 +1,13 @@
 # @n8io/baseline-shared
 
+## 1.2.0
+
+### Minor Changes
+
+- 0f94c87: Add `sharedHtmlEscape` (text and quoted attributes) and `sharedHtmlJsonEscape` (JSON for a `<script>` block: `<`, `>`, `&`, U+2028 and U+2029 escaped). A Project may call them.
+- 8b67c38: Add `sharedPromiseIgnoreFailure({ promise, reason })`, which returns a promise that never rejects and takes a required `reason` that says why ignoring the failure is safe. It is the one way a Package drops a failure the `no-swallowed-catch` lint rule would otherwise ban.
+- 8b67c38: Add `sharedUrlQueryRedact`, a tested query-string redactor with a list of sensitive parameters (token, code, key, secret, signature and the like), and make telemetry's cleanup use it.
+
 ## 1.1.2
 
 ### Patch Changes

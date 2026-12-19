@@ -101,6 +101,26 @@ describe("Dockerfile", () => {
 		expect(dockerfile).toContain(`npm install --global ${packageManager}`);
 	});
 
+	it("probes /livez on the health port with node, without the preload, in a HEALTHCHECK", () => {
+		const checks = runtime.filter(({ keyword }) => keyword === "HEALTHCHECK");
+		expect(checks).toHaveLength(1);
+		expect(checks[0]?.args).toMatch(/CMD NODE_OPTIONS= node -e /);
+		expect(checks[0]?.args).toContain("/livez");
+		expect(checks[0]?.args).toContain("HEALTH_PORT");
+		expect(checks[0]?.args).not.toMatch(/\b(curl|wget)\b/);
+	});
+
+	it("runs each compose image service under an init", () => {
+		const compose = read("compose.yaml");
+		const built = compose
+			.split("\n")
+			.filter((l) => l === "    build: .").length;
+		expect(built).toBeGreaterThan(0);
+		expect(
+			compose.split("\n").filter((l) => l === "    init: true"),
+		).toHaveLength(built);
+	});
+
 	it("builds with no registry token or secret", () => {
 		expect(dockerfile).not.toMatch(/--mount=type=secret|_authToken/);
 		const declared = instructions.filter(

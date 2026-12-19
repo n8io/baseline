@@ -75,7 +75,7 @@ describe("httpRouterCreate", () => {
 			],
 			status: 400,
 			title: "Bad Request",
-			type: "/problems/validation-failed",
+			type: "urn:baseline:problem:validation-failed",
 		});
 	});
 
@@ -111,7 +111,7 @@ describe("httpRouterCreate", () => {
 			code: "ValidationFailed",
 			status: 400,
 			title: "Bad Request",
-			type: "/problems/validation-failed",
+			type: "urn:baseline:problem:validation-failed",
 		});
 	});
 

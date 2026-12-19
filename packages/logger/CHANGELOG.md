@@ -1,5 +1,11 @@
 # @n8io/baseline-logger
 
+## 6.0.0
+
+### Major Changes
+
+- 8b67c38: Redact credential keys whatever their case (`Authorization`, `Set-Cookie`, `sessionToken`, `webhook_secret`) at any depth up to six, and serialise an Error under any key (`error`, `cause`, ...) to the safe shape, never only under `err`.
+
 ## 5.0.1
 
 ### Patch Changes

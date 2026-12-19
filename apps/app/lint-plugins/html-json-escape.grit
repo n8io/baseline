@@ -1,0 +1,11 @@
+// JSON put into a page's HTML goes through sharedHtmlJsonEscape: JSON.stringify leaves `<`, `>`, `&`, U+2028 and U+2029 raw, so `</script>` in a value closes the tag.
+language js
+
+or {
+	`__html: $value`,
+	`$_.innerHTML = $value`,
+	`$_.outerHTML = $value`
+} as $sink where {
+	$value <: contains `JSON.stringify($...)`,
+	register_diagnostic(span=$sink, message="JSON in a page's HTML goes through sharedHtmlJsonEscape from @n8io/baseline-shared, not JSON.stringify: a raw `</script>` or U+2028 in a value breaks out of the block", severity="error")
+}

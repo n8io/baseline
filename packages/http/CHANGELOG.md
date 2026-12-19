@@ -1,5 +1,20 @@
 # @n8io/baseline-http
 
+## 8.0.0
+
+### Major Changes
+
+- 24d80ab: A problem body's `type` is now the URN `urn:baseline:problem:<kebab-code>` (it was the relative `/problems/<kebab-code>`), and a body carries `instance`, `urn:baseline:trace:<traceId>`, whenever it carries `traceId`. A Project that reads or asserts on the old `type` changes it, and regenerates `clients/sdk/`.
+
+### Minor Changes
+
+- 24d80ab: `httpForwardedParse` and `httpForwardedNodeAddress` read an RFC 7239 `Forwarded` header. `TRUSTED_PROXY_HEADER` (`x-forwarded-for` by default, or `forwarded`) names the header the rate limit reads the client IP from when `TRUSTED_PROXY_COUNT` is above 0; an entry that is not an IP falls back to the socket address.
+
+### Patch Changes
+
+- Updated dependencies [8b67c38]
+  - @n8io/baseline-logger@6.0.0
+
 ## 7.0.0
 
 ### Major Changes

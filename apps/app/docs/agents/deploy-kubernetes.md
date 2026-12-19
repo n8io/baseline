@@ -22,6 +22,10 @@ All three probes use `HEALTH_PORT` (9000). A dependency that is down keeps new p
 
 Values: startup `/livez` every 2 s, 30 failures allowed; readiness `/readyz` every 5 s; liveness `/livez` every 10 s, 3 failures. Never add a dependency check to liveness, and keep the pool's query timeout (15 s) well under 60 s: the Worker's rule needs a poll that fails, not one that hangs.
 
+The image also carries a Docker `HEALTHCHECK` on `/livez` for plain `docker run` and compose; Kubernetes ignores it and uses the probes above.
+
+Pin the app image in `deploy/kubernetes.yaml` as `repo:tag@sha256:<digest>` once your release pushes it: a tag can move, a digest cannot. The otel-lgtm digest in `compose.yaml` was checked against its `0.40.0` tag in the registry.
+
 ## Pool sizing
 
 Every process opens at most `DATABASE_POOL_MAX` Postgres connections (unset: 10 in a Server, 5 in a Worker). The queue shares that pool. A Worker runs at most pool max minus 1 Events and Schedule runs at once, whatever its number of Event handlers, so raise `DATABASE_POOL_MAX` on Workers to run more per pod.
@@ -77,7 +81,7 @@ Set `terminationGracePeriodSeconds: 30`. The process ends itself within 25 s of 
 
 - A plain load balancer (HAProxy, a cloud target group, compose) that has no startup probe checks `/readyz` on the health port (`HEALTH_PORT`, 9000), not on the app's port: 1 s interval, one failure takes a pod out, two passes bring it back. `/readyz` turns 503 the moment SIGTERM arrives, which is how the pod leaves before it stops serving.
 - Keep the ingress's or load balancer's idle (keep-alive) timeout under 65 s, the time the Server keeps an idle connection. Longer brings 502s on reused connections.
-- Rate limits: `/auth/*` allows 20 requests a minute per client IP, `/api/*` 300 per Actor (per IP when anonymous), and one Actor may hold 5 open Live streams per Server; past a limit the answer is 429 `RateLimited` with `RateLimit`, `RateLimit-Policy` and `Retry-After` headers. Counts are shared through Redis when `CACHE_URL` is Redis. The Server never trusts `X-Forwarded-For` on its own: set `TRUSTED_PROXY_COUNT` to how many proxies sit in front of it (one for a load balancer), or every caller shares the proxy's address and one `/auth` limit. Tune the numbers with `RATE_LIMIT_AUTH_PER_MINUTE` and `RATE_LIMIT_API_PER_MINUTE`.
+- Rate limits: `/auth/*` allows 20 requests a minute per client IP, `/api/*` 300 per Actor (per IP when anonymous), and one Actor may hold 5 open Live streams per Server; past a limit the answer is 429 `RateLimited` with `RateLimit`, `RateLimit-Policy` and `Retry-After` headers. Counts are shared through Redis when `CACHE_URL` is Redis. The Server never trusts `Forwarded` or `X-Forwarded-For` on its own: set `TRUSTED_PROXY_COUNT` to how many proxies sit in front of it (one for a load balancer), or every caller shares the proxy's address and one `/auth` limit. Set `TRUSTED_PROXY_HEADER` to the header your proxy appends the client IP to: `x-forwarded-for` (the default) or `forwarded` (RFC 7239). Only that header is read, so a caller cannot choose its key with the other; an entry that is not an IP (`unknown`, `_obfuscated`) falls back to the socket's address. Tune the numbers with `RATE_LIMIT_AUTH_PER_MINUTE` and `RATE_LIMIT_API_PER_MINUTE`.
 - Anything caching in front of the app must honour `cache-control: no-store` on a 404 under `/assets/`. Never cache 404s by default.
 
 ## Sign-in without an identity provider

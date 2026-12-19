@@ -280,7 +280,9 @@ export const queueOrderedBlockedKeysWatch = (
 		}
 		checking = true;
 		check()
-			.catch(() => undefined)
+			.catch((err: unknown) => {
+				logger().warn({ err }, "Queue blocked-key check failed");
+			})
 			.finally(() => {
 				checking = false;
 			});

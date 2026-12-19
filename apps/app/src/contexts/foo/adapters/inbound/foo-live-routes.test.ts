@@ -75,6 +75,20 @@ describe("GET /live/foo/:fooId", () => {
 		);
 	});
 
+	it("continues the stream's ids after the Last-Event-ID header", async () => {
+		const { app, useCases } = setup();
+		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		if (!created.ok) throw created.error;
+
+		const res = await app.request(`/live/foo/${created.value.id}`, {
+			headers: { "Last-Event-ID": "41" },
+		});
+
+		expect(await sseRead(res).until("event: ready")).toContain(
+			"id: 42\nevent: ready",
+		);
+	});
+
 	it("closes at the token expiry with a retry", async () => {
 		const { app, useCases } = setup({
 			actor: owner,
@@ -107,7 +121,7 @@ describe("GET /live/foo/:fooId", () => {
 			code: "RateLimited",
 			status: 429,
 			title: "Too Many Requests",
-			type: "/problems/rate-limited",
+			type: "urn:baseline:problem:rate-limited",
 		});
 	});
 
@@ -120,7 +134,7 @@ describe("GET /live/foo/:fooId", () => {
 			code: "FooNotFound",
 			status: 404,
 			title: "Not Found",
-			type: "/problems/foo-not-found",
+			type: "urn:baseline:problem:foo-not-found",
 		});
 	});
 

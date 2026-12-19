@@ -301,7 +301,12 @@ const queueErrorHandleCreate = (boss: PgBoss) => {
 				{ queue: name },
 				"Queue was removed; this worker stops polling it",
 			);
-			boss.offWork(name, { wait: false }).catch(() => undefined);
+			boss.offWork(name, { wait: false }).catch((err: unknown) => {
+				logger().warn(
+					{ err },
+					"Queue worker could not stop polling a removed queue",
+				);
+			});
 			return;
 		}
 		const now = Date.now();

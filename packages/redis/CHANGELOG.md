@@ -1,5 +1,16 @@
 # @n8io/baseline-redis
 
+## 2.1.3
+
+### Patch Changes
+
+- Updated dependencies [0f94c87]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+  - @n8io/baseline-shared@1.2.0
+  - @n8io/baseline-logger@6.0.0
+
 ## 2.1.2
 
 ### Patch Changes

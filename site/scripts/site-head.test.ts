@@ -64,4 +64,19 @@ describe("siteHeadCreate", () => {
 			url: "https://n8io.github.io/baseline/latest/",
 		});
 	});
+
+	it("keeps a script tag in the description from closing the JSON-LD block", () => {
+		const { entries } = siteHeadCreate({
+			...options,
+			base: "/baseline/latest/",
+			description: "</script><script>alert(1)</script>",
+			entryId: "index",
+			pathname: "/baseline/latest/",
+		});
+		const script = entries.find(({ tag }) => tag === "script");
+		expect(script?.content).not.toContain("<");
+		expect(JSON.parse(script?.content ?? "")["description"]).toBe(
+			"</script><script>alert(1)</script>",
+		);
+	});
 });

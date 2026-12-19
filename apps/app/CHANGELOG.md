@@ -1,5 +1,54 @@
 # app
 
+## 30.0.0
+
+### Major Changes
+
+- 24d80ab: A problem body's `type` is now the URN `urn:baseline:problem:<kebab-code>` (it was the relative `/problems/<kebab-code>`), and a body carries `instance`, `urn:baseline:trace:<traceId>`, whenever it carries `traceId`. A Project that reads or asserts on the old `type` changes it, and regenerates `clients/sdk/`.
+
+### Minor Changes
+
+- 8b67c38: Add the `no-swallowed-catch` lint rule, which bans `.catch(() => undefined)` and its look-alikes; where an error truly must be ignored, wrap the promise in `sharedPromiseIgnoreFailure({ promise, reason })` from `@n8io/baseline-shared`. The Template's own swallowed catches are updated.
+- 24d80ab: `httpForwardedParse` and `httpForwardedNodeAddress` read an RFC 7239 `Forwarded` header. `TRUSTED_PROXY_HEADER` (`x-forwarded-for` by default, or `forwarded`) names the header the rate limit reads the client IP from when `TRUSTED_PROXY_COUNT` is above 0; an entry that is not an IP falls back to the socket address.
+- 0f94c87: Route inline JSON and HTML through `sharedHtmlJsonEscape` and `sharedHtmlEscape` from `@n8io/baseline-shared` (the feature flag config script and the API reference page), and add the `html-json-escape` lint plugin, which fails `JSON.stringify` in `__html` or `innerHTML`. A Project: apply the same to any `dangerouslySetInnerHTML` of its own.
+- 7688cb9: Every deploy image is pinned by digest (otel-lgtm joins the weekly bump), and the app image has a `HEALTHCHECK` on `/livez`; compose services run with `init: true`.
+- 231dcaf: Live streams send an `id:` on every event, open with a `retry:` hint, and answer `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`. `liveStreamCreate` takes `lastEventId` (the request's `Last-Event-ID`) so ids keep rising across reconnects; the Template's foo live route passes it.
+- 354634b: `.github/workflows/security-fix.yml` fixes known advisories in the lockfile each day with `pnpm audit --fix` and opens a pull request that merges itself once CI passes; an advisory with no patched release opens a `security` issue. It runs once the Project sets the variable `UPGRADE_APP_CLIENT_ID` and the secret `UPGRADE_APP_PRIVATE_KEY` (an App with Contents and Pull requests write). The Dockerfile's `node:26-alpine` base image moves to its current digest.
+
+### Patch Changes
+
+- Updated dependencies [24d80ab]
+- Updated dependencies [0f94c87]
+- Updated dependencies [0f94c87]
+- Updated dependencies [231dcaf]
+- Updated dependencies [8b67c38]
+- Updated dependencies [24d80ab]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+  - @n8io/baseline-http@8.0.0
+  - @n8io/baseline-authn-server@2.0.5
+  - @n8io/baseline-shared@1.2.0
+  - @n8io/baseline-live@10.0.0
+  - @n8io/baseline-logger@6.0.0
+  - @n8io/baseline-telemetry@2.1.8
+  - @n8io/baseline-queue@11.0.6
+  - @n8io/baseline-postgres@9.1.1
+  - @n8io/baseline-feature-flags-server@2.0.3
+  - @n8io/baseline-feature-flags@4.0.3
+  - @n8io/baseline-feature-flags-browser@3.0.2
+  - @n8io/baseline-analytics@6.0.2
+  - @n8io/baseline-cache@8.0.2
+  - @n8io/baseline-error-tracking@3.0.4
+  - @n8io/baseline-redis@2.1.3
+  - @n8io/baseline-shutdown@3.6.3
+
+## 29.0.4
+
+### Patch Changes
+
+- 34dffab: `dependency-review` in `app-ci.yml` reviews only a public repository's pull requests: GitHub serves that API on a private repository only with paid Code Security, so there it failed with a 403 whatever the dependencies were. The job still runs and passes, and `audit` still checks advisories on every pull request.
+
 ## 29.0.3
 
 ### Patch Changes

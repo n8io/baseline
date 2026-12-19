@@ -1,7 +1,7 @@
 {
 	"name": "@n8io/baseline-shared",
-	"version": "1.1.2",
-	"description": "The small helpers the other Baseline Packages share: a timeout race, option checks, keep-alive timeouts and Postgres connection checks. Only sharedKeepAlive is meant to be called from a Project.",
+	"version": "1.2.0",
+	"description": "The small helpers the other Baseline Packages share: a timeout race, option checks, keep-alive timeouts, Postgres connection checks and HTML escaping. Only sharedKeepAlive, sharedHtmlEscape and sharedHtmlJsonEscape are meant to be called from a Project.",
 	"license": "MIT",
 	"type": "module",
 	"engines": {

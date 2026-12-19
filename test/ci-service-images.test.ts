@@ -13,8 +13,15 @@ const templateFiles = [
 	"apps/app/compose.yaml",
 	"apps/app/deploy/flipt/kubernetes.yaml",
 ];
-// Dev-only, pinned by tag, which Dependabot's docker-compose ecosystem moves.
-const tagPinned = ["grafana/otel-lgtm"];
+// Every file that names an image: the above plus the Template's app manifest and Dockerfile.
+const deployFiles = [
+	...templateFiles,
+	"apps/app/deploy/kubernetes.yaml",
+	"apps/app/Dockerfile",
+	".devcontainer/Dockerfile",
+];
+// The app's own image is a placeholder each Project fills in (`app-create` renders it).
+const appImagePlaceholder = "ghcr.io/OWNER/PROJECT:TAG";
 
 // A service image is pinned by digest, so a tag moving under the workflow cannot change what CI runs.
 const imageLineOf = /^\s*image:\s*(?:\$\{IMAGE_REGISTRY:-\})?(\S+)\s*$/;
@@ -27,12 +34,25 @@ describe("CI service images", () => {
 			const images = readFileSync(join(root, file), "utf8")
 				.split("\n")
 				.map((line) => imageLineOf.exec(line)?.[1])
-				.filter((image): image is string => image !== undefined)
-				.filter(
-					(image) => !tagPinned.some((name) => image.startsWith(`${name}:`)),
-				);
+				.filter((image): image is string => image !== undefined);
 			expect(images.length).toBeGreaterThan(0);
 			expect(images.filter((image) => !pinnedImageOf.test(image))).toEqual([]);
+		},
+	);
+
+	it.each(deployFiles)(
+		"%s names no third-party image without a sha256 digest",
+		(file) => {
+			const images = readFileSync(join(root, file), "utf8")
+				.split("\n")
+				.map(
+					(line) =>
+						/^\s*image:\s*(?:\$\{IMAGE_REGISTRY:-\})?(\S+)/.exec(line)?.[1] ??
+						/^FROM\s+(\S+)/.exec(line)?.[1],
+				)
+				.filter((image): image is string => image !== undefined)
+				.filter((image) => image !== appImagePlaceholder);
+			expect(images.filter((image) => !image.includes("@sha256:"))).toEqual([]);
 		},
 	);
 

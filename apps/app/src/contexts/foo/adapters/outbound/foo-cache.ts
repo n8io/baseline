@@ -1,4 +1,5 @@
 import { type CacheStore, cacheCreate } from "@n8io/baseline-cache";
+import { sharedPromiseIgnoreFailure } from "@n8io/baseline-shared";
 import { z } from "zod";
 import { Foo } from "../../domain/foo.ts";
 
@@ -25,10 +26,10 @@ export const fooCacheCreate = (store: CacheStore) => {
 		fill: (foo: Foo): void => {
 			// A store error is logged inside the cache; the catch keeps a "throw" option from ever
 			// leaving an unhandled rejection behind a fill nobody awaits.
-			const write = cache
-				.fill(foo)
-				.catch(() => undefined)
-				.finally(() => pending.delete(write));
+			const write = sharedPromiseIgnoreFailure({
+				promise: cache.fill(foo),
+				reason: "the cache already logged the store error",
+			}).finally(() => pending.delete(write));
 			pending.add(write);
 		},
 		get: cache.get,

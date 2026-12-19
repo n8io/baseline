@@ -1,0 +1,26 @@
+name: security-fix
+
+# Each day, baseline's security-fix.yml fixes known advisories in the lockfile with `pnpm audit --fix` and
+# opens a pull request that merges itself once CI passes; an advisory with no fix opens a `security` issue.
+# The pull request needs a GitHub App token, because one made with GITHUB_TOKEN starts no checks: an App with
+# Contents and Pull requests write on this repository, stored as the variable UPGRADE_APP_CLIENT_ID and the
+# secret UPGRADE_APP_PRIVATE_KEY (the same App template-upgrade uses). The job stays off until they are set.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fix:
+    if: vars.UPGRADE_APP_CLIENT_ID != ''
+    uses: n8io/baseline/.github/workflows/security-fix.yml@v30
+    permissions:
+      contents: read
+      issues: write
+    with:
+      app-client-id: ${{ vars.UPGRADE_APP_CLIENT_ID }}
+    secrets:
+      app-private-key: ${{ secrets.UPGRADE_APP_PRIVATE_KEY }}

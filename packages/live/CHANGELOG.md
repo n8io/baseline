@@ -1,5 +1,25 @@
 # @n8io/baseline-live
 
+## 10.0.0
+
+### Major Changes
+
+- 24d80ab: A problem body's `type` is now the URN `urn:baseline:problem:<kebab-code>` (it was the relative `/problems/<kebab-code>`), and a body carries `instance`, `urn:baseline:trace:<traceId>`, whenever it carries `traceId`. A Project that reads or asserts on the old `type` changes it, and regenerates `clients/sdk/`.
+
+### Minor Changes
+
+- 231dcaf: Live streams send an `id:` on every event, open with a `retry:` hint, and answer `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`. `liveStreamCreate` takes `lastEventId` (the request's `Last-Event-ID`) so ids keep rising across reconnects; the Template's foo live route passes it.
+
+### Patch Changes
+
+- 8b67c38: Log a failure that was swallowed (queue settle, worker stop and blocked-key check, live late subscribe, postgres pool end, LaunchDarkly provider close) through the Package's logger; every remaining ignored failure goes through `sharedPromiseIgnoreFailure`, which says why it is safe.
+- Updated dependencies [0f94c87]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+- Updated dependencies [8b67c38]
+  - @n8io/baseline-shared@1.2.0
+  - @n8io/baseline-logger@6.0.0
+
 ## 9.0.0
 
 ### Major Changes
