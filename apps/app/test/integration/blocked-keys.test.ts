@@ -12,6 +12,7 @@ import { z } from "zod";
 import { childEnvCreate } from "../../scripts/child-env.ts";
 import { blockedKeysRun as blockedKeysCommandRun } from "../../src/blocked-keys-run.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
+import { productionServerBootMs } from "./production-server.ts";
 
 // `pnpm blocked-keys [retry|give-up <consumer> <key>]`, through the preload as in a pod.
 const blockedKeysRun = async (
@@ -78,7 +79,10 @@ const blockedKeyCreate = async (stack: AsyncDisposableStack) => {
 	return { databaseUrl: database.databaseUrl, queue };
 };
 
-describe("src/blocked-keys.ts on Postgres", () => {
+// The listing and the memory guard boot the entry through the preload: a cold boot, not the 5 s default.
+describe("src/blocked-keys.ts on Postgres", {
+	timeout: productionServerBootMs,
+}, () => {
 	it("lists a blocked key and when it is deleted unless released", async () => {
 		await using stack = new AsyncDisposableStack();
 		const { databaseUrl, queue } = await blockedKeyCreate(stack);
