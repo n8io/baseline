@@ -1,5 +1,13 @@
 # app
 
+## 30.2.2
+
+### Patch Changes
+
+- 6333e19: The blocked-keys integration test no longer spawns the entry: the memory-database guard moved into `blockedKeysRun`, which now takes a queue or `"memory"`, so the test runs it in-process instead of paying the whole preload (varlock, the loader hook, telemetry) and timing out at 5 s on a busy runner. `src/blocked-keys.ts` passes the queue through unchanged.
+- 9c3edd0: Unit tests that commit in temporary repositories no longer inherit the developer's global git config (`commit.gpgsign` made each test commit call gpg and time out under load). The unit Vitest projects set `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1` through `unitEnv`. A Project that already has its own `unitEnv` keeps the two lines when it takes this Template release.
+- fcbde5e: `pnpm piece-remove ui` run again no longer appends a second `import.meta.main` serve block to `src/server.ts`. Biome wraps the first block's call across lines, so the check that skips it now allows the wrap. Nothing for a Project to apply.
+
 ## 30.2.1
 
 ### Patch Changes
