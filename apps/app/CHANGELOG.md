@@ -1,5 +1,14 @@
 # app
 
+## 30.2.1
+
+### Patch Changes
+
+- 601433b: The blocked-keys integration test lists the blocked keys in-process and spawns the entry once, so it no longer times out at 5 s on a busy runner. `blocked-keys-run.ts` exports `blockedKeysRunLine`, the line the listing prints for one blocked key.
+- d329f55: The Lighthouse request budget counts only requests that reach the network, so React Router asking for its route manifest twice no longer fails it at random.
+- 1224172: The review recorder script runs from the command line with `--after-review`, for a session started outside the repository where its Claude hook never loads.
+- 69b49f0: `pnpm template-upgrade` deletes a file the new release lists for a Piece the Project removed, so a file added to a Piece after its removal no longer stays behind.
+
 ## 30.2.0
 
 ### Minor Changes
