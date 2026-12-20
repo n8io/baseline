@@ -75,6 +75,14 @@
 <td>The token names the Actor; it is never sent on to another service.</td>
 </tr>
 <tr>
+<td><strong>Cheap to read</strong></td>
+<td>Descriptions are one sentence, schemas keep only what builds a call, results drop <code dir="auto">null</code> fields and are cut at <code dir="auto">mcpBudget.resultBytes</code>, and a list tool answers <code dir="auto">mcpBudget.listLimit</code> items unless asked for more. <code dir="auto">mcpToolsBudgetCheck</code> fails a tool or list over its byte budget.</td>
+</tr>
+<tr>
+<td><strong>Traced by convention</strong></td>
+<td><code dir="auto">mcpTelemetryRequestRun</code> makes one SERVER span per request, <code dir="auto">tools/call widgetGet</code>, with the OpenTelemetry MCP attributes and <code dir="auto">error.type</code> on a failure, and continues the trace in <code dir="auto">params._meta</code>.</td>
+</tr>
+<tr>
 <td><strong>Removable on its own</strong></td>
 <td>Nothing in the API imports it. The decision: <a href="/baseline/latest/decisions/0016-mcp-is-a-removable-sibling-piece/">ADR 0016</a>.</td>
 </tr>
@@ -109,6 +117,34 @@
 <tr>
 <td><code dir="auto">McpToolAnnotations</code></td>
 <td>The MCP spec’s tool annotations: <code dir="auto">readOnlyHint</code>, <code dir="auto">destructiveHint</code>, <code dir="auto">idempotentHint</code>, <code dir="auto">openWorldHint</code> (always <code dir="auto">false</code>) and <code dir="auto">title</code>.</td>
+</tr>
+<tr>
+<td><code dir="auto">mcpTelemetryRequestRun</code></td>
+<td>Runs the answer to one request in a SERVER span named <code dir="auto">{mcp.method.name} {tool}</code> (the tool only for <code dir="auto">tools/call</code>); <code dir="auto">errorType</code> reads the answer for <code dir="auto">error.type</code>, <code dir="auto">tool_error</code> for a failed tool and the code for a JSON-RPC error.</td>
+</tr>
+<tr>
+<td><code dir="auto">mcpBudget</code></td>
+<td>The byte limits: <code dir="auto">toolBytes</code>, <code dir="auto">toolsBytes</code>, <code dir="auto">resultBytes</code>, <code dir="auto">descriptionChars</code> and the default list page, <code dir="auto">listLimit</code>.</td>
+</tr>
+<tr>
+<td><code dir="auto">mcpToolsBudgetCheck</code></td>
+<td>Takes the listed tools and returns one line for each tool or list over budget; none when it fits.</td>
+</tr>
+<tr>
+<td><code dir="auto">mcpResultCompact</code></td>
+<td>Writes a result’s JSON without <code dir="auto">null</code> fields and cuts it at <code dir="auto">resultBytes</code> with a marker that says how to read the rest.</td>
+</tr>
+<tr>
+<td><code dir="auto">McpToolListed</code>, <code dir="auto">mcpToolListed</code></td>
+<td>A tool as <code dir="auto">tools/list</code> shows it, without <code dir="auto">access</code> and <code dir="auto">operation</code>.</td>
+</tr>
+<tr>
+<td><code dir="auto">mcpTelemetryApiRun</code></td>
+<td>Runs an in-process API call in a child span, so the route a router names the span after never renames the MCP request’s span.</td>
+</tr>
+<tr>
+<td><code dir="auto">mcpTelemetryAttributes</code>, <code dir="auto">mcpTelemetryValues</code></td>
+<td>The span attribute keys and values, in one file so a convention rename is one line.</td>
 </tr>
 <tr>
 <td><code dir="auto">McpToolAccess</code></td>

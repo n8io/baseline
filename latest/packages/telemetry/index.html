@@ -111,7 +111,7 @@
 <tbody>
 <tr>
 <td><code dir="auto">@n8io/baseline-telemetry/register</code></td>
-<td>The preload. It instruments HTTP, undici, pg, Redis, pino and the Node runtime, never traces <code dir="auto">/livez</code> or <code dir="auto">/readyz</code>, makes a pg or Redis span only inside a trace (a query in a request, a job or a Use case; never a queue poll or boot; pg’s <code dir="auto">db.client.*</code> metrics follow the same rule and its pool metrics start with the first query inside a trace), and redacts URL query values and drops exception messages before export. Exceptions go out as log records, not span events.</td>
+<td>The preload. It instruments HTTP, undici, pg, Redis, pino and the Node runtime, never traces <code dir="auto">/livez</code> or <code dir="auto">/readyz</code>, makes a pg or Redis span only inside a trace, a Redis span holding the command name and no key or argument (a query in a request, a job or a Use case; never a queue poll or boot; pg’s <code dir="auto">db.client.*</code> metrics follow the same rule and its pool metrics start with the first query inside a trace), and redacts URL query values and drops exception messages before export. Exceptions go out as log records, not span events.</td>
 </tr>
 <tr>
 <td><code dir="auto">telemetryUseCasesTrace(useCases)</code></td>
@@ -128,6 +128,14 @@
 <tr>
 <td><code dir="auto">@n8io/baseline-telemetry/span</code>: <code dir="auto">telemetrySpanRun(name, work)</code></td>
 <td>Runs <code dir="auto">work</code> in a child span and returns its result. Attributes set inside land on it; a throw sets status Error and <code dir="auto">error.type</code>, and is rethrown.</td>
+</tr>
+<tr>
+<td><code dir="auto">@n8io/baseline-telemetry/span</code>: <code dir="auto">telemetrySpanFailedSet(type)</code></td>
+<td>Marks the active span failed with <code dir="auto">error.type</code> set to <code dir="auto">type</code>, for a failure that was returned, not thrown.</td>
+</tr>
+<tr>
+<td><code dir="auto">@n8io/baseline-telemetry/span-server</code>: <code dir="auto">telemetrySpanServerRun({ attributes, carrier, name, work })</code></td>
+<td>Runs <code dir="auto">work</code> in a SERVER span, the child of the <code dir="auto">traceparent</code> in <code dir="auto">carrier</code> (else of the active span); for a protocol that carries trace context in its body, such as MCP’s <code dir="auto">params._meta</code>. A throw sets status Error and <code dir="auto">error.type</code>.</td>
 </tr>
 <tr>
 <td><code dir="auto">@n8io/baseline-telemetry/span</code>: <code dir="auto">TelemetryAttributes</code></td>
