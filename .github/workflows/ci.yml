@@ -5,6 +5,7 @@ name: ci
 # workflow_dispatch: main-run starts that run after a Dependabot merge, which a push cannot.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_dispatch:
