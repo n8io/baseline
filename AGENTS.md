@@ -12,7 +12,7 @@ Glossary terms name everything; keep this import alone on its line:
 
 Detail: [docs/agents/workflow.md](docs/agents/workflow.md).
 
-- Always: plan first for more than one file; a bug fix starts with a committed failing test, never edited after; run the changed code before saying done; before opening a PR write the body from `pnpm pr-body-draft --title <title>` and pass `pnpm pre-pr --title <title> --body-file <file>` (the same body checks CI runs).
+- Always: plan first for more than one file; a bug fix starts with a committed failing test, never edited after; run changed code before saying done; `pnpm pre-pr --body-file` before a PR.
 - Ask first: a new dependency or second pattern; a changed rule, check, budget or ruleset; a new term; unclear requirements.
 - Never: skip or weaken a check, merge red CI, retry a flake, commit a secret.
 - Caps: 3 CI-fix rounds, then hand to Nate; fresh session after 2 failed corrections.
