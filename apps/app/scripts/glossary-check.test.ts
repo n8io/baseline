@@ -249,6 +249,17 @@ describe("glossary-check", () => {
 			expect(hitsIn("src/a.tsx", text)).toEqual([]);
 		});
 
+		it("skips a regex literal, which matches outside data, but not a string or a comment", () => {
+			const text = [
+				"const words = /\\b(client|schema)\\b/i;",
+				'const label = "the client";',
+				"// the schema",
+				"const found = text.replace(/client/g, `the main`);",
+			].join("\n");
+
+			expect(hitsIn("src/a.ts", text)).toEqual([2, 3, 4]);
+		});
+
 		it("skips a kind value quoted in a text file, not the prose around it", () => {
 			const text = [
 				'A Schedule builds `{ id: "a", kind: "client", scopes: [] }`.',
