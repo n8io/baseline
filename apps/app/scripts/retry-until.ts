@@ -11,8 +11,7 @@ import { setTimeout } from "node:timers/promises";
 export type RetryUntilStep<T> = { done: false } | { done: true; value: T };
 
 export type RetryUntilResult<T> =
-	| { attempts: number; ok: false }
-	| { attempts: number; ok: true; value: T };
+	{ attempts: number; ok: false } | { attempts: number; ok: true; value: T };
 
 export const retryUntil = async <T>({
 	attempt,
