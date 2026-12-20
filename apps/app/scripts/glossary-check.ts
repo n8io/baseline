@@ -8,7 +8,9 @@
 // Other files (UI, entry points) are held to every glossary's aliases. Given a glossary
 // instead of a map (Baseline runs it over the monorepo with its root CONTEXT.md), that glossary
 // holds every file. Only prose counts: comments and string literals in code files, every line of
-// other text files; migrations, JSON, the glossaries and a string that is the value of `kind:`,
+// other text files; generated output (the files pr-size-excluded.ts lists, and a new file named for
+// a Model its context's CONTEXT.md defines, as model-create writes it), migrations, JSON, the
+// glossaries and a string that is the value of `kind:`,
 // in code or quoted in text, are skipped. A glossary term on the line is blanked first, so "Event
 // key" is no hit for an alias "Event"; an alias written capitalized ("DTO") matches only that case,
 // so "dto" passes; an `_Allowed until <when>_:` line lists aliases not checked yet. A hit fails
