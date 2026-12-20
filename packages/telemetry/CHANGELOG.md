@@ -1,5 +1,11 @@
 # @n8io/baseline-telemetry
 
+## 2.2.1
+
+### Patch Changes
+
+- 12717f7: Biome 2.6.11 now joins a short multi-line union type onto one line; the Template's `scripts/retry-until.ts` and the generated SDK, and the telemetry router instrumentation, are formatted that way, so a Project can take the Biome patch bump. A Project gets this with `pnpm template-upgrade`.
+
 ## 2.2.0
 
 ### Minor Changes
