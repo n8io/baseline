@@ -8,7 +8,7 @@ export const lineIsFoo = (line: string): boolean => {
 	return fooPattern.test(line);
 };
 
-export type Mode = "code" | "string" | "comment";
+export type Mode = "code" | "string" | "regex" | "comment";
 
 export const fileIsCode = (path: string): boolean =>
 	/\.(ts|tsx|js|mjs)$/.test(path);
@@ -87,7 +87,7 @@ export const modesRead = (text: string, path: string): Mode[] => {
 				else if (text[k] === "/" && !inClass) break;
 				k++;
 			}
-			mark({ from: i, to: text[k] === "\n" ? k : k + 1, mode: "string" });
+			mark({ from: i, to: text[k] === "\n" ? k : k + 1, mode: "regex" });
 			i = text[k] === "\n" ? k : k + 1;
 			previous = "/";
 		} else if (

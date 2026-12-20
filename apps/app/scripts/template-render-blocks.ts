@@ -17,7 +17,7 @@ const lineDepths = (
 	for (let i = 0; i <= text.length; i++) {
 		const c = text[i];
 		if (c === undefined || c === "\n") {
-			result.push({ delta, low, open: modes[i] === "string" });
+			result.push({ delta, low, open: modes[i] === "string" || modes[i] === "regex" });
 			delta = 0;
 			low = 0;
 			continue;
