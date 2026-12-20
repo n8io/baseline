@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { conflictOwnLines } from "./conflict-report.ts";
 import { contextMapKeep } from "./context-map-keep.ts";
+import { piecesPathsRemove } from "./pieces-files.ts";
 import { piecesRemovedFind } from "./pieces-signs.ts";
 import { gitRun } from "./process-run.ts";
 import {
@@ -91,16 +92,18 @@ export const templateUpgrade = async ({
 	});
 	const manifestPath = join(appDirectory, "package.json");
 	const manifestBefore = readFileSync(manifestPath, "utf8");
+	const removed = piecesRemovedWith(
+		piecesRemovedFind(appDirectory).filter(pieceInRelease(fromFiles)),
+	);
 	const { conflicts } = templateMerge({
 		repository: appDirectory,
 		from: renders.from,
 		to: renders.to,
 		tools,
-		removed: piecesRemovedWith(
-			piecesRemovedFind(appDirectory).filter(pieceInRelease(fromFiles)),
-		),
+		removed,
 		labels: { from: template.release, to },
 	});
+	piecesPathsRemove(appDirectory, removed);
 	const workspace = join(appDirectory, "pnpm-workspace.yaml");
 	if (conflicts.length === 0 && existsSync(workspace)) {
 		const text = readFileSync(workspace, "utf8");
