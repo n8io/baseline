@@ -1,14 +1,12 @@
 import { existsSync, mkdtempDisposableSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { contextFilesCreate } from "./context-create.ts";
 import { modelFilesCreate } from "./model-create-build.ts";
 import { templateWithoutPieces } from "./model-create-options.ts";
-import {
-	prSizeGeneratedIs,
-	prSizeGeneratedShapes,
-} from "./pr-size-generated.ts";
+import { prSizeFileIsGenerated } from "./pr-size-file-is-generated.ts";
+import { prSizeGeneratedShapes } from "./pr-size-generated.ts";
 import {
 	filesRead,
 	filesWrite,
@@ -71,11 +69,14 @@ const generatedPaths = (): string[] => {
 };
 
 describe.runIf(template)("prSizeGeneratedShapes and the generators", () => {
-	const paths = generatedPaths();
+	let paths: string[] = [];
+	beforeAll(() => {
+		paths = generatedPaths();
+	});
 
 	it("recognizes every file context-create and model-create add", () => {
 		expect(
-			paths.filter((path) => !prSizeGeneratedIs({ created: true, path })),
+			paths.filter((path) => !prSizeFileIsGenerated({ created: true, path })),
 		).toEqual([]);
 	});
 
@@ -84,23 +85,23 @@ describe.runIf(template)("prSizeGeneratedShapes and the generators", () => {
 			prSizeGeneratedShapes.filter(
 				(shape) =>
 					!paths.some((path) =>
-						prSizeGeneratedIs({ created: true, path, shape }),
+						prSizeFileIsGenerated({ created: true, path, shape }),
 					),
 			),
 		).toEqual([]);
 	});
 });
 
-describe("prSizeGeneratedIs", () => {
+describe("prSizeFileIsGenerated", () => {
 	it("takes a new Model's files, a migration and its snapshot", () => {
 		expect(
-			prSizeGeneratedIs({
+			prSizeFileIsGenerated({
 				created: true,
 				path: "src/contexts/billing/adapters/outbound/kid-table.ts",
 			}),
 		).toBe(true);
 		expect(
-			prSizeGeneratedIs({
+			prSizeFileIsGenerated({
 				created: true,
 				path: "migrations/20261220101010_billing_create/snapshot.json",
 			}),
@@ -109,13 +110,13 @@ describe("prSizeGeneratedIs", () => {
 
 	it("leaves a hand-written file and a later edit to count", () => {
 		expect(
-			prSizeGeneratedIs({
+			prSizeFileIsGenerated({
 				created: true,
 				path: "src/contexts/billing/application/kid-refund.ts",
 			}),
 		).toBe(false);
 		expect(
-			prSizeGeneratedIs({
+			prSizeFileIsGenerated({
 				created: false,
 				path: "src/contexts/billing/adapters/outbound/kid-table.ts",
 			}),
