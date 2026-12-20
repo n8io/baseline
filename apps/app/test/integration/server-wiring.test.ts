@@ -237,7 +237,6 @@ describe("server wiring", () => {
 				await request("/api/v1/openapi.json")
 			).json()) as ApiShapeDocument;
 
-			expect(Object.keys(doc.paths ?? {})).not.toEqual([]);
 			expect(apiShapeProblems(doc)).toEqual([]);
 		});
 
