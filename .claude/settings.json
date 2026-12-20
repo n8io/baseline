@@ -20,6 +20,12 @@
 						"onFailure": "block",
 						"timeout": 30,
 						"type": "command"
+					},
+					{
+						"command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-hook-pr-create.ts\"",
+						"onFailure": "block",
+						"timeout": 60,
+						"type": "command"
 					}
 				],
 				"matcher": "Bash"
