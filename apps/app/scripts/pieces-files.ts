@@ -101,3 +101,13 @@ export const piecesRemoveFromTree = (directory: string, removed: Piece[]) => {
 		dependenciesAllowedPieceRemove(directory, piece);
 	}
 };
+
+// Deletes the files the Pieces list that a Project removed them without, such as a file a newer
+// release adds to a Piece's list. template-upgrade runs it after the merge.
+export const piecesPathsRemove = (directory: string, removed: Piece[]) => {
+	for (const piece of removed) {
+		for (const path of pieceRemovals[piece].paths) {
+			rmSync(join(directory, path), { force: true, recursive: true });
+		}
+	}
+};

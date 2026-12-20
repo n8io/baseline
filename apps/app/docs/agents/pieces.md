@@ -31,7 +31,7 @@ A Project that will never remove a piece lists it in `.template.json`: `"piecesK
 
 A Project's own file that belongs to a piece, such as a test of the pages under `test/ui` or an integration test of analytics, is listed in `.template.json` too, so `pnpm piece-remove` and `piece-check` delete it with the piece: `"pieceFiles": { "ui": ["test/ui"], "analytics": ["test/integration/observability-analytics.test.ts"] }`. Paths are from the Project root and tracked by git (the undo of a failed removal restores only tracked files); a folder goes whole. List them there, never in `scripts/pieces-names.ts`: the Template owns that script, so each release that changes that script conflicts with lines you added to it, and a Template script copied over yours drops them. An unknown piece or a path outside the Project makes both commands stop and say which entry is wrong.
 
-`pnpm template-upgrade` renders both releases with the pieces this Project removed already removed (found by their missing package in `package.json`, or for `cli` its missing folder), so a removed piece's package, files and lines do not come back. If a piece's lines still conflict, commit the upgrade, run `pnpm piece-remove <piece>` again, and resolve a conflict on a deleted file by keeping it deleted.
+`pnpm template-upgrade` renders both releases with the pieces this Project removed already removed (found by their missing package in `package.json`, or for `cli` its missing folder), so a removed piece's package, files and lines do not come back, and it deletes any file the new release lists for that piece. If a piece's lines still conflict, commit the upgrade, run `pnpm piece-remove <piece>` again, and resolve a conflict on a deleted file by keeping it deleted.
 
 ## Adding a piece
 
