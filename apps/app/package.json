@@ -34,6 +34,7 @@
 		"piece-add": "node --import ./scripts/node-version-require.ts scripts/piece-add.ts",
 		"piece-check": "node --import ./scripts/node-version-require.ts scripts/piece-check.ts",
 		"piece-remove": "node --import ./scripts/node-version-require.ts scripts/piece-remove.ts",
+		"pr-body-check": "node --import ./scripts/node-version-require.ts scripts/pr-body-check.ts",
 		"schema-doc": "node --import ./scripts/node-version-require.ts scripts/schema-doc.ts",
 		"sdk-generate": "node --import ./scripts/node-version-require.ts scripts/sdk-generate.ts",
 		"seed": "APP_ENV=development node --import ./scripts/node-version-require.ts --import ./src/preload.ts src/seed.ts",

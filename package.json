@@ -17,6 +17,7 @@
 		"kickoff": "node --import ./apps/app/scripts/node-version-require.ts scripts/kickoff.ts",
 		"knip": "knip",
 		"node-version-sync": "node scripts/node-version-sync.ts",
+		"pr-body-draft": "node --import ./apps/app/scripts/node-version-require.ts scripts/pr-body-draft-run.ts",
 		"pre-pr": "node --import ./apps/app/scripts/node-version-require.ts scripts/pre-pr.ts",
 		"prepare": "git config core.hooksPath .githooks",
 		"quality:measure": "node --import ./apps/app/scripts/node-version-require.ts scripts/quality-measure.ts",
