@@ -4,6 +4,9 @@
 // DO_NOT_TRACK turns off varlock's telemetry: each `varlock load` otherwise hands its events to a
 // detached sender that outlives the run (up to 10 s) and writes Node's compile cache into
 // node_modules as it exits, which made piece-check's worktree removal fail on a non-empty folder.
+// GIT_CONFIG_GLOBAL and GIT_CONFIG_NOSYSTEM keep a developer's git config (commit.gpgsign, hooks, a
+// signer) out of every temp repo a test commits in: each signed commit spawns gpg, which times out or
+// fails under load.
 export const unitEnv = {
 	APP_ENV: "test",
 	CACHE_URL: "memory://",
@@ -12,6 +15,8 @@ export const unitEnv = {
 	FLIPT_BROWSER_TOKEN: "",
 	FLIPT_TOKEN: "",
 	FLIPT_URL: "",
+	GIT_CONFIG_GLOBAL: "/dev/null",
+	GIT_CONFIG_NOSYSTEM: "1",
 	LAUNCHDARKLY_CLIENT_SIDE_ID: "",
 	LAUNCHDARKLY_SDK_KEY: "",
 	OPENPANEL_API_URL: "",
