@@ -44,6 +44,8 @@ if (import.meta.main) {
 	);
 }
 `;
+// Biome wraps the call across lines after the first removal, so the check allows whitespace.
+const serveBlockPattern = /serverServe\(\s*serve\(/;
 const nodeServerImport = 'import { serve } from "@hono/node-server";\n';
 
 export const uiEdit = (directory: string) => {
@@ -72,7 +74,7 @@ export const uiEdit = (directory: string) => {
 		directory,
 		path: "src/server.ts",
 		edit: (text) =>
-			text.includes("serverServe(serve(")
+			serveBlockPattern.test(text)
 				? text
 				: `${text.replace(/^import /m, `${nodeServerImport}import `)}${apiServeLines}`,
 	});
