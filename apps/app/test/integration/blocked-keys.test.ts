@@ -1,5 +1,3 @@
-import { spawn } from "node:child_process";
-import { once } from "node:events";
 import { postgresPoolCreate } from "@n8io/baseline-postgres";
 import {
 	queueConsumerCreate,
@@ -9,44 +7,11 @@ import {
 import { ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { childEnvCreate } from "../../scripts/child-env.ts";
 import {
 	blockedKeysRun as blockedKeysCommandRun,
 	blockedKeysRunLine,
 } from "../../src/blocked-keys-run.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
-
-// `pnpm blocked-keys [retry|give-up <consumer> <key>]`, through the preload as in a pod.
-const blockedKeysRun = async (
-	databaseUrl: string,
-	args: string[],
-): Promise<{ code: number | null; output: string }> => {
-	const child = spawn(
-		"node",
-		["--import", "./src/preload.ts", "src/blocked-keys.ts", ...args],
-		{
-			env: childEnvCreate({
-				APP_ENV: "development",
-				CACHE_URL: "memory://",
-				DATABASE_URL: databaseUrl,
-				// With an OTLP endpoint and no collector, the last export holds the exit for seconds.
-				OTEL_LOGS_EXPORTER: "none",
-				OTEL_METRICS_EXPORTER: "none",
-				OTEL_TRACES_EXPORTER: "none",
-			}),
-			stdio: ["ignore", "pipe", "pipe"],
-		},
-	);
-	let output = "";
-	child.stdout.on("data", (chunk) => {
-		output += chunk;
-	});
-	child.stderr.on("data", (chunk) => {
-		output += chunk;
-	});
-	const [code] = await once(child, "exit");
-	return { code: code as number | null, output };
-};
 
 const blocked = ["audit.sample-blocked", "sample_1"];
 
@@ -97,8 +62,8 @@ describe("src/blocked-keys.ts on Postgres", () => {
 		);
 	});
 
-	// Commands run in-process: the entry's own spawn costs the whole preload (about 1 s alone, 5 s on a
-	// busy runner). The one spawn, the memory guard below, proves the entry boots through the preload.
+	// Commands run in-process: a spawn of the entry costs the whole preload (varlock, the loader hook,
+	// the telemetry SDK: about 1 s alone, over 5 s on a busy runner). The memory guard is in-process too.
 	it("exits 1 and releases nothing for a key that is not blocked", async () => {
 		await using stack = new AsyncDisposableStack();
 		const { queue } = await blockedKeyCreate(stack);
@@ -149,6 +114,6 @@ describe("src/blocked-keys.ts on Postgres", () => {
 	});
 
 	it("exits 1 on a memory database, which has no queue", async () => {
-		expect((await blockedKeysRun("memory://", [])).code).toBe(1);
+		expect(await blockedKeysCommandRun("memory", [])).toBe(1);
 	});
 });
