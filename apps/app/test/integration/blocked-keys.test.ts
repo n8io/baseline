@@ -10,7 +10,10 @@ import { ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { childEnvCreate } from "../../scripts/child-env.ts";
-import { blockedKeysRun as blockedKeysCommandRun } from "../../src/blocked-keys-run.ts";
+import {
+	blockedKeysRun as blockedKeysCommandRun,
+	blockedKeysRunLine,
+} from "../../src/blocked-keys-run.ts";
 import { integrationDatabaseCreate } from "./integration-database.ts";
 
 // `pnpm blocked-keys [retry|give-up <consumer> <key>]`, through the preload as in a pod.
@@ -81,21 +84,21 @@ const blockedKeyCreate = async (stack: AsyncDisposableStack) => {
 describe("src/blocked-keys.ts on Postgres", () => {
 	it("lists a blocked key and when it is deleted unless released", async () => {
 		await using stack = new AsyncDisposableStack();
-		const { databaseUrl, queue } = await blockedKeyCreate(stack);
+		const { queue } = await blockedKeyCreate(stack);
 
-		const listed = await blockedKeysRun(databaseUrl, []);
-
-		expect(listed.code).toBe(0);
-		expect(listed.output).toContain("audit.sample-blocked");
-		expect(listed.output).toContain("sample_1");
 		const [listedKey] = await queue.blockedKeys();
-		expect(listed.output).toContain(
-			`deleted at ${listedKey?.deleteAt.toISOString()} unless released`,
+
+		expect(await blockedKeysCommandRun(queue, [])).toBe(0);
+		if (listedKey === undefined) throw new Error("no blocked key listed");
+		const line = blockedKeysRunLine(listedKey);
+		expect(line).toContain("audit.sample-blocked sample_1");
+		expect(line).toContain(
+			`deleted at ${listedKey.deleteAt.toISOString()} unless released`,
 		);
 	});
 
-	// Commands run in-process (the entry's own spawn costs the whole preload each time). The spawns
-	// below prove the entry: the listing, one release, and the memory guard.
+	// Commands run in-process: the entry's own spawn costs the whole preload (about 1 s alone, 5 s on a
+	// busy runner). The one spawn, the memory guard below, proves the entry boots through the preload.
 	it("exits 1 and releases nothing for a key that is not blocked", async () => {
 		await using stack = new AsyncDisposableStack();
 		const { queue } = await blockedKeyCreate(stack);

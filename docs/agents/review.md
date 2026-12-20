@@ -23,7 +23,7 @@ The tier is computed from the changed paths, highest wins: `pnpm pre-pr` prints 
 - The `## Evidence` section holds a code block with a `$ command` line and its output; `pr-evidence` fails without both (it runs from the base commit and reads the live body, so edit the body and re-run the job).
 - Every review thread is answered, and a deferred item is written down in the body.
 
-Before opening or editing a body, run `pnpm pre-pr --body-file <path>`: it runs the `pr-tier` and `pr-evidence` checks on the file, so a body fails there and not after the push. A re-run never turns `ci` green after a body edit (the gate reads the body at run start); push a commit.
+Before opening a PR, start the body with `pnpm pr-body-draft --title <title> > body.md`: it fills in the computed tier, `## Why this is safe` for High, each weakened test under `## Removed tests` and the bug fix sections, and marks what you still write with `TODO`. Then run `pnpm pre-pr --title <title> --body-file body.md`: it runs the `pr-tier`, `pr-evidence`, `tests-weakened` and `pr-fix-test` checks on the file (and fails any left-over `TODO`), so a body fails there and not after the push. A re-run never turns `ci` green after a body edit (the gate reads the body at run start); push a commit.
 
 ## Pull requests from forks
 

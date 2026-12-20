@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { agentHookCommandIsPush } from "../scripts/agent-hook-command-is-push.ts";
 import { agentHookFormat } from "../scripts/agent-hook-format.ts";
 import { agentHookInputParse } from "../scripts/agent-hook-input-parse.ts";
+import { agentHookPrCreate } from "../scripts/agent-hook-pr-create.ts";
 import { agentHookPush } from "../scripts/agent-hook-push.ts";
 import { agentHookReviewRecord } from "../scripts/agent-hook-review-record.ts";
 import { agentHookStop } from "../scripts/agent-hook-stop.ts";
@@ -203,5 +204,23 @@ describe("agent hook scripts", () => {
 		expect(originHead).toThrow();
 		agentHookReviewRecord(dir, { commandName: null, skill: "security-review" });
 		expect(originHead()).toBe("refs/remotes/origin/main");
+	});
+});
+
+describe("agent-hook-pr-create", () => {
+	it("ignores other commands and blocks a create without --title and --body-file", () => {
+		expect(agentHookPrCreate(root, "git status")).toBe("");
+		expect(agentHookPrCreate(root, "gh pr create --fill")).toContain(
+			"pass --title and --body-file",
+		);
+	});
+
+	it("blocks a body that fails the checks and lets a passing one through", () => {
+		const dir = mkdtempSync(join(tmpdir(), "agent-hook-pr-"));
+		const bad = join(dir, "bad.md");
+		writeFileSync(bad, "## Risk tier\n\nLow\n");
+		expect(
+			agentHookPrCreate(root, `gh pr create --title "✨ x" --body-file ${bad}`),
+		).toContain("## Evidence");
 	});
 });

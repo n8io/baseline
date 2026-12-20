@@ -74,7 +74,15 @@ describe("pre-pr --body-file", () => {
 		const run = (body: string) =>
 			spawnSync(
 				process.execPath,
-				["scripts/pre-pr.ts", "--base", "HEAD", "--body-file", body],
+				[
+					"scripts/pre-pr.ts",
+					"--base",
+					"HEAD",
+					"--body-file",
+					body,
+					"--title",
+					"✨ x",
+				],
 				{ cwd: join(import.meta.dirname, ".."), encoding: "utf8" },
 			);
 		expect(run(bad).stdout).toContain("fail: the body has no `## Evidence`");
