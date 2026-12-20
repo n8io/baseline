@@ -3,11 +3,17 @@
 import { execFileSync } from "node:child_process";
 import type { PrSizeFile } from "./pr-size-count.ts";
 
-export const prSizeFilesRead = (base: string): PrSizeFile[] =>
-	execFileSync("git", ["diff", "--numstat", "--no-renames", `${base}...HEAD`], {
+const gitDiff = (base: string, flags: string[]): string =>
+	execFileSync("git", ["diff", ...flags, "--no-renames", `${base}...HEAD`], {
 		encoding: "utf8",
 		maxBuffer: 1 << 28,
-	})
+	});
+
+export const prSizeFilesRead = (base: string): PrSizeFile[] => {
+	const created = new Set(
+		gitDiff(base, ["--name-only", "--diff-filter=A"]).split("\n"),
+	);
+	return gitDiff(base, ["--numstat"])
 		.split("\n")
 		.filter(Boolean)
 		.map((line) => {
@@ -15,7 +21,9 @@ export const prSizeFilesRead = (base: string): PrSizeFile[] =>
 			// A binary file shows `-`; it counts as no lines.
 			return {
 				added: Number(added) || 0,
+				created: created.has(path),
 				deleted: Number(deleted) || 0,
 				path,
 			};
 		});
+};
