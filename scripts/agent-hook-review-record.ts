@@ -30,7 +30,10 @@ if (import.meta.main) {
 	// `pnpm security-review-record`: for a session started outside this repository, where the hook
 	// above never loads. Run it right after a real /security-review, never instead of one.
 	if (process.argv.includes("--after-review")) {
-		console.log(agentHookReviewRecord(root, { skill: skillName }) ?? "");
+		console.log(
+			agentHookReviewRecord(root, { commandName: null, skill: skillName }) ??
+				"",
+		);
 	} else {
 		agentHookReviewRecord(root, agentHookInputRead());
 	}
