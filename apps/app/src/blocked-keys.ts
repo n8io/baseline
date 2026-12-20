@@ -35,12 +35,7 @@ try {
 		steps: poolSteps,
 	});
 	closing = steps;
-	if (queue === "memory") {
-		console.error("DATABASE_URL is memory://: there is no queue to look at");
-		process.exitCode = 1;
-	} else {
-		process.exitCode = await blockedKeysRun(queue, process.argv.slice(2));
-	}
+	process.exitCode = await blockedKeysRun(queue, process.argv.slice(2));
 } finally {
 	await connectionsClose(closing);
 	// Its spans and logs are lost when the process ends unflushed.

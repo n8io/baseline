@@ -17,10 +17,15 @@ export const blockedKeysRunLine = (
 
 // The exit code: 0 when it listed or released, 1 when it released nothing or was called wrong. It
 // prints for the operator on stdout and stderr, not through the logger, so LOG_LEVEL never hides it.
+// A memory database has no queue, so it exits 1 before it reads the arguments.
 export const blockedKeysRun = async (
-	queue: Queue,
+	queue: Queue | "memory",
 	args: string[],
 ): Promise<number> => {
+	if (queue === "memory") {
+		console.error("DATABASE_URL is memory://: there is no queue to look at");
+		return 1;
+	}
 	const [command, consumer, key, ...rest] = args;
 	if (command === undefined) {
 		const blocked = await queue.blockedKeys();
