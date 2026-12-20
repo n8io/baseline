@@ -1,0 +1,11 @@
+// Maintainer script: the git `pre-push` hook (.githooks/pre-push). The Claude Code hooks in .claude/settings.json
+// load only for a session started inside this repository; this one runs on every `git push` from any
+// start directory, with the same rule: /security-review ran on exactly the code in HEAD.
+import { resolve } from "node:path";
+import { agentHookPush } from "./agent-hook-push.ts";
+
+const message = agentHookPush(resolve(import.meta.dirname, ".."), "git push");
+if (message !== "") {
+	console.error(message);
+	process.exit(1);
+}

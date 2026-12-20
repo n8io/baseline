@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks `git push` unless /security-review ran on this exact code, wherever the session started.
+exec node "$(git rev-parse --show-toplevel)/scripts/agent-hook-git-push.ts"
