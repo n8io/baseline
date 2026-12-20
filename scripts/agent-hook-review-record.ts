@@ -26,8 +26,12 @@ export const agentHookReviewRecord = (
 };
 
 if (import.meta.main) {
-	agentHookReviewRecord(
-		resolve(import.meta.dirname, ".."),
-		agentHookInputRead(),
-	);
+	const root = resolve(import.meta.dirname, "..");
+	// `pnpm security-review-record`: for a session started outside this repository, where the hook
+	// above never loads. Run it right after a real /security-review, never instead of one.
+	if (process.argv.includes("--after-review")) {
+		console.log(agentHookReviewRecord(root, { skill: skillName }) ?? "");
+	} else {
+		agentHookReviewRecord(root, agentHookInputRead());
+	}
 }

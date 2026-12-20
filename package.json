@@ -24,6 +24,7 @@
 		"readme-svg": "node --import ./apps/app/scripts/node-version-require.ts scripts/readme-svg-write.ts",
 		"release:publish": "changeset publish && node --import ./apps/app/scripts/node-version-require.ts scripts/release-npm-wait.ts && node --import ./apps/app/scripts/node-version-require.ts scripts/release-major-tag.ts",
 		"release:verify": "node --import ./apps/app/scripts/node-version-require.ts scripts/release-verify.ts",
+		"security-review-record": "node scripts/agent-hook-review-record.ts --after-review",
 		"test": "vitest run",
 		"test:unit": "turbo run test:unit",
 		"version": "changeset version && node scripts/ci-pin-write.ts && biome format --write ."
