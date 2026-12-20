@@ -37,6 +37,7 @@
 		"schema-doc": "node --import ./scripts/node-version-require.ts scripts/schema-doc.ts",
 		"sdk-generate": "node --import ./scripts/node-version-require.ts scripts/sdk-generate.ts",
 		"seed": "APP_ENV=development node --import ./scripts/node-version-require.ts --import ./src/preload.ts src/seed.ts",
+		"template-feedback": "node --import ./scripts/node-version-require.ts scripts/template-feedback.ts",
 		"template-upgrade": "node --import ./scripts/node-version-require.ts scripts/template-upgrade.ts",
 		"test": "vitest run --project unit --project unit-contexts",
 		"test:e2e": "pnpm build && vitest run --project e2e",
