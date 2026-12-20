@@ -18,6 +18,7 @@
 		"knip": "knip",
 		"node-version-sync": "node scripts/node-version-sync.ts",
 		"pre-pr": "node --import ./apps/app/scripts/node-version-require.ts scripts/pre-pr.ts",
+		"prepare": "git config core.hooksPath .githooks",
 		"quality:measure": "node --import ./apps/app/scripts/node-version-require.ts scripts/quality-measure.ts",
 		"quality:write": "node --import ./apps/app/scripts/node-version-require.ts scripts/quality-write.ts",
 		"readme-svg": "node --import ./apps/app/scripts/node-version-require.ts scripts/readme-svg-write.ts",

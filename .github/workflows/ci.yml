@@ -502,6 +502,17 @@ jobs:
           git config --global user.name "api-only"
           git config --global user.email "api-only@users.noreply.github.com"
           node test/render/api-only.ts "$RUNNER_TEMP/api-only" "$CASE"
+      # The family-classroom gap: a render with every piece removed (ui included) must pass the browser
+      # tests that remain. all-serve leaves that tree in place, so run them there.
+      - if: ${{ matrix.case == 'all-serve' }}
+        name: Browser tests on the render with every piece removed
+        working-directory: ${{ runner.temp }}/api-only
+        run: |
+          pnpm test:e2e:install
+          status=0
+          timeout 6m pnpm test:e2e || status=$?
+          if [ "$status" -eq 124 ]; then echo "::error::pnpm test:e2e went over its 6 min budget on the all-pieces-removed render."; fi
+          exit "$status"
 
   # The required check. Skipped cases (a Markdown-only diff) report skipped, and so does the gate's work.
   api-only:
