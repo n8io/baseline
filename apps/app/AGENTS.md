@@ -14,13 +14,13 @@ Node 26 (`.node-version`), pnpm from `packageManager`.
 - unit tests: `pnpm test` (2 min budget; memory adapters only)
 - integration tests: `pnpm test:integration` (4 min budget), one file: `pnpm test:integration <path>`; needs Postgres and Redis (`pnpm dev` starts them)
 - most of CI: `pnpm run ci` = check, unit, integration, piece-check (HEAD only, commit first); not oasdiff, migrations, sast, image
-- dev server: `pnpm dev` at the URL it prints runs Postgres, Redis, migrate, seed, Worker. `dev:reset` wipes data, `dev:prune` removed worktrees'
+- dev server: `pnpm dev` runs Postgres, Redis, migrate, seed, Worker. `dev:reset` wipes data, `dev:prune` removed worktrees'
 - build, migrate, seed: `pnpm build`, `pnpm migrate`, `pnpm seed`
 - codegen: `pnpm codegen` (after editing a `*-table.ts` file)
 - new context: `pnpm context-create`; new Model: `pnpm model-create`
 - API check (oasdiff): `pnpm api-check`
 - pieces removable: `pnpm piece-check`
-- template upgrade: `pnpm template-upgrade`
+- template upgrade: `pnpm template-upgrade`; a Template or Package gap: `pnpm template-feedback --help`
 
 Dev, tests, the Worker, migrate and seed run TypeScript directly (erasable syntax only); imports carry `.ts` and use `#imports`, not path aliases.
 
@@ -28,11 +28,11 @@ CI fails a command at its budget: make it faster, or set a new budget on purpose
 
 ## Tests
 
-- A unit test sits beside the file it covers in `src/` or `scripts/`, as `<name>.test.ts` or `<name>-<aspect>.test.ts` (`src/env-memory.test.ts`).
-- A test that needs Postgres, Redis or Flipt names it before `.test` (`invoice-repository.postgres.test.ts`) and runs with `pnpm test:integration`.
+- A unit test sits beside the file it covers in `src/` or `scripts/`, as `<name>.test.ts` or `<name>-<aspect>.test.ts`.
+- A test that needs Postgres, Redis or Flipt names it before `.test` and runs with `pnpm test:integration`.
 - A test that boots a process or spans many modules goes in `test/integration/` or `test/e2e/` (browser).
 - A whole-app check sits at the app root (`architecture.test.ts`).
-- A test helper sits beside its tests with `test` in its name (`src/ui/routes/router-test-context.ts`).
+- A test helper sits beside its tests with `test` in its name.
 - A Package's test helpers come from `@n8io/baseline-<package>/testing`, imported only by `*.test.ts(x)` and `test/` files (A24). Use them and its memory adapter, not copies of its internals.
 - Test a context through its interface on memory connections (tests.md).
 - Biome reads a helper named `use<Name>` as a React hook, `before` or `after` as a test hook: name helpers otherwise.
@@ -121,6 +121,7 @@ Other hard rules: no `any`; every Biome and Semgrep suppression states a reason 
 - A scheduled Use case handles everything due as of now, not a fixed batch: one run covers any number of missed ticks, and a repeat changes nothing.
 - Make cut-off work safe to redo (delivery is at least once).
 - Reuse a shadcn component; add one only with `pnpm exec shadcn add <name>`.
+- Run /security-review on the committed code before every push; a code change needs a new run.
 
 ## Env and secrets
 
