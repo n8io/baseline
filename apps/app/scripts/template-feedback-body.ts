@@ -10,7 +10,9 @@ export type TemplateFeedback = {
 };
 
 // The issue body, under the headings of .github/ISSUE_TEMPLATE/template-feedback.yml in baseline.
-export const templateFeedbackBody = (feedback: TemplateFeedback): string =>
+export const templateFeedbackBodyCreate = (
+	feedback: TemplateFeedback,
+): string =>
 	[
 		["Template release", `app@${feedback.release}`],
 		["Pieces kept", feedback.piecesKept.join(", ") || "none listed"],

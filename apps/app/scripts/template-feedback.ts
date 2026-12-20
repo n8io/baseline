@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { argsParse } from "./args.ts";
 import { pieceSettingsRead } from "./pieces-settings.ts";
 import { processRun } from "./process-run.ts";
-import { templateFeedbackBody } from "./template-feedback-body.ts";
+import { templateFeedbackBodyCreate } from "./template-feedback-body.ts";
 
 const usage = `Usage: pnpm template-feedback --title <text> --failing <command or CI run URL> --expected <text> --actual <text> [--create]
 
@@ -42,7 +42,7 @@ const main = () => {
 		return;
 	}
 	const directory = process.cwd();
-	const body = templateFeedbackBody({
+	const body = templateFeedbackBodyCreate({
 		actual,
 		expected,
 		failing,

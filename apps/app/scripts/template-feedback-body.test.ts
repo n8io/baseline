@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { templateFeedbackBody } from "./template-feedback-body.ts";
+import { templateFeedbackBodyCreate } from "./template-feedback-body.ts";
 
 const feedback = {
 	actual: "exit 1",
@@ -10,9 +10,9 @@ const feedback = {
 	title: "ci fails",
 };
 
-describe("templateFeedbackBody", () => {
+describe("templateFeedbackBodyCreate", () => {
 	it("names the release, the Pieces and what failed under the issue form's headings", () => {
-		expect(templateFeedbackBody(feedback)).toBe(
+		expect(templateFeedbackBodyCreate(feedback)).toBe(
 			[
 				"### Template release\n\napp@30.1.0",
 				"### Pieces kept\n\nui",
@@ -24,8 +24,8 @@ describe("templateFeedbackBody", () => {
 	});
 
 	it("says so when no Piece is listed", () => {
-		expect(templateFeedbackBody({ ...feedback, piecesKept: [] })).toContain(
-			"### Pieces kept\n\nnone listed",
-		);
+		expect(
+			templateFeedbackBodyCreate({ ...feedback, piecesKept: [] }),
+		).toContain("### Pieces kept\n\nnone listed");
 	});
 });
