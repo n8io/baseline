@@ -2,4 +2,4 @@
 "app": patch
 ---
 
-The blocked-keys integration test allows the cold-boot budget (20 s) instead of the 5 s default, so it no longer times out on a busy runner.
+The blocked-keys integration test lists the blocked keys in-process and spawns the entry once, so it no longer times out at 5 s on a busy runner.
