@@ -19,6 +19,8 @@ const copies = [
 	"agent-hook-review-state.ts",
 	"agent-hook-stop-is-changed.ts",
 	"pr-size-count.ts",
+	"pr-size-file-is-generated.ts",
+	"pr-size-generated.ts",
 	"pr-size-limit.ts",
 	"tests-weakened-check.ts",
 	"tests-weakened-config-is-changed.ts",

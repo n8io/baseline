@@ -2,8 +2,14 @@ import { describe, expect, it } from "vitest";
 import { prSizeCount } from "./pr-size-count.ts";
 import { prSizeLimit } from "./pr-size-limit.ts";
 
-const file = (path: string, added: number, deleted = 0) => ({
+const file = (
+	path: string,
+	added: number,
+	deleted = 0,
+	created: boolean | null = null,
+) => ({
 	added,
+	created,
 	deleted,
 	path,
 });
@@ -33,5 +39,48 @@ describe("pr-size", () => {
 		expect(prSizeLimit).toBe(1500);
 		expect(prSizeCount([file("scripts/a.ts", 1501)]) > prSizeLimit).toBe(true);
 		expect(prSizeCount([file("scripts/a.ts", 1500)]) > prSizeLimit).toBe(false);
+	});
+
+	it("ignores what context-create, model-create and codegen add, not hand-written code", () => {
+		expect(
+			prSizeCount([
+				file(
+					"src/contexts/billing/adapters/outbound/kid-table.ts",
+					400,
+					0,
+					true,
+				),
+				file(
+					"src/contexts/billing/application/kid-create.test.ts",
+					300,
+					0,
+					true,
+				),
+				file("src/contexts/billing/domain/errors.ts", 50, 0, true),
+				file("src/ui/routes/kid-list.tsx", 200, 0, true),
+				file(
+					"migrations/20261220101010_billing_create/migration.sql",
+					28,
+					0,
+					true,
+				),
+				file(
+					"migrations/20261220101010_billing_create/snapshot.json",
+					621,
+					0,
+					true,
+				),
+				file("src/contexts/billing/application/kid-refund.ts", 7, 0, true),
+				file("src/contexts/billing/application/kid-create.ts", 11, 2, false),
+			]),
+		).toBe(20);
+	});
+
+	it("keeps counting a generated file's hand edits in a later pull request", () => {
+		expect(
+			prSizeCount([
+				file("src/contexts/billing/adapters/outbound/kid-table.ts", 90, 10),
+			]),
+		).toBe(100);
 	});
 });
