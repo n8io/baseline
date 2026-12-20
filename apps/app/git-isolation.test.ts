@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+// Reads and runs no file of the app
 // A developer's global git config (commit.gpgsign with a signer that fails) must not reach a test's
 // temp repo: each signed commit spawns gpg, which times out or fails under load (#1152).
 describe("test git config", () => {
