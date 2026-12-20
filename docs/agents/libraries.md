@@ -6,7 +6,7 @@ Every runtime dependency of the Template has a row, except a companion or small 
 
 | Library                       | Version    | Docs                                                           |
 | ----------------------------- | ---------- | -------------------------------------------------------------- |
-| @biomejs/biome                | ^2.6.10    | https://biomejs.dev/guides/getting-started/                    |
+| @biomejs/biome                | ^2.6.11    | https://biomejs.dev/guides/getting-started/                    |
 | @flipt-io/flipt-client-js     | ^0.7.0     | https://docs.flipt.io/llms.txt                                 |
 | @hono/zod-openapi             | ^1.6.4     | https://hono.dev/llms.txt                                      |
 | @launchdarkly/node-server-sdk | ^9.17.3    | https://docs.launchdarkly.com/llms.txt                         |
