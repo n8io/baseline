@@ -20,6 +20,17 @@ describe("ci.yml runs", () => {
 		},
 	);
 
+	// tests-weakened, pr-tier and pr-evidence read the pull request body when the run starts, so a body edit
+	// that adds `## Removed tests` must start a run, or ci / gate stays red until a push.
+	it.each([".github/workflows/ci.yml", "apps/app/.github/workflows/ci.yml"])(
+		"%s reruns on a pull request edit, so a body fix reaches the body checks",
+		(file) => {
+			expect(read(file)).toContain(
+				"\n  pull_request:\n    types: [opened, synchronize, reopened, edited]\n",
+			);
+		},
+	);
+
 	it("baseline's run on main restores and alone saves the Turborepo cache, and the nightly run forces every task", () => {
 		const ci = read(".github/workflows/ci.yml");
 		expect(ci).toContain(
