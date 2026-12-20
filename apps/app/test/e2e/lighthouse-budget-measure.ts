@@ -25,8 +25,13 @@ export type LighthouseBudgetMeasured = {
 // cache in no bytes, and whether it happens at all is a race.
 export const lighthouseBudgetMeasureRequestCount = (
 	items: readonly object[],
-): number =>
-	items.filter((item) => Number(Reflect.get(item, "transferSize")) > 0).length;
+): number => {
+	const sizes = items.map((item) => Reflect.get(item, "transferSize"));
+	// A report without the field would count nothing and pass any budget.
+	return sizes.every((size) => typeof size === "number")
+		? sizes.filter((size) => size > 0).length
+		: Number.NaN;
+};
 
 // Runs Lighthouse's median run over `url` on the Chromium at `port` and reads the numbers a budget caps. A NaN
 // fails every comparison, so a missing audit fails the test instead of passing it. When LIGHTHOUSE_REPORT_DIR is set

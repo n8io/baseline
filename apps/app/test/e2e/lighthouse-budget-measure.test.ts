@@ -10,4 +10,10 @@ describe("lighthouseBudgetMeasureRequestCount", () => {
 
 		expect(count).toBe(1);
 	});
+
+	it("fails a budget when a request has no transfer size", () => {
+		const count = lighthouseBudgetMeasureRequestCount([{}]);
+
+		expect(count).toBeNaN();
+	});
 });
