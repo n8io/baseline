@@ -1,5 +1,15 @@
 # app
 
+## 30.2.0
+
+### Minor Changes
+
+- 21633aa: `pnpm template-feedback` files a Template gap as an issue on n8io/baseline with the release and kept Pieces filled in; the getting-started setup prompt tells the agent to use it.
+
+### Patch Changes
+
+- 3180ba4: A fresh render's CI passes: the OpenAPI request-shape check no longer needs a Model, and `pnpm piece-remove ui` deletes the app-page budget test that signs in and creates through the pages.
+
 ## 30.1.0
 
 ### Minor Changes
