@@ -62,6 +62,44 @@ const diff = [
 ].join("\n");
 
 describe("glossary-check", () => {
+	describe("generated output", () => {
+		const billing = [
+			"# Billing.",
+			"",
+			"## Language",
+			"",
+			"**Invoice line**:",
+			"One line of an invoice.",
+			"_Avoid_: cache",
+		].join("\n");
+		const prose = "// A cache of every line.";
+		const added = (path: string, from: string) =>
+			[`--- ${from}`, `+++ b/${path}`, "@@ -0,0 +1 @@", `+${prose}`].join("\n");
+		const hitFiles = (diffText: string) =>
+			glossaryHitsFind({
+				diff: diffText,
+				languageOf: everyFile({ aliases: glossaryAliasesRead(billing) }),
+				textRead: (file) =>
+					file === "src/contexts/billing/CONTEXT.md" ? billing : `${prose}\n`,
+			}).map((hit) => hit.file);
+
+		it("skips the files the pull request size leaves out", () => {
+			expect(
+				hitFiles(added("clients/sdk/sdk.ts", "a/clients/sdk/sdk.ts")),
+			).toEqual([]);
+			expect(hitFiles(added("src/env.d.ts", "a/src/env.d.ts"))).toEqual([]);
+			expect(hitFiles(added("src/a.ts", "a/src/a.ts"))).toEqual(["src/a.ts"]);
+		});
+
+		it("skips a new file a Model of its context names, and nothing else", () => {
+			const model = "src/contexts/billing/application/invoice-line-update.ts";
+			const written = "src/contexts/billing/application/refund.ts";
+			expect(hitFiles(added(model, "/dev/null"))).toEqual([]);
+			expect(hitFiles(added(model, `a/${model}`))).toEqual([model]);
+			expect(hitFiles(added(written, "/dev/null"))).toEqual([written]);
+		});
+	});
+
 	it("reads every alias with its term from both sections", () => {
 		expect(glossaryAliasesRead(context)).toEqual([
 			{ alias: "push", term: "Live update" },

@@ -2,6 +2,7 @@
 import {
 	type GlossaryAlias,
 	type GlossaryLanguage,
+	glossaryTermsRead,
 	wordPattern,
 } from "./glossary-check-language.ts";
 import {
@@ -9,6 +10,7 @@ import {
 	glossaryProseLines,
 	kindValuePattern,
 } from "./glossary-check-prose.ts";
+import { prSizeExcluded } from "./pr-size-excluded.ts";
 import { fileIsCode } from "./template-render-scan.ts";
 
 // `context` is set when the word is another context's term rather than an alias.
@@ -45,6 +47,49 @@ export const glossaryDiffAddedLines = (
 		}
 	}
 	return added;
+};
+
+// The files a diff creates: their old side is /dev/null.
+const diffNewFiles = (diff: string): Set<string> => {
+	const created = new Set<string>();
+	let old: string | undefined;
+	for (const row of diff.split("\n")) {
+		if (row.startsWith("--- ")) old = row;
+		else if (row.startsWith("+++ b/") && old === "--- /dev/null") {
+			created.add(row.slice("+++ b/".length));
+		}
+	}
+	return created;
+};
+
+// Output a generator wrote, so no one chose its words: what the pull request size leaves out
+// (the SDK client, env.d.ts), and a new file named for a Model of its context, which
+// model-create copies from the Template's foo. Models are the `**Term**:` entries of the
+// context's CONTEXT.md, in kebab case ("Invoice line" is invoice-line-*.ts).
+const generatedFileIs = ({
+	created,
+	file,
+	textRead,
+}: {
+	created: Set<string>;
+	file: string;
+	textRead: (file: string) => string;
+}): boolean => {
+	if (prSizeExcluded.test(file.replace(/^apps\/app\//, ""))) return true;
+	if (!created.has(file)) return false;
+	const [, folder = "", name = ""] =
+		/^(.*src\/contexts\/[^/]+)\/(?:.+\/)?([^/]+)$/.exec(file) ?? [];
+	if (folder === "") return false;
+	let glossary: string;
+	try {
+		glossary = textRead(`${folder}/CONTEXT.md`);
+	} catch {
+		return false;
+	}
+	return glossaryTermsRead(glossary).some((term) => {
+		const kebab = term.toLowerCase().replaceAll(/\W+/g, "-");
+		return name === `${kebab}.ts` || name.startsWith(`${kebab}-`);
+	});
 };
 
 type LanguagePatterns = {
@@ -87,9 +132,11 @@ export const glossaryHitsFind = ({
 	const compiled = new Map<GlossaryLanguage, LanguagePatterns>();
 	const hits: GlossaryHit[] = [];
 	const proses = new Map<string, string[] | null>();
+	const created = diffNewFiles(diff);
 	for (const added of glossaryDiffAddedLines(diff)) {
 		// The glossaries and the map name every alias and term on purpose.
 		if (glossaryFileIsSkipped(added.file)) continue;
+		if (generatedFileIs({ created, file: added.file, textRead })) continue;
 		let prose = added.text;
 		if (fileIsCode(added.file)) {
 			let lines = proses.get(added.file);
