@@ -19,6 +19,7 @@ Rules
 - After every step, run its check and show me the output. Stop at the first failure and explain it. If two fixes for the same step fail, stop and ask me.
 - Ask before anything that cannot be undone: creating the GitHub repo and pushing.
 - Never skip or weaken a check, retry a flaky test, or commit a secret.
+- When a step fails because of the Template or a Package, not the Project's own code (a fresh render's CI fails, a documented command errors), report it once the Project exists: `pnpm template-feedback --title ... --failing ... --expected ... --actual ... --create` files an issue on n8io/baseline with the release and Pieces filled in (no Project name or code). Show me its output without --create first. Then carry on with the fix or workaround.
 
 Phase 1: prepare (changes nothing outside the clone)
 1. Clone https://github.com/n8io/baseline into a folder beside where the Project will go (or ask me where my clone is), then run fnm use and pnpm install there. Read its docs/getting-started.md, docs/agents/project-create.md, apps/app/docs/agents/pieces.md and apps/app/docs/agents/context-create.md.

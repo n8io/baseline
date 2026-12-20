@@ -1,0 +1,36 @@
+name: Template feedback
+description: A Project hit a gap in the Template or a Package (`pnpm template-feedback` files this)
+labels: [template-feedback]
+body:
+  - type: input
+    id: release
+    attributes:
+      label: Template release
+      description: The `release` in `.template.json`, as `app@x.y.z`.
+    validations:
+      required: true
+  - type: input
+    id: pieces
+    attributes:
+      label: Pieces kept
+      description: The `piecesKept` in `.template.json`, and which Pieces you removed.
+  - type: textarea
+    id: failing
+    attributes:
+      label: Failing command or CI run
+      description: The command, or the link to the CI run.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Output or error message.
+    validations:
+      required: true
