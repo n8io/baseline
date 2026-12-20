@@ -6,6 +6,8 @@ import { agentHookPush } from "./agent-hook-push.ts";
 
 const message = agentHookPush(resolve(import.meta.dirname, ".."), "git push");
 if (message !== "") {
-	console.error(message);
+	console.error(
+		`${message}\nSession started outside this repository? Right after a real /security-review, run \`pnpm security-review-record\`, then push.`,
+	);
 	process.exit(1);
 }
