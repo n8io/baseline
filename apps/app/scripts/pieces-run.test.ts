@@ -552,6 +552,25 @@ describe("pieceFilesRemove", () => {
 		);
 	});
 
+	it("leaves a formatted ui-less server unchanged when ui is removed again", () => {
+		using folder = projectCreate();
+		const directory = folder.path;
+		pieceFilesRemove(directory, "ui");
+		// Biome's format, which pnpm piece-remove runs after the first removal, wraps the call.
+		const file = join(directory, "src/server.ts");
+		writeFileSync(
+			file,
+			read(directory, "src/server.ts").replace(
+				"serverServe(serve(",
+				"serverServe(\n\t\t\tserve(",
+			),
+		);
+		const formatted = read(directory, "src/server.ts");
+		pieceFilesRemove(directory, "ui");
+
+		expect(read(directory, "src/server.ts")).toBe(formatted);
+	});
+
 	it("fails when a block has no end", () => {
 		using folder = projectCreate({
 			"src/env.ts": `${marker({ edge: "start", piece: "cache" })}\nconst a = 1;\n`,
