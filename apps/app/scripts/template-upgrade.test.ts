@@ -255,6 +255,45 @@ describe("templateUpgradeRun", () => {
 		);
 	});
 
+	it("deletes a file the target release lists for a removed piece that the Project still has", async () => {
+		const manifestOf = `${JSON.stringify(
+			{
+				dependencies: {
+					...piecePackages,
+					"@n8io/baseline-analytics": undefined,
+					"@n8io/baseline-redis": undefined,
+				},
+				name: "app",
+			},
+			null,
+			"\t",
+		)}\n`;
+		const release = (): TemplateFile[] => [
+			{
+				path: "package.json",
+				text: `${JSON.stringify({ dependencies: piecePackages, name: "app" }, null, "\t")}\n`,
+			},
+			{ path: "src/a.ts", text: "a\n" },
+		];
+		using folder = repoCreate({
+			".template.json": '{ "release": "2.0.0", "description": "Invoices." }\n',
+			"package.json": manifestOf,
+			"src/a.ts": "a\n",
+			"src/analytics-open.test.ts": "left behind\n",
+		});
+		const app = folder.path;
+
+		expect(
+			await templateUpgradeRun({
+				appDirectory: app,
+				to: "2.1.0",
+				...runCapture(),
+				tools: { fetch: () => release(), finish: () => {} },
+			}),
+		).toBe(0);
+		expect(existsSync(join(app, "src/analytics-open.test.ts"))).toBe(false);
+	});
+
 	it("brings a piece new in the target release, and keeps the SDK files the Project generated", async () => {
 		const manifestOf = (sdk: boolean) =>
 			`${JSON.stringify(
