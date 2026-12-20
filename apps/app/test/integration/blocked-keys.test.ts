@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { postgresPoolCreate } from "@n8io/baseline-postgres";
 import {
-	type QueueBlockedKey,
 	queueConsumerCreate,
 	queueCreate,
 	queueEventsCreate,
@@ -90,11 +89,11 @@ describe("src/blocked-keys.ts on Postgres", () => {
 		const [listedKey] = await queue.blockedKeys();
 
 		expect(await blockedKeysCommandRun(queue, [])).toBe(0);
-		expect(listedKey).toBeDefined();
-		const line = blockedKeysRunLine(listedKey as QueueBlockedKey);
+		if (listedKey === undefined) throw new Error("no blocked key listed");
+		const line = blockedKeysRunLine(listedKey);
 		expect(line).toContain("audit.sample-blocked sample_1");
 		expect(line).toContain(
-			`deleted at ${listedKey?.deleteAt.toISOString()} unless released`,
+			`deleted at ${listedKey.deleteAt.toISOString()} unless released`,
 		);
 	});
 

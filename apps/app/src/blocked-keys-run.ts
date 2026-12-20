@@ -10,7 +10,9 @@ const blockedKeyReleases = {
 };
 
 // The line the listing prints for one blocked key.
-export const blockedKeysRunLine = (entry: QueueBlockedKey): string =>
+export const blockedKeysRunLine = (
+	entry: Awaited<ReturnType<Queue["blockedKeys"]>>[number],
+): string =>
 	`${entry.consumer} ${entry.key} blocked since ${entry.since.toISOString()}, deleted at ${entry.deleteAt.toISOString()} unless released`;
 
 // The exit code: 0 when it listed or released, 1 when it released nothing or was called wrong. It
