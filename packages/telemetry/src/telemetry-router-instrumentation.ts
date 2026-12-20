@@ -6,8 +6,7 @@ import { telemetrySpanErrorSet } from "./telemetry-span-error.ts";
 // so the Package needs no react-router peer. React Router passes a thrown
 // handler error back in the result instead of throwing it.
 type RouterCallResult =
-	| { error: undefined; status: "success" }
-	| { error: unknown; status: "error" };
+	{ error: undefined; status: "success" } | { error: unknown; status: "error" };
 
 type RouterHandlerInstrument = (
 	call: () => Promise<RouterCallResult>,

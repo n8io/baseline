@@ -29,12 +29,7 @@ export interface FooListResponse {
 }
 
 export type FooListBodySortItem =
-	| "createdAt"
-	| "-createdAt"
-	| "name"
-	| "-name"
-	| "updatedAt"
-	| "-updatedAt";
+	"createdAt" | "-createdAt" | "name" | "-name" | "updatedAt" | "-updatedAt";
 export interface FooListBody {
 	/**
 	 * @minimum 1
@@ -356,8 +351,7 @@ export type fooCreateResponseError = fooCreateResponse409 & {
 };
 
 export type fooCreateResponse =
-	| fooCreateResponseSuccess
-	| fooCreateResponseError;
+	fooCreateResponseSuccess | fooCreateResponseError;
 
 const getFooCreateUrl = () => {
 	return `/api/v1/foos`;
@@ -478,8 +472,7 @@ export type fooUpdateResponseError = (
 };
 
 export type fooUpdateResponse =
-	| fooUpdateResponseSuccess
-	| fooUpdateResponseError;
+	fooUpdateResponseSuccess | fooUpdateResponseError;
 
 const getFooUpdateUrl = (fooId: string) => {
 	return `/api/v1/foos/${fooId}`;
@@ -536,8 +529,7 @@ export type fooDeleteResponseError = (
 };
 
 export type fooDeleteResponse =
-	| fooDeleteResponseSuccess
-	| fooDeleteResponseError;
+	fooDeleteResponseSuccess | fooDeleteResponseError;
 
 const getFooDeleteUrl = (fooId: string) => {
 	return `/api/v1/foos/${fooId}`;
@@ -588,8 +580,7 @@ export type barCreateResponseError = (
 };
 
 export type barCreateResponse =
-	| barCreateResponseSuccess
-	| barCreateResponseError;
+	barCreateResponseSuccess | barCreateResponseError;
 
 const getBarCreateUrl = (fooId: string) => {
 	return `/api/v1/foos/${fooId}/bars`;
