@@ -23,14 +23,17 @@ const prefixOf = (text: string, max: number): string => {
 /**
  * The text of a tool result as a model should read it: JSON re-written without whitespace and
  * without `null` fields (an absent field says the same), and cut to `max` bytes (default
- * `mcpBudget.resultBytes`) with a marker that names the cut and how to narrow the call. Text that is not
+ * `mcpBudget.resultBytes`) with a marker that names the cut and how to narrow the call: `narrow`, which
+ * names only what the tool can do (default: pass a smaller limit or the cursor). Text that is not
  * JSON is only cut.
  */
 export const mcpResultCompact = ({
 	max,
+	narrow,
 	text,
 }: {
 	max?: number | null;
+	narrow?: string | null;
 	text: string;
 }): string => {
 	const limit = max ?? mcpBudget.resultBytes;
@@ -44,5 +47,5 @@ export const mcpResultCompact = ({
 	const total = encoder.encode(compact).length;
 	return total <= limit
 		? compact
-		: `${prefixOf(compact, limit)}…[truncated ${total - limit} of ${total} bytes: pass a smaller limit or the cursor to read the rest]`;
+		: `${prefixOf(compact, limit)}…[truncated ${total - limit} of ${total} bytes: ${narrow ?? "pass a smaller limit or the cursor to read the rest"}]`;
 };
