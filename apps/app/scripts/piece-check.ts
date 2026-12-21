@@ -8,6 +8,7 @@
 // app-ci.yml runs it. docs/agents/pieces.md says what to do when it fails.
 import { availableParallelism } from "node:os";
 import { argsParse } from "./args.ts";
+import { pieceCheckBlame } from "./piece-check-blame.ts";
 import {
 	eachConcurrently,
 	type JobEnd,
@@ -144,9 +145,7 @@ const main = async () => {
 		console.error(output);
 	}
 	if (failures.length > 0) {
-		console.error(
-			`piece-check: ${failures.map((e) => e.piece).join(", ")} can no longer be removed. Wrap the code that uses it in piece markers (docs/agents/pieces.md), or list the Piece in piecesKept in .template.json if this Project keeps it.`,
-		);
+		console.error(pieceCheckBlame(failures.map((e) => e.piece)));
 	}
 	if (unchecked.length > 0) {
 		console.error(
