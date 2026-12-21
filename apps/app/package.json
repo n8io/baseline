@@ -1,6 +1,6 @@
 {
 	"name": "app",
-	"version": "30.2.6",
+	"version": "30.2.7",
 	"license": "MIT",
 	"private": true,
 	"type": "module",
