@@ -81,12 +81,15 @@ export const mcpOpenCallRun = async ({
 	api,
 	args,
 	document,
+	resultBytes,
 	tool,
 }: {
 	actor: Actor;
 	api: McpOpenApi;
 	args: McpOpenJson;
 	document: McpOpenJson;
+	/** The most bytes of this tool's result text; `mcpBudget.resultBytes` when left out. */
+	resultBytes?: number | null;
 	tool: McpTool;
 }): Promise<McpOpenCallResult> => {
 	const { method, path } = tool.operation;
@@ -130,6 +133,14 @@ export const mcpOpenCallRun = async ({
 	});
 	return {
 		isError: !response.ok,
-		text: mcpResultCompact({ text: await response.text() }),
+		text: mcpResultCompact({
+			max: resultBytes ?? null,
+			// A tool names only what it can do: a get takes no limit or cursor.
+			narrow:
+				"limit" in objectOf(tool.inputSchema["properties"])
+					? null
+					: "this tool takes no limit or cursor, so the rest cannot be read through it; a Project raises its cap in mcpResultBytes in src/server.ts",
+			text: await response.text(),
+		}),
 	};
 };

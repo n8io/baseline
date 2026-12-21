@@ -171,6 +171,65 @@ describe("mcpOpenCallRun", () => {
 		]);
 	});
 
+	describe("a result over the byte cap", () => {
+		const big = JSON.stringify({ rows: "x".repeat(200) });
+		const bigApi: McpOpenApi = () => new Response(big);
+		const getTool = tool("GET", "/api/v1/things/{thingId}");
+
+		it("tells a tool with no limit that the rest cannot be read through it, and where to raise its cap", async () => {
+			const result = await mcpOpenCallRun({
+				actor,
+				api: bigApi,
+				args: { thingId: "a" },
+				document,
+				resultBytes: 40,
+				tool: getTool,
+			});
+
+			expect(result.text).toContain("[truncated ");
+			expect(result.text).toContain("this tool takes no limit or cursor");
+			expect(result.text).not.toContain("smaller limit");
+		});
+
+		it("tells a tool with a limit to pass a smaller one", async () => {
+			const result = await mcpOpenCallRun({
+				actor,
+				api: bigApi,
+				args: { thingId: "a" },
+				document,
+				resultBytes: 40,
+				tool: {
+					...getTool,
+					inputSchema: { properties: { limit: { type: "integer" } } },
+				},
+			});
+
+			expect(result.text).toContain("pass a smaller limit");
+		});
+
+		it("cuts at the cap the caller gives the tool, and a cap that fits keeps the result whole", async () => {
+			const cut = await mcpOpenCallRun({
+				actor,
+				api: bigApi,
+				args: { thingId: "a" },
+				document,
+				resultBytes: 40,
+				tool: getTool,
+			});
+			const whole = await mcpOpenCallRun({
+				actor,
+				api: bigApi,
+				args: { thingId: "a" },
+				document,
+				resultBytes: 1000,
+				tool: getTool,
+			});
+
+			expect(cut.text.startsWith(big.slice(0, 40))).toBe(true);
+			expect(whole.text).toBe(big);
+		});
+	});
+
 	it("answers JSON without null fields", async () => {
 		const result = await mcpOpenCallRun({
 			actor,

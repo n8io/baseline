@@ -266,6 +266,8 @@ const serverCreate = async () => {
 		env: ENV,
 		scopes: mcpOpenScopesCreate({ scopes, writes: mcpWrites }),
 	});
+	// A tool whose result is cut at `mcpBudget.resultBytes`, by name, with the bytes it may answer instead.
+	const mcpResultBytes: Record<string, number> = {};
 	app.route(
 		"/",
 		mcpOpenRoutesCreate({
@@ -292,6 +294,7 @@ const serverCreate = async () => {
 			origin: ENV.APP_URL,
 			rateLimit: rateLimits.api,
 			readOnly: mcpWrites.length === 0,
+			resultBytes: mcpResultBytes,
 			rules: mcpRules,
 			// The API's own version, as its OpenAPI document states it.
 			version: "1",
