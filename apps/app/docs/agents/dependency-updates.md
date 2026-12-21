@@ -27,6 +27,8 @@ Adding one is a stop-and-ask (`AGENTS.md`). Every runtime dependency (`dependenc
 
 Each Template release moves the `app-ci.yml@v<major>` tag. Re-running failed jobs, or one job, keeps the workflow version of the first attempt; to get the moved tag, re-run all jobs, merge main into the branch, or push a commit (on a Dependabot PR, comment `@dependabot rebase`). A `workflow_dispatch` run does not clear a cancelled required check on the pull request.
 
+`ci` runs on pull requests, nightly and by hand, never on a merge to main, so a squash commit is untested until you run it: `gh workflow run ci.yml --ref main`.
+
 ## Semgrep rules
 
 `ci / sast` (one of the jobs `ci / gate` waits for) scans with a pinned snapshot of Semgrep's packs, fetched from github.com at scan time (never semgrep.dev), that only a baseline maintainer moves, so a new upstream rule never fails a pull request on its own and Dependabot does not move it; a Project gets a new snapshot, with any fixes it needs, in an `app-ci.yml` release.
