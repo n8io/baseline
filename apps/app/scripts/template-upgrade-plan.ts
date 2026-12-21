@@ -31,7 +31,10 @@ import {
 	piecesRemovedWith,
 	renamesFollow,
 } from "./template-upgrade-pieces.ts";
-import { templateUpgradeWeakened } from "./template-upgrade-weakened.ts";
+import {
+	type TemplateUpgradeWeakened,
+	templateUpgradeWeakened,
+} from "./template-upgrade-weakened.ts";
 
 const sdkGeneratedPaths = ["clients/sdk/openapi.json", "clients/sdk/sdk.ts"];
 
@@ -51,6 +54,8 @@ export const templateUpgrade = async ({
 	lost: { lines: string[]; path: string }[];
 	/** The files the Template's renames changed in the Project's own code. */
 	renamed: string[];
+	/** The Template tests the upgrade leaves with fewer `expect(` calls, or deletes. */
+	weakened: TemplateUpgradeWeakened[];
 }> => {
 	const status = gitRun(appDirectory, ["status", "--porcelain"]);
 	if (status.trim() !== "") {
