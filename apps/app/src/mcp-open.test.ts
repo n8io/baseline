@@ -4,9 +4,11 @@ import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { httpRouterCreate } from "@n8io/baseline-http";
 import { describe, expect, it } from "vitest";
 import {
+	mcpOpenAuthnOptionsCreate,
 	mcpOpenPath,
 	mcpOpenRoutesCreate,
 	mcpOpenRulesCreate,
+	mcpOpenScopesCreate,
 } from "./mcp-open.ts";
 
 const secret = randomBytes(32).toString("base64url");
@@ -46,7 +48,10 @@ const document = {
 	},
 };
 
-const setup = async ({ writes }: { writes?: string[] } = {}) => {
+const setup = async ({
+	readOnly,
+	writes,
+}: { readOnly?: boolean; writes?: string[] } = {}) => {
 	const authn = await authnFor(rules.audience);
 	const other = await authnFor("http://app.localhost/api");
 	let documentReads = 0;
@@ -59,6 +64,7 @@ const setup = async ({ writes }: { writes?: string[] } = {}) => {
 		mounts: [{ path: "/api/v1/things", router: things }],
 		name: "app",
 		origin: env.APP_URL,
+		readOnly: readOnly ?? null,
 		rules,
 		version: "1.0.0",
 		writes: writes ?? null,
@@ -133,6 +139,38 @@ describe("mcpOpenRulesCreate", () => {
 				scopes: [],
 			}).authorizationServers,
 		).toEqual(["https://issuer.example"]);
+	});
+});
+
+describe("mcpOpenScopesCreate", () => {
+	it("advertises no scopes while no write is exposed, since the reads need none", () => {
+		expect(
+			mcpOpenScopesCreate({ scopes: ["foo:update", "foo:delete"], writes: [] }),
+		).toEqual([]);
+	});
+
+	it("advertises every scope once a write is exposed", () => {
+		expect(
+			mcpOpenScopesCreate({
+				scopes: ["foo:update", "foo:delete"],
+				writes: ["fooUpdate"],
+			}),
+		).toEqual(["foo:update", "foo:delete"]);
+	});
+});
+
+describe("mcpOpenAuthnOptionsCreate", () => {
+	it("checks the MCP's own audience in the token's aud claim, whatever claim the API checks", () => {
+		const options = mcpOpenAuthnOptionsCreate({
+			provider: { audience: "api", audienceClaim: "client_id", issuerUrl: "x" },
+			rules,
+		});
+
+		expect(options).toEqual({
+			audience: "http://app.localhost/mcp",
+			audienceClaim: "aud",
+			issuerUrl: "x",
+		});
 	});
 });
 
@@ -311,6 +349,22 @@ describe("mcpOpenRoutesCreate", () => {
 		expect(result.isError).toBe(false);
 		expect(JSON.parse(result.content[0]?.text ?? "")).toEqual({
 			actor: reader,
+			thingId: "f1",
+		});
+	});
+
+	it("runs a tool of a read-only MCP as an Actor with no scopes, keeping its id", async () => {
+		const { mcpToken, rpc } = await setup({ readOnly: true });
+		const res = await rpc({
+			message: call("thingGet", { thingId: "f1" }),
+			token: await mcpToken(),
+		});
+		const { result } = (await res.json()) as {
+			result: { content: { text: string }[] };
+		};
+
+		expect(JSON.parse(result.content[0]?.text ?? "")).toEqual({
+			actor: { ...reader, scopes: [] },
 			thingId: "f1",
 		});
 	});
