@@ -260,7 +260,6 @@ const serverCreate = async () => {
 	// piece-start: mcp
 	// The MCP beside the API, with its own audience: a token for one is refused at the other. It
 	// reads the OpenAPI document through this app and calls the contexts' routes in process.
-	// The operationIds of the writes the MCP exposes; none, so a new write is never exposed by accident.
 	const mcpWrites: string[] = [];
 	const mcpRules = mcpOpenRulesCreate({
 		env: ENV,
