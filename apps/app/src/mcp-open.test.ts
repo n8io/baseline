@@ -146,19 +146,16 @@ describe("mcpOpenRulesCreate", () => {
 });
 
 describe("mcpOpenScopesCreate", () => {
+	const scopes = ["thing:update", "thing:delete"];
+
 	it("advertises no scopes while no write is exposed, since the reads need none", () => {
-		expect(
-			mcpOpenScopesCreate({ scopes: ["foo:update", "foo:delete"], writes: [] }),
-		).toEqual([]);
+		expect(mcpOpenScopesCreate({ scopes, writes: [] })).toEqual([]);
 	});
 
 	it("advertises every scope once a write is exposed", () => {
-		expect(
-			mcpOpenScopesCreate({
-				scopes: ["foo:update", "foo:delete"],
-				writes: ["fooUpdate"],
-			}),
-		).toEqual(["foo:update", "foo:delete"]);
+		expect(mcpOpenScopesCreate({ scopes, writes: ["thingUpdate"] })).toEqual(
+			scopes,
+		);
 	});
 });
 
@@ -339,8 +336,9 @@ describe("mcpOpenRoutesCreate", () => {
 		expect(names).toEqual(["thingGet", "thingReset"]);
 	});
 
-	it("runs a tool in process as the Actor the token names, without the token", async () => {
-		const { mcpToken, rpc } = await setup();
+	// What `thingGet` answers for f1 through the MCP: whether it failed, and the Actor it ran as.
+	const thingGetAs = async (options: { readOnly?: boolean }) => {
+		const { mcpToken, rpc } = await setup(options);
 		const res = await rpc({
 			message: call("thingGet", { thingId: "f1" }),
 			token: await mcpToken(),
@@ -348,25 +346,23 @@ describe("mcpOpenRoutesCreate", () => {
 		const { result } = (await res.json()) as {
 			result: { content: { text: string }[]; isError: boolean };
 		};
+		return {
+			isError: result.isError,
+			seen: JSON.parse(result.content[0]?.text ?? "") as unknown,
+		};
+	};
 
-		expect(result.isError).toBe(false);
-		expect(JSON.parse(result.content[0]?.text ?? "")).toEqual({
-			actor: reader,
-			thingId: "f1",
-		});
+	it("runs a tool in process as the Actor the token names, without the token", async () => {
+		const { isError, seen } = await thingGetAs({});
+
+		expect(isError).toBe(false);
+		expect(seen).toEqual({ actor: reader, thingId: "f1" });
 	});
 
 	it("runs a tool of a read-only MCP as an Actor with no scopes, keeping its id", async () => {
-		const { mcpToken, rpc } = await setup({ readOnly: true });
-		const res = await rpc({
-			message: call("thingGet", { thingId: "f1" }),
-			token: await mcpToken(),
-		});
-		const { result } = (await res.json()) as {
-			result: { content: { text: string }[] };
-		};
+		const { seen } = await thingGetAs({ readOnly: true });
 
-		expect(JSON.parse(result.content[0]?.text ?? "")).toEqual({
+		expect(seen).toEqual({
 			actor: { ...reader, scopes: [] },
 			thingId: "f1",
 		});
