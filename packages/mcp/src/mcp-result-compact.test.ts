@@ -37,3 +37,13 @@ it("keeps a result at the default limit whole", () => {
 	const text = JSON.stringify({ v: "x".repeat(100) });
 	expect(mcpResultCompact({ text })).toBe(text);
 });
+
+it("names the way to narrow that the caller gives, not the default one", () => {
+	const out = mcpResultCompact({
+		max: 20,
+		narrow: "this tool has no limit or cursor",
+		text: JSON.stringify({ items: "x".repeat(100) }),
+	});
+	expect(out).toContain("this tool has no limit or cursor]");
+	expect(out).not.toContain("smaller limit");
+});
