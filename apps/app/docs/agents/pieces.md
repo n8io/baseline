@@ -174,7 +174,7 @@ Each request is traced: one SERVER span per MCP request, named `{mcp.method.name
 
 ### Connect Claude
 
-To add `/mcp` as a Claude custom connector, with any issuer, check each line:
+To add `/mcp` as a custom MCP server in Claude, with any issuer, check each line:
 
 1. **The issuer is public.** `AUTHN_ISSUER_URL` is an issuer Claude can reach; the memory issuer (`memory://`) is for development and test only.
 2. **Client registration.** Claude registers itself, in the order [Anthropic documents](https://claude.com/docs/connectors/building/authentication): a Client ID Metadata Document (the issuer fetches it), Dynamic Client Registration (the issuer exposes a `registration_endpoint`), or a client id and secret you create and paste into Claude. Turn on the one your issuer supports; with neither, use the pasted credentials.
@@ -183,7 +183,7 @@ To add `/mcp` as a Claude custom connector, with any issuer, check each line:
 5. **Scopes.** The MCP advertises none while its `writes` list is empty, so allow only the issuer's default sign-in scopes. List a write in `mcpWrites` in `src/server.ts` first, then allow its scope.
 6. **Who may sign in.** A valid user token from the issuer is an Actor, so restrict sign-up in the issuer or check the subject in `actorFromClaims`.
 
-With Clerk as the issuer, turn on Dynamic client registration in its OAuth applications settings, then add the connector in Claude with the URL `APP_URL/mcp`.
+With Clerk as the issuer, turn on Dynamic client registration in its OAuth applications settings, then add the server in Claude with the URL `APP_URL/mcp`.
 
 The piece is `src/mcp-open*.ts` with their tests, `test/integration/mcp.test.ts` and `test/integration/mcp-telemetry.test.ts`, one block in `src/server.ts` and the `@n8io/baseline-mcp` dependency. Nothing in the API imports any of it, so removing it changes no route, schema or Use case, and `pnpm piece-check mcp` proves the Project still passes `pnpm check` and `pnpm test` without it. It can go in any order.
 
