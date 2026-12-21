@@ -693,14 +693,15 @@ describe("pieceRemove", () => {
 	});
 
 	// A `pnpm` first on PATH that fails the one command named by FAKE_PNPM_FAIL (a registry
-	// error) and succeeds at every other, so no network is needed.
+	// error) and succeeds at every other, so no network is needed. FAKE_PNPM_CHECK names a script
+	// that `pnpm check` runs in place of succeeding, so a check can fail without a real pnpm.
 	const pnpmFake = () => {
 		const folder = mkdtempDisposableSync(join(tmpdir(), "fake-pnpm-"));
 		const bin = folder.path;
 		const file = join(bin, "pnpm");
 		writeFileSync(
 			file,
-			'#!/bin/sh\nif [ "$1" = "$FAKE_PNPM_FAIL" ]; then echo "ERR_PNPM_FETCH_404 from the registry"; exit 1; fi\nexit 0\n',
+			'#!/bin/sh\nif [ "$1" = "$FAKE_PNPM_FAIL" ]; then echo "ERR_PNPM_FETCH_404 from the registry"; exit 1; fi\nif [ "$1" = "check" ] && [ -n "$FAKE_PNPM_CHECK" ]; then exec node "$FAKE_PNPM_CHECK"; fi\nexit 0\n',
 		);
 		chmodSync(file, 0o755);
 		process.env["PATH"] = `${bin}:${pathBefore ?? ""}`;
