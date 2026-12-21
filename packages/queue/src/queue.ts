@@ -185,7 +185,9 @@ export type QueueOptions = {
  * Throws a TypeError at the call on a `role` that is neither, a `concurrency` that is not a positive
  * integer, or a `vendor` key the queue sets itself or that sits on `pgPool`. It rejects with an
  * Error, "the queue schema is missing in this database: run queueMigrate (pnpm migrate)", when
- * queueMigrate has not run against the database.
+ * queueMigrate has not run against the database, or one saying the schema is older than this
+ * release when it has not run since an upgrade. Both carry `code` "QUEUE_MIGRATE_NEEDED", which the
+ * logger keeps though it keeps no message, and queueCreate logs the fix before it rejects.
  */
 export const queueCreate = async (options: QueueOptions): Promise<Queue> => {
 	const { pgPool, role } = options;
@@ -233,14 +235,15 @@ export const queueCreate = async (options: QueueOptions): Promise<Queue> => {
 		await boss.start();
 	} catch (error) {
 		// pg-boss's own message names no fix.
-		if (
-			error instanceof Error &&
-			error.message === "pg-boss is not installed"
-		) {
-			throw new Error(
-				"the queue schema is missing in this database: run queueMigrate (pnpm migrate)",
-				{ cause: error },
+		const migrateNeeded = queueMigrateNeededOf(error);
+		if (migrateNeeded !== null) {
+			// The logger keeps no message, so the process says the fix itself, and the Error carries a
+			// code the logger does keep.
+			logger().error(
+				{ err: migrateNeeded },
+				"Queue start failed: the queue schema is missing or out of date; the process exits, so run queueMigrate (pnpm migrate) before the Server and Worker start",
 			);
+			throw migrateNeeded;
 		}
 		throw error;
 	}
@@ -254,6 +257,34 @@ export const queueCreate = async (options: QueueOptions): Promise<Queue> => {
 		await boss.stop({ graceful: false });
 		throw error;
 	}
+};
+
+// What queueCreate's Error carries as `code` when queueMigrate has not run for this release.
+const queueMigrateNeededCode = "QUEUE_MIGRATE_NEEDED";
+
+const queueMigrateNeededMessages = new Map([
+	[
+		"pg-boss is not installed",
+		"the queue schema is missing in this database: run queueMigrate (pnpm migrate)",
+	],
+	[
+		"pg-boss database requires migrations",
+		"pg-boss database requires migrations: the queue schema is older than this release in this database; run queueMigrate (pnpm migrate)",
+	],
+]);
+
+// The Error queueCreate rejects with when pg-boss refuses to start for want of queueMigrate, or null
+// for any other failure.
+const queueMigrateNeededOf = (error: unknown): Error | null => {
+	const message =
+		error instanceof Error
+			? queueMigrateNeededMessages.get(error.message)
+			: undefined;
+	return message === undefined
+		? null
+		: Object.assign(new Error(message, { cause: error }), {
+				code: queueMigrateNeededCode,
+			});
 };
 
 // pg-boss's code for a poll of a queue that is no longer there.
