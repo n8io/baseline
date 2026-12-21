@@ -80,6 +80,6 @@ Business model functions, Use cases beyond create, get, list, update and delete,
 
 ## After they run
 
-The closing lines list the next steps for the flags used. In short: edit the Model and its table, delete what the Model does not need, then `pnpm codegen --name <model>_create` writes the migration. A Postgres test of the new table fails until that migration exists.
+The closing lines list the next steps for the flags used. In short: edit the Model and its table, delete what the Model does not need, then `pnpm codegen --name <slug>` writes the migration. Create every Model of a setup first and run `pnpm codegen` once after them all: that writes one combined migration, as [planning.md](planning.md) says; run it after each Model only when the Models ship in separate PRs. A Postgres test of the new table fails until that migration exists.
 
 The shared files mark where the commands add lines with `// wiring: <slot>` comments (`# wiring:` in `.env.schema`). The Template marks the lines an option owns inside shared files with `model-create-start: <option>` and `model-create-end: <option>` comments, which never reach a Project.
