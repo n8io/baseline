@@ -18,7 +18,7 @@ import { type Piece, pieceIsKnown, pieceNames } from "./pieces-names.ts";
 import { filesNamedIn, pieceRemove } from "./pieces-run.ts";
 import { pieceSettingsRead } from "./pieces-settings.ts";
 import { pieceRemoveRefusal, pieceUsage } from "./pieces-usage.ts";
-import { gitRun, processRun } from "./process-run.ts";
+import { gitRun } from "./process-run.ts";
 
 // Reads and runs no file of the app, only its imports and a temporary folder.
 
