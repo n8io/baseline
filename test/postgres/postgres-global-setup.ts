@@ -39,7 +39,7 @@ export default function postgresGlobalSetup(
 				// The data lives in memory: the container is thrown away, so nothing needs to reach a disk.
 				"--tmpfs",
 				"/var/lib/postgresql",
-				"postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+				"postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579",
 				"timeout",
 				String(lifetimeSeconds),
 				"docker-entrypoint.sh",

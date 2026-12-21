@@ -8,7 +8,7 @@ name: app
 
 services:
   postgres:
-    image: ${IMAGE_REGISTRY:-}postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    image: ${IMAGE_REGISTRY:-}postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     environment:
       POSTGRES_DB: baseline
       POSTGRES_PASSWORD: baseline
@@ -25,7 +25,7 @@ services:
 
   # piece-start: redis
   redis:
-    image: ${IMAGE_REGISTRY:-}redis:8@sha256:0bcd6f821eb9c2f05eb90b2442f3dde12785a76d006f57b1c524a2ced486ff96
+    image: ${IMAGE_REGISTRY:-}redis:8@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a
     ports:
       - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
     healthcheck:
@@ -88,7 +88,7 @@ services:
   # flipt`, then FLIPT_URL=http://localhost:8080 (FLIPT_HOST_PORT) in .env.development.local points the
   # Server at it (the dev tokens are in .env.development). `pnpm test:integration` starts it too.
   flipt:
-    image: ghcr.io/flipt-io/flipt:v2@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8
+    image: ghcr.io/flipt-io/flipt:v2@sha256:bb5979c890d57695423d794cf62947173c087408827baf839f3c9ad7804ede56
     profiles: [flipt]
     ports:
       - "127.0.0.1:${FLIPT_HOST_PORT:-8080}:8080"
