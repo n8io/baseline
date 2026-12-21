@@ -685,6 +685,28 @@ describe("pieceMarkersProblems", () => {
 });
 
 describe("pieceRemove", () => {
+	const pathBefore = process.env["PATH"];
+	afterEach(() => {
+		process.env["PATH"] = pathBefore;
+		delete process.env["FAKE_PNPM_FAIL"];
+		delete process.env["FAKE_PNPM_CHECK"];
+	});
+
+	// A `pnpm` first on PATH that fails the one command named by FAKE_PNPM_FAIL (a registry
+	// error) and succeeds at every other, so no network is needed.
+	const pnpmFake = () => {
+		const folder = mkdtempDisposableSync(join(tmpdir(), "fake-pnpm-"));
+		const bin = folder.path;
+		const file = join(bin, "pnpm");
+		writeFileSync(
+			file,
+			'#!/bin/sh\nif [ "$1" = "$FAKE_PNPM_FAIL" ]; then echo "ERR_PNPM_FETCH_404 from the registry"; exit 1; fi\nexit 0\n',
+		);
+		chmodSync(file, 0o755);
+		process.env["PATH"] = `${bin}:${pathBefore ?? ""}`;
+		return folder;
+	};
+
 	it("filesNamedIn reads the paths Biome and tsc name once each", () => {
 		expect(
 			filesNamedIn(
@@ -710,21 +732,8 @@ describe("pieceRemove", () => {
 			"src/uses-live.ts": "export const x = liveHub;\n",
 		});
 		const directory = folder.path;
-		processRun({
-			command: "pnpm",
-			args: ["install"],
-			options: { cwd: directory },
-		});
-		gitRun(directory, ["add", "-A"]);
-		gitRun(directory, [
-			"-c",
-			"user.name=t",
-			"-c",
-			"user.email=t@t",
-			"commit",
-			"-qm",
-			"Lock",
-		]);
+		using _fake = pnpmFake();
+		process.env["FAKE_PNPM_CHECK"] = "check.mjs";
 		const failed = pieceRemove(directory, "live");
 		expect(failed?.files).toEqual(["src/uses-live.ts"]);
 		expect(gitRun(directory, ["status", "--porcelain"])).toBe("");
@@ -741,27 +750,6 @@ describe("pieceRemove", () => {
 	});
 
 	describe("when the package manager fails", () => {
-		const pathBefore = process.env["PATH"];
-		afterEach(() => {
-			process.env["PATH"] = pathBefore;
-			delete process.env["FAKE_PNPM_FAIL"];
-		});
-
-		// A `pnpm` first on PATH that fails the one command named by FAKE_PNPM_FAIL (a registry
-		// error) and succeeds at every other, so no network is needed.
-		const pnpmFake = () => {
-			const folder = mkdtempDisposableSync(join(tmpdir(), "fake-pnpm-"));
-			const bin = folder.path;
-			const file = join(bin, "pnpm");
-			writeFileSync(
-				file,
-				'#!/bin/sh\nif [ "$1" = "$FAKE_PNPM_FAIL" ]; then echo "ERR_PNPM_FETCH_404 from the registry"; exit 1; fi\nexit 0\n',
-			);
-			chmodSync(file, 0o755);
-			process.env["PATH"] = `${bin}:${pathBefore ?? ""}`;
-			return folder;
-		};
-
 		it.each<[Piece, string]>([
 			["live", "remove"],
 			["ui", "add"],
