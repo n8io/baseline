@@ -4,9 +4,11 @@ import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { httpRouterCreate } from "@n8io/baseline-http";
 import { describe, expect, it } from "vitest";
 import {
+	mcpOpenAuthnOptionsCreate,
 	mcpOpenPath,
 	mcpOpenRoutesCreate,
 	mcpOpenRulesCreate,
+	mcpOpenScopesCreate,
 } from "./mcp-open.ts";
 
 const secret = randomBytes(32).toString("base64url");
@@ -46,7 +48,13 @@ const document = {
 	},
 };
 
-const setup = async ({ writes }: { writes?: string[] } = {}) => {
+const setup = async ({
+	readOnly,
+	writes,
+}: {
+	readOnly?: boolean;
+	writes?: string[];
+} = {}) => {
 	const authn = await authnFor(rules.audience);
 	const other = await authnFor("http://app.localhost/api");
 	let documentReads = 0;
@@ -59,6 +67,7 @@ const setup = async ({ writes }: { writes?: string[] } = {}) => {
 		mounts: [{ path: "/api/v1/things", router: things }],
 		name: "app",
 		origin: env.APP_URL,
+		readOnly: readOnly ?? null,
 		rules,
 		version: "1.0.0",
 		writes: writes ?? null,
@@ -133,6 +142,35 @@ describe("mcpOpenRulesCreate", () => {
 				scopes: [],
 			}).authorizationServers,
 		).toEqual(["https://issuer.example"]);
+	});
+});
+
+describe("mcpOpenScopesCreate", () => {
+	const scopes = ["thing:update", "thing:delete"];
+
+	it("advertises no scopes while no write is exposed, since the reads need none", () => {
+		expect(mcpOpenScopesCreate({ scopes, writes: [] })).toEqual([]);
+	});
+
+	it("advertises every scope once a write is exposed", () => {
+		expect(mcpOpenScopesCreate({ scopes, writes: ["thingUpdate"] })).toEqual(
+			scopes,
+		);
+	});
+});
+
+describe("mcpOpenAuthnOptionsCreate", () => {
+	it("checks the MCP's own audience in the token's aud claim, whatever claim the API checks", () => {
+		const options = mcpOpenAuthnOptionsCreate({
+			provider: { audience: "api", audienceClaim: "client_id", issuerUrl: "x" },
+			rules,
+		});
+
+		expect(options).toEqual({
+			audience: "http://app.localhost/mcp",
+			audienceClaim: "aud",
+			issuerUrl: "x",
+		});
 	});
 });
 
@@ -298,8 +336,9 @@ describe("mcpOpenRoutesCreate", () => {
 		expect(names).toEqual(["thingGet", "thingReset"]);
 	});
 
-	it("runs a tool in process as the Actor the token names, without the token", async () => {
-		const { mcpToken, rpc } = await setup();
+	// What `thingGet` answers for f1 through the MCP: whether it failed, and the Actor it ran as.
+	const thingGetAs = async (options: { readOnly?: boolean }) => {
+		const { mcpToken, rpc } = await setup(options);
 		const res = await rpc({
 			message: call("thingGet", { thingId: "f1" }),
 			token: await mcpToken(),
@@ -307,10 +346,24 @@ describe("mcpOpenRoutesCreate", () => {
 		const { result } = (await res.json()) as {
 			result: { content: { text: string }[]; isError: boolean };
 		};
+		return {
+			isError: result.isError,
+			seen: JSON.parse(result.content[0]?.text ?? "") as unknown,
+		};
+	};
 
-		expect(result.isError).toBe(false);
-		expect(JSON.parse(result.content[0]?.text ?? "")).toEqual({
-			actor: reader,
+	it("runs a tool in process as the Actor the token names, without the token", async () => {
+		const { isError, seen } = await thingGetAs({});
+
+		expect(isError).toBe(false);
+		expect(seen).toEqual({ actor: reader, thingId: "f1" });
+	});
+
+	it("runs a tool of a read-only MCP as an Actor with no scopes, keeping its id", async () => {
+		const { seen } = await thingGetAs({ readOnly: true });
+
+		expect(seen).toEqual({
+			actor: { ...reader, scopes: [] },
 			thingId: "f1",
 		});
 	});
