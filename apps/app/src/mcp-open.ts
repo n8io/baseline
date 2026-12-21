@@ -69,6 +69,35 @@ export const mcpOpenRulesCreate = ({
 	};
 };
 
+/**
+ * The scopes the MCP advertises and asks a client to request. Reads need none, so a MCP that
+ * exposes no write advertises none; one that exposes a write advertises every scope the API defines.
+ */
+export const mcpOpenScopesCreate = ({
+	scopes,
+	writes,
+}: {
+	scopes: readonly string[];
+	writes: readonly string[];
+}): readonly string[] => (writes.length === 0 ? [] : scopes);
+
+/**
+ * The options of the MCP's own `Authn`: the API's provider options with the MCP's audience, checked
+ * in the token's `aud` claim (RFC 8707) whatever claim the API checks, since a token for the
+ * API may carry its audience in `client_id` (a provider whose machine tokens have no `aud`).
+ */
+export const mcpOpenAuthnOptionsCreate = <T extends object>({
+	provider,
+	rules,
+}: {
+	provider: T;
+	rules: McpAuthRules;
+}): T & { audience: string; audienceClaim: "aud" } => ({
+	...provider,
+	audience: rules.audience,
+	audienceClaim: "aud",
+});
+
 // A host no one can reach (RFC 2606): the origin a path is resolved against, then dropped.
 const pathBase = new URL("http://path.invalid/");
 const rootMetadataPath = new URL(
@@ -123,6 +152,8 @@ export type McpOpenOptions = {
 	origin: string;
 	/** Counts each request per Actor; the Server's API limit fits. */
 	rateLimit?: MiddlewareHandler | null;
+	/** Runs every tool as an Actor with no scopes: the token's write scopes never act through a MCP that exposes no write. */
+	readOnly?: boolean | null;
 	rules: McpAuthRules;
 	/** The `operationId`s of the writes to expose; none by default, so a new write is never exposed by accident. */
 	writes?: readonly string[] | null;
@@ -143,6 +174,7 @@ export const mcpOpenRoutesCreate = ({
 	name,
 	origin,
 	rateLimit,
+	readOnly,
 	rules,
 	version,
 	writes,
@@ -198,7 +230,10 @@ export const mcpOpenRoutesCreate = ({
 						server: {
 							call: async ({ args, tool }) =>
 								mcpOpenCallRun({
-									actor: c.var.mcpActor,
+									actor:
+										readOnly === true
+											? { ...c.var.mcpActor, scopes: [] }
+											: c.var.mcpActor,
 									api,
 									args,
 									document: (await toolsLoad()).document,

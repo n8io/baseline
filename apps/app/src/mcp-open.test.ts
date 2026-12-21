@@ -51,7 +51,10 @@ const document = {
 const setup = async ({
 	readOnly,
 	writes,
-}: { readOnly?: boolean; writes?: string[] } = {}) => {
+}: {
+	readOnly?: boolean;
+	writes?: string[];
+} = {}) => {
 	const authn = await authnFor(rules.audience);
 	const other = await authnFor("http://app.localhost/api");
 	let documentReads = 0;

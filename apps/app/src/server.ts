@@ -48,7 +48,12 @@ import { connectionsBootOpen } from "./connections.ts";
 import { type ContextMounts, contextsCreate } from "./contexts.ts";
 import { featureFlagsOpenSettingsGet } from "./feature-flags-open.ts";
 import { featureFlagsProxyRoutesCreate } from "./feature-flags-proxy-routes.ts";
-import { mcpOpenRoutesCreate, mcpOpenRulesCreate } from "./mcp-open.ts";
+import {
+	mcpOpenAuthnOptionsCreate,
+	mcpOpenRoutesCreate,
+	mcpOpenRulesCreate,
+	mcpOpenScopesCreate,
+} from "./mcp-open.ts";
 import { type RateLimits, rateLimitOpen } from "./rate-limit-open.ts";
 // piece-start: redis
 import { rateLimitStoreRedisCreate } from "./rate-limit-store-redis.ts";
@@ -255,14 +260,21 @@ const serverCreate = async () => {
 	// piece-start: mcp
 	// The MCP beside the API, with its own audience: a token for one is refused at the other. It
 	// reads the OpenAPI document through this app and calls the contexts' routes in process.
-	const mcpRules = mcpOpenRulesCreate({ env: ENV, scopes });
+	// The operationIds of the writes the MCP exposes; none, so a new write is never exposed by accident.
+	const mcpWrites: string[] = [];
+	const mcpRules = mcpOpenRulesCreate({
+		env: ENV,
+		scopes: mcpOpenScopesCreate({ scopes, writes: mcpWrites }),
+	});
 	app.route(
 		"/",
 		mcpOpenRoutesCreate({
 			authn: await authnCreate({
-				...authnProviderOptionsCreate(ENV),
+				...mcpOpenAuthnOptionsCreate({
+					provider: authnProviderOptionsCreate(ENV),
+					rules: mcpRules,
+				}),
 				actorFromClaims,
-				audience: mcpRules.audience,
 				logger,
 				memoryClients: authnMemoryClientsCreate(scopes),
 				memoryUsers: authnMemoryUsersCreate(scopes),
@@ -279,9 +291,11 @@ const serverCreate = async () => {
 			name: packageJson.name,
 			origin: ENV.APP_URL,
 			rateLimit: rateLimits.api,
+			readOnly: mcpWrites.length === 0,
 			rules: mcpRules,
 			// The API's own version, as its OpenAPI document states it.
 			version: "1",
+			writes: mcpWrites,
 		}),
 	);
 	// piece-end: mcp
