@@ -1,5 +1,13 @@
 # app
 
+## 30.2.6
+
+### Patch Changes
+
+- 413ae23: The docs now say two things they left out. `ci` does not run on a merge to main, so `gh workflow run ci.yml --ref main` tests the squash commit (`docs/agents/dependency-updates.md`). `pnpm codegen` runs once after every Model of a setup, which writes one combined migration, and after each Model only when the Models ship in separate PRs (`docs/agents/context-create.md`). A Project gets this with `pnpm template-upgrade`.
+- fb48776: `pnpm piece-check` now says what uses the queue when it blames it: a Model's Schedule, a Use case that publishes an Event, or an Event handler used outside the queue's piece markers. It still names `piecesKept` in `.template.json` as the way to keep the Piece. A Project gets this with `pnpm template-upgrade`.
+- 4e2dd1e: The `pieceRemove` undo test in `pieces-run.test.ts` runs its check through a fake `pnpm` instead of spawning real ones, so `pnpm piece-check` no longer fails it on a busy machine. A Project gets this with `pnpm template-upgrade`.
+
 ## 30.2.5
 
 ### Patch Changes
