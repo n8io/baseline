@@ -269,7 +269,7 @@ const queueMigrateNeededMessages = new Map([
 	],
 	[
 		"pg-boss database requires migrations",
-		"the queue schema is older than this release in this database: run queueMigrate (pnpm migrate)",
+		"pg-boss database requires migrations: the queue schema is older than this release in this database; run queueMigrate (pnpm migrate)",
 	],
 ]);
 
