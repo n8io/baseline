@@ -31,6 +31,7 @@ import {
 	piecesRemovedWith,
 	renamesFollow,
 } from "./template-upgrade-pieces.ts";
+import { templateUpgradeWeakened } from "./template-upgrade-weakened.ts";
 
 const sdkGeneratedPaths = ["clients/sdk/openapi.json", "clients/sdk/sdk.ts"];
 
@@ -123,6 +124,8 @@ export const templateUpgrade = async ({
 					files: filesRead(appDirectory).filter(importFileIsScanned),
 				})
 			: [];
+	const weakened =
+		conflicts.length === 0 ? templateUpgradeWeakened(appDirectory) : [];
 	writeFileSync(
 		join(appDirectory, ".template.json"),
 		`${JSON.stringify({ ...template, release: to }, null, "\t")}\n`,
@@ -140,5 +143,6 @@ export const templateUpgrade = async ({
 			}))
 			.filter(({ lines }) => lines.length > 0),
 		renamed,
+		weakened,
 	};
 };

@@ -2,6 +2,7 @@
 import { templateJsonRead } from "./template-render-release.ts";
 import type { UpgradeTools } from "./template-upgrade-commit.ts";
 import { templateUpgrade } from "./template-upgrade-plan.ts";
+import { templateUpgradeWeakenedMessage } from "./template-upgrade-weakened-message.ts";
 
 // The CLI's steps after parsing; returns the exit code.
 export const templateUpgradeRun = async ({
@@ -42,6 +43,14 @@ export const templateUpgradeRun = async ({
 	if (result.renamed.length > 0) {
 		log(
 			`template-upgrade: followed the Template's renames in ${result.renamed.length} of your files:\n${result.renamed.map((path) => `  ${path}`).join("\n")}\n`,
+		);
+	}
+	if (result.weakened.length > 0) {
+		log(
+			templateUpgradeWeakenedMessage({
+				release: to,
+				weakened: result.weakened,
+			}),
 		);
 	}
 	if (result.conflicts.length > 0) {
