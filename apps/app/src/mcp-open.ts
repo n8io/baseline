@@ -123,6 +123,8 @@ export type McpOpenOptions = {
 	origin: string;
 	/** Counts each request per Actor; the Server's API limit fits. */
 	rateLimit?: MiddlewareHandler | null;
+	/** The most bytes of a tool's result text, per tool name; `mcpBudget.resultBytes` for a tool not listed. */
+	resultBytes?: Readonly<Record<string, number>> | null;
 	rules: McpAuthRules;
 	/** The `operationId`s of the writes to expose; none by default, so a new write is never exposed by accident. */
 	writes?: readonly string[] | null;
@@ -143,6 +145,7 @@ export const mcpOpenRoutesCreate = ({
 	name,
 	origin,
 	rateLimit,
+	resultBytes,
 	rules,
 	version,
 	writes,
@@ -202,6 +205,7 @@ export const mcpOpenRoutesCreate = ({
 									api,
 									args,
 									document: (await toolsLoad()).document,
+									resultBytes: resultBytes?.[tool.name] ?? null,
 									tool,
 								}),
 							name,

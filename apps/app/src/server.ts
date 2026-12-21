@@ -255,6 +255,8 @@ const serverCreate = async () => {
 	// piece-start: mcp
 	// The MCP beside the API, with its own audience: a token for one is refused at the other. It
 	// reads the OpenAPI document through this app and calls the contexts' routes in process.
+	// A tool whose result is cut at `mcpBudget.resultBytes`, by name, with the bytes it may answer instead.
+	const mcpResultBytes: Record<string, number> = {};
 	const mcpRules = mcpOpenRulesCreate({ env: ENV, scopes });
 	app.route(
 		"/",
@@ -279,6 +281,7 @@ const serverCreate = async () => {
 			name: packageJson.name,
 			origin: ENV.APP_URL,
 			rateLimit: rateLimits.api,
+			resultBytes: mcpResultBytes,
 			rules: mcpRules,
 			// The API's own version, as its OpenAPI document states it.
 			version: "1",
