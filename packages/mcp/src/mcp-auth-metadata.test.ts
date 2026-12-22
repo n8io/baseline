@@ -25,6 +25,18 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		});
 	});
 
+	it("names the resource when the rules give a name", () => {
+		expect(
+			mcpAuthMetadataCreate({ ...rules, resourceName: "Classroom" }),
+		).toStrictEqual({
+			authorization_servers: ["https://issuer.example"],
+			bearer_methods_supported: ["header"],
+			resource: "http://app.localhost/mcp",
+			resource_name: "Classroom",
+			scopes_supported: ["foo:read"],
+		});
+	});
+
 	it("has no suffix for a resource at the root", () => {
 		expect(
 			mcpAuthMetadataPath({ ...rules, resource: "http://app.localhost/" }),

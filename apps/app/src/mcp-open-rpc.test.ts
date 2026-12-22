@@ -64,6 +64,21 @@ describe("mcpOpenRpcAnswerCreate", () => {
 		);
 	});
 
+	it("adds the title, description and instructions to initialize when the server has them", async () => {
+		const about = { description: "d", instructions: "i", title: "T" };
+		const answer = await mcpOpenRpcAnswerCreate({
+			message: request("initialize"),
+			server: { ...server(), about },
+		});
+
+		expect(answer.body).toMatchObject({
+			result: {
+				instructions: "i",
+				serverInfo: { description: "d", name: "app", title: "T" },
+			},
+		});
+	});
+
 	it("lists the tools without how the Template runs them", async () => {
 		expect((await send(request("tools/list"))).body).toEqual({
 			id: 7,

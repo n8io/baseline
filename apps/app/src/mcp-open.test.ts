@@ -48,10 +48,18 @@ const document = {
 	},
 };
 
+const about = {
+	description: "Things and their resets.",
+	instructions: "Get a thing before you reset it.",
+	title: "Things",
+};
+
 const setup = async ({
+	aboutGiven,
 	readOnly,
 	writes,
 }: {
+	aboutGiven?: boolean;
 	readOnly?: boolean;
 	writes?: string[];
 } = {}) => {
@@ -59,6 +67,7 @@ const setup = async ({
 	const other = await authnFor("http://app.localhost/api");
 	let documentReads = 0;
 	const app = mcpOpenRoutesCreate({
+		about: aboutGiven === true ? about : null,
 		authn,
 		documentGet: async () => {
 			documentReads += 1;
@@ -197,6 +206,29 @@ describe("mcpOpenRoutesCreate", () => {
 
 		expect(root.status).toBe(200);
 		expect(await root.json()).toEqual(await suffixed.json());
+	});
+
+	it("tells a client the server's title, description and instructions when a Project gives them", async () => {
+		const { app, mcpToken, rpc } = await setup({ aboutGiven: true });
+		const init = await rpc({
+			message: { id: 1, jsonrpc: "2.0", method: "initialize" },
+			token: await mcpToken(),
+		});
+		const metadata = await app.request(
+			"/.well-known/oauth-protected-resource/mcp",
+		);
+
+		expect(await init.json()).toMatchObject({
+			result: {
+				instructions: about.instructions,
+				serverInfo: {
+					description: about.description,
+					name: "app",
+					title: about.title,
+				},
+			},
+		});
+		expect(await metadata.json()).toMatchObject({ resource_name: about.title });
 	});
 
 	it("walks the handshake Claude makes for a custom integration: challenge, metadata, initialize, initialized, list, call", async () => {
