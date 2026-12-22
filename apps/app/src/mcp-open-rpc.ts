@@ -19,8 +19,19 @@ export const mcpOpenRpcProtocolVersions = [
 	"2025-03-26",
 ] as const;
 
+/** What a client shows for the server and tells the model about it. */
+export type McpOpenAbout = {
+	/** What the server is for and what its tools hold, one line; `serverInfo.description`. */
+	description?: string | null;
+	/** How to use the tools together; the top-level `instructions` of `initialize`. */
+	instructions?: string | null;
+	/** The name a client shows; `serverInfo.title`. */
+	title?: string | null;
+};
+
 /** What the server behind the messages is and does. */
 export type McpOpenServer = {
+	about?: McpOpenAbout | null;
 	/** Runs one tool as the signed-in Actor; throws a `McpOpenCallArgumentError` for arguments it cannot use. */
 	call: (input: {
 		args: McpOpenJson;
@@ -121,12 +132,19 @@ const methodAnswer = async ({
 	switch (method) {
 		case "initialize": {
 			const asked = params["protocolVersion"];
+			const { description, instructions, title } = server.about ?? {};
 			return success(id, {
 				capabilities: { tools: { listChanged: false } },
+				...(instructions ? { instructions } : {}),
 				protocolVersion:
 					mcpOpenRpcProtocolVersions.find((version) => version === asked) ??
 					mcpOpenRpcProtocolVersions[0],
-				serverInfo: { name: server.name, version: server.version },
+				serverInfo: {
+					...(description ? { description } : {}),
+					name: server.name,
+					...(title ? { title } : {}),
+					version: server.version,
+				},
 			});
 		}
 		case "ping":

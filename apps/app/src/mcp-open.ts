@@ -24,6 +24,7 @@ import type { ContextMounts } from "./contexts.ts";
 import { type McpOpenApi, mcpOpenCallRun } from "./mcp-open-call.ts";
 import type { McpOpenJson } from "./mcp-open-operation.ts";
 import {
+	type McpOpenAbout,
 	mcpOpenRpcAnswerCreate,
 	mcpOpenRpcParse,
 	mcpOpenRpcParseFailure,
@@ -143,6 +144,8 @@ const apiCreate = (mounts: ContextMounts["routes"]): McpOpenApi => {
 
 /** What `mcpOpenRoutesCreate` takes. */
 export type McpOpenOptions = {
+	/** The title, description and instructions the server tells a client; none by default. */
+	about?: McpOpenAbout | null;
 	/** The MCP's own `Authn`, made with `rules.audience` as its audience. */
 	authn: Authn;
 	/** The parsed `/api/v1/openapi.json`, read on the first request and kept. */
@@ -170,6 +173,7 @@ export type McpOpenOptions = {
  * token and 403 to a request from another origin.
  */
 export const mcpOpenRoutesCreate = ({
+	about,
 	authn,
 	documentGet,
 	mounts,
@@ -231,6 +235,7 @@ export const mcpOpenRoutesCreate = ({
 						message: parsed.message,
 						protocolVersion: sentVersion ?? null,
 						server: {
+							about: about ?? null,
 							call: async ({ args, tool }) =>
 								mcpOpenCallRun({
 									actor:
@@ -260,7 +265,10 @@ export const mcpOpenRoutesCreate = ({
 	router.route(mcpOpenPath, endpoint);
 	// A URL pasted into Claude with a trailing slash reaches the same endpoint.
 	router.route(new URL("mcp/", pathBase).pathname, endpoint);
-	const metadata = mcpAuthMetadataCreate(rules);
+	const metadata = mcpAuthMetadataCreate({
+		...rules,
+		resourceName: about?.title ?? null,
+	});
 	const metadataGet: Handler = (c) =>
 		c.json(metadata, 200, { "cache-control": metadataCacheControl });
 	// A client that skips the resource's path suffix asks the root well-known path; same body.
