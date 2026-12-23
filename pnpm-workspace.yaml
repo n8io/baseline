@@ -49,4 +49,5 @@ overrides:
   # reaches it, so the override is scoped to that path.
   "typed-rest-client>qs": ">=6.16.1"
   css-what@>=2.0.0 <8.1.0: ^8.1.0
+  domutils@>=1.0.0 <=4.0.2: ^4.1.0
   semver@>=7.0.0 <7.8.6: ^7.8.6
