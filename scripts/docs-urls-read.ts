@@ -15,6 +15,7 @@ const endpointHosts = new Set([
 const isTemplate = (url: URL): boolean =>
 	/[<>{}$*]|%7B|%3C/i.test(url.href) ||
 	endpointHosts.has(url.hostname) ||
+	url.pathname.endsWith("/auth_callback") ||
 	url.hostname.endsWith(".example") ||
 	/-$/.test(url.pathname) ||
 	(url.hostname === "raw.githubusercontent.com" &&
