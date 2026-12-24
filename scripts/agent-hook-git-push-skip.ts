@@ -3,4 +3,4 @@
 // the pull request that follows runs every check. The review gate is for an agent session's own pushes.
 export const agentHookGitPushSkip = (
 	env: Readonly<Record<string, string | undefined>>,
-): boolean => env.GITHUB_ACTIONS === "true";
+): boolean => env["GITHUB_ACTIONS"] === "true";
