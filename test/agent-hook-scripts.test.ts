@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { agentHookCommandIsPush } from "../scripts/agent-hook-command-is-push.ts";
 import { agentHookFormat } from "../scripts/agent-hook-format.ts";
-import { agentHookGitPushSkip } from "../scripts/agent-hook-git-push-skip.ts";
+import { agentHookGitPushIsSkipped } from "../scripts/agent-hook-git-push-is-skipped.ts";
 import { agentHookInputParse } from "../scripts/agent-hook-input-parse.ts";
 import { agentHookPrCreate } from "../scripts/agent-hook-pr-create.ts";
 import { agentHookPush } from "../scripts/agent-hook-push.ts";
@@ -53,10 +53,10 @@ const failing = () => ({
 
 describe("agent hook scripts", () => {
 	it("lets a push from a GitHub Actions run through the pre-push hook, and nothing else", () => {
-		expect(agentHookGitPushSkip({ GITHUB_ACTIONS: "true" })).toBe(true);
-		expect(agentHookGitPushSkip({ GITHUB_ACTIONS: "false" })).toBe(false);
-		expect(agentHookGitPushSkip({ CI: "true" })).toBe(false);
-		expect(agentHookGitPushSkip({})).toBe(false);
+		expect(agentHookGitPushIsSkipped({ GITHUB_ACTIONS: "true" })).toBe(true);
+		expect(agentHookGitPushIsSkipped({ GITHUB_ACTIONS: "false" })).toBe(false);
+		expect(agentHookGitPushIsSkipped({ CI: "true" })).toBe(false);
+		expect(agentHookGitPushIsSkipped({})).toBe(false);
 	});
 
 	it("reads the edited file and the stop flag from the hook payload", () => {
