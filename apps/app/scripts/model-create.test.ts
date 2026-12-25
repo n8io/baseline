@@ -117,6 +117,21 @@ describe("nameRefusal and modelRefusal", () => {
 		).toBeUndefined();
 	});
 
+	it("accepts a glossary term that keeps a hyphen the kebab name turns into a space", () => {
+		using folder = appCreate("**Same-day order**:\nOne order.\n");
+		const app = folder.path;
+		mkdirSync(join(app, "src/contexts/billing"), { recursive: true });
+		writeFileSync(join(app, "src/contexts/billing/index.ts"), "");
+
+		expect(
+			nameRefusal({
+				appDirectory: app,
+				context: "billing",
+				kebab: "same-day-order",
+			}),
+		).toBeUndefined();
+	});
+
 	it.each([
 		[{ kebab: "InvoiceLine", plural: "invoice-lines" }, "not kebab-case"],
 		[{ kebab: "invoice-line", plural: "invoice_lines" }, "not kebab-case"],
