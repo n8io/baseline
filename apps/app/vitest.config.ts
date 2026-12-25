@@ -4,11 +4,17 @@ import {
 	defineConfig,
 	type TestProjectConfiguration,
 } from "vitest/config";
+import { integrationLimitsRead } from "./test/integration/integration-limits.ts";
 import { unitEnv } from "./test/unit-env.ts";
 
 // The template tests drop and create databases on the shared Postgres, and each DROP forces a
 // checkpoint that waits behind every other file's copies. They run alone, first (`test:integration`).
 const integrationTemplateTest = "test/integration/integration-template.test.ts";
+
+const integrationLimits = integrationLimitsRead({
+	cpus: availableParallelism(),
+	env: process.env,
+});
 
 const integration: TestProjectConfiguration = {
 	extends: true,
@@ -23,9 +29,11 @@ const integration: TestProjectConfiguration = {
 		// One worker per CPU. Each test boots a child that takes about 2 s alone on a 2-CPU runner; more
 		// workers than CPUs share them, so a boot takes 4 to 5 s and the 5 s test default fails. Measured
 		// on a 2-CPU container: the full suite took 392 s at four workers and 93 s at two.
-		maxWorkers: availableParallelism(),
+		hookTimeout: integrationLimits.hookTimeout,
+		maxWorkers: integrationLimits.maxWorkers,
 		name: "integration",
 		setupFiles: ["varlock/auto-load"],
+		testTimeout: integrationLimits.testTimeout,
 	},
 };
 
@@ -35,9 +43,11 @@ const integrationSerial: TestProjectConfiguration = {
 		env: { APP_ENV: "test" },
 		fileParallelism: false,
 		globalSetup: ["test/integration/global-setup.ts"],
+		hookTimeout: integrationLimits.hookTimeout,
 		include: [integrationTemplateTest],
 		name: "integration-serial",
 		setupFiles: ["varlock/auto-load"],
+		testTimeout: integrationLimits.testTimeout,
 	},
 };
 
