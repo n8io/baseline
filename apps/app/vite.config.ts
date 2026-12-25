@@ -20,9 +20,33 @@ const devUrlPrint: Plugin = {
 	},
 };
 
+// react-router-hono-server imports the hono/cloudflare-workers, hono/bun and hono/deno adapters for the
+// runtimes it also supports; hono 5 no longer exports them, and Vite fails the whole dev server on the
+// unresolved imports. This runtime is Node, so an empty module stands in for each and is never called.
+const honoRuntimeAdapterStubs = new Set([
+	"hono/bun",
+	"hono/cloudflare-workers",
+	"hono/deno",
+]);
+const honoRuntimeAdapterStubPrefix = "\0hono-runtime-adapter-stub:";
+
+const honoRuntimeAdapterStub: Plugin = {
+	enforce: "pre",
+	name: "hono-runtime-adapter-stub",
+	resolveId: (id) =>
+		honoRuntimeAdapterStubs.has(id)
+			? `${honoRuntimeAdapterStubPrefix}${id}`
+			: null,
+	load: (id) =>
+		id.startsWith(honoRuntimeAdapterStubPrefix)
+			? "export const createBunWebSocket = undefined; export const upgradeWebSocket = undefined;"
+			: null,
+};
+
 export default defineConfig({
 	plugins: [
 		devUrlPrint,
+		honoRuntimeAdapterStub,
 		reactRouterHonoServer({ serverEntryPoint: "src/server.ts" }),
 		reactRouter(),
 		tailwindcss(),

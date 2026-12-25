@@ -1,0 +1,34 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { createServer } from "vite";
+import { describe, expect, it } from "vitest";
+
+import.meta.glob(["./vite.config.ts"], { query: "?raw" });
+
+const honoServerDist = join(
+	import.meta.dirname,
+	"node_modules/react-router-hono-server/dist",
+);
+
+describe("vite.config", () => {
+	it("serves react-router-hono-server's runtime helpers in dev on the installed hono", async () => {
+		const helpers = readdirSync(honoServerDist).find(
+			(name) => name.startsWith("helpers-") && name.endsWith(".js"),
+		);
+		const server = await createServer({
+			configFile: join(import.meta.dirname, "vite.config.ts"),
+			logLevel: "silent",
+			root: import.meta.dirname,
+			server: { hmr: false, middlewareMode: true, watch: null },
+		});
+		try {
+			const result = await server.environments.ssr.transformRequest(
+				`/@fs${join(honoServerDist, `${helpers}`)}`,
+			);
+
+			expect(result?.code).toContain("createWebSocket");
+		} finally {
+			await server.close();
+		}
+	});
+});
