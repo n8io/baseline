@@ -40,6 +40,30 @@ describe("httpSecureHeadersCreate", () => {
 		);
 	});
 
+	it("adds an img-src, style-src and worker-src only when it is given sources for them", async () => {
+		const given = new Hono();
+		given.use(
+			httpSecureHeadersCreate({
+				imgSrc: ["https://avatars.example.com", "data:"],
+				styleSrc: ["'unsafe-inline'"],
+				workerSrc: ["blob:"],
+			}),
+		);
+		given.get("/", (c) => c.text("ok"));
+		const policy =
+			(await given.request("/")).headers.get("Content-Security-Policy") ?? "";
+		const plain =
+			(await appCreate().request("/")).headers.get("Content-Security-Policy") ??
+			"";
+
+		expect(policy).toContain(
+			"img-src 'self' https://avatars.example.com data:",
+		);
+		expect(policy).toContain("style-src 'self' 'unsafe-inline'");
+		expect(policy).toContain("worker-src 'self' blob:");
+		expect(plain).not.toMatch(/img-src|style-src|worker-src/);
+	});
+
 	it("adds the script sources it is given after the nonce, and nothing else", async () => {
 		const app = new Hono();
 		app.use(
