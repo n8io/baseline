@@ -1,5 +1,17 @@
 # app
 
+## 30.3.2
+
+### Patch Changes
+
+- edf61b8: `DATABASE_CONNECT_TIMEOUT_MS` sets how long a Postgres connection may take to open (default 3000, as before), for a Project whose Postgres is slow to answer under load. `databaseOpen` takes it as `connectTimeoutMs`.
+- 1df4739: `pnpm dev` starts on hono 5. react-router-hono-server imports the `hono/cloudflare-workers`, `hono/bun` and `hono/deno` adapters that hono 5 dropped, and Vite failed every request on them; `vite.config.ts` now stubs those imports, which this Node runtime never calls.
+- 33fb549: The production image sets `DO_NOT_TRACK=1`, so the Server, Worker and migrate entries send no usage events to ph.varlock.dev when they start. `deploy.md` says to run migrate from the new image, since a platform's pre-deploy hook can run the previous one.
+- 4119944: A busy or small machine can slow every integration run: `INTEGRATION_MAX_WORKERS`, `INTEGRATION_TEST_TIMEOUT_MS` and `INTEGRATION_HOOK_TIMEOUT_MS` set the worker count and the test and hook timeouts of both integration projects. A flag reaches only the last vitest run of `pnpm test:integration`, and the project config overrode the hook timeout anyway.
+- 2287068: The Postgres, Redis and Flipt images in `compose.yaml` and `deploy/flipt/kubernetes.yaml` moved to the current digest of their tag.
+- Updated dependencies [818a205]
+  - @n8io/baseline-http@8.2.0
+
 ## 30.3.1
 
 ### Patch Changes
