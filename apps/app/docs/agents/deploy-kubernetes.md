@@ -28,7 +28,7 @@ Pin the app image in `deploy/kubernetes.yaml` as `repo:tag@sha256:<digest>` once
 
 ## Pool sizing
 
-Every process opens at most `DATABASE_POOL_MAX` Postgres connections (unset: 10 in a Server, 5 in a Worker). The queue shares that pool. A Worker runs at most pool max minus 1 Events and Schedule runs at once, whatever its number of Event handlers, so raise `DATABASE_POOL_MAX` on Workers to run more per pod.
+Every process opens at most `DATABASE_POOL_MAX` Postgres connections (unset: 10 in a Server, 5 in a Worker). The queue shares that pool. A Worker runs at most pool max minus 1 Events and Schedule runs at once, whatever its number of Event handlers, so raise `DATABASE_POOL_MAX` on Workers to run more per pod. A connection that takes longer than `DATABASE_CONNECT_TIMEOUT_MS` (unset: 3000) to open fails the call that asked for it; raise it where a busy Postgres answers slowly.
 
 ```
 (Server pods + surge) x Server max + (Worker pods + surge) x Worker max + 5

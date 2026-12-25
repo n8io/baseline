@@ -37,6 +37,7 @@ export const connectionsOpen = async ({
 		);
 	}
 	const opened = databaseOpen({
+		connectTimeoutMs: ENV.DATABASE_CONNECT_TIMEOUT_MS ?? null,
 		poolMax: ENV.DATABASE_POOL_MAX ?? null,
 		role,
 		url: databaseUrl,

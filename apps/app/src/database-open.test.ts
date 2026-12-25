@@ -40,4 +40,20 @@ describe("databaseOpen", () => {
 		expect(await poolMax({ poolMax: 3, role: "publisher" })).toBe(3);
 		expect(await poolMax({ poolMax: 3, role: "worker" })).toBe(3);
 	});
+	it("lets a Project set how long a connection may take to open, 3 s by default", async () => {
+		const timeoutOf = async (connectTimeoutMs?: number) => {
+			const opened = databaseOpen({
+				connectTimeoutMs: connectTimeoutMs ?? null,
+				role: "publisher",
+				url: "postgres://localhost/app",
+			});
+			if (opened.database === "memory") throw new Error("expected a pool");
+			await using pgPool = opened.database;
+			if (!(pgPool instanceof pg.Pool)) throw new Error("expected a pg pool");
+			return pgPool.options.connectionTimeoutMillis;
+		};
+
+		expect(await timeoutOf()).toBe(3_000);
+		expect(await timeoutOf(15_000)).toBe(15_000);
+	});
 });
