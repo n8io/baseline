@@ -43,6 +43,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 WORKDIR /app
 ENV NODE_ENV=production APP_ENV=production
+# varlock sends usage events to ph.varlock.dev on every start unless this is set; a production process sends nothing.
+ENV DO_NOT_TRACK=1
 ENV NODE_OPTIONS="--import /app/src/preload.ts"
 COPY --from=build /prod/node_modules ./node_modules
 COPY --from=build /app/build ./build

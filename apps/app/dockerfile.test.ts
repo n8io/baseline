@@ -131,6 +131,15 @@ describe("Dockerfile", () => {
 		}
 	});
 
+	it("turns off varlock's telemetry in every entry, so a production process sends nothing to ph.varlock.dev", () => {
+		const env = instructions
+			.filter(({ keyword }) => keyword === "ENV")
+			.map(({ args }) => args)
+			.join(" ");
+
+		expect(env).toMatch(/\bDO_NOT_TRACK=1\b/);
+	});
+
 	it("preloads src/preload.ts for every entry through one NODE_OPTIONS line", () => {
 		const options = instructions.filter(
 			({ args, keyword }) => keyword === "ENV" && args.includes("NODE_OPTIONS"),
