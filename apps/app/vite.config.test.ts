@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { createServer } from "vite";
 import { describe, expect, it } from "vitest";
 
+import.meta.glob(["./vite.config.ts"], { query: "?raw" });
+
 const honoServerDist = join(
 	import.meta.dirname,
 	"node_modules/react-router-hono-server/dist",

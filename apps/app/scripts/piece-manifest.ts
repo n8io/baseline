@@ -259,6 +259,7 @@ export const pieceManifest = {
 			"public",
 			"components.json",
 			"react-router.config.ts",
+			"vite.config.test.ts",
 			"test/e2e/app-page-budget.test.ts",
 			"test/e2e/feature-flags-smoke.test.ts",
 			"test/e2e/foo-live-smoke.test.ts",
