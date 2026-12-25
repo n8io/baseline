@@ -9,12 +9,12 @@ Read when deploying a Project or changing how it runs.
 - Set `OTEL_LOGS_EXPORTER=none` when stdout is already shipped.
 - Recommend the OpenTelemetry Collector `redaction` processor as a second line of defence behind the app's own privacy rules.
 - The runner must allow a 30 s grace period.
-- Run `pnpm migrate` once before the new version starts, with the Worker's variables. The Server and the Worker may then start in any order, and each scales to many instances.
+- Run `pnpm migrate` once before the new version starts, with the Worker's variables. Run it from the new image: a platform's pre-deploy hook can run the previous image, which has none of the new migrations. The Server and the Worker may then start in any order, and each scales to many instances.
 - The load balancer must speak HTTP/2 and allow long-lived responses (live updates use SSE).
 - Probe `/livez` and `/readyz` on `HEALTH_PORT` (9000).
 - Set `APP_URL` to the Server's public origin (`https://app.example`, no path): sign-in redirect URIs and the CSRF check use it, and the request's Host and `x-forwarded-proto` are ignored. In production it is an `infisical()` reference; whatever starts the Server on another `PORT` sets a matching `APP_URL`.
 - The load balancer or edge rate-limits requests; the app does not.
-- `image-budget.json` caps the production image; CI's `image` job prints `Image: N MB` and fails above it. Set it to that size plus about 10%, and lower it after `pnpm piece-remove`. The Dockerfile deletes source maps and type declarations from the production `node_modules`. A Project whose production dependency reads either at run time (the TypeScript compiler reads its `lib.*.d.ts`) excludes that package in the `find` line. The image is Alpine (musl): a production dependency with a native binary needs a musl build, or the Project keeps `node:26-slim`.
+- `image-budget.json` caps the production image's uncompressed size in megabytes (`docker image inspect` Size, not what a registry stores); CI's `image` job prints `Image: N MB` and fails above it. Set it to that size plus about 10%, and lower it after `pnpm piece-remove`. The Dockerfile deletes source maps and type declarations from the production `node_modules`. A Project whose production dependency reads either at run time (the TypeScript compiler reads its `lib.*.d.ts`) excludes that package in the `find` line. The image is Alpine (musl): a production dependency with a native binary needs a musl build, or the Project keeps `node:26-slim`.
 - `.github/workflows/image-publish.yml` pushes the image to ghcr.io on a `v*` tag or by hand, and `deploy/kubernetes.yaml` is the smallest manifest that runs it (migrate Job, Server, Worker). Delete either to deploy another way.
 - More than one instance, or Kubernetes (probes, pool sizing, PgBouncer, rollouts, outages): [deploy-kubernetes.md](deploy-kubernetes.md).
 
