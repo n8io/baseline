@@ -6,7 +6,7 @@ import type { NameForms } from "./template-render-types.ts";
 
 // Names
 
-// The glossary term a name needs: invoice-line ↔ **Invoice line**:.
+// The glossary term a name needs: invoice-line ↔ **Invoice line**:, or **Invoice-line**:.
 export const nameTerm = (kebab: string): string => {
 	const words = kebab.replaceAll("-", " ");
 	return words.charAt(0).toUpperCase() + words.slice(1);
@@ -30,7 +30,9 @@ export const nameRefusal = ({
 	const path = `src/contexts/${context}/CONTEXT.md`;
 	const file = join(appDirectory, path);
 	const glossary = existsSync(file) ? readFileSync(file, "utf8") : "";
-	if (!glossary.toLowerCase().includes(`**${term.toLowerCase()}**:`)) {
+	// A hyphen and a space are the same word break: **Same-day order**: names same-day-order.
+	const entries = glossary.toLowerCase().replaceAll("-", " ");
+	if (!entries.includes(`**${term.toLowerCase()}**:`)) {
 		return `${path} has no **${term}**: entry; agree the term and add it first`;
 	}
 	return undefined;

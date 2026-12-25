@@ -179,8 +179,10 @@ export const modelChecksRun = ({
 	try {
 		// New routes make the committed SDK stale, and CI's check job fails on a stale SDK.
 		const sdk = existsSync(join(appDirectory, "clients/sdk/package.json"));
-		// A new table makes docs/schema.md stale, and its test fails on one.
+		// A new table makes docs/schema.md stale, and its test fails on one. Formatting comes before
+		// check, so drift in CONTEXT-MAP.md or a generated file is not reported as a failure.
 		for (const script of [
+			"format",
 			...(sdk ? ["sdk-generate"] : []),
 			"schema-doc",
 			"check",
