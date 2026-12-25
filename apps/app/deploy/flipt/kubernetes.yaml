@@ -40,7 +40,7 @@ spec:
         }
       containers:
         - name: flipt
-          image: ghcr.io/flipt-io/flipt:v2@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8
+          image: ghcr.io/flipt-io/flipt:v2@sha256:bb5979c890d57695423d794cf62947173c087408827baf839f3c9ad7804ede56
           ports:
             - { containerPort: 8080, name: http }
           readinessProbe:
