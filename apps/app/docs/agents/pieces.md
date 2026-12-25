@@ -172,6 +172,19 @@ A model reads every byte, so the server keeps them few (`mcpBudget` in `@n8io/ba
 
 Each request is traced: one SERVER span per MCP request, named `{mcp.method.name} {tool}` (`tools/call widgetGet`, `tools/list`; a method or tool the server does not have is `_OTHER` or left out of the name), in the OpenTelemetry MCP convention (`mcpTelemetryAttributes` in `@n8io/baseline-mcp`). It is a child of the `POST /mcp` span, or of the trace in the message's `params._meta`; a failed tool sets `error.type` to `tool_error`, a JSON-RPC error to its code. Each in-process API call (`mcpTelemetryApiRun`) is a child span, named by the route that answered, so the route never renames the MCP span.
 
+### Connect Claude
+
+To add `/mcp` as a custom MCP server in Claude, with any issuer, check each line:
+
+1. **The issuer is public.** `AUTHN_ISSUER_URL` is an issuer Claude can reach; the memory issuer (`memory://`) is for development and test only.
+2. **Client registration.** Claude registers itself, in the order [Anthropic documents](https://claude.com/docs/connectors/building/authentication): a Client ID Metadata Document (the issuer fetches it), Dynamic Client Registration (the issuer exposes a `registration_endpoint`), or a client id and secret you create and paste into Claude. Turn on the one your issuer supports; with neither, use the pasted credentials.
+3. **Callback.** Allow `https://claude.ai/api/mcp/auth_callback` on the issuer's OAuth app (see [Anthropic's authentication page](https://claude.com/docs/connectors/building/authentication)), and `https://claude.com/api/mcp/auth_callback` too, which Anthropic has said may replace it.
+4. **Audience.** The access token's `aud` claim must hold the MCP's own URL, `APP_URL` with `/mcp` (RFC 8707, the `resource` Claude sends). The MCP checks `aud` whatever `audienceClaim` the API uses, and refuses the API's audience.
+5. **Scopes.** The MCP advertises none while its `writes` list is empty, so allow only the issuer's default sign-in scopes. List a write in `mcpWrites` in `src/server.ts` first, then allow its scope.
+6. **Who may sign in.** A valid user token from the issuer is an Actor, and reads need no scope, so the issuer decides who gets one: assign users or groups to the app there (Entra "assignment required", Okta app assignment, Clerk organization membership) and keep sign-up closed. To enforce it in the app too, have the issuer grant a scope for this app and require it in `actorFromClaims`; the Template ships no list of user ids, and a Project may add its own check there.
+
+With Clerk as the issuer, turn on Dynamic client registration in its OAuth applications settings, then add the server in Claude with the URL `APP_URL/mcp`.
+
 The piece is `src/mcp-open*.ts` with their tests, `test/integration/mcp.test.ts` and `test/integration/mcp-telemetry.test.ts`, one block in `src/server.ts` and the `@n8io/baseline-mcp` dependency. Nothing in the API imports any of it, so removing it changes no route, schema or Use case, and `pnpm piece-check mcp` proves the Project still passes `pnpm check` and `pnpm test` without it. It can go in any order.
 
 Add the MCP back: `git revert` the "Remove mcp" commit, then run `pnpm install`.

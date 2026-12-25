@@ -31,6 +31,10 @@ import {
 	piecesRemovedWith,
 	renamesFollow,
 } from "./template-upgrade-pieces.ts";
+import {
+	type TemplateUpgradeWeakened,
+	templateUpgradeWeakened,
+} from "./template-upgrade-weakened.ts";
 
 const sdkGeneratedPaths = ["clients/sdk/openapi.json", "clients/sdk/sdk.ts"];
 
@@ -50,6 +54,8 @@ export const templateUpgrade = async ({
 	lost: { lines: string[]; path: string }[];
 	/** The files the Template's renames changed in the Project's own code. */
 	renamed: string[];
+	/** The Template tests the upgrade leaves with fewer `expect(` calls, or deletes. */
+	weakened: TemplateUpgradeWeakened[];
 }> => {
 	const status = gitRun(appDirectory, ["status", "--porcelain"]);
 	if (status.trim() !== "") {
@@ -123,6 +129,8 @@ export const templateUpgrade = async ({
 					files: filesRead(appDirectory).filter(importFileIsScanned),
 				})
 			: [];
+	const weakened =
+		conflicts.length === 0 ? templateUpgradeWeakened(appDirectory) : [];
 	writeFileSync(
 		join(appDirectory, ".template.json"),
 		`${JSON.stringify({ ...template, release: to }, null, "\t")}\n`,
@@ -140,5 +148,6 @@ export const templateUpgrade = async ({
 			}))
 			.filter(({ lines }) => lines.length > 0),
 		renamed,
+		weakened,
 	};
 };

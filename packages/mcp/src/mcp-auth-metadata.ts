@@ -14,6 +14,7 @@ export const mcpAuthMetadataCreate = (
 		authorization_servers: [...rules.authorizationServers],
 		bearer_methods_supported: ["header"],
 		resource: rules.resource,
+		...(rules.resourceName ? { resource_name: rules.resourceName } : {}),
 		scopes_supported: [...rules.scopes],
 	};
 };

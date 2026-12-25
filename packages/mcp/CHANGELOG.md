@@ -1,5 +1,17 @@
 # @n8io/baseline-mcp
 
+## 1.2.0
+
+### Minor Changes
+
+- bbc8731: A Project can tell Claude what its MCP server is. `mcpOpenRoutesCreate` takes an optional `about: { title, description, instructions }`: `initialize` then answers `serverInfo.title`, `serverInfo.description` and the top-level `instructions`, and the protected-resource metadata carries `resource_name` (RFC 9728). `McpAuthRules` gains an optional `resourceName` for it. With no `about`, the answers are the same as before.
+
+## 1.1.0
+
+### Minor Changes
+
+- d6163cb: `mcpResultCompact` takes an optional `narrow` text for the cut marker, so a tool that has no `limit` or cursor does not tell a model to pass them. Left out, the marker says what it said before.
+
 ## 1.0.0
 
 ### Major Changes

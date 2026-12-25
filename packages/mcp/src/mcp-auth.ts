@@ -12,6 +12,8 @@ export type McpAuthRules = {
 	readonly audience: string;
 	/** The absolute URL of the MCP endpoint, which is also the token's resource. */
 	readonly resource: string;
+	/** What a client shows for this server, sent as `resource_name` (RFC 9728); none by default. */
+	readonly resourceName?: string | null;
 	/** Issuers a client may get a token from; at least one. */
 	readonly authorizationServers: readonly string[];
 	readonly scopes: readonly string[];
@@ -25,5 +27,6 @@ export type McpProtectedResourceMetadata = {
 	readonly authorization_servers: readonly string[];
 	readonly bearer_methods_supported: readonly ["header"];
 	readonly resource: string;
+	readonly resource_name?: string;
 	readonly scopes_supported: readonly string[];
 };

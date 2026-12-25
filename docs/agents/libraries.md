@@ -12,7 +12,7 @@ Every runtime dependency of the Template has a row, except a companion or small 
 | @launchdarkly/node-server-sdk | ^9.17.3    | https://docs.launchdarkly.com/llms.txt                         |
 | @openfeature/server-sdk       | ^1.23.0    | https://openfeature.dev/llms.txt                               |
 | @opentelemetry/api            | ^1.10.0    | https://opentelemetry.io/llms.txt                              |
-| @react-router/node            | ^8.5.4     | https://reactrouter.com/start/framework/installation           |
+| @react-router/node            | ^8.5.5     | https://reactrouter.com/start/framework/installation           |
 | @tailwindcss/vite             | ^4.3.5     | https://tailwindcss.com/docs                                   |
 | drizzle-orm                   | 1.0.0-rc.6 | https://orm.drizzle.team/llms.txt                              |
 | fast-check                    | ^4.11.0    | https://fast-check.dev/llms.txt                                |
@@ -23,10 +23,10 @@ Every runtime dependency of the Template has a row, except a companion or small 
 | pnpm                          | 12.17.0    | https://pnpm.io/                                               |
 | radix-ui                      | ^1.8.4     | https://www.radix-ui.com/primitives/docs/overview/introduction |
 | react                         | ^19.3.1    | https://react.dev/llms.txt                                     |
-| react-router                  | ^8.5.4     | https://reactrouter.com/start/framework/installation           |
+| react-router                  | ^8.5.5     | https://reactrouter.com/start/framework/installation           |
 | shadcn                        | 4.24.1     | https://ui.shadcn.com/llms.txt                                 |
 | typescript                    | ^7.0.2     | https://www.typescriptlang.org/docs/                           |
 | varlock                       | ^1.26.0    | https://varlock.dev/llms.txt                                   |
-| vite                          | ^8.4.2     | https://vite.dev/llms.txt                                      |
+| vite                          | ^8.4.4     | https://vite.dev/llms.txt                                      |
 | vitest                        | ^5.1.2     | https://vitest.dev/llms.txt                                    |
 | zod                           | ^4.6.7     | https://zod.dev/llms.txt                                       |

@@ -1,5 +1,7 @@
+import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { describe, expect, it } from "vitest";
 import { queueCreate } from "./index.ts";
+import { queueLoggerDefault } from "./queue-logger-default.ts";
 import type { QueueSql } from "./queue-sql.ts";
 
 // The checks run before the queue touches its pool, so no Postgres is needed.
@@ -41,5 +43,33 @@ describe("queueCreate", () => {
 				`queueCreate: concurrency must be a whole number, 1 or more, found ${concurrency}`,
 			),
 		);
+	});
+});
+
+describe("queueCreate before queueMigrate has run", () => {
+	// pg-boss asks for the version table first: no name means it is not installed.
+	const poolWithoutSchema: QueueSql = {
+		query: () => Promise.resolve({ rowCount: 1, rows: [{ name: null }] }),
+	};
+
+	it("rejects with a code the logger keeps, since it never logs a message", async () => {
+		await expect(
+			queueCreate({ pgPool: poolWithoutSchema, role: "publisher" }),
+		).rejects.toMatchObject({ code: "QUEUE_MIGRATE_NEEDED" });
+	});
+
+	it("logs, in a message the logger keeps, that pnpm migrate must run first", async () => {
+		using logged = loggerTestRecord({
+			logger: queueLoggerDefault(),
+			method: "error",
+		});
+
+		await queueCreate({
+			pgPool: poolWithoutSchema,
+			role: "publisher",
+		}).catch(() => undefined);
+
+		expect(logged.calls).toHaveLength(1);
+		expect(logged.calls[0]?.[1]).toContain("pnpm migrate");
 	});
 });

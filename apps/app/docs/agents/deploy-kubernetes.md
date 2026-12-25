@@ -54,9 +54,11 @@ Worked example, 12 pods: 8 Servers and 4 Workers, `maxSurge: 25%` (2 and 1 more)
   default_pool_size = 40
   max_client_conn = 200
   reserve_pool_size = 5
+  ignore_startup_parameters = statement_timeout,idle_in_transaction_session_timeout
   ```
 
   PgBouncer 1.21 and later tracks prepared statements in transaction mode while `max_prepared_statements` is above 0 (its default was 0 in 1.21 and 1.22, and is 200 since), so keep it above 0 and a driver that prepares a statement keeps working. Take `max_client_conn` from the pool formula above (every pod's `DATABASE_POOL_MAX`, plus surge and migrate), and `default_pool_size` from what Postgres can serve once the 5 for migrate and people are taken off `max_connections`. These are a starting point, not a limit anyone measured.
+- The pool sends `statement_timeout` and `idle_in_transaction_session_timeout` as startup parameters. PgBouncer closes a connection that sends a parameter it does not know (`unsupported startup parameter: statement_timeout` in its log; the Server then fails its boot with "a connection did not open"), so list both in `ignore_startup_parameters`. PgBouncer cannot track them (it tracks only what Postgres reports), so behind it Postgres applies neither: set them on the role (`ALTER ROLE <role> SET statement_timeout = '15s'`) where they must hold.
 - A Postgres that hangs or is paused fails a boot within about a second once PgBouncer has seen its login fail (the first boot waits for a timeout): PgBouncer caches the failed login (`server_login_retry`) and answers the next client with that error, not after the 15 s query timeout. New pods crash-loop quickly and no running pod is touched.
 - migrate must reach Postgres itself. Set `DATABASE_MIGRATE_URL` to the direct URL on the migrate Job. Without it migrate fails at once with "postgresMigrate needs a direct connection to Postgres", in every pool mode.
 - migrate waits 60 s for another migrate, then fails naming its advisory lock. With no other migrate running, a session holds the lock: find it in `pg_locks` (locktype `advisory`) and end it with `pg_terminate_backend`.

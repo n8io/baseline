@@ -1,5 +1,43 @@
 # app
 
+## 30.3.1
+
+### Patch Changes
+
+- c11e14b: The MCP piece guide links Anthropic's current authentication page, and the docs-urls audit treats an OAuth `auth_callback` redirect URI as an endpoint, not a page to fetch.
+
+## 30.3.0
+
+### Minor Changes
+
+- bbc8731: A Project can tell Claude what its MCP server is. `mcpOpenRoutesCreate` takes an optional `about: { title, description, instructions }`: `initialize` then answers `serverInfo.title`, `serverInfo.description` and the top-level `instructions`, and the protected-resource metadata carries `resource_name` (RFC 9728). `McpAuthRules` gains an optional `resourceName` for it. With no `about`, the answers are the same as before.
+
+### Patch Changes
+
+- Updated dependencies [bbc8731]
+  - @n8io/baseline-mcp@1.2.0
+
+## 30.2.8
+
+### Patch Changes
+
+- 0ed4049: `queueCreate` before `queueMigrate` has run, or after an upgrade it has not run for, now logs an error saying to run `queueMigrate` (`pnpm migrate`) before the Server and Worker start, and rejects with `code` "QUEUE_MIGRATE_NEEDED". The logger keeps `code` but never a message, so a first deploy that skipped migrate showed only a bare "a connection did not open".
+- Updated dependencies [0ed4049]
+  - @n8io/baseline-queue@11.1.1
+
+## 30.2.7
+
+### Patch Changes
+
+- ce0b528: The MCP piece's docs gain a "Connect Claude" checklist for adding `/mcp` as a custom MCP server in Claude against an external issuer: client registration, callback URLs, the `aud` claim, scopes and who may sign in, with a Clerk example. The setup prompt in `docs/getting-started.md` now asks where the Project runs and who may sign in, picks a production sign-in provider up front, asks whether Claude may only read, and tells the agent to work around a Template gap instead of stopping. A Project gets this with `pnpm template-upgrade`.
+- d6163cb: A MCP tool with no `limit`, such as a generated get, now says in its cut marker that the rest cannot be read through it and where to raise its cap, instead of telling a model to pass a limit or cursor it lacks. A Project that needs a large record whole lists the tool and its byte cap in `mcpResultBytes` in `src/server.ts` (`resultBytes` on `mcpOpenRoutesCreate`). A Project gets this with `pnpm template-upgrade`.
+- 04394f9: The MCP checks its own audience in the token's `aud` claim whatever `audienceClaim` the API uses, so a Project can switch the API to `client_id` and valid MCP tokens still pass (`mcpOpenAuthnOptionsCreate`). A MCP that exposes no write, the Template's default, advertises no scopes (`mcpOpenScopesCreate`), so a client asks an external issuer for none of the write scopes, and runs every tool as an Actor with no scopes (`readOnly` on `mcpOpenRoutesCreate`). To expose a write, list its `operationId` in `mcpWrites` in `src/server.ts`. A Project gets this with `pnpm template-upgrade`.
+- b57128a: The MCP piece's "Connect Claude" checklist says who may sign in is the issuer's call: assign users or groups to the app there and keep sign-up closed, or have the issuer grant a scope the app requires in `actorFromClaims`. The Template ships no list of user ids; a Project may add its own check.
+- 8b84b58: The PgBouncer settings in `docs/agents/deploy-kubernetes.md` now include `ignore_startup_parameters = statement_timeout,idle_in_transaction_session_timeout`: since the pool sends those two as startup parameters, a PgBouncer without it closes every connection and the Server fails its boot.
+- c5fba9c: `pnpm template-upgrade` now prints a `## Removed tests` section naming each Template test the upgrade leaves with fewer `expect(` calls, or deletes, so you paste it into the upgrade's pull request body instead of `tests-weakened` failing it. The check itself is unchanged. A Project gets this with `pnpm template-upgrade`.
+- Updated dependencies [d6163cb]
+  - @n8io/baseline-mcp@1.1.0
+
 ## 30.2.6
 
 ### Patch Changes

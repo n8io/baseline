@@ -65,5 +65,5 @@ jobs:
           git push -u "https://github.com/${GITHUB_REPOSITORY}.git" "$branch"
           gh pr create --base main --head "$branch" \
             --title "🔒 Bump the service image digests" \
-            --body "$(printf '## Risk tier\nLow: image digests only.\n\n## Evidence\n```\n$ git diff --stat\n%s\n```\n\nThe weekly job re-resolved the postgres, redis and flipt digests that CI, compose.yaml and the test setups pin. Merges when the checks pass.' "$(git diff --stat HEAD~1)")"
+            --body "$(printf '## Risk tier\nHigh: the digests sit in .github/workflows files.\n\n## Why this is safe\nIt changes only image digests, the same tags re-resolved; CI runs every check against them, and nothing merges until it passes.\n\n## Evidence\n```\n$ git diff --stat\n%s\n```\n\nThe weekly job re-resolved the postgres, redis and flipt digests that CI, compose.yaml and the test setups pin. Merges when the checks pass.' "$(git diff --stat HEAD~1)")"
           gh pr merge --auto --squash "$branch"

@@ -24,6 +24,7 @@ import type { ContextMounts } from "./contexts.ts";
 import { type McpOpenApi, mcpOpenCallRun } from "./mcp-open-call.ts";
 import type { McpOpenJson } from "./mcp-open-operation.ts";
 import {
+	type McpOpenAbout,
 	mcpOpenRpcAnswerCreate,
 	mcpOpenRpcParse,
 	mcpOpenRpcParseFailure,
@@ -68,6 +69,35 @@ export const mcpOpenRulesCreate = ({
 		scopes,
 	};
 };
+
+/**
+ * The scopes the MCP advertises and asks a client to request. Reads need none, so a MCP that
+ * exposes no write advertises none; one that exposes a write advertises every scope the API defines.
+ */
+export const mcpOpenScopesCreate = ({
+	scopes,
+	writes,
+}: {
+	scopes: readonly string[];
+	writes: readonly string[];
+}): readonly string[] => (writes.length === 0 ? [] : scopes);
+
+/**
+ * The options of the MCP's own `Authn`: the API's provider options with the MCP's audience, checked
+ * in the token's `aud` claim (RFC 8707) whatever claim the API checks, since a token for the
+ * API may carry its audience in `client_id` (a provider whose machine tokens have no `aud`).
+ */
+export const mcpOpenAuthnOptionsCreate = <T extends object>({
+	provider,
+	rules,
+}: {
+	provider: T;
+	rules: McpAuthRules;
+}): T & { audience: string; audienceClaim: "aud" } => ({
+	...provider,
+	audience: rules.audience,
+	audienceClaim: "aud",
+});
 
 // A host no one can reach (RFC 2606): the origin a path is resolved against, then dropped.
 const pathBase = new URL("http://path.invalid/");
@@ -114,6 +144,8 @@ const apiCreate = (mounts: ContextMounts["routes"]): McpOpenApi => {
 
 /** What `mcpOpenRoutesCreate` takes. */
 export type McpOpenOptions = {
+	/** The title, description and instructions the server tells a client; none by default. */
+	about?: McpOpenAbout | null;
 	/** The MCP's own `Authn`, made with `rules.audience` as its audience. */
 	authn: Authn;
 	/** The parsed `/api/v1/openapi.json`, read on the first request and kept. */
@@ -123,6 +155,10 @@ export type McpOpenOptions = {
 	origin: string;
 	/** Counts each request per Actor; the Server's API limit fits. */
 	rateLimit?: MiddlewareHandler | null;
+	/** Runs every tool as an Actor with no scopes: the token's write scopes never act through a MCP that exposes no write. */
+	readOnly?: boolean | null;
+	/** The most bytes of a tool's result text, per tool name; `mcpBudget.resultBytes` for a tool not listed. */
+	resultBytes?: Readonly<Record<string, number>> | null;
 	rules: McpAuthRules;
 	/** The `operationId`s of the writes to expose; none by default, so a new write is never exposed by accident. */
 	writes?: readonly string[] | null;
@@ -137,12 +173,15 @@ export type McpOpenOptions = {
  * token and 403 to a request from another origin.
  */
 export const mcpOpenRoutesCreate = ({
+	about,
 	authn,
 	documentGet,
 	mounts,
 	name,
 	origin,
 	rateLimit,
+	readOnly,
+	resultBytes,
 	rules,
 	version,
 	writes,
@@ -196,12 +235,17 @@ export const mcpOpenRoutesCreate = ({
 						message: parsed.message,
 						protocolVersion: sentVersion ?? null,
 						server: {
+							about: about ?? null,
 							call: async ({ args, tool }) =>
 								mcpOpenCallRun({
-									actor: c.var.mcpActor,
+									actor:
+										readOnly === true
+											? { ...c.var.mcpActor, scopes: [] }
+											: c.var.mcpActor,
 									api,
 									args,
 									document: (await toolsLoad()).document,
+									resultBytes: resultBytes?.[tool.name] ?? null,
 									tool,
 								}),
 							name,
@@ -221,7 +265,10 @@ export const mcpOpenRoutesCreate = ({
 	router.route(mcpOpenPath, endpoint);
 	// A URL pasted into Claude with a trailing slash reaches the same endpoint.
 	router.route(new URL("mcp/", pathBase).pathname, endpoint);
-	const metadata = mcpAuthMetadataCreate(rules);
+	const metadata = mcpAuthMetadataCreate({
+		...rules,
+		resourceName: about?.title ?? null,
+	});
 	const metadataGet: Handler = (c) =>
 		c.json(metadata, 200, { "cache-control": metadataCacheControl });
 	// A client that skips the resource's path suffix asks the root well-known path; same body.
