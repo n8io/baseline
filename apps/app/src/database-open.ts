@@ -4,10 +4,12 @@ import { postgresPoolCreate } from "@n8io/baseline-postgres";
 // process opens: DATABASE_POOL_MAX, else 10 in the Server and 5 in the Worker. It returns that
 // `poolMax` beside the pool, so nothing reads it back out of the driver's own options.
 export const databaseOpen = ({
+	connectTimeoutMs,
 	poolMax,
 	role,
 	url,
 }: {
+	connectTimeoutMs?: number | null;
 	poolMax?: number | null;
 	role: "publisher" | "worker";
 	url: string;
@@ -17,7 +19,11 @@ export const databaseOpen = ({
 		database:
 			url === "memory://"
 				? ("memory" as const)
-				: postgresPoolCreate({ databaseUrl: url, max }),
+				: postgresPoolCreate({
+						connectTimeoutMs: connectTimeoutMs ?? null,
+						databaseUrl: url,
+						max,
+					}),
 		poolMax: max,
 	};
 };
