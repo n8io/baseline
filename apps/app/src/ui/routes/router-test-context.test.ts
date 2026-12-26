@@ -8,9 +8,9 @@ const context = routerTestContextCreate(undefined);
 
 describe("routerTestArgsCreate", () => {
 	it.each([
-		["/foos?cursor=a", "http://localhost/foos.data?cursor=a"],
+		["/items?cursor=a", "http://localhost/items.data?cursor=a"],
 		["/", "http://localhost/_.data"],
-		["/foos/", "http://localhost/foos/_.data"],
+		["/items/", "http://localhost/items/_.data"],
 	])("gives %s the raw address of a click inside the app", (url, raw) => {
 		const args = routerTestArgsCreate({ context, url });
 		expect(args.request.url).toBe(raw);
@@ -22,11 +22,11 @@ describe("routerTestArgsCreate", () => {
 		const { request, url } = routerTestArgsCreate({
 			context,
 			form: { name: "a" },
-			url: "/foos",
+			url: "/items",
 		});
 		expect(request.method).toBe("POST");
-		expect(request.url).toBe("http://localhost/foos.data");
-		expect(url.pathname).toBe("/foos");
+		expect(request.url).toBe("http://localhost/items.data");
+		expect(url.pathname).toBe("/items");
 		expect((await request.formData()).get("name")).toBe("a");
 	});
 });
