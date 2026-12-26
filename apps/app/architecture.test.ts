@@ -155,6 +155,43 @@ describe("architecture", () => {
 		expect(architectureRules["A36"]?.([file])).toHaveLength(1);
 	});
 
+	it.each([
+		["PresentryItem", 0],
+		["presentry", 0],
+		["PRESENTRY", 0],
+		["errorTrackingSentryCreate", 1],
+		["SENTRY_DSN", 1],
+	])("A36 reads a vendor's name in %s as a whole word", async (name, found) => {
+		const file = await architectureFileCreate(
+			"src/server.ts",
+			`export const a = "${name}";\n`,
+		);
+		expect(architectureRules["A36"]?.([file])).toHaveLength(found);
+	});
+
+	it("A29 reports one change once, under the Model it is about", async () => {
+		const files = await Promise.all([
+			architectureFileCreate(
+				"src/contexts/billing/application/invoice-line-rename.ts",
+				"const row = await t.invoiceLineRepository.findById(id);\nconst a = { ...row, name };\nconst b = { ...invoiceLine, name };\n",
+			),
+			...["invoice", "line", "invoice-line"].flatMap((model) => [
+				architectureFileCreate(
+					`src/contexts/billing/domain/${model}.ts`,
+					"export const a = 1;\n",
+				),
+				architectureFileCreate(
+					`src/contexts/billing/adapters/outbound/${model}-table.ts`,
+					"export const a = 1;\n",
+				),
+			]),
+		]);
+		expect(architectureRules["A29"]?.(files)).toEqual([
+			expect.stringContaining("...row makes or changes a InvoiceLine"),
+			expect.stringContaining("...invoiceLine makes or changes a InvoiceLine"),
+		]);
+	});
+
 	// The passing side of each rule that A14 and A25 loosened or added.
 	it("A6 lets only tests and test helpers in a context build contexts or open connections", async () => {
 		const source =
