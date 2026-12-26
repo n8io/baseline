@@ -1,5 +1,24 @@
 # app
 
+## 30.5.0
+
+### Minor Changes
+
+- b89d1af: An error in the page reaches the Server at `/error-reports` (#1218), which logs it without private details, so any log platform has it, and sends it to Sentry when `SENTRY_DSN` is set. Each page loads a client of 27 KB gzipped for it, after its first script. `browserClients` in `src/server.ts` now holds what the Server does for each client in the page: its settings, CSP sources and route. It replaces the separate blocks for each and the `*-client-settings-context.ts` files. `src/ui/entry.client.tsx` stays when the `feature-flags` piece goes.
+- 3e70eb1: Sentry shows the source line of an error in the page (#1218): with a `BUILD_ENV` secret on the GitHub repository that holds `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` as `.env` lines, `image-publish.yml` uploads the page's source maps as it builds the image, and the image holds none. Without it the build is as before. The Dockerfile takes `BUILD_ENV` for any variable only a build step needs.
+- 3deedea: A read meant only for people no longer fails `pnpm api-smoke` (#1215). Mark its route with OpenAPI's role list, `security: [{ bearer: ["user"] }]`, and the check passes only when the read refuses its machine client with 403.
+
+### Patch Changes
+
+- 1042cb8: A list cursor names the sort that wrote it (#1213). Before, a cursor from `sort=-createdAt` was read under `sort=-updatedAt`, or under `createdAt`, because all of them compare dates, and the page skipped or repeated rows. Now it reads as the first page. Cursors handed out before the upgrade do too. In a Project's own repositories, pass `sort: input.sort` to `cursorDecode` and `cursorEncode`, or to `cursorMemoryPage`.
+- 32e86d6: `env-files.test.ts` takes `NAME=infisical(allowMissing=true)` in `.env.production`, for an optional secret the Infisical project may not have (#1218). An optional reference needs no line in `.env.test` any more, unless it is a number or another type a URL does not fit. A `VITE_` variable in `.env.production` now fails with its own test, because the build would write the reference itself into the page.
+- 675f1d1: `docs/agents/events.md` says to put the time something happened on the Event itself (#1217): a handler's own clock is late after a Worker outage, and the queue's time does not survive a redrive.
+- 75f18d9: The MCP advertises only the scopes listed in `mcpScopes` in `src/server.ts` (#1248), never every scope of the API. A client asks its issuer for each advertised scope, and an issuer that does not define one refused the sign-in. A Project that lists writes in `mcpWrites` adds the scopes they need to `mcpScopes`.
+- 0f6ea7c: `pnpm piece-remove` takes a piece's variables out of every env file (#1218). Before, a `SENTRY_DSN`, `OPENPANEL_*`, `LAUNCHDARKLY_*` or `FLIPT_*` line a Project had added to `.env.development` or `.env.test` stayed behind and then broke the env load.
+- 9335b9e: `docs/agents/authn.md` shows how to give a person different roles in different places (#1215): store who, which role and where together, and pass the Actor's roles to each rule.
+- Updated dependencies [fbbc926]
+  - @n8io/baseline-error-tracking@3.1.0
+
 ## 30.4.0
 
 ### Minor Changes
