@@ -1,3 +1,6 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { apiSmokeMain, apiSmokeRoutesFind } from "./api-smoke.ts";
 
@@ -51,9 +54,83 @@ describe("apiSmokeRoutesFind", () => {
 		).toEqual([{ method: "QUERY", path: "/optional" }]);
 	});
 
+	it("marks a read whose every way in needs the role user", () => {
+		const read = (...security: Record<string, string[]>[]) => ({
+			get: { security },
+		});
+		expect(
+			apiSmokeRoutesFind({
+				paths: {
+					"/a-people": read({ bearer: ["user"] }),
+					"/b-everyone": read({ bearer: [] }),
+					"/c-either": read({ bearer: ["user"] }, { bearer: [] }),
+					"/d-public": read(),
+					"/e-people": { query: { security: [{ bearer: ["user"] }] } },
+				},
+			}),
+		).toEqual([
+			{ method: "GET", path: "/a-people", userOnly: true },
+			{ method: "GET", path: "/b-everyone" },
+			{ method: "GET", path: "/c-either" },
+			{ method: "GET", path: "/d-public" },
+			{ method: "QUERY", path: "/e-people", userOnly: true },
+		]);
+	});
+
 	it("finds nothing in a document without paths", () => {
 		expect(apiSmokeRoutesFind({})).toEqual([]);
 		expect(apiSmokeRoutesFind(null)).toEqual([]);
+	});
+});
+
+describe("api-smoke on a read for people only", () => {
+	const smokeRun = async (status: number) => {
+		await using server = createServer((req, res) => {
+			const answers: Record<string, [number, object]> = {
+				"/api/v1/openapi.json": [
+					200,
+					{
+						paths: { "/mine": { get: { security: [{ bearer: ["user"] }] } } },
+					},
+				],
+				"/auth/token": [200, { access_token: "t", expires_in: 900 }],
+				"/mine": [status, {}],
+			};
+			const [code, body] = answers[req.url ?? ""] ?? [404, {}];
+			res.writeHead(code, { "content-type": "application/json" });
+			res.end(JSON.stringify(body));
+		}).listen(0, "127.0.0.1");
+		await once(server, "listening");
+		const { port } = server.address() as AddressInfo;
+		const { origin } = Object.assign(new URL("http://127.0.0.1"), {
+			port: String(port),
+		});
+		const { log } = console;
+		const lines: string[] = [];
+		console.log = (line: string) => {
+			lines.push(line);
+		};
+		const code = await apiSmokeMain({
+			args: ["--url", origin],
+		}).finally(() => {
+			console.log = log;
+		});
+		return { code, output: lines.join("\n") };
+	};
+
+	it("passes when the read refuses the dev client", async () => {
+		const { code, output } = await smokeRun(403);
+
+		expect(output).toMatch(/^ok {3}GET \/mine 403 \d+ms$/m);
+		expect(code).toBe(0);
+	});
+
+	it.each([200, 401, 500])("fails when it answers %s", async (status) => {
+		const { code, output } = await smokeRun(status);
+
+		expect(output).toContain(`FAIL GET /mine ${status}`);
+		expect(output).toContain("for people only");
+		expect(code).toBe(1);
 	});
 });
 

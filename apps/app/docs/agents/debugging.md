@@ -7,7 +7,7 @@ Read when something fails, is slow or behaves wrongly, and you must find out why
 1. **Hypothesis.** Write one sentence naming the cause you suspect and what you would see if it were true. Do not edit code yet.
 2. **Instrument.** Look at what already exists before adding anything: the problem+json `traceId`, the logs with that `trace_id`, the spans of the trace. Add a span attribute ([tracing.md](tracing.md)) only when the trace cannot answer; never a `console.log` left behind.
 3. **Reproduce headlessly.** Make the failure happen without a person at a browser. `pnpm build`, then:
-   - `pnpm api-smoke --url <origin>` calls every route that needs no input and prints one line per call with its status and milliseconds; `--wait <seconds>` bounds the wait for the app.
+   - `pnpm api-smoke --url <origin>` calls every route that needs no input and prints one line per call with its status and milliseconds (a read [for people only](authn.md#scopes-and-predicates) must answer 403); `--wait <seconds>` bounds the wait for the app.
    - `pnpm ui-shot --path /route [--sign-in] [--entry] [--url <origin>]` shoots pages (files go outside the repository, and are never committed or read back in full: check size, or read one downscaled copy).
    - `pnpm ui-up --check` boots the build on memory adapters and prints how long the sign-in page took.
    - A failing route you need beyond these is a new test, written first ([tests.md](tests.md)); the failing test is the reproduction.

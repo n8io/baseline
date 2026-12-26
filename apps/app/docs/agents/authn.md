@@ -30,6 +30,7 @@ actorLookup: async ({ actor, claims, issuer }) =>
 - A scope means a permission, not a role. A role is a set of scopes the provider grants a group.
 - A predicate in `domain/<model>.ts` reads the Actor and answers yes or no: `actor.scopes.includes("invoice:refund") || invoice.createdBy === actor.id`. The model function that needs it calls it and returns the forbidden error (`invoiceRefund(invoice, { actor, now })`), so no Use case can skip it; a delete, which has no model function, checks it in the Use case; the route and the page never check a scope themselves.
 - Only a machine may call it: no Template predicate does yet, so write one that tests `actor.kind === "client"`, such as `invoiceCanImport = (actor: Actor): boolean => actor.kind === "client"`. A user holding every scope still fails it.
+- Only a person may call it: write the predicate the other way round, `actor.kind === "user"`, and mark the route with OpenAPI's role list, `security: [{ bearer: ["user"] }]` in its `createRoute`. The mark only describes the route; the predicate refuses. `pnpm api-smoke` holds the two together: a marked read must answer its machine client 403, and any other read 2xx.
 
 ## Who may read a Model
 
