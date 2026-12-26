@@ -113,9 +113,7 @@ describe("foo events on Postgres", () => {
 			deleted: await jobsData("baz.foo-deleted"),
 		};
 
-		// model-create-start: name
 		await useCases.fooCreate(owner, fooInputNth(3));
-		// model-create-end: name
 		await useCases.fooDelete(stranger, { fooId: created.value.id });
 		await useCases.fooDelete(owner, { fooId: idCreate("foo") });
 

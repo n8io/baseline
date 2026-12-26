@@ -126,7 +126,6 @@ export const fooRepositoryContract = (
 		// piece-end: queue
 	});
 
-	// model-create-start: name
 	describe("names", () => {
 		it("refuses a taken name on insert and update", async () => {
 			const ports = await create();
@@ -162,7 +161,6 @@ export const fooRepositoryContract = (
 			]);
 		});
 	});
-	// model-create-end: name
 
 	it("updates and deletes", async () => {
 		const ports = await create();

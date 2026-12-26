@@ -113,7 +113,6 @@ describe("fooUpdate", () => {
 		expect(result).toEqual(err(expect.any(FooNotFoundError)));
 	});
 
-	// model-create-start: name
 	it("returns FooNameTakenError when another foo has the name, and keeps the old name", async () => {
 		const { foo, useCases } = await setup();
 		await useCases.fooCreate(owner, fooInputOther);
@@ -129,7 +128,6 @@ describe("fooUpdate", () => {
 			value: foo,
 		});
 	});
-	// model-create-end: name
 
 	it("changes it only when the precondition holds, and otherwise keeps it", async () => {
 		const { foo, useCases } = await setup();

@@ -22,9 +22,7 @@ const planOf = (statement: { params: unknown[]; sql: string }) =>
 	fooTableTestPlan(pgPool, statement);
 
 const sorts = [
-	// model-create-start: name
 	{ column: foo.name, index: "foo_name_c_id_idx", kind: "text", value: "m" },
-	// model-create-end: name
 	{
 		column: foo.createdAt,
 		index: "foo_created_at_id_idx",

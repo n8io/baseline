@@ -7,9 +7,8 @@ import { fooUseCasesContext } from "#ui/context.ts";
 import { action, loader } from "#ui/routes/foo-list.tsx";
 import { connectionsOpen } from "../../connections.ts";
 import {
-	fooInput,
 	fooInputForm,
-	fooInputOther,
+	fooInputNth,
 } from "../../contexts/foo/testing/foo-input.ts";
 import { contextsCreate } from "../../contexts.ts";
 import {
@@ -17,6 +16,8 @@ import {
 	routerTestContextCreate,
 } from "./router-test-context.ts";
 
+const input = fooInputNth(1);
+const other = fooInputNth(2);
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 
 const connections = await connectionsOpen({ role: "publisher" });
@@ -68,15 +69,15 @@ const thrown = async (run: () => unknown): Promise<unknown> => {
 describe("foo list loader", () => {
 	it("returns created foos", async () => {
 		const { context, useCases } = setup();
-		for (const input of [fooInput, fooInputOther]) {
-			await useCases.fooCreate(owner, input);
+		for (const each of [input, other]) {
+			await useCases.fooCreate(owner, each);
 		}
 		const result = await loader(listArgs(context));
 		expect(result.items).toHaveLength(2);
 		expect(result.items).toEqual(
 			expect.arrayContaining([
-				expect.objectContaining(fooInput),
-				expect.objectContaining(fooInputOther),
+				expect.objectContaining(input),
+				expect.objectContaining(other),
 			]),
 		);
 		expect(result.nextCursor).toBeNull();
@@ -84,7 +85,7 @@ describe("foo list loader", () => {
 
 	it("falls back to the first page for an undecodable cursor", async () => {
 		const { context, useCases } = setup();
-		await useCases.fooCreate(owner, fooInput);
+		await useCases.fooCreate(owner, input);
 		const result = await loader(listArgs(context, "/foos?cursor=%25garbage"));
 		expect(result.items).toHaveLength(1);
 		expect(result.nextCursor).toBeNull();
@@ -117,7 +118,7 @@ describe("foo list loader errors", () => {
 describe("foo list action", () => {
 	it("throws a data response with the error's status for an unhandled error", async () => {
 		const error = await thrown(() =>
-			action(postArgs(refusingContextCreate(), fooInputForm(fooInput))),
+			action(postArgs(refusingContextCreate(), fooInputForm(input))),
 		);
 		expect(error).toMatchObject({
 			data: { type: "FooForbidden" },
@@ -128,7 +129,7 @@ describe("foo list action", () => {
 	it("redirects to sign-in without an actor", async () => {
 		const { context } = setup(null);
 		const error = await thrown(() =>
-			action(postArgs(context, fooInputForm(fooInput))),
+			action(postArgs(context, fooInputForm(input))),
 		);
 		expect(error).toBeInstanceOf(Response);
 		expect((error as Response).headers.get("Location")).toBe(
@@ -139,7 +140,6 @@ describe("foo list action", () => {
 		);
 	});
 
-	// model-create-start: name
 	it("returns 400 with field errors and values for an empty name", async () => {
 		const { context } = setup();
 		const result = await action(postArgs(context, { name: "" }));
@@ -152,13 +152,11 @@ describe("foo list action", () => {
 				?.length,
 		).toBeGreaterThan(0);
 	});
-	// model-create-end: name
 
-	// model-create-start: name
 	it("returns 409 for a duplicate name", async () => {
 		const { context, useCases } = setup();
-		await useCases.fooCreate(owner, fooInput);
-		const result = await action(postArgs(context, fooInputForm(fooInput)));
+		await useCases.fooCreate(owner, input);
+		const result = await action(postArgs(context, fooInputForm(input)));
 		expect(result).toMatchObject({
 			data: {
 				errors: { name: ["A foo named foo 1 already exists"] },
@@ -167,12 +165,11 @@ describe("foo list action", () => {
 			init: { status: 409 },
 		});
 	});
-	// model-create-end: name
 
 	it("creates the foo and redirects to it", async () => {
 		const { context, useCases } = setup();
 		const result = (await action(
-			postArgs(context, fooInputForm(fooInput)),
+			postArgs(context, fooInputForm(input)),
 		)) as Response;
 		expect(result.status).toBe(302);
 		const location = result.headers.get("Location") ?? "";

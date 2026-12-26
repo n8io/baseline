@@ -37,7 +37,6 @@ describe("fooCreate", () => {
 		});
 	});
 
-	// model-create-start: name
 	it("returns FooNameTakenError for a taken name and adds no second foo", async () => {
 		const { useCases } = contextsCreate(connections).fooContext;
 		await useCases.fooCreate(actor, fooInput);
@@ -49,5 +48,4 @@ describe("fooCreate", () => {
 			await useCases.fooList(actor, FooListInput.parse({ count: true })),
 		).toMatchObject({ ok: true, value: { total: 1 } });
 	});
-	// model-create-end: name
 });

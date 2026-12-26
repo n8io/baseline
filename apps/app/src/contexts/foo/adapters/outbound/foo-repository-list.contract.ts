@@ -85,13 +85,11 @@ export const fooRepositoryListContract = ({
 				["-createdAt"],
 				["-createdAt", "updatedAt"],
 				["-createdAt", "-updatedAt"],
-				// model-create-start: name
 				["-name"],
 				["name"],
 				["-name", "createdAt"],
 				["-name", "updatedAt"],
 				["createdAt", "-name"],
-				// model-create-end: name
 			];
 			for (const from of sorts) {
 				const written = (await page(from)).nextCursor ?? "";
@@ -128,12 +126,10 @@ export const fooRepositoryListContract = ({
 				["updatedAt", "-createdAt"],
 				fooRepositoryTestListHostile,
 			);
-			// model-create-start: name
 			await firstPageExpect(
 				["name", "-createdAt"],
 				fooRepositoryTestListHostileName,
 			);
-			// model-create-end: name
 		});
 
 		it("sorts both ways, newest first by default, and counts on request", async () => {

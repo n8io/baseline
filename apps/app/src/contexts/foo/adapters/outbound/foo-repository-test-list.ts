@@ -4,7 +4,6 @@ import type { Foo } from "../../domain/foo.ts";
 
 const day = (n: number): Date => new Date(Date.UTC(2026, 0, n, 0, 0, 0, 0));
 
-// model-create-start: name
 // Mixed case: byte order (COLLATE "C") differs from a locale's.
 const names = [
 	"Delta",
@@ -16,7 +15,6 @@ const names = [
 	"golf",
 	"Hotel",
 ];
-// model-create-end: name
 
 // Ties on createdAt and on updatedAt, and some foos tie on both: the id decides there.
 export const fooRepositoryTestListTied: readonly Partial<Foo>[] = [
@@ -24,17 +22,13 @@ export const fooRepositoryTestListTied: readonly Partial<Foo>[] = [
 ].map((index) => ({
 	createdAt: day(index % 2),
 	updatedAt: day(index % 3),
-	// model-create-start: name
 	name: names[index] ?? "",
-	// model-create-end: name
 }));
 
 // Where a foo holds each sort field, written apart from the adapters on purpose.
 export const fooRepositoryTestListValues = {
 	createdAt: (foo: Foo) => foo.createdAt.toISOString(),
-	// model-create-start: name
 	name: (foo: Foo) => foo.name,
-	// model-create-end: name
 	updatedAt: (foo: Foo) => foo.updatedAt.toISOString(),
 };
 
@@ -45,7 +39,6 @@ export const fooRepositoryTestListOrders: readonly (readonly string[])[] = [
 	["-createdAt", "updatedAt"],
 	["createdAt", "-updatedAt"],
 	["-createdAt", "-updatedAt"],
-	// model-create-start: name
 	["-updatedAt", "name"],
 	["name", "-createdAt"],
 	["createdAt", "-name"],
@@ -54,7 +47,6 @@ export const fooRepositoryTestListOrders: readonly (readonly string[])[] = [
 	["updatedAt", "-name", "createdAt"],
 	["-name", "-createdAt", "-updatedAt"],
 	["-updatedAt", "createdAt", "-name"],
-	// model-create-end: name
 ];
 
 const encode = (value: unknown): string =>
@@ -88,7 +80,6 @@ export const fooRepositoryTestListHostile = (id: string | undefined) => {
 	];
 };
 
-// model-create-start: name
 // The same for the sorts `["name", "-createdAt"]`, a text and a date.
 export const fooRepositoryTestListHostileName = (id: string | undefined) => {
 	const kinds = ["text", "date"];
@@ -101,4 +92,3 @@ export const fooRepositoryTestListHostileName = (id: string | undefined) => {
 		encode({ id, kinds, sort, values: ["Al\0pha", day1] }),
 	];
 };
-// model-create-end: name

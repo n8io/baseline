@@ -140,7 +140,6 @@ describe("POST /", () => {
 		});
 	});
 
-	// model-create-start: name
 	it("answers a duplicate name with a 409 problem", async () => {
 		const { create, send } = setup();
 		await create();
@@ -156,7 +155,6 @@ describe("POST /", () => {
 			problem({ status: 409, title: "Conflict", code: "FooNameTaken" }),
 		);
 	});
-	// model-create-end: name
 
 	it("rejects an unknown body key with 400 ValidationFailed", async () => {
 		const { send } = setup();
@@ -173,7 +171,6 @@ describe("POST /", () => {
 		});
 	});
 
-	// model-create-start: name
 	it("rejects a NUL in the name with 400 ValidationFailed, on create and rename", async () => {
 		const { create, send } = setup();
 		const { id } = await create();
@@ -193,7 +190,6 @@ describe("POST /", () => {
 		expect(renamed.status).toBe(400);
 		expect(await renamed.json()).toMatchObject({ code: "ValidationFailed" });
 	});
-	// model-create-end: name
 
 	it.each(["POST", "PATCH", "QUERY"])(
 		"rejects %s without a body or Content-Type with 400",
@@ -553,7 +549,6 @@ describe("PATCH /{fooId}", () => {
 		);
 	});
 
-	// model-create-start: name
 	it("answers 409 FooNameTaken", async () => {
 		const { create, send } = setup();
 		const { id } = await create();
@@ -569,7 +564,6 @@ describe("PATCH /{fooId}", () => {
 			problem({ status: 409, title: "Conflict", code: "FooNameTaken" }),
 		);
 	});
-	// model-create-end: name
 
 	it("answers 403 FooForbidden for a stranger", async () => {
 		const { as, create, send } = setup();

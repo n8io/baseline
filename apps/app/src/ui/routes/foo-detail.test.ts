@@ -140,7 +140,6 @@ describe("foo detail action update", () => {
 		expect(got).toMatchObject({ ok: true, value: fooInputOther });
 	});
 
-	// model-create-start: name
 	it("returns 400 for an empty name", async () => {
 		const { context, foo } = await setup();
 		const result = await action(
@@ -155,9 +154,7 @@ describe("foo detail action update", () => {
 			init: { status: 400 },
 		});
 	});
-	// model-create-end: name
 
-	// model-create-start: name
 	it("returns 409 for a taken name", async () => {
 		const { context, foo, useCases } = await setup();
 		await useCases.fooCreate(owner, fooInputOther);
@@ -173,7 +170,6 @@ describe("foo detail action update", () => {
 			init: { status: 409 },
 		});
 	});
-	// model-create-end: name
 
 	it("throws 403 for a stranger", async () => {
 		const { context, foo } = await setup(stranger);
