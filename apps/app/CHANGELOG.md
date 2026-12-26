@@ -1,5 +1,17 @@
 # app
 
+## 30.6.0
+
+### Minor Changes
+
+- 05702f3: `pnpm model-create` takes the Model's fields, as in `pnpm model-create school attendance day:date status:text score:number present:boolean` (#1213). They take the place of the unique `name` in the schema, table, API, pages, seed and tests. Without fields the command writes what it did before.
+
+### Patch Changes
+
+- fe24844: `pnpm context-create --reads` works for a Model made with fields: the ACL it writes keeps the Model's first text field, or its first field, instead of a `name` that is not there (#1213).
+- f81d6c4: `model-create` and `context-create` format what they write before linting it: Biome could refuse correct code it was still formatting (`useAwaitThenable`), which stopped the command.
+- 705b8de: A generated Model's tests take their example data from one file, `testing/<model>-input.ts` (#1213): when a Model's fields change, change its input there instead of in every test.
+
 ## 30.5.0
 
 ### Minor Changes
