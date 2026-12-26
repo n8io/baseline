@@ -136,7 +136,7 @@
 </tr>
 <tr>
 <td><code dir="auto">httpErrorBodyCreate(error, status)</code></td>
-<td>The problem body for a business error; <code dir="auto">code</code> is the error’s <code dir="auto">type</code>.</td>
+<td>The problem body for a business error; <code dir="auto">code</code> is the error’s <code dir="auto">type</code>. <code dir="auto">{ type, extensions }</code> adds your own members (RFC 9457), never replacing a standard one.</td>
 </tr>
 <tr>
 <td><code dir="auto">httpForwardedParse(header)</code>, <code dir="auto">httpForwardedNodeAddress(node)</code>, <code dir="auto">HttpForwardedElement</code></td>
@@ -165,6 +165,10 @@
 <tr>
 <td><code dir="auto">httpCsrfCreate({ origin })</code></td>
 <td>Hono’s <code dir="auto">csrf()</code> for cookie-authenticated routes. A form, multipart or text POST answers 403 unless <code dir="auto">Sec-Fetch-Site</code> is <code dir="auto">same-origin</code> or <code dir="auto">Origin</code> is the configured public <code dir="auto">origin</code> (<code dir="auto">https://app.example</code>, no path; anything else throws a <code dir="auto">TypeError</code>). The request’s Host and <code dir="auto">X-Forwarded-Proto</code> are never read.</td>
+</tr>
+<tr>
+<td><code dir="auto">httpPublicOriginCreate({ origin })</code></td>
+<td>Gives later handlers the request on the configured public origin, not the proxy’s hop, so React Router accepts a page’s form post behind a proxy that ends TLS. Never reads <code dir="auto">X-Forwarded-*</code>. Throws a <code dir="auto">TypeError</code> on an <code dir="auto">origin</code> that is not an http(s) origin.</td>
 </tr>
 <tr>
 <td><code dir="auto">httpSecureHeadersCreate({ connectSrc?, imgSrc?, scriptSrc?, styleSrc?, workerSrc? })</code>, <code dir="auto">HttpSecureHeadersOptions</code></td>

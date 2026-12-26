@@ -124,11 +124,11 @@
 </tr>
 <tr>
 <td><code dir="auto">mcpBudget</code></td>
-<td>The byte limits: <code dir="auto">toolBytes</code>, <code dir="auto">toolsBytes</code>, <code dir="auto">resultBytes</code>, <code dir="auto">descriptionChars</code> and the default list page, <code dir="auto">listLimit</code>.</td>
+<td>The byte limits: <code dir="auto">toolBytes</code>, <code dir="auto">resultBytes</code>, <code dir="auto">descriptionChars</code> and the default list page, <code dir="auto">listLimit</code>.</td>
 </tr>
 <tr>
 <td><code dir="auto">mcpToolsBudgetCheck</code></td>
-<td>Takes the listed tools and returns one line for each tool or list over budget; none when it fits.</td>
+<td>Takes the listed tools and returns one line for each tool over <code dir="auto">toolBytes</code>, and for the whole list over an optional <code dir="auto">{ toolsBytes }</code>; none when it fits.</td>
 </tr>
 <tr>
 <td><code dir="auto">mcpResultCompact</code></td>
@@ -168,7 +168,7 @@
 </tr>
 <tr>
 <td><code dir="auto">mcpAuthMiddlewareCreate</code></td>
-<td>Hono middleware: 401 with the <code dir="auto">WWW-Authenticate</code> challenge, 403 <code dir="auto">insufficient_scope</code>, else sets <code dir="auto">c.var.mcpActor</code>. Takes the MCP’s own <code dir="auto">Authn</code>.</td>
+<td>Hono middleware: 401 with the <code dir="auto">WWW-Authenticate</code> challenge, 403 <code dir="auto">insufficient_scope</code>, 403 <code dir="auto">access_denied</code> for a person the app’s <code dir="auto">actorLookup</code> turned away, else sets <code dir="auto">c.var.mcpActor</code>. Takes the MCP’s own <code dir="auto">Authn</code>.</td>
 </tr>
 <tr>
 <td><code dir="auto">McpAuthMiddlewareOptions</code></td>
