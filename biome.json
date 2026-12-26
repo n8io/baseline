@@ -108,6 +108,7 @@
 				"!packages/authn/src/testing.ts",
 				"!packages/analytics/src/openpanel.ts",
 				"!packages/error-tracking/src/sentry.ts",
+				"!packages/error-tracking/src/sentry-browser.ts",
 				"!packages/feature-flags-browser/src/origins.ts",
 				"!packages/feature-flags-browser/src/flipt.ts",
 				"!packages/feature-flags-browser/src/launch-darkly.ts",

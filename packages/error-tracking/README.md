@@ -10,15 +10,16 @@ pnpm add @n8io/baseline-error-tracking
 
 ## Guarantees
 
-| You get                         | How                                                                                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Report by logging**           | Wired to `loggerErrorListen`, every error logged at error or fatal is reported. Callers keep calling `logger.error`.                                   |
-| **No message, ever**            | The report is built from the logger's safe shape: class names, stack frames, cause chain, `code` and `constraint`. The error itself is never sent.     |
-| **Linked to its trace**         | Inside an active span, the report carries its trace id and span id.                                                                                    |
-| **Never in the way**            | `report` returns at once and never throws. Each send times out after 5 s; `close()` waits about 2 s at most for the reports in flight.                 |
-| **Only what a report needs**    | An allowlist drops anything else the SDK adds, such as the host name. Nothing global is installed: no process handler, module hook or tracer provider. |
-| **A wrong DSN fails at boot**   | A `dsn` that is not a valid DSN throws, so a typo does not look like a working setup.                                                                  |
-| **Swap the vendor in one line** | `ErrorTracking` names no vendor: a new `errorTracking<Vendor>Create` adapter here and one line in the Project, and callers do not change.              |
+| You get                         | How                                                                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Report by logging**           | Wired to `loggerErrorListen`, every error logged at error or fatal is reported. Callers keep calling `logger.error`.                                       |
+| **No message, ever**            | The report is built from the logger's safe shape: class names, stack frames, cause chain, `code` and `constraint`. The error itself is never sent.         |
+| **Linked to its trace**         | Inside an active span, the report carries its trace id and span id.                                                                                        |
+| **Never in the way**            | `report` returns at once and never throws. Each send times out after 5 s; `close()` waits about 2 s at most for the reports in flight.                     |
+| **Errors in the page too**      | A browser client reports what breaks in the page, with the last clicks and requests, through a route on your own origin that an ad blocker does not block. |
+| **Only what a report needs**    | An allowlist drops anything else the SDK adds, such as the host name. Nothing global is installed: no process handler, module hook or tracer provider.     |
+| **A wrong DSN fails at boot**   | A `dsn` that is not a valid DSN throws, so a typo does not look like a working setup.                                                                      |
+| **Swap the vendor in one line** | `ErrorTracking` names no vendor: a new `errorTracking<Vendor>Create` adapter here and one line in the Project, and callers do not change.                  |
 
 ## Example
 
@@ -40,16 +41,39 @@ if (ENV.SENTRY_DSN) {
 }
 ```
 
+### Errors in the browser
+
+The page posts to your own Server, which holds the DSN and sends each report on:
+
+```ts
+// The Server, on a rate-limited route: anyone can post to it.
+import { errorTrackingSentryRelayCreate } from "@n8io/baseline-error-tracking/sentry";
+
+const relay = errorTrackingSentryRelayCreate({ dsn, environment });
+app.post("/error-reports", rateLimit, bodyLimit, (c) => relay(c.req.raw));
+```
+
+```ts
+// The page, loaded with import() so it adds nothing to the first script.
+import { errorTrackingSentryBrowserCreate } from "@n8io/baseline-error-tracking/sentry-browser";
+
+errorTrackingSentryBrowserCreate({ path: "/error-reports" });
+```
+
+The relay trusts nothing the page sends. It builds each report anew from class names, stack frames, the page's path, the browser's User-Agent and the last clicks, page changes and requests. A message, a typed value, a query and the person's IP address never leave your Server, and a part of a path that may be an id becomes `:id`.
+
 Sentry has its own entry, `@n8io/baseline-error-tracking/sentry`; the root exports only `ErrorTracking`. Without `SENTRY_DSN`, nothing is reported and errors are only logged; with it, `close` runs as a shutdown step. There is no stand-in: with no DSN, the Project skips the connection. Code that reports takes an `ErrorTracking`, so its tests pass one (`report`, `close` and `Symbol.asyncDispose`) that records what it was handed. A test of the wiring points `dsn` at a local HTTP server, as the Template's `src/error-tracking-open.test.ts` does; no account or network needed.
 
 ## Reference
 
 <details><summary><b>Exports</b></summary>
 
-| Export                                                                                                                           | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ErrorTracking`                                                                                                                  | `report(error)` and `close()`; `await using` calls `close()` when its block ends. `report` never throws: a report that cannot be sent is dropped, and one Sentry refuses is logged at warn. Nothing is sent after `close()`.                                                                                                                                                                                                                                                                                                           |
-| `@n8io/baseline-error-tracking/sentry`: `errorTrackingSentryCreate({ dsn, environment, vendor? })`, `ErrorTrackingSentryOptions` | Reports to Sentry's ingestion API with `@sentry/core`'s `ServerRuntimeClient` and `fetch`, with a 5 s timeout per send. `vendor` takes Sentry's own `release`, `dist` and `sampleRate`, outside the contract; its type is not exported, so write the object inline in the Project's wiring file. It throws on a `dsn` that is not a Sentry DSN or a `vendor` key it would ignore. The report is built from `loggerErrSerialize`, the logger's safe shape; `code` and `constraint` become the `error.code` and `error.constraint` tags. |
+| Export                                                                                                                                                                 | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ErrorTracking`                                                                                                                                                        | `report(error)` and `close()`; `await using` calls `close()` when its block ends. `report` never throws: a report that cannot be sent is dropped, and one Sentry refuses is logged at warn. Nothing is sent after `close()`.                                                                                                                                                                                                                                                                                                           |
+| `@n8io/baseline-error-tracking/sentry`: `errorTrackingSentryCreate({ dsn, environment, vendor? })`, `ErrorTrackingSentryOptions`                                       | Reports to Sentry's ingestion API with `@sentry/core`'s `ServerRuntimeClient` and `fetch`, with a 5 s timeout per send. `vendor` takes Sentry's own `release`, `dist` and `sampleRate`, outside the contract; its type is not exported, so write the object inline in the Project's wiring file. It throws on a `dsn` that is not a Sentry DSN or a `vendor` key it would ignore. The report is built from `loggerErrSerialize`, the logger's safe shape; `code` and `constraint` become the `error.code` and `error.constraint` tags. |
+| `@n8io/baseline-error-tracking/sentry`: `errorTrackingSentryRelayCreate({ dsn, environment, logger? })`, `ErrorTrackingSentryRelay`, `ErrorTrackingSentryRelayOptions` | Returns `(request) => Promise<Response>` for the route the page posts to. It answers 400 to what holds no error, 502 when Sentry cannot be reached, else Sentry's own status and rate-limit headers, so the page's client slows down when told to. It never throws once created, and throws on a `dsn` that is not a Sentry DSN.                                                                                                                                                                                                       |
+| `@n8io/baseline-error-tracking/sentry-browser`: `errorTrackingSentryBrowserCreate({ path })`, `ErrorTrackingSentryBrowserOptions`                                      | Reports the page's uncaught errors, unhandled rejections and whatever `report` is handed, with `@sentry/browser` (an optional peer). Errors only: no tracing, sessions or screen recordings. A click is named by its element's tag, id and type, never its text.                                                                                                                                                                                                                                                                       |
 
 </details>
 
@@ -61,13 +85,13 @@ Sentry has its own entry, `@n8io/baseline-error-tracking/sentry`; the root expor
 
 <details><summary><b>In the Template</b></summary>
 
-`src/error-tracking-open.ts` does the wiring in the Example and, with a DSN, adds a shutdown step named `error tracking`. `SENTRY_DSN` is optional: without it, nothing is reported, and errors are still logged. `pnpm piece-remove error-tracking` deletes the piece.
+`src/error-tracking-open.ts` does the wiring in the Example, and `src/error-tracking-browser-open.ts` the browser's. With a DSN, the first adds a shutdown step named `error tracking`. `SENTRY_DSN` is optional: without it, nothing is reported, and errors are still logged. `pnpm piece-remove error-tracking` deletes the piece.
 
 </details>
 
 <details><summary><b>Mutation score</b></summary>
 
-`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/error-tracking-*.ts` (the report and its exceptions, the field allowlist, the send, the vendor-key check and the client wiring) with the Package's tests and fails below a **floor of 90%**. The score today is 95.76% (113 killed, 5 survived of 118 mutants). The survivors are equivalent: in the exceptions, `at.stack ?? ""` mutated to another string that has no stack frame line parses to no frames, as the empty string does; in the send, a string body is the same text with or without `.slice()`, so the `typeof` check only picks between two equal copies; in the wiring, `integrations: []` and `client.init()` change nothing a report can show, since the client built here installs no default integrations and sends without `init()` (it is kept as the SDK's documented setup step). Raise the floor as tests allow; never lower it to pass. CI runs it for every Package.
+`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/error-tracking-*.ts` (the report and its exceptions, the field allowlist, the send, the vendor-key check, the page's client, the relay and what it lets through) with the Package's tests and fails below a **floor of 90%**. The score today is 94.02% (440 killed, 28 survived of 468 mutants). Eight survivors are in the page's client, which hands settings to `@sentry/browser` that a test page shows no effect of. Most others change nothing a report can show, such as a fallback text that is dropped either way. Raise the floor as tests allow; never lower it to pass. CI runs it for every Package.
 
 </details>
 

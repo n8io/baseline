@@ -22,6 +22,7 @@
 	"@opentelemetry/sdk-metrics": "OpenTelemetry metrics SDK; pinned exactly, as OpenTelemetry's packages must match each other (telemetry)",
 	"@opentelemetry/sdk-node": "OpenTelemetry Node SDK; pinned exactly, as OpenTelemetry's packages must match each other (telemetry)",
 	"@opentelemetry/sdk-trace": "OpenTelemetry tracing SDK; pinned exactly, as OpenTelemetry's packages must match each other (telemetry)",
+	"@sentry/browser": "Sentry's browser SDK, optional peer of the browser adapter (error-tracking)",
 	"@sentry/core": "reports errors to Sentry (error-tracking)",
 	"@standard-schema/spec": "the schema type callers pass, from any schema library (cache, feature-flags, queue)",
 	"@types/pg": "types for the pg client a caller passes (postgres)",

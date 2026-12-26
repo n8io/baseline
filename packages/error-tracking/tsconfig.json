@@ -2,7 +2,8 @@
 	"extends": "../../tsconfig.json",
 	"compilerOptions": {
 		"declaration": true,
-		"isolatedDeclarations": true
+		"isolatedDeclarations": true,
+		"lib": ["dom", "esnext"]
 	},
 	"include": ["src"]
 }
