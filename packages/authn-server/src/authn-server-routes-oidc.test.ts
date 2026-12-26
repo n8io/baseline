@@ -289,7 +289,9 @@ describe("OIDC bearer tokens", () => {
 	])(
 		"answers 500, not 401, when the provider's JWKS %s",
 		async (_, breakJwks) => {
-			const { app } = await authnServerTestAppCreate(oidcOptions, errorLogger);
+			const { app } = await authnServerTestAppCreate(oidcOptions, {
+				errorLogger,
+			});
 			const token = await provider.accessToken();
 			breakJwks();
 			const res = await app.request(
@@ -380,7 +382,9 @@ describe("OIDC refresh", () => {
 		const { app: signedInAt } = await authnServerTestAppCreate(oidcOptions);
 		const { jar } = await signIn(signedInAt);
 		// Another Server has not fetched the provider's key set yet, so verifying the new token does.
-		const { app } = await authnServerTestAppCreate(oidcOptions, errorLogger);
+		const { app } = await authnServerTestAppCreate(oidcOptions, {
+			errorLogger,
+		});
 		provider.options.jwksFails = true;
 		const res = await refreshGet({ app, jar, query: "?returnTo=%2Ffoos" });
 
@@ -409,7 +413,9 @@ describe("OIDC refresh", () => {
 		"answers 500 rather than signing out when the provider %s",
 		async (_, breakProvider) => {
 			accessNearlySpent();
-			const { app } = await authnServerTestAppCreate(oidcOptions, errorLogger);
+			const { app } = await authnServerTestAppCreate(oidcOptions, {
+				errorLogger,
+			});
 			const { jar } = await signIn(app);
 			breakProvider();
 			const res = await refreshGet({ app, jar, query: "?returnTo=%2Ffoos" });
@@ -550,7 +556,9 @@ describe("OIDC sign-in, edges", () => {
 	});
 
 	it("answers 500, not a failure page, when the provider cannot be reached for the code", async () => {
-		const { app } = await authnServerTestAppCreate(oidcOptions, errorLogger);
+		const { app } = await authnServerTestAppCreate(oidcOptions, {
+			errorLogger,
+		});
 		const { authorizeUrl, jar } = await signInStart(app);
 		const state = new URL(authorizeUrl).searchParams.get("state") ?? "";
 		const code = provider.authorize(authorizeUrl);

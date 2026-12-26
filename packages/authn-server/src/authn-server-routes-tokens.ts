@@ -1,4 +1,8 @@
-import type { AuthnState, AuthnTokens } from "@n8io/baseline-authn/adapter";
+import type {
+	AuthnState,
+	AuthnTokens,
+	AuthnVerified,
+} from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 import {
 	authnServerCookieClear,
@@ -7,9 +11,10 @@ import {
 
 /**
  * Writes the refresh cookie, then verifies the access token and writes the access cookie;
- * returns its expiry, or `undefined` when it does not verify. The refresh cookie goes first: the
+ * returns what verifying found. The refresh cookie goes first: the
  * provider may already have rotated it, so it must survive a verify that throws (an outage).
- * No refresh token clears the old one, so a new sign-in never inherits another's.
+ * No refresh token clears the old one, so a new sign-in never inherits another's. A person the
+ * app turned away keeps neither cookie.
  */
 export const authnServerRoutesTokensStore = async ({
 	authn,
@@ -19,7 +24,7 @@ export const authnServerRoutesTokensStore = async ({
 	authn: AuthnState;
 	c: Context;
 	tokens: AuthnTokens;
-}): Promise<number | undefined> => {
+}): Promise<AuthnVerified> => {
 	if (tokens.refreshToken === undefined) authnServerCookieClear(c, "refresh");
 	else
 		await authnServerCookieSet({
@@ -29,12 +34,16 @@ export const authnServerRoutesTokensStore = async ({
 			value: tokens.refreshToken,
 		});
 	const verified = await authn.verify(tokens.accessToken);
-	if (verified.status !== "valid") return undefined;
+	if (verified.status === "refused") {
+		authnServerCookieClear(c, "access");
+		authnServerCookieClear(c, "refresh");
+	}
+	if (verified.status !== "valid") return verified;
 	await authnServerCookieSet({
 		c,
 		key: authn.cookieKey,
 		name: "access",
 		value: tokens.accessToken,
 	});
-	return verified.expiresAt;
+	return verified;
 };

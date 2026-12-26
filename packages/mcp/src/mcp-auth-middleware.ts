@@ -31,7 +31,8 @@ const bearerFrom = (header: string | undefined): string | undefined =>
  * Guards the MCP endpoint. A missing token gets 401 with `WWW-Authenticate: Bearer
  * resource_metadata="<url>"`; a token that is malformed, expired or minted for another audience
  * gets 401 with `error="invalid_token"` too; a valid token without every required scope gets 403
- * with `error="insufficient_scope"`. A valid token sets `c.var.mcpActor`. The token is read once
+ * with `error="insufficient_scope"`; a person the app's `actorLookup` turned away gets 403
+ * `access_denied` with no challenge. A valid token sets `c.var.mcpActor`. The token is read once
  * and never stored, logged or sent anywhere: a tool runs its Use case in process as that Actor. A
  * sign-in provider outage is not a bad token and rejects. Throws a `TypeError` for rules that
  * `mcpAuthRulesCheck` refuses.
@@ -53,6 +54,10 @@ export const mcpAuthMiddlewareCreate = ({
 		const token = bearerFrom(c.req.header("Authorization"));
 		const verified =
 			token === undefined ? undefined : await state.verify(token);
+		// Signing in again cannot help this person, so no challenge asks the client to.
+		if (verified?.status === "refused") {
+			return c.json({ error: "access_denied" }, 403);
+		}
 		if (verified?.status !== "valid") {
 			return c.json(
 				{ error: token === undefined ? "unauthorized" : "invalid_token" },

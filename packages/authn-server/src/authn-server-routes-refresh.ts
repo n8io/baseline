@@ -28,9 +28,9 @@ const refreshRun = async (
 	if (refreshToken === undefined || refreshToken === "invalid")
 		return undefined;
 	const tokens = await authn.issuer.tokensRefresh(refreshToken);
-	return tokens === undefined
-		? undefined
-		: authnServerRoutesTokensStore({ c, authn, tokens });
+	if (tokens === undefined) return undefined;
+	const stored = await authnServerRoutesTokensStore({ c, authn, tokens });
+	return stored.status === "valid" ? stored.expiresAt : undefined;
 };
 
 /** A browser says so when another site, or another subdomain, caused the request. */

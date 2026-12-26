@@ -58,13 +58,31 @@ A route test builds its own app with `authnTestBearerCreate` from `@n8io/baselin
 
 <details><summary><b>Exports</b></summary>
 
-| Export                                                                           | Does                                                                                                                                                                                                                                                                            |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `authnServerMiddlewareCreate(authn, { source })`, `AuthnServerMiddlewareOptions` | Sets `c.var.actor` and `c.var.authnExpiresAt` from a `"bearer"` token (API) or the `"cookie"` sign-in (pages). A missing token stays anonymous; an invalid one is a 401 or a redirect to sign-in. Throws a `TypeError` on a `source` that is neither `"bearer"` nor `"cookie"`. |
-| `authnServerRoutesCreate(authn)`                                                 | `/sign-in`, `/refresh` and `/sign-out`, plus `/callback` with an OIDC provider or `POST /token` with the memory issuer. Mount them at `/auth` and nowhere else: the middleware, cookie paths and page helpers name `/auth`. See Routes and cookies.                             |
-| `authnServerActorRequire(c)`                                                     | The signed-in Actor of an API request, else it throws `AuthnRequiredError` (401). `httpErrorHandle` from `@n8io/baseline-http` turns it into a problem body.                                                                                                                    |
+| Export                                                                                                         | Does                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `authnServerMiddlewareCreate(authn, { source })`, `AuthnServerMiddlewareOptions`                               | Sets `c.var.actor` and `c.var.authnExpiresAt` from a `"bearer"` token (API) or the `"cookie"` sign-in (pages). A missing token stays anonymous; an invalid one is a 401 or a redirect to sign-in. Throws a `TypeError` on a `source` that is neither `"bearer"` nor `"cookie"`. |
+| `authnServerRoutesCreate(authn, { refusedRespond }?)`, `AuthnServerRoutesOptions`, `AuthnServerRefusedRespond` | `/sign-in`, `/refresh` and `/sign-out`, plus `/callback` with an OIDC provider or `POST /token` with the memory issuer. Mount them at `/auth` and nowhere else: the middleware, cookie paths and page helpers name `/auth`. See Routes and cookies, and Turning a person away.  |
+| `authnServerActorRequire(c)`                                                                                   | The signed-in Actor of an API request, else it throws `AuthnRequiredError` (401). `httpErrorHandle` from `@n8io/baseline-http` turns it into a problem body.                                                                                                                    |
 
 Each function throws a `TypeError` for an `authn` that `authnCreate` did not return.
+
+</details>
+
+<details><summary><b>Turning a person away</b></summary>
+
+When the app's `actorLookup` (`@n8io/baseline-authn`) returns `{ refused: reason }`, the sign-in ends without cookies. `refusedRespond` answers the browser, with the reason and the page the person asked for:
+
+```ts
+const routes = authnServerRoutesCreate(authn, {
+	refusedRespond: (c, { reason }) => c.html(noAccessPage(reason), 403), // your page: say what to do next
+});
+app.route("/auth", routes);
+```
+
+- Build the Response with `c`, whose headers clear the cookies. It may redirect to a page of the app, as long as that page needs no Actor.
+- Without it, the person sees the "sign-in failed" page (403).
+- A person turned away while signed in loses the cookies and goes to sign-in, which ends the same way.
+- The API answers 403 `AuthnRefused`, not 401, because signing in again would not help.
 
 </details>
 

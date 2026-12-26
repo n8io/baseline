@@ -5,6 +5,7 @@ import {
 } from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 import { z } from "zod";
+import type { AuthnServerRefusedRespond } from "./authn-server-refused-respond.ts";
 import { authnServerRoutesTokensStore } from "./authn-server-routes-tokens.ts";
 
 const MemorySignIn = z.object({
@@ -16,10 +17,12 @@ export const authnServerRoutesMemorySignIn = async ({
 	authn,
 	c,
 	issuer,
+	refusedRespond,
 }: {
 	authn: AuthnState;
 	c: Context;
 	issuer: AuthnMemoryIssuer;
+	refusedRespond: AuthnServerRefusedRespond;
 }): Promise<Response> => {
 	const form = MemorySignIn.safeParse(await c.req.parseBody());
 	const user =
@@ -30,14 +33,17 @@ export const authnServerRoutesMemorySignIn = async ({
 		kind: "user",
 		scopes: user.scopes,
 	});
-	if (
-		(await authnServerRoutesTokensStore({ c, authn, tokens })) === undefined
-	) {
+	const returnTo = authnReturnToSafe(form.data.returnTo);
+	const stored = await authnServerRoutesTokensStore({ c, authn, tokens });
+	if (stored.status === "refused") {
+		return refusedRespond(c, { reason: stored.reason, returnTo });
+	}
+	if (stored.status !== "valid") {
 		throw new TypeError(
-			"authn: actorFromClaims or actorLookup refused a memory issuer token",
+			"authn: actorFromClaims rejected a memory issuer token",
 		);
 	}
-	return c.redirect(authnReturnToSafe(form.data.returnTo), 302);
+	return c.redirect(returnTo, 302);
 };
 
 const TokenRequest = z.object({

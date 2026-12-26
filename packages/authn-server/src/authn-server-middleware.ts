@@ -1,6 +1,7 @@
 import type { Actor, Authn } from "@n8io/baseline-authn";
 import {
 	AuthnInvalidError,
+	AuthnRefusedError,
 	type AuthnState,
 	type AuthnVerified,
 	authnRequestUrlIsData,
@@ -65,6 +66,7 @@ const bearerMiddleware =
 		const verified = match?.[1]
 			? await authn.verify(match[1])
 			: ({ status: "invalid" } as const);
+		if (verified.status === "refused") throw new AuthnRefusedError();
 		if (verified.status !== "valid") throw new AuthnInvalidError();
 		authnSignedIn(c, verified);
 		return next();
@@ -101,7 +103,8 @@ const cookieMiddleware =
 			token === "invalid"
 				? ({ status: "invalid" } as const)
 				: await authn.verify(token);
-		if (verified.status === "invalid") {
+		// A refused person signs in again, and the end of that sign-in tells them why.
+		if (verified.status === "invalid" || verified.status === "refused") {
 			authnServerCookieClear(c, "access");
 			authnServerCookieClear(c, "refresh");
 			return authnPageRedirect(c, "/auth/sign-in");
@@ -122,7 +125,8 @@ export type AuthnServerMiddlewareOptions = {
 /**
  * Sets `c.var.actor` and `c.var.authnExpiresAt`, or leaves them `undefined` when no token is
  * sent; it never rejects a missing token. A present but invalid token is never anonymous:
- * `"bearer"` throws `AuthnInvalidError` (401), `"cookie"` clears the cookies and redirects to
+ * `"bearer"` throws `AuthnInvalidError` (401), or
+ * `AuthnRefusedError` (403) for a person `actorLookup` turned away; `"cookie"` clears the cookies and redirects to
  * sign-in. Any other `source` throws a `TypeError`. A page GET with an expiring cookie token redirects to `/auth/refresh` first.
  */
 export const authnServerMiddlewareCreate = (

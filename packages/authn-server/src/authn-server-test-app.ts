@@ -9,6 +9,7 @@ import { type Context, Hono } from "hono";
 import { except } from "hono/combine";
 import { authnServerTestMemoryOptions } from "./authn-server-test-helpers.ts";
 import {
+	type AuthnServerRefusedRespond,
 	authnServerActorRequire,
 	authnServerMiddlewareCreate,
 	authnServerRoutesCreate,
@@ -17,7 +18,13 @@ import {
 /** Wires authn the way `src/server.ts` does, with one API route and one page route. `errorLogger` takes what the error handler logs for a 500. */
 export const authnServerTestAppCreate = async (
 	options: AuthnOptions = authnServerTestMemoryOptions,
-	errorLogger: Pick<Logger, "error"> | null = null,
+	{
+		errorLogger = null,
+		refusedRespond = null,
+	}: {
+		errorLogger?: Pick<Logger, "error"> | null;
+		refusedRespond?: AuthnServerRefusedRespond | null;
+	} = {},
 ): Promise<{ app: Hono; authn: Authn }> => {
 	const authn = await authnCreate(options);
 	const app = new Hono();
@@ -33,7 +40,7 @@ export const authnServerTestAppCreate = async (
 		"/api/v1/*",
 		authnServerMiddlewareCreate(authn, { source: "bearer" }),
 	);
-	app.route("/auth", authnServerRoutesCreate(authn));
+	app.route("/auth", authnServerRoutesCreate(authn, { refusedRespond }));
 	app.get("/api/v1/me", (c) => c.json(authnServerActorRequire(c)));
 	app.get("/api/v1/whoami", (c) => c.json({ actor: c.var.actor ?? null }));
 	const page = (c: Context): Response =>

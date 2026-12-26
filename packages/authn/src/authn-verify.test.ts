@@ -139,12 +139,15 @@ describe("authnVerifyCreate", () => {
 			});
 		});
 
-		it("refuses the token when the lookup finds nobody", async () => {
+		it("passes on the reason when the lookup turns the person away", async () => {
 			const verified = await verifyCreate(
-				optionsCreate({ actorLookup: async () => null }),
+				optionsCreate({ actorLookup: async () => ({ refused: "no-account" }) }),
 			)(await tokenSign());
 
-			expect(verified).toStrictEqual({ status: "invalid" });
+			expect(verified).toStrictEqual({
+				reason: "no-account",
+				status: "refused",
+			});
 		});
 
 		it("rejects when the lookup throws, because an outage is not a bad token", async () => {
