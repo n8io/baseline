@@ -67,11 +67,15 @@ const varlockLoad = (
 };
 
 // A value of the right type for every item .env.production fetches from Infisical, as a runner
-// that syncs the Infisical project into its own secret store sets them.
+// that syncs the Infisical project into its own secret store sets them. An optional item needs no line in
+// .env.test: it gets a URL, which is text too. One of another type, such as a number, needs its line.
 const productionSet = () => {
 	const values = parseEnv(fileRead(".env.test"));
 	return Object.fromEntries(
-		keys(".env.production").map((key) => [key, values[key]]),
+		keys(".env.production").map((key) => [
+			key,
+			values[key] ?? "https://production.example.com",
+		]),
 	);
 };
 
@@ -108,9 +112,9 @@ describe("env files", () => {
 
 	// No Infisical identity in either test, so Infisical cannot be asked.
 	it("load production with no Infisical identity when every reference is already set", () => {
-		const set = productionSet();
-		expect(Object.values(set)).not.toContain(undefined);
-		const { status, stderr, stdout } = varlockLoad("production", { set });
+		const { status, stderr, stdout } = varlockLoad("production", {
+			set: productionSet(),
+		});
 		expect({ status, stderr, stdout }).toMatchObject({ status: 0 });
 	});
 
@@ -142,6 +146,7 @@ describe("env files", () => {
 		);
 	});
 
+	// `allowMissing=true` is for an optional item: with no secret in Infisical it stays unset.
 	// Shows only the text before "=", never a value.
 	it("give production only infisical() references", () => {
 		const notReferences = fileRead(".env.production")
@@ -149,10 +154,21 @@ describe("env files", () => {
 			.map((line) => line.trim())
 			.filter((line) => line !== "" && !line.startsWith("#"))
 			.filter(
-				(line) => !/^[A-Z][A-Z0-9_]*=infisical\((?:"[^"]+")?\)$/.test(line),
+				(line) =>
+					!/^[A-Z][A-Z0-9_]*=infisical\((?:"[^"]+")?(?:(?:(?<="), )?allowMissing=true)?\)$/.test(
+						line,
+					),
 			)
 			.map((line) => line.split("=")[0]);
 		expect(notReferences).toEqual([]);
+	});
+
+	// Vite reads .env.production as it builds and knows no infisical(): it would write the reference
+	// itself into the page. Set a VITE_ variable where the build runs instead.
+	it("give production no VITE_ variable", () => {
+		expect(
+			keys(".env.production").filter((key) => key.startsWith("VITE_")),
+		).toEqual([]);
 	});
 
 	// CACHE_URL and REDIS_HOST_PORT go with the Redis piece.
