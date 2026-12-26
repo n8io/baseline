@@ -200,6 +200,21 @@
 			}
 		},
 		{
+			"includes": ["src/domain/**", "!**/*.test.ts", "!**/*.test.tsx"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": ["$A24", "$A9", "$A19", "$A2-shared"]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
 			"includes": [
 				"src/contexts/*/application/**",
 				"!**/*.test.ts",

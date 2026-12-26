@@ -419,6 +419,9 @@ const layerOf = (p: string): string | undefined =>
 const testIs = (p: string): boolean => /\.test\.tsx?$/.test(p);
 // A context's testing/ folder: helpers its tests share. Production code never imports it (A24).
 const testingIs = (p: string): boolean => layerOf(p) === "testing";
+// src/domain/: pure code the domain/ of several contexts share.
+const sharedDomainIs = (p: string): boolean =>
+	p.startsWith("src/domain/") && !testIs(p);
 // A wiring file: the one place per piece that names a vendor.
 const openFileIs = (p: string): boolean => /^src\/[a-z-]+-open\.ts$/.test(p);
 // application/ holds the Use cases and ports.ts, the ports they take.
@@ -695,22 +698,23 @@ const scopeOf = (p: string): string | undefined => {
 	return scope ? camel(scope) : undefined;
 };
 
-// The names a file imports as values from its own context's domain/ or entry.
+// The names a file imports as values from its own context's domain/ or entry, or from src/domain/.
 const sharedSchemaNames = (f: ArchitectureFile): string[] => {
 	const context = contextOf(f.path);
 	const names: string[] = [];
 	for (const m of f.source.matchAll(
 		/^import\s+\{([^}]*)\}\s*from\s*["']([^"']+)["']/gm,
 	)) {
+		const target = importTarget(f.path, m[2] ?? "");
 		const parts = sameContextParts(
-			{
-				specifier: m[2] ?? "",
-				target: importTarget(f.path, m[2] ?? ""),
-				typeOnly: false,
-			},
+			{ specifier: m[2] ?? "", target, typeOnly: false },
 			context,
 		);
-		if (parts && (parts[0] === "domain" || parts.join("/") === "index.ts")) {
+		if (
+			parts?.[0] === "domain" ||
+			parts?.join("/") === "index.ts" ||
+			target?.startsWith("src/domain/")
+		) {
 			for (const part of (m[1] ?? "").split(",")) {
 				if (/^\s*type\s/.test(part)) continue;
 				const name = part
@@ -724,7 +728,7 @@ const sharedSchemaNames = (f: ArchitectureFile): string[] => {
 	return names;
 };
 
-// The functions a context's domain/ exports: its model functions and domain services.
+// The functions a context's domain/ and src/domain/ export: its model functions and domain services.
 const domainFunctionNames = (
 	files: ArchitectureFile[],
 	context: string,
@@ -733,9 +737,10 @@ const domainFunctionNames = (
 		files
 			.filter(
 				(f) =>
-					contextOf(f.path) === context &&
-					layerOf(f.path) === "domain" &&
-					!testIs(f.path),
+					sharedDomainIs(f.path) ||
+					(contextOf(f.path) === context &&
+						layerOf(f.path) === "domain" &&
+						!testIs(f.path)),
 			)
 			.flatMap((f) =>
 				[...f.source.matchAll(exportedFunction)].map((m) => m[1] ?? m[2] ?? ""),
@@ -1158,8 +1163,9 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 		files
 			.filter(
 				(f) =>
-					["domain", "application"].includes(layerOf(f.path) ?? "") &&
-					!testIs(f.path),
+					sharedDomainIs(f.path) ||
+					(["domain", "application"].includes(layerOf(f.path) ?? "") &&
+						!testIs(f.path)),
 			)
 			.flatMap((f) => {
 				const blank = (c: string) => c.replace(/[^\n]/g, " ");
@@ -1168,7 +1174,8 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 					(c) => (c.startsWith("/") ? c : blank(c)),
 				);
 				const code = noStrings.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, blank);
-				const kind = layerOf(f.path) === "domain" ? "domain/ file" : "Use case";
+				const kind =
+					layerOf(f.path) === "application" ? "Use case" : "domain/ file";
 				const lines = noStrings.split("\n");
 				return [
 					...code.matchAll(

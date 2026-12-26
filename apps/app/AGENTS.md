@@ -76,7 +76,7 @@ One context per business area, holding its Models (context-create.md).
 - Up to two positional inputs (the second strongly coupled, maybe optional); three or more take one typed object (`queueScheduleCreate({ cron, name, run })`), whose optional fields are `?: T | null`. A callback whose shape a library fixes takes a `biome-ignore` naming the library. Test helpers are exempt.
 - A read across contexts goes through an ACL in `adapters/outbound/`. A reaction is an Event.
 - UI pages live in `src/ui/`. They import contexts only through `index.ts`.
-- `domain/` imports only itself, Zod, `src/{id-schema,sort-list}.ts`, the result Package, authn and id types (A2).
+- `domain/` imports only itself, `src/domain/`, Zod, `src/{id-schema,sort-list}.ts`, the result Package, authn and id types (A2).
 - A Use case reads the clock port, never `new Date()` or `Date.now()` (A26).
 - Inside a transaction a Use case calls only the clock on its ports; every other port waits until it returns (A37).
 - Use cases return `err()`; they and `domain/` never throw or catch (A27), but for a bug under `// unreachable:` (data.md).

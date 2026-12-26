@@ -33,6 +33,7 @@ Read when adding a bounded context, a Model, a Seed, or a model function or Use 
 - Language: the context's own `CONTEXT.md`, as a link or a path. Run `pnpm format` after editing the map: `pnpm check` fails on an unaligned table.
 - A relationship row names the downstream context, the upstream it depends on, and how: `ACL` (it reads the upstream through an anti-corruption layer), `Domain events` (it handles the upstream's), or both. Both go through the upstream's Public contract. The Shared kernel needs no row.
 - A file in a context uses its own terms and `CONTEXT.md`'s. Another context's term is a `glossary-check` hit, except in the `adapters/` of a context downstream of it, anywhere in a context with an ACL to it, and where the context's own `CONTEXT.md` uses the term. An `_Avoid_` alias written capitalized (`DTO`) matches only as written; write a plain word in lower case (`service`).
+- When a word the Template lists under `_Avoid_` is a word of your business, define it as a term in your context's own `CONTEXT.md`: `glossary-check` then passes it in that context.
 
 ## What each flag writes
 
@@ -73,6 +74,10 @@ Each Model gets its own file (`domain/<model>.ts`, its schema, model functions),
 ## Model functions
 
 A Model changes only through its model functions, in `domain/<model>.ts` beside its schema. A model function is pure: it takes the Model and an input object holding the Actor and the time (`now` from the Use case's Clock), and returns `Result<Model, Error>`, so the check a change needs (a predicate such as `invoiceCanUpdate`) cannot be skipped. A new Model comes from `<model>New`, because `<model>Create` is its Use case; it returns the Model itself when nothing can refuse it (`invoiceNew`) and a `Result` when something can (`invoiceLineNew`, given the invoice it joins). A delete has no model function: its Use case checks the predicate (`invoiceCanDelete`). The Use case loads the Model, calls the model function, saves the value it returns and publishes; architecture rule A29 fails a Use case that builds or spreads the Model itself. When a model function shares its Use case's verb (`invoiceLineCustomerAssign`), the Use case file imports it with `as <verb>Model function`. A test of `domain/<model>.ts` covers only what no Use case test does.
+
+## Code several contexts share
+
+A function or schema that more than one context's `domain/` needs, such as `moneyRound`, goes in `src/domain/<name>.ts` (`src/domain/money.ts`), with its test beside it. It is as pure as a context's `domain/`: it imports nothing of a context (A2) and never throws or catches (A27), and an adapter does not call its functions (A3, A4). A Model never goes there: it belongs to one context, and another reads it through an ACL ([acl.md](acl.md)). Move code there when a second context needs it, not before.
 
 ## What they never write
 
