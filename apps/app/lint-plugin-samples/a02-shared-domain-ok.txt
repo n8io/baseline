@@ -1,0 +1,20 @@
+// A2: a context's domain/, application/ and adapters/ import src/domain/, which imports the shared schemas
+// expect:
+// @file src/contexts/bar/domain/bar-total.ts
+import { moneyRound } from "../../../domain/money.ts";
+
+export const barTotal = (amount: number): number => moneyRound(amount);
+// @file src/contexts/bar/application/bar-get.ts
+import type { Money } from "../../../domain/money.ts";
+
+export const barGet = (money: Money): Money => money;
+// @file src/contexts/bar/adapters/outbound/bar-row.ts
+import type { Money } from "../../../../domain/money.ts";
+
+export const barRow = (money: Money): Money => money;
+// @file src/domain/money.ts
+import { textSchema } from "../text-schema.ts";
+
+export const moneySchema = textSchema;
+export type Money = number;
+export const moneyRound = (amount: number): Money => Math.round(amount);
