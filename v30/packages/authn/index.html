@@ -203,7 +203,7 @@
 <td>The memory issuer: its <code dir="auto">users</code>, <code dir="auto">clients</code> and <code dir="auto">accessTtlSeconds</code>, <code dir="auto">tokensCreate(actor)</code> and <code dir="auto">tokensRefresh(refreshToken)</code>.</td>
 </tr>
 <tr>
-<td><code dir="auto">AuthnOidcIssuer</code>, <code dir="auto">AuthnSignInFlow</code>, <code dir="auto">AuthnSignInStarted</code>, <code dir="auto">AuthnSignInFinished</code>, <code dir="auto">AuthnRevoked</code></td>
+<td><code dir="auto">AuthnOidcIssuer</code>, <code dir="auto">AuthnSignInFlow</code>, <code dir="auto">AuthnSignInPrompt</code>, <code dir="auto">AuthnSignInStarted</code>, <code dir="auto">AuthnSignInFinished</code>, <code dir="auto">AuthnRevoked</code></td>
 <td>A discovered provider: <code dir="auto">signInStart(redirectUri)</code> (PKCE, <code dir="auto">state</code>, <code dir="auto">nonce</code>), <code dir="auto">signInFinish({ callbackUrl, flow })</code>, <code dir="auto">tokensRefresh</code>, <code dir="auto">refreshTokenRevoke</code> and <code dir="auto">signOutUrl</code>. A refusal is a result; an outage rejects.</td>
 </tr>
 <tr>
