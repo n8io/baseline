@@ -42,6 +42,43 @@ One rule decides who sees which rows: `<model>ReadOwner(actor)` in `domain/<mode
 - A name is unique across owners: creating one that another person holds answers that it is taken. Change the unique index when that says too much.
 - Seeded rows belong to `dev-seed`, so in development Dev admin sees them and Dev user starts with an empty list.
 
+## A role that holds in one place
+
+Ms. Lee is an admin at one school and only a teacher at another. A scope cannot say that: it holds everywhere. Store who, which role and where together, one row each, as [Azure](https://learn.microsoft.com/en-us/azure/role-based-access-control/overview) and [Kubernetes](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) do. The context that owns the places owns the rows: `actorId`, `role` and `schoolId`, unique together.
+
+A context whose rows belong to a place reads the Actor's roles through its [anti-corruption layer](acl.md), and its rules take them as an input:
+
+```ts
+// src/contexts/lesson/domain/lesson.ts
+// The Actor's roles, one per school, read for this request.
+export type LessonSchoolRole = {
+	readonly role: "admin" | "teacher";
+	readonly schoolId: Id<"school">;
+};
+
+// Anyone with a role at the lesson's school may read it.
+export const lessonCanRead = (
+	lesson: Pick<Lesson, "schoolId">,
+	roles: readonly LessonSchoolRole[],
+): boolean => roles.some(({ schoolId }) => schoolId === lesson.schoolId);
+
+// Only an admin of the lesson's own school may change it.
+export const lessonCanUpdate = (
+	lesson: Pick<Lesson, "schoolId">,
+	roles: readonly LessonSchoolRole[],
+): boolean =>
+	roles.some(
+		({ role, schoolId }) => role === "admin" && schoolId === lesson.schoolId,
+	);
+```
+
+- The Use case reads the roles by `actor.id` and passes them to the rule. Keep them out of the token and the Actor, so a role taken away stops working on the next request.
+- Update and delete check the school on the stored row, never one the request names. Create has no row yet, so it checks the `schoolId` in its input. Moving a row to another school checks both.
+- List passes the Actor's school ids to the repository in place of `createdBy`, and no ids means no rows. Get answers another school's row with not found.
+- Giving someone a role is a Use case with a rule of its own: only an admin of that school may. Seed the first admin.
+- Test each rule with one Actor who is an admin at one school and a teacher at another.
+- When places nest or rows are shared one by one, look at an engine such as [OpenFGA](https://openfga.dev/docs/modeling/organization-context-authorization) before growing these rules.
+
 ## Actors that are not a person
 
 An Event handler, an anti-corruption layer and a Schedule call Use cases with an Actor they build themselves, `{ id: "invoice-schedule", kind: "client", scopes: [] }`. The Use case checks it like any other: one that reads rows people created holds `<model>:read`. Give it only the scopes that Use case's predicates need. Never hand it a list of every scope.
