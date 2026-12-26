@@ -24,6 +24,7 @@ const containersRead = (...format: string[]): string[] =>
 
 // The Template has no service with the `integration` profile, so its own CI never starts one. This adds one the way a
 // Project does, with the Redis image the root setup has already pulled, and runs the script as CI's integration job does.
+// It starts pnpm and varlock twice and a container once: 3 s on a free machine, past the 5 s default on a busy runner.
 it("in CI, services-up starts a service the Project added, healthy, and none of the Template's", async () => {
 	using folder = mkdtempDisposableSync(join(tmpdir(), "services-up-"));
 	const added = join(folder.path, "compose.added.yaml");
@@ -35,8 +36,8 @@ it("in CI, services-up starts a service the Project added, healthy, and none of 
     profiles: [integration]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 1s
-      retries: 15
+      start_interval: 100ms
+      start_period: 15s
 `,
 	);
 	using cleanup = new DisposableStack();
@@ -62,4 +63,4 @@ it("in CI, services-up starts a service the Project added, healthy, and none of 
 			'{{.Label "com.docker.compose.service"}} {{.Status}}',
 		),
 	).toEqual([expect.stringMatching(/^added Up .*\(healthy\)$/)]);
-});
+}, 20_000);
