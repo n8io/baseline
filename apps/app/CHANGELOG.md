@@ -1,5 +1,14 @@
 # app
 
+## 30.8.3
+
+### Patch Changes
+
+- 29dc218: A guide for offline pages, `docs/agents/offline.md`: a small service worker that shows the last saved copy of a page, forgets them at sign-out, and how to take it back (#1219).
+- de5ce73: `context-create.md` says how to name a Projection so that A23 passes, and where to keep a list of words that `glossary-check` must not read (#1214).
+- 60b97ec: A guide for a secret the app must read back, such as another service's password, `docs/agents/sealed-values.md`: encrypting it with Node's own AES-256-GCM, a table of its own, and changing the key (#1219).
+- 2492d93: `ui.md` says how a page and a context share a value, such as the longest name a form accepts (#1216).
+
 ## 30.8.2
 
 ### Patch Changes
