@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
 	agentDocsCommandsMissing,
@@ -12,6 +13,7 @@ import {
 import { pieceMarkersProblems } from "./scripts/pieces-markers.ts";
 import { pieceDevWorker } from "./scripts/pieces-removals.ts";
 import { pieceDevUi } from "./scripts/pieces-removals-ui.ts";
+import { unignoredFiles } from "./scripts/pieces-signs.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(
@@ -745,29 +747,19 @@ describe("node scripts", () => {
 // piece-remove cuts from a Piece's start line to its end line, so a start without its end, or two
 // blocks that cross (Biome's import and export sorting can do that), deletes the wrong code.
 describe("piece markers", () => {
-	const skipped = new Set([".git", ".react-router", "build", "node_modules"]);
-	const textFilesList = (dir: URL, prefix = ""): string[] =>
-		readdirSync(dir, { withFileTypes: true })
-			.filter((entry) => !skipped.has(entry.name))
-			.flatMap((entry) =>
-				entry.isDirectory()
-					? textFilesList(
-							new URL(`${entry.name}/`, dir),
-							`${prefix}${entry.name}/`,
-						)
-					: entry.name.endsWith(".md") || entry.name === "pnpm-lock.yaml"
-						? []
-						: [`${prefix}${entry.name}`],
-			);
 	const mark = (edge: "end" | "start", piece: string) =>
 		`// piece-${edge}: ${piece}`;
 
 	it("balance in every file of the app", () => {
-		const bad = textFilesList(appRoot).flatMap((path) =>
-			pieceMarkersProblems(readFileSync(new URL(path, appRoot), "utf8")).map(
-				(problem) => `${path}: ${problem}`,
-			),
-		);
+		const bad = unignoredFiles(fileURLToPath(appRoot))
+			.filter(
+				(path) => !path.endsWith(".md") && !path.endsWith("pnpm-lock.yaml"),
+			)
+			.flatMap((path) =>
+				pieceMarkersProblems(readFileSync(new URL(path, appRoot), "utf8")).map(
+					(problem) => `${path}: ${problem}`,
+				),
+			);
 		expect(bad).toEqual([]);
 	});
 
