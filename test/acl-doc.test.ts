@@ -20,7 +20,7 @@ import {
 	docBlocksFormatDrop,
 	docBlocksPatchedRead,
 	docBlocksRead,
-} from "./doc-blocks-read.ts";
+} from "./doc-blocks.ts";
 
 // apps/app/docs/agents/acl.md quotes the render test's invoice-line context. Each ts block
 // starts with `// <path>` and must appear in that file: in the second-context fixture's files when

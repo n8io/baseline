@@ -4,7 +4,7 @@ import {
 	docBlocksFormatDrop,
 	docBlocksPatchedRead,
 	docBlocksRead,
-} from "./doc-blocks-read.ts";
+} from "./doc-blocks.ts";
 
 // apps/app/docs/agents/child-list.md quotes render/second-context/child-list.patch, which the
 // render-and-test job applies to a generated quiz and then checks and tests. Each ts block starts
