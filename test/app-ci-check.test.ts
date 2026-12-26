@@ -19,4 +19,14 @@ describe("app-ci.yml check job", () => {
 		// actions/cache saves only when the whole job passes.
 		expect(cacheSteps.join("\n")).not.toContain("actions/cache@");
 	});
+
+	it("holds pnpm check to 30 s, or to the check-seconds a Project sets", () => {
+		const input = /\n {6}check-seconds:\n(?: {8}.*\n)+/.exec(workflow)?.[0];
+		const run = steps.find((step) => step.includes("pnpm check"));
+
+		expect(input).toContain("default: 30\n");
+		expect(input).toContain("type: number\n");
+		expect(run).toMatch(/CHECK_SECONDS: \$\{\{ inputs\.check-seconds \}\}/);
+		expect(run).toMatch(/timeout "\$\{CHECK_SECONDS\}s" pnpm check/);
+	});
 });

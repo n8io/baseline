@@ -19,6 +19,12 @@ on:
           the jobs check out the repository.
         default: ""
         type: string
+      check-seconds:
+        description: >-
+          The budget of `pnpm check`, in seconds. A Project whose check is clean but too large for
+          30 s sets its own, on purpose.
+        default: 30
+        type: number
       skip:
         description: >-
           true skips every job, and a skipped job satisfies a required check. baseline's own CI
@@ -112,10 +118,12 @@ jobs:
           path: node_modules/.cache/check/tsc.tsbuildinfo
           restore-keys: check-tsc-
       # CI enforces the budget on the command, the job limit is only a backstop.
-      - run: |
+      - env:
+          CHECK_SECONDS: ${{ inputs.check-seconds }}
+        run: |
           status=0
-          timeout 30s pnpm check || status=$?
-          if [ "$status" -eq 124 ]; then echo "::error::pnpm check went over its 30 s budget (AGENTS.md ## Verify) before it finished; what it printed above is not all it would report."; fi
+          timeout "${CHECK_SECONDS}s" pnpm check || status=$?
+          if [ "$status" -eq 124 ]; then echo "::error::pnpm check went over its $CHECK_SECONDS s budget (AGENTS.md ## Verify) before it finished; what it printed above is not all it would report. Make it faster, or set a new budget on purpose: check-seconds, under with: in the ci job of .github/workflows/ci.yml."; fi
           exit "$status"
       # From here on each check reports even when an earlier one failed.
       - name: Save tsc's build info
