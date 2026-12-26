@@ -69,6 +69,8 @@ export const jobRun = (
 export type JobEnd = {
 	outcome: "crashed" | "failed" | "passed" | "unchecked";
 	output: string;
+	/** Set when the check went over its time limit, the limit in seconds. */
+	timedOutSeconds?: number;
 };
 
 // How a child process ended: its exit code says whether its check passed, failed, or could not run.
@@ -128,10 +130,12 @@ export const jobSpawn = ({
 		}
 		const limit = timeoutMs ?? jobTimeoutMs;
 		const timer = setTimeout(() => {
+			const timedOutSeconds = Math.round(limit / 1000);
 			done({
 				outcome: "crashed",
 				output:
-					`${output.trim()}\n(the check did not end in ${Math.round(limit / 1000)} s and was killed)`.trim(),
+					`${output.trim()}\n(the check did not end in ${timedOutSeconds} s and was killed)`.trim(),
+				timedOutSeconds,
 			});
 			child.kill("SIGKILL");
 		}, limit);
