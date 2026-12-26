@@ -86,7 +86,10 @@ export const modelFilesCreate = ({
 			: modelOptions.filter((option) => !options.includes(option));
 	const contextNames = { kebab: context, plural: `${context}s` };
 	const template = barRemove(
-		templateWithoutPieces(templateFull, piecesRemovedFind(appDirectory)),
+		modelFieldsApply(
+			templateWithoutPieces(templateFull, piecesRemovedFind(appDirectory)),
+			fields,
+		),
 	);
 	// The first Model with pages fills the / route's pair in src/ui/routes.ts and brings
 	// home.tsx back with it.
@@ -109,11 +112,7 @@ export const modelFilesCreate = ({
 		files: foo,
 		reads: contextReadsFind({ appDirectory, context }),
 	}).filter((f) => foo.some((g) => g.path === f.path));
-	const own = optionsApply({
-		files: modelFieldsApply(read, fields),
-		optionsLeftOut,
-		shared,
-	});
+	const own = optionsApply({ files: read, optionsLeftOut, shared });
 	const rename = (path: string) => (text: string) =>
 		contextModelRename({ model, context: contextNames, path, text });
 	const pathOf = (path: string) =>
@@ -151,10 +150,7 @@ export const modelFilesCreate = ({
 			throw new Error(`${path} is missing; the template wires Models there`);
 		}
 		const [source = file] = contextFile
-			? optionsApply({
-					files: modelFieldsApply([file], fields),
-					optionsLeftOut,
-				})
+			? optionsApply({ files: [file], optionsLeftOut })
 			: [file];
 		const project = readFileSync(target, "utf8");
 		const pairWanted: PairWanted = (option) =>

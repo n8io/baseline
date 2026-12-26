@@ -46,8 +46,6 @@ export const modelFieldsTestsEdits = (
 					]),
 		],
 		"src/contexts/foo/adapters/outbound/foo-repository-list.contract.ts": [
-			{ lines: /^\t{4}\[.*"-?name".*\],$/ },
-			{ lines: /^\tfooRepositoryTestListHostileName,$/ },
 			{
 				from: `			await firstPageExpect(
 				["name", "-createdAt"],
@@ -56,6 +54,8 @@ export const modelFieldsTestsEdits = (
 `,
 				to: "",
 			},
+			{ lines: /^\t{4}\[.*"-?name".*\],$/ },
+			{ lines: /^\tfooRepositoryTestListHostileName,$/ },
 		],
 		"src/contexts/foo/adapters/outbound/foo-repository-test-list.ts": [
 			{

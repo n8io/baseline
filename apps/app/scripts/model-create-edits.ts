@@ -12,27 +12,28 @@ const editName = (edit: ModelEdit): string => {
 	return "lines" in edit ? String(edit.lines) : edit.block;
 };
 
-const blockDrop = (text: string, block: string): string => {
+const blockDrop = (text: string, block: string): string | undefined => {
 	const lines = text.split("\n");
 	const start = lines.findIndex((line) => line.trimStart().startsWith(block));
 	const indent = /^\t*/.exec(lines[start] ?? "")?.[0] ?? "";
 	const end = lines.findIndex(
 		(line, index) => index > start && line === `${indent}});`,
 	);
-	if (start === -1 || end === -1) return text;
+	if (start === -1 || end === -1) return undefined;
 	// The blank line that set the block apart goes with it.
 	const from = lines[start - 1] === "" ? start - 1 : start;
 	return [...lines.slice(0, from), ...lines.slice(end + 1)].join("\n");
 };
 
-const editApply = (text: string, edit: ModelEdit): string => {
+// The text with the edit made, or undefined when the text holds nothing for it to change.
+const editApply = (text: string, edit: ModelEdit): string | undefined => {
 	if ("block" in edit) return blockDrop(text, edit.block);
 	if ("lines" in edit) {
-		return text
-			.split("\n")
-			.filter((line) => !edit.lines.test(line))
-			.join("\n");
+		const lines = text.split("\n");
+		const kept = lines.filter((line) => !edit.lines.test(line));
+		return kept.length === lines.length ? undefined : kept.join("\n");
 	}
+	if (!text.includes(edit.from)) return undefined;
 	return edit.all
 		? text.replaceAll(edit.from, () => edit.to)
 		: text.replace(edit.from, () => edit.to);
@@ -47,7 +48,7 @@ export const modelEditsApply = (
 	path,
 	text: edits.reduce((before, edit) => {
 		const after = editApply(before, edit);
-		if (after === before) {
+		if (after === undefined) {
 			throw new Error(`${path}: ${option} cannot find ${editName(edit)}`);
 		}
 		return after;
