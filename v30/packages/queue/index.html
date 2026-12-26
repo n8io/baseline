@@ -79,6 +79,10 @@
 <td>Five attempts with backoff, then a copy in <code dir="auto">&lt;queueName&gt;.dead</code>, the key held back, an error that reaches error tracking every day it stays blocked, gauges for how many, how old and how much waits, and an error if the queue ever deletes it unreleased.</td>
 </tr>
 <tr>
+<td><strong>Started at once</strong></td>
+<td>Postgres tells a listening Worker about each new job when its transaction commits (<code dir="auto">LISTEN</code>/<code dir="auto">NOTIFY</code>), and the Worker also looks by itself every 30 s. Where it cannot listen, it looks every 2 s.</td>
+</tr>
+<tr>
 <td><strong>Schedules that survive rollouts</strong></td>
 <td>Synced from the migrate entry, started in the Worker, one run per tick however many Workers. <code dir="auto">SCHEDULE_&lt;NAME&gt;</code> overrides a cron or turns it <code dir="auto">off</code>.</td>
 </tr>
@@ -170,6 +174,10 @@
 <td>Records the Event as handled in the caller’s transaction; <code dir="auto">false</code> means it was already handled.</td>
 </tr>
 <tr>
+<td><code dir="auto">QueuePool</code></td>
+<td>The <code dir="auto">QueueSql</code> that <code dir="auto">queueCreate</code> takes, with an optional <code dir="auto">listen(channel, { onListen, onMessage })</code>; a <code dir="auto">PostgresPool</code> of <code dir="auto">@n8io/baseline-postgres</code> fits.</td>
+</tr>
+<tr>
 <td><code dir="auto">QueueSql</code></td>
 <td>Anything with <code dir="auto">query(text, values?)</code> on the Project’s Postgres, such as a node-postgres pool or a transaction’s client. <code dir="auto">queueCreate</code>, <code dir="auto">publisherCreate</code> and <code dir="auto">queueInboxInsert</code> take it, so the Package needs no <code dir="auto">pg</code> types.</td>
 </tr>
@@ -219,8 +227,18 @@
 </ul>
 <p>The <code dir="auto">SCHEDULE_&lt;NAME&gt;</code> overrides act where the sync runs, so set them in the environment the migrate entry gets; the Worker reads only <code dir="auto">off</code>, to skip a Schedule without a warning. Every cron is validated before the sync changes anything; a bad one fails migrate and names the Schedule or its <code dir="auto">SCHEDULE_&lt;NAME&gt;</code> variable. Each tick runs once, on one Worker, however many Workers there are.</p>
 </details>
+<details><summary><b>How a Worker hears of new jobs</b></summary>
+<p>With a pool that has <code dir="auto">listen</code>, as <code dir="auto">postgresPoolCreate</code> makes, a Worker holds one connection of its own, beside the pool’s <code dir="auto">max</code>, on which Postgres announces each job once its transaction commits. A publisher holds none.</p>
+<ul>
+<li>It also polls each queue every 30 s, for an announcement that never came. That is also how long a job can wait after the Worker running it died and its retry came due, or, for up to a minute after the release that adds this, when an older process sent it.</li>
+<li>When the connection drops, the Worker logs “Postgres listener lost its connection”, reconnects by itself and then polls every queue at once. Until it is back, the 30 s poll goes on.</li>
+<li>PgBouncer in transaction mode accepts a <code dir="auto">LISTEN</code> and delivers nothing. The Worker finds that out at start, logs one warning, polls every 2 s and keeps trying to listen, at most every 30 s. Give the Worker’s pool a URL that reaches Postgres itself, or a pooler in session mode, to have it listen.</li>
+<li>A pool without <code dir="auto">listen</code>, such as a plain node-postgres one, polls every 2 s.</li>
+</ul>
+<p>Measured once, a Worker with 91 idle queues sent 7 queries a second instead of 47.</p>
+</details>
 <details><summary><b>Health</b></summary>
-<p><code dir="auto">queue.isAlive()</code> answers one question: is this process’s poll loop still turning? A Worker polls every 2 s. Each poll that ends, in a fetch or in an error, counts. Only when no poll has ended for 60 s is the Worker reported dead, which means the loop itself hangs and a restart is the fix.</p>
+<p><code dir="auto">queue.isAlive()</code> answers one question: is this process’s poll loop still turning? A Worker polls at least every 30 s (see How a Worker hears of new jobs). Each poll that ends, in a fetch or in an error, counts. Only when no poll has ended for 60 s is the Worker reported dead, which means the loop itself hangs and a restart is the fix.</p>
 <p>So a Postgres outage or failover never fails liveness, as long as a poll fails instead of hanging: give the pool a query timeout well under 60 s (<code dir="auto">postgresPoolCreate</code> sets 15 s). Polls fail, the failures of each queue are logged as “Queue error” once per 30 s, and the Worker stays up and carries on by itself when Postgres is back. A dependency being down belongs to the startup check: a process that cannot reach Postgres fails <code dir="auto">queueCreate</code> and never reports ready. A publisher has no poll loop and is always alive.</p>
 <p>The queue reports a failed poll as a plain object; the Package logs it as an <code dir="auto">Error</code> with the same message, stack and <code dir="auto">code</code>, and that object as its <code dir="auto">cause</code>. When <code dir="auto">queueMigrate</code> removes a queue that a running Worker still polls (one in <code dir="auto">queuesRemoved</code>), that Worker logs one warning (“Queue was removed”) and stops polling it.</p>
 </details>
