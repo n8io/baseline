@@ -1,5 +1,11 @@
 # @n8io/baseline-mcp
 
+## 2.1.0
+
+### Minor Changes
+
+- 4413964: `mcpToolsBudgetCheck` takes `toolBytes`, a budget by tool name for the few tools that need more than 800 bytes in `tools/list`. `test/integration/mcp-budget.test.ts` has an empty one to fill (#1299).
+
 ## 2.0.0
 
 ### Major Changes
