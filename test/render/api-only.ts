@@ -24,6 +24,7 @@ import {
 } from "../../apps/app/scripts/context-create.ts";
 import { modelFilesCreate } from "../../apps/app/scripts/model-create-build.ts";
 import { modelRefusal } from "../../apps/app/scripts/model-create-names.ts";
+import { filesFormat } from "../../apps/app/scripts/model-create-run.ts";
 import type { Piece } from "../../apps/app/scripts/pieces-names.ts";
 import { gitRun, processRun } from "../../apps/app/scripts/process-run.ts";
 import { filesWrite } from "../../apps/app/scripts/template-render-tree.ts";
@@ -90,29 +91,12 @@ const contextAdd = ({
 	filesWrite(directory, model);
 	const created = [...shell, ...model].filter((f) => !f.path.endsWith(".md"));
 	const paths = created.map((f) => f.path);
-	const unusedImports = "--only=correctness/noUnusedImports";
-	pnpmInheritRun(directory, [
-		"exec",
-		"biome",
-		"lint",
-		"--write",
-		"--unsafe",
-		unusedImports,
-		...paths,
-	]);
 	// The map's new row and the context's language, as a Project's pnpm format leaves them.
 	const glossaries = [
 		"CONTEXT-MAP.md",
 		`src/contexts/${names.kebab}/CONTEXT.md`,
 	];
-	pnpmInheritRun(directory, [
-		"exec",
-		"biome",
-		"check",
-		"--write",
-		...paths,
-		...glossaries,
-	]);
+	filesFormat({ appDirectory: directory, paths: [...paths, ...glossaries] });
 	// The context's table makes docs/schema.md stale, as model-create's own run would regenerate it.
 	pnpmInheritRun(directory, ["schema-doc"]);
 };

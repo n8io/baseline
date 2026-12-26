@@ -33,31 +33,21 @@ export const filesFormat = ({
 	lintOff?: boolean | null;
 	paths: string[];
 }): void => {
-	processRun({
-		command: "pnpm",
-		args: [
-			"exec",
-			"biome",
-			"lint",
-			"--write",
-			"--unsafe",
-			"--only=correctness/noUnusedImports",
-			...paths,
-		],
-		options: { cwd: appDirectory },
-	});
-	processRun({
-		command: "pnpm",
-		args: [
-			"exec",
-			"biome",
-			"check",
-			"--write",
-			...(lintOff ? ["--linter-enabled=false"] : []),
-			...paths,
-		],
-		options: { cwd: appDirectory },
-	});
+	// Formatting has a pass of its own before the lint: when one `check --write` does both,
+	// useAwaitThenable refuses code it accepts once the file is formatted (Biome 2.6.11).
+	// --only, not --linter-enabled=false, which Biome ignores in a config below another.
+	const passes = [
+		["lint", "--write", "--unsafe", "--only=correctness/noUnusedImports"],
+		["check", "--write", "--only=source/organizeImports"],
+		...(lintOff ? [] : [["check", "--write"]]),
+	];
+	for (const pass of passes) {
+		processRun({
+			command: "pnpm",
+			args: ["exec", "biome", ...pass, ...paths],
+			options: { cwd: appDirectory },
+		});
+	}
 };
 
 // Writes the files and reports which existed already.
