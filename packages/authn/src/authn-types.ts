@@ -45,6 +45,19 @@ export type AuthnOptions = {
 	accessTokenType?: string | null;
 	/** Maps the verified access token's claims to the Actor; a throw means "not an Actor". */
 	actorFromClaims: (claims: AuthnClaims) => Actor;
+	/**
+	 * Turns the provider's Actor into the app's own, such as the user id and roles in its own table;
+	 * runs on every verified token, after `actorFromClaims`. `issuer` and `claims.sub` together name
+	 * the person. `null` refuses the token as invalid; a throw is an outage and rejects. Unset, the
+	 * provider's Actor is used as it is.
+	 */
+	actorLookup?:
+		| ((options: {
+				actor: Actor;
+				claims: AuthnClaims;
+				issuer: string;
+		  }) => Promise<Actor | null>)
+		| null;
 	/** The people the memory issuer's sign-in page offers; when unset or empty, one `dev-user` without scopes. */
 	memoryUsers?: readonly AuthnMemoryUser[] | null;
 	/** The machine clients the memory issuer's `POST /auth/token` serves; default none. */

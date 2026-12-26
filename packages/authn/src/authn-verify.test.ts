@@ -114,6 +114,79 @@ describe("authnVerifyCreate", () => {
 		expect(malformed.status).toBe("invalid");
 	});
 
+	describe("with an actorLookup", () => {
+		it("returns the app's Actor, looked up by issuer, claims and the provider's Actor", async () => {
+			const asked: unknown[] = [];
+			const verified = await verifyCreate(
+				optionsCreate({
+					actorLookup: async ({ actor, claims, issuer }) => {
+						asked.push({ actor, issuer, sub: claims["sub"] });
+						return { id: "user_42", kind: "user", scopes: ["class:read"] };
+					},
+				}),
+			)(await tokenSign());
+
+			expect(asked).toStrictEqual([
+				{
+					actor: { id: "user-1", kind: "user", scopes: [] },
+					issuer,
+					sub: "user-1",
+				},
+			]);
+			expect(verified).toMatchObject({
+				actor: { id: "user_42", kind: "user", scopes: ["class:read"] },
+				status: "valid",
+			});
+		});
+
+		it("refuses the token when the lookup finds nobody", async () => {
+			const verified = await verifyCreate(
+				optionsCreate({ actorLookup: async () => null }),
+			)(await tokenSign());
+
+			expect(verified).toStrictEqual({ status: "invalid" });
+		});
+
+		it("rejects when the lookup throws, because an outage is not a bad token", async () => {
+			const verify = verifyCreate(
+				optionsCreate({
+					actorLookup: async () => {
+						throw new Error("store down");
+					},
+				}),
+			);
+
+			await expect(verify(await tokenSign())).rejects.toThrow("store down");
+		});
+
+		it("rejects an Actor without an id", async () => {
+			const verify = verifyCreate(
+				optionsCreate({
+					actorLookup: async () => ({ id: "", kind: "user", scopes: [] }),
+				}),
+			);
+
+			await expect(verify(await tokenSign())).rejects.toThrow();
+		});
+
+		it("never runs for a token that does not verify or map to an Actor", async () => {
+			let runs = 0;
+			const options = optionsCreate({
+				actorLookup: async ({ actor }) => {
+					runs += 1;
+					return actor;
+				},
+			});
+			await verifyCreate(options)(await tokenSign({ audience: "other" }));
+			await verifyCreate({
+				...options,
+				actorFromClaims: () => JSON.parse("{}"),
+			})(await tokenSign());
+
+			expect(runs).toBe(0);
+		});
+	});
+
 	describe("with audienceClaim client_id", () => {
 		const options = optionsCreate({ audienceClaim: "client_id" });
 

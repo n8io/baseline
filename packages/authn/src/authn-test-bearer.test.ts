@@ -54,4 +54,19 @@ describe("authnTestBearerCreate", () => {
 			),
 		).toStrictEqual({ status: "invalid" });
 	});
+
+	it("runs the Project's actorLookup when given one", async () => {
+		const { authn, tokenFor } = await authnTestBearerCreate({
+			actorFromClaims: authnTestMemoryOptions.actorFromClaims,
+			actorLookup: async ({ actor, issuer }) => ({
+				...actor,
+				id: `${issuer}${actor.id}`,
+			}),
+		});
+		const token = await tokenFor({ id: "u1", kind: "user", scopes: [] });
+
+		expect(await authnState(authn, "test").verify(token)).toMatchObject({
+			actor: { id: "memory://u1" },
+		});
+	});
 });

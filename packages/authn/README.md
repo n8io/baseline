@@ -120,21 +120,22 @@ Exported from `@n8io/baseline-authn/adapter`: what `@n8io/baseline-authn-server`
 
 <details><summary><b>Options</b></summary>
 
-| Option                     | Does                                                                                                                                                                                                                                          |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`                   | The Server's public origin, such as `https://app.example`: no path, `http://` only for development and test. Sign-in redirect and post-logout URIs are built on it, never on the request's Host or `X-Forwarded-Proto`. Anything else throws. |
-| `issuerUrl`                | The provider's issuer, `https://…`, or `memory://` for the memory issuer. Any other scheme throws.                                                                                                                                            |
-| `clientId`, `clientSecret` | The Project's client at the provider.                                                                                                                                                                                                         |
-| `audience`                 | The `aud` every access token must carry.                                                                                                                                                                                                      |
-| `secret`                   | Base64url, at least 32 bytes. Encrypts every authn cookie and keys the memory issuer.                                                                                                                                                         |
-| `actorFromClaims(claims)`  | Maps the verified token's claims to an Actor; a throw means "not an Actor".                                                                                                                                                                   |
-| `authorizeParams`          | Extra authorization request params, such as `{ audience }` for a provider that asks for one. Sign-in asks for `openid offline_access` unless this sets `scope`; the provider must return an id token.                                         |
-| `audienceClaim`            | `"client_id"` for a provider that names the client in `client_id` instead of `aud`: that claim must then equal `audience`. Default `"aud"`.                                                                                                   |
-| `accessTokenAlgorithms`    | The signature algorithms an OIDC access token may use. Default `RS256`, `PS256`, `ES256`, `EdDSA`, so an HS256 token never verifies. Unused with `memory://`.                                                                                 |
-| `accessTokenType`          | The `typ` header every OIDC access token must carry, such as `"at+jwt"` (RFC 9068), so an ID token cannot stand in for one. Default no check, because not every provider sets it.                                                             |
-| `memoryIssuerAllowed`      | Must be `true` for `memory://`; pass it only in development and test.                                                                                                                                                                         |
-| `memoryUsers`              | The people the memory issuer's sign-in page offers. Default one `dev-user` without scopes.                                                                                                                                                    |
-| `memoryClients`            | The machine clients the memory issuer's `POST /auth/token` serves. Default none.                                                                                                                                                              |
+| Option                                   | Does                                                                                                                                                                                                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`                                 | The Server's public origin, such as `https://app.example`: no path, `http://` only for development and test. Sign-in redirect and post-logout URIs are built on it, never on the request's Host or `X-Forwarded-Proto`. Anything else throws. |
+| `issuerUrl`                              | The provider's issuer, `https://…`, or `memory://` for the memory issuer. Any other scheme throws.                                                                                                                                            |
+| `clientId`, `clientSecret`               | The Project's client at the provider.                                                                                                                                                                                                         |
+| `audience`                               | The `aud` every access token must carry.                                                                                                                                                                                                      |
+| `secret`                                 | Base64url, at least 32 bytes. Encrypts every authn cookie and keys the memory issuer.                                                                                                                                                         |
+| `actorFromClaims(claims)`                | Maps the verified token's claims to an Actor; a throw means "not an Actor".                                                                                                                                                                   |
+| `actorLookup({ actor, claims, issuer })` | Turns the provider's Actor into the app's own, on every verified token. Default none. See Looking up the app's own user.                                                                                                                      |
+| `authorizeParams`                        | Extra authorization request params, such as `{ audience }` for a provider that asks for one. Sign-in asks for `openid offline_access` unless this sets `scope`; the provider must return an id token.                                         |
+| `audienceClaim`                          | `"client_id"` for a provider that names the client in `client_id` instead of `aud`: that claim must then equal `audience`. Default `"aud"`.                                                                                                   |
+| `accessTokenAlgorithms`                  | The signature algorithms an OIDC access token may use. Default `RS256`, `PS256`, `ES256`, `EdDSA`, so an HS256 token never verifies. Unused with `memory://`.                                                                                 |
+| `accessTokenType`                        | The `typ` header every OIDC access token must carry, such as `"at+jwt"` (RFC 9068), so an ID token cannot stand in for one. Default no check, because not every provider sets it.                                                             |
+| `memoryIssuerAllowed`                    | Must be `true` for `memory://`; pass it only in development and test.                                                                                                                                                                         |
+| `memoryUsers`                            | The people the memory issuer's sign-in page offers. Default one `dev-user` without scopes.                                                                                                                                                    |
+| `memoryClients`                          | The machine clients the memory issuer's `POST /auth/token` serves. Default none.                                                                                                                                                              |
 
 `authnCreate` throws on a secret under 32 bytes, a scheme other than `https://` or `memory://`, an `origin` that is not an http(s) origin, `memory://` without `memoryIssuerAllowed`, an id listed twice in `memoryUsers` or `memoryClients`, a provider it cannot reach, or one that advertises no `jwks_uri`. It also throws a `TypeError` on an empty `accessTokenAlgorithms` or an empty `accessTokenType`. Access tokens are verified with 5 seconds of clock tolerance. `authnCreate` also throws a `TypeError` on an `audienceClaim` that is neither `"aud"` nor `"client_id"`. `authnMemoryAuthorizationCreate` throws a `TypeError` on a negative or non-finite `renewMs`.
 
@@ -158,6 +159,30 @@ export const actorFromClaims = (claims: AuthnClaims): Actor => {
 	return { id: sub, kind: "user", scopes: scope.split(" ").filter(Boolean) };
 };
 ```
+
+</details>
+
+<details><summary><b>Looking up the app's own user</b></summary>
+
+The provider knows a person by its own id; your app may know them by another, with roles from its own table. `actorLookup` turns one into the other, for every middleware that takes the `Authn`:
+
+```ts
+const authn = await authnCreate({
+	// ...the options above
+	actorLookup: async ({ actor, claims, issuer }) => {
+		if (actor.kind === "client") return actor;
+		const user = await userFind({ issuer, subject: String(claims["sub"]) });
+		return user === null
+			? null
+			: { ...actor, id: user.id, scopes: user.scopes };
+	},
+});
+```
+
+- Store `issuer` with the subject and look up by both: a subject is unique only within its issuer ([OpenID Connect Core 5.7](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability)). Never look up by email.
+- `null` refuses the token like any invalid one: 401 on the API, "Sign-in failed" after a provider's sign-in. With `memory://`, sign-in answers 500.
+- A throw, or an Actor without an id, rejects and answers 500, so a store outage never signs anyone out.
+- It runs on every request with a token, so keep it to one indexed read.
 
 </details>
 

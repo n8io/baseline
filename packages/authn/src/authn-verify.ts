@@ -22,6 +22,22 @@ const authnActorFrom = (
 	}
 };
 
+// Unlike a claims mapping, a lookup reads a store: its throw is an outage, never a bad token.
+const authnActorLookup = async ({
+	issuer,
+	options,
+	payload,
+}: {
+	issuer: string;
+	options: AuthnOptions;
+	payload: JWTPayload;
+}): Promise<Actor | undefined> => {
+	const actor = authnActorFrom(options, payload);
+	if (actor === undefined || options.actorLookup == null) return actor;
+	const found = await options.actorLookup({ actor, claims: payload, issuer });
+	return found === null ? undefined : actorSchema.parse(found);
+};
+
 /** The signature algorithms an OIDC access token may use unless `accessTokenAlgorithms` says otherwise: asymmetric only, so a token signed with a shared secret never verifies against a key set. */
 export const authnVerifyAlgorithms: readonly string[] = [
 	"RS256",
@@ -110,7 +126,7 @@ export const authnVerifyCreate =
 		) {
 			return { status: "invalid" };
 		}
-		const actor = authnActorFrom(options, payload);
+		const actor = await authnActorLookup({ issuer, options, payload });
 		if (actor === undefined) return { status: "invalid" };
 		return {
 			actor,
