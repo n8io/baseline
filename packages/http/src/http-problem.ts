@@ -35,6 +35,16 @@ export const httpProblemHeaders: {
 	"Content-Type": "application/problem+json",
 };
 
+// The members a problem body sets itself, which an extension never replaces or adds when untraced.
+const httpProblemStandardMembers: ReadonlySet<string> = new Set([
+	"code",
+	"instance",
+	"status",
+	"title",
+	"traceId",
+	"type",
+]);
+
 const httpLetters = (text: string): string =>
 	text.replaceAll(/[^A-Za-z]+/g, "").toLowerCase();
 
@@ -67,8 +77,12 @@ export const httpProblemCreate = (
 ): HttpProblem => {
 	const traceId = httpTraceIdActive();
 	return {
-		// RFC 9457 3.2: a Project's extension members come first, so none replaces a standard member.
-		...extensions,
+		// RFC 9457 3.2: a Project's own members, minus the standard ones, which the body sets itself.
+		...Object.fromEntries(
+			Object.entries(extensions ?? {}).filter(
+				([name]) => !httpProblemStandardMembers.has(name),
+			),
+		),
 		type: httpProblemType(status, code),
 		status,
 		title: STATUS_CODES[status] ?? "Unknown",

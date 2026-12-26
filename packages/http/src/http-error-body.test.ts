@@ -21,7 +21,13 @@ describe("httpErrorBodyCreate", () => {
 
 	it("adds a Project's extension members, which never replace a standard member", () => {
 		const body = httpErrorBodyCreate({ type: "EmailTaken" }, 409, {
-			extensions: { code: "Forged", field: "email", status: 200 },
+			extensions: {
+				code: "Forged",
+				field: "email",
+				instance: "urn:forged",
+				status: 200,
+				traceId: "forged",
+			},
 		});
 
 		expect(body).toStrictEqual({
