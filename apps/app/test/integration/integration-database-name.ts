@@ -8,7 +8,8 @@ const lettersCreate = (length: number): string =>
 	Array.from({ length }, () => alphabet[randomInt(alphabet.length)]).join("");
 
 // A run's id, which its databases are named from so the run drops its own and no other run's.
-export const integrationRunIdCreate = (): string => lettersCreate(8);
+export const integrationDatabaseNameRunIdCreate = (): string =>
+	lettersCreate(8);
 
 // A new database's name: the run's id, then a random part.
 export const integrationDatabaseNameCreate = (runId: string): string =>

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
 	integrationDatabaseNameCreate,
-	integrationRunIdCreate,
+	integrationDatabaseNameRunIdCreate,
 } from "./integration-database-name.ts";
 import { telemetryNameProblem } from "./telemetry-name-problem.ts";
 
 describe("integrationDatabaseNameCreate", () => {
 	it("makes a name a span can carry: it never reads as an id or a number", () => {
-		const runId = integrationRunIdCreate();
+		const runId = integrationDatabaseNameRunIdCreate();
 		const names = Array.from({ length: 500 }, () =>
 			integrationDatabaseNameCreate(runId),
 		);
