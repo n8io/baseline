@@ -602,7 +602,9 @@ describe("memory sign-in when the Project's mapping refuses the user", () => {
 				...authnServerTestMemoryOptions,
 				actorFromClaims: () => JSON.parse("{}"),
 			},
-			{ error: (...args: unknown[]) => void logged.push(args) },
+			{
+				errorLogger: { error: (...args: unknown[]) => void logged.push(args) },
+			},
 		);
 		const res = await app.request(
 			new URL("/auth/sign-in", authnServerTestOrigin).href,

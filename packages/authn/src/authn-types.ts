@@ -48,15 +48,15 @@ export type AuthnOptions = {
 	/**
 	 * Turns the provider's Actor into the app's own, such as the user id and roles in its own table;
 	 * runs on every verified token, after `actorFromClaims`. `issuer` and `claims.sub` together name
-	 * the person. `null` refuses the token as invalid; a throw is an outage and rejects. Unset, the
-	 * provider's Actor is used as it is.
+	 * the person. `{ refused: reason }` turns the person away, with a reason the app chooses, such as
+	 * `"no-account"`; a throw is an outage and rejects. Unset, the provider's Actor is used as it is.
 	 */
 	actorLookup?:
 		| ((options: {
 				actor: Actor;
 				claims: AuthnClaims;
 				issuer: string;
-		  }) => Promise<Actor | null>)
+		  }) => Promise<Actor | { refused: string }>)
 		| null;
 	/** The people the memory issuer's sign-in page offers; when unset or empty, one `dev-user` without scopes. */
 	memoryUsers?: readonly AuthnMemoryUser[] | null;
@@ -74,6 +74,8 @@ export type AuthnOptions = {
 export type AuthnVerified =
 	| { status: "valid"; actor: Actor; expiresAt: number }
 	| { status: "expired" }
+	/** The token is good, but the app's `actorLookup` turned the person away. */
+	| { status: "refused"; reason: string }
 	| { status: "invalid" };
 
 /** The tokens a grant or refresh returns. */

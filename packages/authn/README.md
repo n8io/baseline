@@ -107,7 +107,8 @@ Exported from `@n8io/baseline-authn/adapter`: what `@n8io/baseline-authn-server`
 | `authnState(authn, caller)`, `AuthnState`                                                                   | The state behind an `Authn`: `clientId`, `cookieKey`, `issuer` and `verify(accessToken)`. Throws a `TypeError` naming `caller` for anything `authnCreate` did not return.                                            |
 | `AuthnRequiredError`                                                                                        | The 401 `AuthnRequired` that `authnServerActorRequire` (`@n8io/baseline-authn-server`) throws. `httpErrorHandle` from `@n8io/baseline-http` turns it into a problem body.                                            |
 | `AuthnInvalidError`                                                                                         | The 401 `AuthnInvalid` the bearer middleware throws for an invalid token. `httpErrorHandle` from `@n8io/baseline-http` turns it into a problem body.                                                                 |
-| `AuthnVerified`, `AuthnTokens`                                                                              | What `verify` finds (`valid` with the Actor and `expiresAt` in epoch ms, `expired` or `invalid`), and the tokens a grant or refresh returns.                                                                         |
+| `AuthnRefusedError`                                                                                         | The 403 `AuthnRefused` the bearer middleware throws for a person `actorLookup` turned away. `httpErrorHandle` from `@n8io/baseline-http` turns it into a problem body.                                               |
+| `AuthnVerified`, `AuthnTokens`                                                                              | What `verify` finds (`valid` with the Actor and `expiresAt` in epoch ms, `expired`, `invalid`, or `refused` with the app's `reason`), and the tokens a grant or refresh returns.                                     |
 | `AuthnMemoryIssuer`                                                                                         | The memory issuer: its `users`, `clients` and `accessTtlSeconds`, `tokensCreate(actor)` and `tokensRefresh(refreshToken)`.                                                                                           |
 | `AuthnOidcIssuer`, `AuthnSignInFlow`, `AuthnSignInStarted`, `AuthnSignInFinished`, `AuthnRevoked`           | A discovered provider: `signInStart(redirectUri)` (PKCE, `state`, `nonce`), `signInFinish({ callbackUrl, flow })`, `tokensRefresh`, `refreshTokenRevoke` and `signOutUrl`. A refusal is a result; an outage rejects. |
 | `authnCookieNames`, `authnCookieSettings`, `AuthnCookieName`, `AuthnCookieSettings`                         | Each cookie's name, path, lifetime and flags (see Routes and cookies in `@n8io/baseline-authn-server`).                                                                                                              |
@@ -173,14 +174,14 @@ const authn = await authnCreate({
 		if (actor.kind === "client") return actor;
 		const user = await userFind({ issuer, subject: String(claims["sub"]) });
 		return user === null
-			? null
+			? { refused: "no-account" }
 			: { ...actor, id: user.id, scopes: user.scopes };
 	},
 });
 ```
 
 - Store `issuer` with the subject and look up by both: a subject is unique only within its issuer ([OpenID Connect Core 5.7](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability)). Never look up by email.
-- `null` refuses the token like any invalid one: 401 on the API, "Sign-in failed" after a provider's sign-in. With `memory://`, sign-in answers 500.
+- `{ refused: reason }` turns the person away: 403 `AuthnRefused` on the API, 403 on the MCP, and at the end of a sign-in the answer of `refusedRespond` (`authnServerRoutesCreate` in `@n8io/baseline-authn-server`), which gets the reason.
 - A throw, or an Actor without an id, rejects and answers 500, so a store outage never signs anyone out.
 - It runs on every request with a token, so keep it to one indexed read.
 

@@ -1,5 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { type Actor, authnCreate } from "@n8io/baseline-authn";
+import {
+	type Actor,
+	type AuthnOptions,
+	authnCreate,
+} from "@n8io/baseline-authn";
 import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
@@ -17,8 +21,12 @@ const rules: McpAuthRules = {
 const reader: Actor = { id: "u1", kind: "user", scopes: ["foo:read"] };
 
 // Two memory issuers with one secret differ only in the audience they sign and accept.
-const authnFor = (audience: string) =>
+const authnFor = (
+	audience: string,
+	actorLookup: AuthnOptions["actorLookup"] = null,
+) =>
 	authnCreate({
+		actorLookup,
 		actorFromClaims: (claims) => ({
 			id: String(claims["sub"]),
 			kind: "user",
@@ -223,5 +231,19 @@ describe("mcpAuthMiddlewareCreate", () => {
 				rules,
 			}),
 		).toThrow("mcpAuthMiddlewareCreate: authn must come from authnCreate");
+	});
+
+	it("answers 403 with no challenge for a person the app turned away", async () => {
+		const authn = await authnFor(rules.audience, async () => ({
+			refused: "no-account",
+		}));
+		const app = new Hono();
+		app.use("/mcp", mcpAuthMiddlewareCreate({ authn, rules }));
+		const token = await authnTestTokenCreate({ actor: reader, authn });
+		const res = await app.request("/mcp", bearer(token));
+
+		expect(res.status).toBe(403);
+		expect(await res.json()).toStrictEqual({ error: "access_denied" });
+		expect(res.headers.get("WWW-Authenticate")).toBeNull();
 	});
 });

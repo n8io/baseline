@@ -11,6 +11,7 @@ import {
 	authnServerCookieSet,
 } from "./authn-server-cookie.ts";
 import { authnServerLoggerDefault as logger } from "./authn-server-logger-default.ts";
+import type { AuthnServerRefusedRespond } from "./authn-server-refused-respond.ts";
 import { authnServerRoutesTokensStore } from "./authn-server-routes-tokens.ts";
 import { authnServerSignInPageFailed } from "./authn-server-sign-in-page.ts";
 
@@ -50,10 +51,12 @@ export const authnServerRoutesSignInCallback = async ({
 	authn,
 	c,
 	issuer,
+	refusedRespond,
 }: {
 	authn: AuthnState;
 	c: Context;
 	issuer: AuthnOidcIssuer;
+	refusedRespond: AuthnServerRefusedRespond;
 }): Promise<Response> => {
 	const flowCookie = await authnServerCookieGet({
 		c,
@@ -81,7 +84,13 @@ export const authnServerRoutesSignInCallback = async ({
 		authn,
 		tokens: finished.tokens,
 	});
-	if (stored === undefined) {
+	if (stored.status === "refused") {
+		return refusedRespond(c, {
+			reason: stored.reason,
+			returnTo: flow.returnTo,
+		});
+	}
+	if (stored.status !== "valid") {
 		return c.html(authnServerSignInPageFailed(flow.returnTo), 400);
 	}
 	return c.redirect(flow.returnTo, 302);

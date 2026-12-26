@@ -11,3 +11,10 @@ export class AuthnInvalidError extends Error {
 	readonly httpStatus = 401;
 	override readonly name = "AuthnInvalidError";
 }
+
+/** A bearer token is valid, but the app's `actorLookup` turned its Actor away. `httpErrorHandle` answers 403 `AuthnRefused`. */
+export class AuthnRefusedError extends Error {
+	readonly type = "AuthnRefused";
+	readonly httpStatus = 403;
+	override readonly name = "AuthnRefusedError";
+}

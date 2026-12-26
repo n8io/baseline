@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { AuthnInvalidError, AuthnRequiredError } from "./authn-errors.ts";
+import {
+	AuthnInvalidError,
+	AuthnRefusedError,
+	AuthnRequiredError,
+} from "./authn-errors.ts";
 
 describe("authn errors", () => {
 	it("AuthnRequiredError answers 401 AuthnRequired", () => {
@@ -20,5 +24,13 @@ describe("authn errors", () => {
 		expect(error.httpStatus).toBe(401);
 		expect(error.name).toBe("AuthnInvalidError");
 		expect(error.message).toBe("bad token");
+	});
+
+	it("AuthnRefusedError answers 403 AuthnRefused", () => {
+		const error = new AuthnRefusedError("turned away");
+
+		expect(error.type).toBe("AuthnRefused");
+		expect(error.httpStatus).toBe(403);
+		expect(error.name).toBe("AuthnRefusedError");
 	});
 });

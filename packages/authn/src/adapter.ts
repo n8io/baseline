@@ -10,7 +10,11 @@ export {
 	authnCookieSeal,
 	authnCookieSettings,
 } from "./authn-cookie.ts";
-export { AuthnInvalidError, AuthnRequiredError } from "./authn-errors.ts";
+export {
+	AuthnInvalidError,
+	AuthnRefusedError,
+	AuthnRequiredError,
+} from "./authn-errors.ts";
 export {
 	authnRequestUrlIsData,
 	authnRequestUrlPagePath,

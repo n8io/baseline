@@ -19,7 +19,8 @@ actorLookup: async ({ actor, claims, issuer }) =>
 ```
 
 - The row stores `issuer` and the subject, unique together. Never match on an email: it changes and can be reused.
-- Return `null` for a person the app does not know: the token is refused. A throw answers 500 and signs nobody out.
+- Return `{ refused: "no-account" }` for a person the app does not know, with any reason you choose. A throw answers 500 and signs nobody out.
+- To say why and what to do next, pass `refusedRespond` to `authnServerRoutesCreate` in `src/server.ts`: `(c, { reason }) => c.redirect(sharedUrlPathCreate({ path: "/no-access", query: { reason } }))`. The page it names must need no Actor, and shows its own words for a reason it knows, never the query's text. Without it the person sees "Sign-in failed".
 - When the provider already sends the right scopes, leave it `null`.
 - The memory issuer's `dev-user` and `dev-admin` go through it too, with the issuer `memory://`, so seed a row for each.
 

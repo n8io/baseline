@@ -31,11 +31,11 @@ const authnActorLookup = async ({
 	issuer: string;
 	options: AuthnOptions;
 	payload: JWTPayload;
-}): Promise<Actor | undefined> => {
+}): Promise<Actor | { refused: string } | undefined> => {
 	const actor = authnActorFrom(options, payload);
 	if (actor === undefined || options.actorLookup == null) return actor;
 	const found = await options.actorLookup({ actor, claims: payload, issuer });
-	return found === null ? undefined : actorSchema.parse(found);
+	return "refused" in found ? found : actorSchema.parse(found);
 };
 
 /** The signature algorithms an OIDC access token may use unless `accessTokenAlgorithms` says otherwise: asymmetric only, so a token signed with a shared secret never verifies against a key set. */
@@ -128,6 +128,7 @@ export const authnVerifyCreate =
 		}
 		const actor = await authnActorLookup({ issuer, options, payload });
 		if (actor === undefined) return { status: "invalid" };
+		if ("refused" in actor) return { reason: actor.refused, status: "refused" };
 		return {
 			actor,
 			expiresAt: (payload.exp ?? 0) * 1000,
