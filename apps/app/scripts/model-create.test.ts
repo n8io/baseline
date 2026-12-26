@@ -464,6 +464,19 @@ describe("readsRefusal and contextReadsFind", () => {
 		expect(refusal(["food"])).toContain("no src/contexts/food/");
 		expect(refusal(["../customer"])).toContain("is not kebab-case");
 		expect(refusal(["customer", "customer"])).toContain("twice");
+		expect(refusal(["customer:Buyer"])).toContain("is not kebab-case");
+		expect(refusal(["customer:"])).toContain("is not kebab-case");
+		expect(refusal(["customer:foo"])).toContain("example name");
+		expect(refusal(["customer:buyer"])).toContain(
+			"pnpm model-create customer buyer",
+		);
+		mkdirSync(join(app, "src/contexts/customer/application"));
+		writeFileSync(
+			join(app, "src/contexts/customer/application/buyer-get.ts"),
+			"",
+		);
+		expect(refusal(["customer:buyer"])).toBeUndefined();
+		expect(refusal(["customer", "customer:buyer"])).toContain("twice");
 		writeFileSync(
 			join(app, aclPath({ context: "customer", upstream: "billing" })),
 			"",
@@ -960,6 +973,34 @@ describe.runIf(template)(
 				'index("routes/home.tsx")',
 			);
 			expect(later.map((f) => f.path)).toContain("src/ui/routes/home.tsx");
+		});
+
+		it("reads the Model that --reads names, through an ACL named after its context", () => {
+			const written = readsApply({ files: [], reads: ["identity:sales-rep"] });
+			const outbound = "src/contexts/foo/adapters/outbound";
+			const acl = textOf(written, `${outbound}/foo-identity-acl.ts`);
+			const test = textOf(written, `${outbound}/foo-identity-acl.test.ts`);
+
+			expect(acl).toContain('from "#contexts/identity/index.ts"');
+			expect(acl).toContain("useCases.salesRepGet(fooIdentityAclActor, {");
+			expect(acl).toContain("salesRepId: id,");
+			expect(test).toContain("identity.useCases.salesRepCreate(owner");
+			expect(test).toContain('idCreate("sales_rep")');
+		});
+
+		it.each([
+			["identity:user", "Reads a user through"],
+			["identity:account", "Reads an account through"],
+			["invoice", "Reads an invoice through"],
+			["customer", "Reads a customer through"],
+		])("writes the article %s is said with", (read, sentence) => {
+			const upstream = read.split(":")[0];
+			expect(
+				textOf(
+					readsApply({ files: [], reads: [read] }),
+					`src/contexts/foo/adapters/outbound/foo-${upstream}-acl.ts`,
+				),
+			).toContain(sentence);
 		});
 
 		it("leaves foo's files alone when it reads nothing", () => {

@@ -7,6 +7,7 @@ import {
 	aclTest,
 	type Target,
 	targetNames,
+	targetParse,
 	upstreamTest,
 } from "./model-create-reads-acl.ts";
 import {
@@ -41,15 +42,25 @@ export const readsRefusal = ({
 	names: NameForms;
 	reads: string[];
 }): string | undefined => {
-	for (const kebab of reads) {
-		if (!kebabPattern.test(kebab))
-			return `--reads "${kebab}" is not kebab-case`;
+	for (const read of reads) {
+		const { context: kebab, model } = targetParse(read);
+		if (!kebabPattern.test(kebab) || !kebabPattern.test(model))
+			return `--reads "${read}" is not kebab-case: write <context> or <context>:<model>`;
 		if (kebab === names.kebab) return `${kebab} cannot read itself`;
 		// The Template's own context is renamed with the copy, so it cannot be a target.
-		if (lineIsFoo(kebab))
-			return `--reads ${kebab}: names foo, the Template's example name, which the render renames`;
+		if (lineIsFoo(kebab) || lineIsFoo(model))
+			return `--reads ${read}: names foo, the Template's example name, which the render renames`;
 		if (!existsSync(join(appDirectory, "src/contexts", kebab, "index.ts")))
 			return `--reads ${kebab}: no src/contexts/${kebab}/`;
+		// A Model named after a colon must be there; a context alone may still get its Model later.
+		if (
+			read !== kebab &&
+			!existsSync(
+				join(appDirectory, `src/contexts/${kebab}/application/${model}-get.ts`),
+			)
+		) {
+			return `--reads ${read}: no src/contexts/${kebab}/application/${model}-get.ts; add the Model first with pnpm model-create ${kebab} ${model}`;
+		}
 		if (
 			existsSync(
 				join(appDirectory, aclPath({ context: kebab, upstream: names.kebab })),
@@ -58,7 +69,7 @@ export const readsRefusal = ({
 			return `--reads ${kebab}: ${kebab} already reads ${names.kebab}; two contexts never read each other, so one reacts to the other's Domain events`;
 		}
 	}
-	if (new Set(reads).size !== reads.length)
+	if (new Set(reads.map((r) => targetParse(r).context)).size !== reads.length)
 		return "--reads names a context twice";
 	return undefined;
 };
