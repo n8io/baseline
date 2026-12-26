@@ -35,8 +35,14 @@ export const authnServerRoutesSignInStart = async ({
 	issuer: AuthnOidcIssuer;
 	returnTo: string;
 }): Promise<Response> => {
+	const signedOut = await authnServerCookieGet({
+		c,
+		key: authn.cookieKey,
+		name: "signedOut",
+	});
 	const { flow, url } = await issuer.signInStart(
 		authnRequestUrlPublic(authn.origin, callbackPath).href,
+		{ accountSelect: signedOut !== undefined && signedOut !== "invalid" },
 	);
 	await authnServerCookieSet({
 		c,
@@ -93,5 +99,6 @@ export const authnServerRoutesSignInCallback = async ({
 	if (stored.status !== "valid") {
 		return c.html(authnServerSignInPageFailed(flow.returnTo), 400);
 	}
+	authnServerCookieClear(c, "signedOut");
 	return c.redirect(flow.returnTo, 302);
 };

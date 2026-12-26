@@ -125,6 +125,7 @@ describe("authnCookieSettings", () => {
 			access: { ...flags, maxAge: 2_592_000, path: "/" },
 			flow: { ...flags, maxAge: 600, path: "/auth/callback" },
 			refresh: { ...flags, maxAge: 2_592_000, path: "/auth" },
+			signedOut: { ...flags, maxAge: 2_592_000, path: "/auth" },
 		});
 	});
 });
