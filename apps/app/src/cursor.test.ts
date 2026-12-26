@@ -100,6 +100,42 @@ describe("cursor", () => {
 		expect(decode(cursor, [])).toBeNull();
 	});
 
+	it("reads a cursor another sort wrote as none, though its kinds are the same", () => {
+		const id = idCreate("invoice");
+		const values = ["2026-11-03T00:00:00.000Z"];
+		const cursor = cursorEncode({
+			id,
+			kinds: ["date"],
+			sort: ["-createdAt"],
+			values,
+		});
+		const read = (sort: readonly string[] | null) =>
+			cursorDecode({ cursor, kinds: ["date"], prefix: "invoice", sort });
+
+		expect(read(["-createdAt"])).toEqual({
+			id,
+			kinds: ["date"],
+			sort: ["-createdAt"],
+			values,
+		});
+		expect(read(["createdAt"])).toBeNull();
+		expect(read(["-updatedAt"])).toBeNull();
+		expect(read(["-createdAt", "name"])).toBeNull();
+		expect(read([])).toBeNull();
+		expect(read(null)).toBeNull();
+		// A cursor that names no sort, or names it wrongly, is not this list's.
+		for (const sort of [undefined, "-createdAt", { 0: "-createdAt" }, [1]]) {
+			expect(
+				cursorDecode({
+					cursor: encoded({ id, kinds: ["date"], sort, values }),
+					kinds: ["date"],
+					prefix: "invoice",
+					sort: ["-createdAt"],
+				}),
+			).toBeNull();
+		}
+	});
+
 	it("reads a cursor with another number of values than kinds as none", () => {
 		const id = idCreate("invoice");
 		const kinds = ["text", "integer"];
