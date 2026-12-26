@@ -151,7 +151,7 @@ In `adapters/inbound/quiz-routes.ts`:
 - `QuizUpdateBody`: `questions: Quiz.shape.questions.optional()`
 - `quizResponse`: `questions: [...quiz.questions]`
 
-Then run `pnpm sdk-generate`.
+With the `sdk` piece, then run the `sdk-generate` script.
 
 ## The tests
 
