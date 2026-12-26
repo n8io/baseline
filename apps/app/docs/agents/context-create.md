@@ -33,6 +33,7 @@ Read when adding a bounded context, a Model, a Seed, or a model function or Use 
 - Language: the context's own `CONTEXT.md`, as a link or a path. Run `pnpm format` after editing the map: `pnpm check` fails on an unaligned table.
 - A relationship row names the downstream context, the upstream it depends on, and how: `ACL` (it reads the upstream through an anti-corruption layer), `Domain events` (it handles the upstream's), or both. Both go through the upstream's Public contract. The Shared kernel needs no row.
 - A file in a context uses its own terms and `CONTEXT.md`'s. Another context's term is a `glossary-check` hit, except in the `adapters/` of a context downstream of it, anywhere in a context with an ACL to it, and where the context's own `CONTEXT.md` uses the term. An `_Avoid_` alias written capitalized (`DTO`) matches only as written; write a plain word in lower case (`service`).
+- When a word the Template lists under `_Avoid_` is a word of your business, define it as a term in your context's own `CONTEXT.md`: `glossary-check` then passes it in that context.
 
 ## What each flag writes
 
