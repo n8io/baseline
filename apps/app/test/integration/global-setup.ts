@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import pg from "pg";
 import type { TestProject } from "vitest/node";
+import { integrationRunIdCreate } from "./integration-database-name.ts";
 import { integrationDatabasesDrop } from "./integration-databases-drop.ts";
 import { integrationPortsRead } from "./integration-ports.ts";
 import {
@@ -71,7 +71,7 @@ export default async function integrationGlobalSetup(
 		stdio: "inherit",
 	});
 	project.provide("integrationDatabaseUrl", databaseUrl);
-	const runId = randomUUID().replaceAll("-", "").slice(0, 8);
+	const runId = integrationRunIdCreate();
 	project.provide("integrationRunId", runId);
 	// The tests' databases stay until here (integration-database.ts says why).
 	return () => integrationDatabasesDrop(databaseUrl, runId);
