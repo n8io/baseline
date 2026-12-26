@@ -17,6 +17,7 @@ import {
 	type PieceCheckJob,
 } from "./piece-check-jobs.ts";
 import { pieceCheckPlanCreate } from "./piece-check-plan.ts";
+import { pieceCheckStopped } from "./piece-check-stopped.ts";
 import { pieceIsKnown, pieceNames } from "./pieces-names.ts";
 import { pieceRemovals } from "./pieces-removals.ts";
 import { pieceSettingsRead } from "./pieces-settings.ts";
@@ -135,7 +136,13 @@ const main = async () => {
 	const ended = (outcome: JobEnd["outcome"]) =>
 		plan.checks.flatMap(({ piece }, at) =>
 			ends[at]?.outcome === outcome
-				? [{ output: ends[at]?.output ?? "", piece }]
+				? [
+						{
+							output: ends[at]?.output ?? "",
+							piece,
+							timedOutSeconds: ends[at]?.timedOutSeconds ?? null,
+						},
+					]
 				: [],
 		);
 	const failures = ended("failed");
@@ -153,9 +160,7 @@ const main = async () => {
 		);
 	}
 	if (crashes.length > 0) {
-		console.error(
-			`piece-check: the check of ${crashes.map((e) => e.piece).join(", ")} stopped before it ended (a crash or a kill, often out of memory), which blames no piece. Run it again.`,
-		);
+		console.error(pieceCheckStopped(crashes));
 	}
 	if (failures.length + unchecked.length + crashes.length > 0)
 		process.exitCode = 1;
