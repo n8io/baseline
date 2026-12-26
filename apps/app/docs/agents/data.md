@@ -47,7 +47,7 @@ A transaction alone does not stop a lost write: two transactions can read the sa
 
 ## A Model with a child table
 
-When a Model owns a list (an invoice's lines), keep both tables in the Model's one `adapters/outbound/<model>-table.ts`. The root repository loads and saves the whole Model: `findById` reads the root row and its child rows, `update` writes the root and replaces or diffs the children in the same transaction, and no other port touches the child table. The memory adapter stores the Model as one value, and the shared repository tests (`adapters/outbound/<model>-repository.contract.ts`) check that the children round-trip on both adapters.
+When a Model owns a list (an invoice's lines), keep both tables in the Model's one `adapters/outbound/<model>-table.ts`. The root repository loads and saves the whole Model, and no other port touches the child table. [child-list.md](child-list.md) has the full code to copy: the tables, both reads, the save, the API and the tests.
 
 ## Cached reads
 
