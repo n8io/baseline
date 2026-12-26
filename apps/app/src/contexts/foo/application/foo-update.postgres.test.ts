@@ -120,7 +120,7 @@ describe("Foo writes on Postgres under concurrency", () => {
 
 	it("answers FooNotFoundError when a delete holds the row first", async () => {
 		const ports = portsCreate();
-		const foo = await fooStaleCreate(ports, 2);
+		const foo = await fooStaleCreate(ports, 3);
 
 		const run = await postgresTestInterleave({
 			first: (pause) =>
