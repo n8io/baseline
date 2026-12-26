@@ -68,10 +68,12 @@ export const postgresTransactionRun = async <T, E>({
 	};
 	pgClient.on("error", onError);
 	try {
-		// One round trip; timeoutMs is a checked integer, so it is never SQL from a caller.
-		await pgClient.query(
-			`BEGIN; SET LOCAL transaction_timeout = '${timeoutMs}ms'`,
-		);
+		// The timeout is a bound value, so no statement text holds a literal for telemetry to export.
+		await pgClient.query("BEGIN");
+		await pgClient.query("SELECT set_config($1, $2, true)", [
+			"transaction_timeout",
+			`${timeoutMs}ms`,
+		]);
 		let result: Result<T, E>;
 		try {
 			result = await work(clientGuard(pgClient, () => open));
