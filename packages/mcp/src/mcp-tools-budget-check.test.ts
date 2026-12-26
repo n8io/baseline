@@ -34,3 +34,24 @@ it("holds the whole list to a budget only when it is given one", () => {
 		/tools\/list takes \d+ bytes, over the 6000 budget/,
 	);
 });
+
+it("holds a tool named in toolBytes to its own budget, and every other to the shared one", () => {
+	const big = tool("fooCreate", "x".repeat(mcpBudget.toolBytes));
+	const other = tool("fooGet", "x".repeat(mcpBudget.toolBytes));
+
+	expect(
+		mcpToolsBudgetCheck([big], { toolBytes: { fooCreate: 1000 } }),
+	).toEqual([]);
+	expect(
+		mcpToolsBudgetCheck([big, other], { toolBytes: { fooCreate: 1000 } }),
+	).toEqual([expect.stringContaining("tool fooGet takes")]);
+	expect(mcpToolsBudgetCheck([big], { toolBytes: { fooCreate: 850 } })).toEqual(
+		[expect.stringContaining("over the 850 budget")],
+	);
+});
+
+it("names a budget for a tool that is not in the list", () => {
+	expect(
+		mcpToolsBudgetCheck([tool("fooGet")], { toolBytes: { fooGte: 1000 } }),
+	).toEqual([expect.stringContaining("toolBytes names fooGte")]);
+});

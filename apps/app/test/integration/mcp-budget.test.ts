@@ -5,12 +5,18 @@ import { integrationMcpServerUse } from "./integration-mcp.ts";
 
 const { toolsList } = integrationMcpServerUse();
 
+// A tool that needs more than `mcpBudget.toolBytes`, by name, with the bytes it may take instead: one whose
+// call takes a nested body or a long enum, after its summary is short.
+const toolBytes: Record<string, number> = {};
+
 // The most bytes the whole list may take. Null sets no limit; a number holds the app to it.
 const toolsBytes: number | null = null;
 
 describe("MCP token budget", () => {
 	it("keeps every tool inside its byte budget, and the list inside one that is set", async () => {
-		expect(mcpToolsBudgetCheck(await toolsList(), { toolsBytes })).toEqual([]);
+		expect(
+			mcpToolsBudgetCheck(await toolsList(), { toolBytes, toolsBytes }),
+		).toEqual([]);
 	});
 
 	it("shows no title and no description longer than the limit", async () => {
