@@ -3,7 +3,7 @@ import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { dockerRun } from "../container/docker-run.ts";
 import { repoRoot } from "../repo-root.ts";
 import { redisImage } from "./redis-image.ts";
@@ -24,10 +24,11 @@ const containersRead = (...format: string[]): string[] =>
 
 // The Template has no service with the `integration` profile, so its own CI never starts one. This adds one the way a
 // Project does, with the Redis image the root setup has already pulled, and runs the script as CI's integration job does.
-// It starts pnpm and varlock twice and a container once: 3 s on a free machine, past the 5 s default on a busy runner.
-it("in CI, services-up starts a service the Project added, healthy, and none of the Template's", async () => {
+// The start is setup, as in redis-root-setup.ts, so the test's own budget holds only what it checks.
+beforeAll(async () => {
 	using folder = mkdtempDisposableSync(join(tmpdir(), "services-up-"));
 	const added = join(folder.path, "compose.added.yaml");
+	// Without start_interval, Docker's first health check waits a whole interval.
 	writeFileSync(
 		added,
 		`services:
@@ -40,13 +41,6 @@ it("in CI, services-up starts a service the Project added, healthy, and none of 
       start_period: 15s
 `,
 	);
-	using cleanup = new DisposableStack();
-	cleanup.defer(() => {
-		const ids = containersRead("--quiet");
-		if (ids.length > 0) dockerRun("rm", "--force", "--volumes", ...ids);
-		dockerRun("network", "rm", "--force", `${project}_default`);
-	});
-
 	await execFileAsync(process.execPath, ["scripts/services-up.ts"], {
 		cwd: join(repoRoot, "apps/app"),
 		env: {
@@ -56,11 +50,19 @@ it("in CI, services-up starts a service the Project added, healthy, and none of 
 			COMPOSE_PROJECT_NAME: project,
 		},
 	});
+});
 
+afterAll(() => {
+	const ids = containersRead("--quiet");
+	if (ids.length > 0) dockerRun("rm", "--force", "--volumes", ...ids);
+	dockerRun("network", "rm", "--force", `${project}_default`);
+});
+
+it("in CI, services-up starts a service the Project added, healthy, and none of the Template's", () => {
 	expect(
 		containersRead(
 			"--format",
 			'{{.Label "com.docker.compose.service"}} {{.Status}}',
 		),
 	).toEqual([expect.stringMatching(/^added Up .*\(healthy\)$/)]);
-}, 20_000);
+});
