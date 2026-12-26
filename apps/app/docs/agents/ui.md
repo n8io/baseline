@@ -93,6 +93,7 @@ An agent's first page has only the happy path. Before a page is done, each of th
 - A route module exports only `loader`, `action`, `ErrorBoundary`, the default component and the names React Router reads (`meta`, `handle`). Any other export, a helper or a constant, breaks the module's hot reload; put it in a file beside the route.
 - A route module without a default component is a resource route: React Router answers with the loader's bare result, and a thrown 404 with no error page. A page whose loader can throw exports a default component too.
 - `loader` and `action` run on the server and are cut from the browser bundle only when nothing else in the module uses what they import. A value import from a bounded context inside a component pulls that context's code into the browser: import types only there.
+- The Server's headers deny the camera, microphone, location, payment and USB on every page, and a denied call fails as if the person had refused, with nothing in a unit test to show it. Allow one in `src/server.ts`: `httpSecureHeadersCreate({ permissionsPolicy: { camera: ["self"] } })`. An image from another host needs `imgSrc` there too, such as a sign-in provider's avatars.
 - A hook runs in a component, never in a loader or an action, and never conditionally.
 - A form that posts without JavaScript is the contract; an `onSubmit` handler that calls `fetch` hides the page's own errors and pending state.
 

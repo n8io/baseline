@@ -109,6 +109,23 @@ describe("httpSecureHeadersCreate", () => {
 		);
 	});
 
+	it("allows a browser feature only for the origins it is given, and keeps the others denied", async () => {
+		const app = new Hono();
+		app.use(
+			httpSecureHeadersCreate({
+				permissionsPolicy: {
+					camera: ["self"],
+					payment: ["self", "https://pay.example.com"],
+				},
+			}),
+		);
+		app.get("/", (c) => c.text("ok"));
+
+		expect((await app.request("/")).headers.get("Permissions-Policy")).toBe(
+			'camera=(self), geolocation=(), microphone=(), payment=(self "https://pay.example.com"), usb=()',
+		);
+	});
+
 	it("gives every request a new nonce", async () => {
 		const app = appCreate();
 		const first = await (await app.request("/")).text();
