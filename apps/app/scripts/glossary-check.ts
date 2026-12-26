@@ -27,6 +27,7 @@ import {
 } from "./glossary-check-language.ts";
 import { contextMapRead } from "./glossary-check-map.ts";
 import { processRun } from "./process-run.ts";
+import { templateBaseMissing } from "./template-base-missing.ts";
 
 // The language of each file under a map, or of one glossary for every file.
 const languageOfRead = (
@@ -63,6 +64,11 @@ const main = () => {
 	if (parsed === undefined) return;
 	if (parsed.positionals.length > 2) {
 		argsUsageFail(usage);
+		return;
+	}
+	const missing = templateBaseMissing({ base: "origin/main", directory: "." });
+	if (missing !== null) {
+		console.log(`glossary-check: skipped: ${missing}`);
 		return;
 	}
 	const [glossary = "CONTEXT-MAP.md", tree = "."] = parsed.positionals;

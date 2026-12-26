@@ -132,7 +132,7 @@ Built to be read cold. Start with these files, in this order:
 2. [`CONTEXT-MAP.md`](CONTEXT-MAP.md): the glossaries. Use their terms in code, tests, PRs and commits.
 3. [`apps/app/AGENTS.md`](apps/app/AGENTS.md) and [`apps/app/CONTEXT-MAP.md`](apps/app/CONTEXT-MAP.md): the rules every Project inherits, and its context map, which links the architecture terms and each context's language.
 
-Walkthroughs live in [`docs/agents/`](docs/agents/): ask "Walk me through creating a Project with docs/agents/project-create.md."
+Walkthroughs live in [`docs/agents/`](docs/agents/): ask "Walk me through creating a Project with docs/agents/project-create.md." To move an app that already runs, ask for `docs/agents/project-move.md`.
 
 ```text
 .github/workflows/  ci.yml (this repo), app-ci.yml and dependabot-automerge.yml (called by Projects), release.yml
