@@ -65,12 +65,12 @@ Worked example, 12 pods: 8 Servers and 4 Workers, `maxSurge: 25%` (2 and 1 more)
 
 ## Secrets
 
-`.env.production` holds `infisical()` references, each read from the secret of the same name in the Infisical project's `prod` environment. A variable already set in the environment wins and is never fetched. Two ways to boot:
+`.env.production` holds `infisical()` references, each read from the secret of the same name in the Infisical project's `prod` environment. A variable already set in the environment wins and is never fetched. Keep `VITE_` variables out of it: Vite reads the file as it builds and would write the reference itself into the page. Two ways to boot:
 
 - **Infisical at boot** (a few pods). Set `INFISICAL_ENVIRONMENT=prod` (it defaults to `dev`), `INFISICAL_PROJECT_ID`, `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET`, plus `INFISICAL_SITE_URL` for a self-hosted Infisical, which must be reachable from the pods, and allow outbound HTTPS to it. Every boot reads every reference, so an Infisical outage blocks scale-up and rescheduling.
 - **Kubernetes Secret** (a fleet). Let the Infisical Kubernetes Operator or External Secrets sync the project into a Secret whose keys are the names in `.env.production`, and load it with `envFrom`. Set no identity: boot never calls Infisical. varlock still checks every value and redacts it in logs.
 
-With no identity, a reference that is not set fails the boot with `Invalid env vars: <NAME>`. A changed secret reaches a pod only when it restarts, either way.
+With no identity, a reference that is not set fails the boot with `Invalid env vars: <NAME>`. With one, an optional item may be written `NAME=infisical(allowMissing=true)`: until the Infisical project has that secret, the item is unset and the app boots. A changed secret reaches a pod only when it restarts, either way.
 
 ## Graceful shutdown
 
