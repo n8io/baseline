@@ -71,16 +71,27 @@ export const mcpOpenRulesCreate = ({
 };
 
 /**
- * The scopes the MCP advertises and asks a client to request. Reads need none, so a MCP that
- * exposes no write advertises none; one that exposes a write advertises every scope the API defines.
+ * The scopes the MCP advertises, which a client asks the issuer for at sign-in: `mcpScopes`, once a write is
+ * exposed. Reads need none. An issuer refuses the whole sign-in over one scope it does not define, so
+ * the Project names them, never every scope of the API. Throws on one that is not in `scopes`.
  */
 export const mcpOpenScopesCreate = ({
+	mcpScopes,
 	scopes,
 	writes,
 }: {
+	mcpScopes: readonly string[];
 	scopes: readonly string[];
 	writes: readonly string[];
-}): readonly string[] => (writes.length === 0 ? [] : scopes);
+}): readonly string[] => {
+	const unknown = mcpScopes.find((scope) => !scopes.includes(scope));
+	if (unknown !== undefined) {
+		throw new TypeError(
+			`mcpOpenScopesCreate: no context defines the scope "${unknown}"`,
+		);
+	}
+	return writes.length === 0 ? [] : mcpScopes;
+};
 
 /**
  * The options of the MCP's own `Authn`: the API's provider options with the MCP's audience, checked

@@ -265,12 +265,13 @@ const serverCreate = async () => {
 	});
 	const app = appCreate({ authn, mounts, rateLimits });
 	// piece-start: mcp
-	// The MCP beside the API, with its own audience: a token for one is refused at the other. It
-	// reads the OpenAPI document through this app and calls the contexts' routes in process.
+	// The MCP beside the API, with its own audience: a token for one is refused at the other.
 	const mcpWrites: string[] = [];
+	// The scopes those writes need, which a client asks for at sign-in. Define each at your issuer first.
+	const mcpScopes: string[] = [];
 	const mcpRules = mcpOpenRulesCreate({
 		env: ENV,
-		scopes: mcpOpenScopesCreate({ scopes, writes: mcpWrites }),
+		scopes: mcpOpenScopesCreate({ mcpScopes, scopes, writes: mcpWrites }),
 	});
 	// A tool whose result is cut at `mcpBudget.resultBytes`, by name, with the bytes it may answer instead.
 	const mcpResultBytes: Record<string, number> = {};
