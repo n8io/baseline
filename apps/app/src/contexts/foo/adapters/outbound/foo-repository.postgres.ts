@@ -128,7 +128,12 @@ export const fooRepositoryPostgresCreate = (
 		);
 		// A cursor from other sorts reads as none: the first page.
 		const after = input.cursor
-			? cursorDecode({ cursor: input.cursor, kinds, prefix: "foo" })
+			? cursorDecode({
+					cursor: input.cursor,
+					kinds,
+					prefix: "foo",
+					sort: input.sort,
+				})
 			: null;
 		const keyset = postgresKeysetCreate({
 			after,
@@ -153,6 +158,7 @@ export const fooRepositoryPostgresCreate = (
 				? cursorEncode({
 						id: last.id,
 						kinds,
+						sort: input.sort,
 						values: sorts.map(({ value }) => value(last)),
 					})
 				: null;
