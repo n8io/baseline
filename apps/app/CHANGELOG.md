@@ -1,5 +1,17 @@
 # app
 
+## 30.8.2
+
+### Patch Changes
+
+- fd94f18: A guide for files people upload, `docs/agents/file-storage.md`: a private bucket on any store that speaks S3's protocol, with the code to upload, view, replace and delete a photo (#1219).
+- ea4c236: `httpSecureHeadersCreate` takes `permissionsPolicy`, so an app can let its own pages use the camera, microphone, location, payment or USB: `{ camera: ["self"] }`. All five stay denied without it (#1216).
+- 59ac5f9: A guide for notifications on phones, `docs/agents/phone-notifications.md`: Web Push with the code to turn it on, save each device, send a message and open its page (#1219).
+- 0d9f9c7: A guide for secret links (an invite, a shared album) and short public ids, `docs/agents/secret-links.md`: how to make them, what to store and where they may appear (#1212).
+- da53acf: What the browser tests and `pnpm ui-shot --entry` know of the example page's form is in one file, `scripts/ui-entry.ts`, so a Project that replaces that page changes one file instead of every browser test (#1212).
+- Updated dependencies [ea4c236]
+  - @n8io/baseline-http@8.4.0
+
 ## 30.8.1
 
 ### Patch Changes
