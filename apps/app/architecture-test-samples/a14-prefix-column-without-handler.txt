@@ -18,3 +18,5 @@ export const trade = tradeSchema.table(
 );
 // @file src/contexts/team/index.ts
 export const teamScopes = [];
+// @file src/contexts/team/domain/team.ts
+export const teamEvents = { "team.deleted": {} };

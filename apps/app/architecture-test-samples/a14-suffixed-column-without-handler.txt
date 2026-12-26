@@ -1,0 +1,8 @@
+// A14: a suffix after the id does not hide another context's id
+// expect: src/contexts/club/adapters/outbound/pair-table.ts: a column holding a member id needs src/contexts/club/adapters/inbound/club-member-deleted-handler.ts handling "member.deleted"
+// @file src/contexts/club/adapters/outbound/pair-table.ts
+import { pgSchema, uuid } from "drizzle-orm/pg-core";
+
+export const pair = pgSchema("club").table("pair", { low: uuid("member_id_lo") });
+// @file src/contexts/member/domain/member.ts
+export const memberEvents = { "member.deleted": {} };

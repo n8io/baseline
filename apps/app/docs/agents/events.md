@@ -81,7 +81,7 @@ An Event handler that writes many rows for one Event (an `order.placed` with hun
 
 ## Holding another context's id
 
-A table column that holds another context's id ships with the Event handler that cleans it up, in the same PR. Architecture rule A14 fails the check otherwise: a table in `src/contexts/<context>/adapters/outbound/` with a `<other>` id column needs `src/contexts/<context>/adapters/inbound/<context>-<other>-deleted-handler.ts` handling `"<other>.deleted"`. So when you land tables first, land these Event handlers and their Use cases with them.
+A table column that holds another context's id ships with the Event handler that cleans it up, in the same PR. Architecture rule A14 fails the check otherwise: a table in `src/contexts/<context>/adapters/outbound/` with a `<other>` id column needs `src/contexts/<context>/adapters/inbound/<context>-<other>-deleted-handler.ts` handling `"<other>.deleted"`. It asks only when `<other>`'s own context publishes that Event: a Model that is never deleted (a user you anonymize) has none, and adding the Event later makes the check ask for every missing handler. So when you land tables first, land these Event handlers and their Use cases with them.
 
 The repository side is one bulk method per clean-up, repeated in the memory adapter and held equal by `adapters/outbound/<model>-repository.contract.ts`:
 

@@ -272,6 +272,33 @@ describe("architecture", () => {
 		).toEqual([]);
 	});
 
+	it("A14 needs no handler for a deleted Event that its own context does not publish", async () => {
+		const table = await architectureFileCreate(
+			"src/contexts/trade/adapters/outbound/trade-table.ts",
+			'import { uuid } from "drizzle-orm/pg-core";\nexport const t = { userId: uuid("user_id") };\n',
+		);
+		const userWith = (event: string) =>
+			architectureFileCreate(
+				"src/contexts/user/domain/user.ts",
+				`export const userEvents = { "${event}": {} };\n`,
+			);
+		// Another context that names the Event does not publish it.
+		const other = await architectureFileCreate(
+			"src/contexts/note/domain/note.ts",
+			'export const noteReason = "user.deleted";\n',
+		);
+		expect(
+			architectureRules["A14"]?.([
+				table,
+				other,
+				await userWith("user.anonymized"),
+			]),
+		).toEqual([]);
+		expect(
+			architectureRules["A14"]?.([table, await userWith("user.deleted")]),
+		).toHaveLength(1);
+	});
+
 	it("A14 needs no handler for an id of the context's own Model, and one for another context's Model", async () => {
 		const own = await architectureFileCreate(
 			"src/contexts/billing/adapters/outbound/invoice-line-table.ts",
@@ -289,7 +316,12 @@ describe("architecture", () => {
 			[
 				"src/contexts/billing/domain/invoice.ts",
 				"src/contexts/billing/domain/invoice-line.ts",
-			].map((path) => architectureFileCreate(path, "")),
+			].map((path) =>
+				architectureFileCreate(
+					path,
+					'export const events = { "invoice.deleted": {} };\n',
+				),
+			),
 		);
 		expect(architectureRules["A14"]?.([own, invoice, ...models])).toEqual([]);
 		expect(
@@ -312,7 +344,10 @@ describe("architecture", () => {
 				["src/contexts/shop/domain/order-item.ts", ""],
 				["src/contexts/shop/domain/shipment.ts", ""],
 				["src/contexts/catalog/adapters/outbound/item-table.ts", ""],
-				["src/contexts/catalog/domain/item.ts", ""],
+				[
+					"src/contexts/catalog/domain/item.ts",
+					'export const events = { "item.deleted": {} };\n',
+				],
 			].map(([path = "", source = ""]) => architectureFileCreate(path, source)),
 		);
 		expect(architectureRules["A14"]?.(files)).toEqual([]);
@@ -680,12 +715,12 @@ describe("architecture", () => {
 		const files = [
 			table,
 			await architectureFileCreate(
-				"src/contexts/order/index.ts",
-				"export {};\n",
+				"src/contexts/order/domain/order.ts",
+				'export const events = { "order.deleted": {} };\n',
 			),
 			await architectureFileCreate(
-				"src/contexts/work-order/index.ts",
-				"export {};\n",
+				"src/contexts/work-order/domain/work-order.ts",
+				'export const events = { "work-order.deleted": {} };\n',
 			),
 		];
 		expect(architectureRules["A14"]?.(files)).toHaveLength(1);
