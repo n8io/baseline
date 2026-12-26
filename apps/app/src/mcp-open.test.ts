@@ -158,13 +158,28 @@ describe("mcpOpenScopesCreate", () => {
 	const scopes = ["thing:update", "thing:delete"];
 
 	it("advertises no scopes while no write is exposed, since the reads need none", () => {
-		expect(mcpOpenScopesCreate({ scopes, writes: [] })).toEqual([]);
+		expect(
+			mcpOpenScopesCreate({ scopes, mcpScopes: ["thing:update"], writes: [] }),
+		).toEqual([]);
 	});
 
-	it("advertises every scope once a write is exposed", () => {
-		expect(mcpOpenScopesCreate({ scopes, writes: ["thingUpdate"] })).toEqual(
-			scopes,
-		);
+	it("advertises only the scopes the Project names, as an issuer refuses a sign-in that asks for one it does not define", () => {
+		expect(
+			mcpOpenScopesCreate({
+				scopes,
+				mcpScopes: ["thing:update"],
+				writes: ["thingUpdate"],
+			}),
+		).toEqual(["thing:update"]);
+		expect(
+			mcpOpenScopesCreate({ scopes, mcpScopes: [], writes: ["thingUpdate"] }),
+		).toEqual([]);
+	});
+
+	it("refuses a scope the API does not define", () => {
+		expect(() =>
+			mcpOpenScopesCreate({ scopes, mcpScopes: ["thing:updat"], writes: [] }),
+		).toThrow('"thing:updat"');
 	});
 });
 
