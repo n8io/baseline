@@ -1,5 +1,12 @@
 # @n8io/baseline-http
 
+## 8.3.0
+
+### Minor Changes
+
+- 97cec1f: `httpErrorBodyCreate({ type, extensions }, status)` adds a Project's own members to a problem body, such as `{ field: "email" }` (RFC 9457 3.2). A standard member (`type`, `status`, `title`, `code`, `instance`, `traceId`) is never replaced, and the trace id stays.
+- 2dc1655: Page form posts work behind a proxy that ends TLS (#1243). React Router compares a post's `Origin` with the request's URL, which named the proxy's plain http hop, and answered 400. `httpPublicOriginCreate({ origin })` gives the pages each request on `APP_URL`'s origin, never one the client chooses.
+
 ## 8.2.0
 
 ### Minor Changes

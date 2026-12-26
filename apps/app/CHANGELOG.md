@@ -1,5 +1,38 @@
 # app
 
+## 30.4.0
+
+### Minor Changes
+
+- 84b4126: Rule A14 asks for a `<other>.deleted` handler only when that Event's own context publishes it, and no longer misses another context's id in a column with a suffix, such as `member_id_lo` (#1214).
+- 887d2bd: `authnCreate` takes an optional `actorLookup`, one function that turns the provider's Actor into the app's own, such as a user id and roles from its own table. It gets the issuer, the claims and the mapped Actor; `{ refused: reason }` turns the person away, and a throw is an outage. `authnTestBearerCreate` takes it too. In the Template, `server.ts` holds the sign-in options once and the MCP reuses them, so a person is the same Actor on pages, the API and the MCP (#1215).
+- da6f132: A context may hold a `testing/` folder for the helpers its tests share (#1214). Rules A1, A19, A27 and A30 do not apply there, and A24 fails production code that imports it.
+- 9bc56e9: The MCP budget holds each tool to 800 bytes and no longer the whole `tools/list` to 6000, which a real API outgrows (#1220). `mcpBudget.toolsBytes` is gone; pass `mcpToolsBudgetCheck(tools, { toolsBytes })` to set a total. A Project now has `test/integration/mcp-budget.test.ts`, which checks its own tools.
+- 55b8f17: A Model from `model-create` is read by its owner only: get answers another person's row with not found, and list returns and counts only the caller's rows. A holder of `<model>:read`, or of any other scope of the Model, reads them all, and `--shared` opens a Model to every signed-in person. One rule in `domain/<model>.ts`, `<model>ReadOwner`, decides it. Models a Project already has do not change (#1215).
+- 58d9ea8: Rule A17 takes any path parameter that names its subject and what it is (`:teamSlug`, `:lineNumber`), not only `<thing>Id`; a bare `:id` or `:slug` still fails. Rule A3's message and `docs/agents/api.md` show how a Use case returns a derived value such as `isOverdue` (#1214).
+- 333a02b: `pnpm context-create <context> --reads <context>:<model>` names the upstream Model when it is not named after its context: `--reads identity:user` writes an ACL that calls `userGet`. `--reads <context>` works as before (#1213).
+- aac175d: A person the app's `actorLookup` turns away gets the app's own answer: `authnServerRoutesCreate` takes `refusedRespond(c, { reason, returnTo })`, and shows the sign-in failed page (403) without it. The sign-in leaves no cookies. The API answers 403 `AuthnRefused` and the MCP 403 `access_denied`, because signing in again would not help (#1215).
+- 29a0e8b: `src/domain/` holds pure code that the `domain/` of several contexts share, such as `moneyRound`. Rules A2, A3, A4 and A27 hold it to what they ask of a context's `domain/` (#1214).
+- 6221ab3: `src/time-zone-schema.ts` gives a Model a time zone field: `timeZoneSchema` takes an IANA name, and `domain/` may import it (A2). It holds the `catch` that `Intl` needs, so `domain/` still has none (A27) (#1214).
+
+### Patch Changes
+
+- eafa01e: A Dockerfile may give its build a secret with `RUN --mount=type=secret,id=<name>`, such as a token to upload source maps or install a private package; the value never lands in an image layer. `dockerfile.test.ts` still refuses a registry `_authToken`, a secret mount without an id, and a secret passed as an `ARG` or `ENV`.
+- bf0389e: Integration databases are named from letters only (`test_<run>_<random>`), so a Postgres span that carries the name no longer reads as an id to the telemetry hygiene test.
+- 2dc1655: Page form posts work behind a proxy that ends TLS (#1243). React Router compares a post's `Origin` with the request's URL, which named the proxy's plain http hop, and answered 400. `httpPublicOriginCreate({ origin })` gives the pages each request on `APP_URL`'s origin, never one the client chooses.
+- d840c4a: Three checks stop reporting what is not wrong (#1214): A36 no longer reads "sentry" inside a longer word (`PresentryItem`), A29 reports one change once instead of once per Model, and the piece-marker check skips gitignored files such as `.agents/scratchpad/`.
+- Updated dependencies [887d2bd]
+- Updated dependencies [97cec1f]
+- Updated dependencies [9bc56e9]
+- Updated dependencies [bf0389e]
+- Updated dependencies [2dc1655]
+- Updated dependencies [aac175d]
+  - @n8io/baseline-authn@10.2.0
+  - @n8io/baseline-authn-server@2.1.0
+  - @n8io/baseline-http@8.3.0
+  - @n8io/baseline-mcp@2.0.0
+  - @n8io/baseline-postgres@9.2.1
+
 ## 30.3.3
 
 ### Patch Changes
