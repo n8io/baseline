@@ -3,6 +3,7 @@ import pg from "pg";
 import type { TestProject } from "vitest/node";
 import { integrationDatabaseNameRunIdCreate } from "./integration-database-name.ts";
 import { integrationDatabasesDrop } from "./integration-databases-drop.ts";
+import { integrationDatabasesSweepStart } from "./integration-databases-sweep.ts";
 import { integrationPortsRead } from "./integration-ports.ts";
 import {
 	integrationTemplateCreate,
@@ -73,6 +74,10 @@ export default async function integrationGlobalSetup(
 	project.provide("integrationDatabaseUrl", databaseUrl);
 	const runId = integrationDatabaseNameRunIdCreate();
 	project.provide("integrationRunId", runId);
-	// The tests' databases stay until here (integration-database.ts says why).
-	return () => integrationDatabasesDrop(databaseUrl, runId);
+	// Drops finished databases as the run goes (integration-database.ts says why not in the test), the rest here.
+	const sweep = integrationDatabasesSweepStart({ databaseUrl, runId });
+	return async () => {
+		await sweep.stop();
+		await integrationDatabasesDrop(databaseUrl, runId);
+	};
 }
