@@ -34,6 +34,7 @@ Read when adding a bounded context, a Model, a Seed, or a model function or Use 
 - A relationship row names the downstream context, the upstream it depends on, and how: `ACL` (it reads the upstream through an anti-corruption layer), `Domain events` (it handles the upstream's), or both. Both go through the upstream's Public contract. The Shared kernel needs no row.
 - A file in a context uses its own terms and `CONTEXT.md`'s. Another context's term is a `glossary-check` hit, except in the `adapters/` of a context downstream of it, anywhere in a context with an ACL to it, and where the context's own `CONTEXT.md` uses the term. An `_Avoid_` alias written capitalized (`DTO`) matches only as written; write a plain word in lower case (`service`).
 - When a word the Template lists under `_Avoid_` is a word of your business, define it as a term in your context's own `CONTEXT.md`: `glossary-check` then passes it in that context.
+- A list of words your code must refuse belongs in a `.json` file, which `glossary-check` does not read.
 
 ## What each flag writes
 
@@ -87,6 +88,8 @@ A Seed (`--seed`) is development data, never a script: `pnpm seed` runs `src/see
 ## Several Models in one context
 
 Each Model gets its own file (`domain/<model>.ts`, its schema, model functions), table (`adapters/outbound/<model>-table.ts`, which is how the checks tell a Model from a projection), repository, Use cases and routes; only the context's first table exports its `pgSchema`, because drizzle-kit refuses two exported schemas of one name. They share the context's ports, transaction, Use cases object and memory state. One transaction writes one Model. A Use case that must change two of the same context's Models together (deleting an invoice with its lines) says why in a `// invariant: <what>` comment above the transaction; architecture rule A28 fails without it. Across contexts, use an Event ([events.md](events.md)).
+
+A Projection has no file in `domain/`, so start its file and export names with the context's name: `school-score-total-table.ts` exports `schoolScoreTotalTable`. A23 refuses `scoreTotalRecord`, because `scoreTotal` is no Model of `school`.
 
 ## Model functions
 
