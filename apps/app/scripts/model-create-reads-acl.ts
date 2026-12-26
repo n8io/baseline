@@ -2,7 +2,7 @@
 // test and the upstream's test build, all in foo's names before the rename.
 import { camelFromKebab, pascalFromKebab } from "./template-render-names.ts";
 
-export type Target = {
+type TargetForms = {
 	camel: string;
 	kebab: string;
 	pascal: string;
@@ -10,7 +10,20 @@ export type Target = {
 	words: string;
 };
 
-export const targetNames = (kebab: string): Target => ({
+// The upstream context, and the Model of it that the ACL reads.
+export type Target = TargetForms & { model: TargetForms };
+
+// What one --reads names: <context>:<model>, or <context> alone when its Model has the same name.
+export const targetParse = (
+	read: string,
+): { context: string; model: string } => {
+	const colon = read.indexOf(":");
+	return colon === -1
+		? { context: read, model: read }
+		: { context: read.slice(0, colon), model: read.slice(colon + 1) };
+};
+
+const targetForms = (kebab: string): TargetForms => ({
 	camel: camelFromKebab(kebab),
 	kebab,
 	pascal: pascalFromKebab(kebab),
@@ -18,14 +31,22 @@ export const targetNames = (kebab: string): Target => ({
 	words: kebab.replaceAll("-", " "),
 });
 
+export const targetNames = (read: string): Target => {
+	const { context, model } = targetParse(read);
+	return { ...targetForms(context), model: targetForms(model) };
+};
+
+// By sound: a user and a unit, though they start with a vowel.
 const article = (words: string): string =>
-	/^[aeiou]/.test(words) ? `an ${words}` : `a ${words}`;
+	/^(?!us[aeiou]|uni|eu|one\b)[aeiou]/.test(words)
+		? `an ${words}`
+		: `a ${words}`;
 
 export const aclPort = (t: Target): string[] => [
-	`// What the context reads about ${article(t.words)}, in its own terms: the anti-corruption layer in`,
+	`// What the context reads about ${article(t.model.words)}, in its own terms: the anti-corruption layer in`,
 	`// adapters/outbound/foo-${t.kebab}-acl.ts fills it from the ${t.words} context.`,
 	`export type Foo${t.pascal}Acl = {`,
-	`\tget(id: Id<"${t.snake}">): Promise<{ name: string } | undefined>;`,
+	`\tget(id: Id<"${t.model.snake}">): Promise<{ name: string } | undefined>;`,
 	"};",
 	"",
 ];
@@ -45,13 +66,13 @@ const foo${t.pascal}AclActor: Actor = {
 	scopes: [],
 };
 
-// Reads ${article(t.words)} through ${t.camel}Get and keeps only what foo needs of it.
+// Reads ${article(t.model.words)} through ${t.model.camel}Get and keeps only what foo needs of it.
 export const foo${t.pascal}AclCreate = ({
 	useCases,
 }: Foo${t.pascal}Upstream): Foo${t.pascal}Acl => ({
 	get: async (id) => {
-		const r = await useCases.${t.camel}Get(foo${t.pascal}AclActor, {
-			${t.camel}Id: id,
+		const r = await useCases.${t.model.camel}Get(foo${t.pascal}AclActor, {
+			${t.model.camel}Id: id,
 		});
 		return r.ok ? { name: r.value.name } : undefined;
 	},
@@ -68,9 +89,9 @@ import { fooTestUpstreamCreate } from "./foo-test-upstream.ts";
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 
 describe("foo${t.pascal}AclCreate", () => {
-	it("reads ${article(t.words)}'s name through ${t.camel}Get", async () => {
+	it("reads ${article(t.model.words)}'s name through ${t.model.camel}Get", async () => {
 		const { ${t.camel} } = await fooTestUpstreamCreate();
-		const created = await ${t.camel}.useCases.${t.camel}Create(owner, { name: "Acme" });
+		const created = await ${t.camel}.useCases.${t.model.camel}Create(owner, { name: "Acme" });
 		if (!created.ok) throw created.error;
 
 		const acl = foo${t.pascal}AclCreate(${t.camel});
@@ -78,10 +99,10 @@ describe("foo${t.pascal}AclCreate", () => {
 		expect(await acl.get(created.value.id)).toEqual({ name: "Acme" });
 	});
 
-	it("answers undefined for ${article(t.words)} that does not exist", async () => {
+	it("answers undefined for ${article(t.model.words)} that does not exist", async () => {
 		const acl = foo${t.pascal}AclCreate((await fooTestUpstreamCreate()).${t.camel});
 
-		expect(await acl.get(idCreate("${t.snake}"))).toBeUndefined();
+		expect(await acl.get(idCreate("${t.model.snake}"))).toBeUndefined();
 	});
 });
 `;

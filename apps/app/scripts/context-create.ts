@@ -1,4 +1,4 @@
-// pnpm context-create <context> [--reads <context>]...: makes a bounded context with no Model
+// pnpm context-create <context> [--reads <context>[:<model>]]...: makes a bounded context with no Model
 // yet: the context's own files from the Template's foo, renamed, without Foo's or Bar's lines, its
 // CONTEXT.md and its wiring into the entry points. It refuses a context the map does not list. --reads adds an anti-corruption layer (ACL)
 // over another context. pnpm model-create then adds its Models. Writes no migration and never commits.
@@ -20,6 +20,7 @@ import {
 	templateWithoutPieces,
 } from "./model-create-options.ts";
 import { readsApply, readsRefusal } from "./model-create-reads.ts";
+import { targetParse } from "./model-create-reads-acl.ts";
 import { filesFormat, filesWriteAll, templateOf } from "./model-create-run.ts";
 import {
 	contextsPairsFill,
@@ -82,7 +83,7 @@ What the ${context.replaceAll("-", " ")} context does and the Models it holds, i
 `;
 
 // The files a new context adds or changes, from the template's files and the project's. `reads`
-// names the contexts it reads through ACLs.
+// names the contexts it reads through ACLs, each with its Model (identity:user) or alone.
 export const contextFilesCreate = ({
 	appDirectory,
 	context,
@@ -194,22 +195,26 @@ export const contextNextStepsText = ({
 		"Next:",
 		`  1. Say in src/contexts/${context}/CONTEXT.md what ${context} does, and add each Model's **Term**: under its ## Language.`,
 		`  2. pnpm model-create ${context} <model> adds its first Model (often ${context} itself); pnpm check passes once it has one.`,
-		...reads.map(
-			(target, k) =>
-				`  ${k + 3}. Read what ${context} needs from ${target} in src/contexts/${context}/adapters/outbound/${context}-${target}-acl.ts and its type in application/ports.ts, and add "| ${context} | ${target} | ACL |" under ## Relationships in CONTEXT-MAP.md.`,
-		),
+		...reads
+			.map(targetParse)
+			.map(
+				({ context: target }, k) =>
+					`  ${k + 3}. Read what ${context} needs from ${target} in src/contexts/${context}/adapters/outbound/${context}-${target}-acl.ts and its type in application/ports.ts, and add "| ${context} | ${target} | ACL |" under ## Relationships in CONTEXT-MAP.md.`,
+			),
 	].join("\n");
 
-const usage = `Usage: pnpm context-create <context> [--reads <context>]...
+const usage = `Usage: pnpm context-create <context> [--reads <context>[:<model>]]...
 
 Makes src/contexts/<context>/, a bounded context with no Model yet, from the Template's foo:
 its interface, ports, transaction, Use cases and adapters' entries, its CONTEXT.md, and its
 wiring into the entry points. Add <context>'s row to CONTEXT-MAP.md first, then add each
 Model's term to its CONTEXT.md and the Model with pnpm model-create.
 
-  --reads <context>  reads <context> through an anti-corruption layer:
-                     adapters/outbound/<context>-<upstream>-acl.ts. Repeat it for more.
-  -h, --help         this help
+  --reads <context>[:<model>]
+              reads <context> through an anti-corruption layer:
+              adapters/outbound/<context>-<upstream>-acl.ts. Name the Model when it is not
+              named after its context (identity:user). Repeat it for more.
+  -h, --help  this help
 
 See docs/agents/context-create.md.`;
 

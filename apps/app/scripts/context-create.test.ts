@@ -96,6 +96,17 @@ describe("contextNextStepsText", () => {
 			"src/contexts/billing/adapters/outbound/billing-customer-acl.ts",
 		);
 	});
+
+	it("names the ACL after the context when --reads names a Model too", () => {
+		const text = contextNextStepsText({
+			context: "billing",
+			reads: ["identity:user"],
+		});
+
+		expect(text).toContain("adapters/outbound/billing-identity-acl.ts");
+		expect(text).toContain('"| billing | identity | ACL |"');
+		expect(text).not.toContain("identity:user");
+	});
 });
 
 describe("the context-create command", () => {
