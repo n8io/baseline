@@ -8,6 +8,10 @@ import { telemetryShapesFind } from "./telemetry-shapes-find.ts";
 // A database statement holds `$1` placeholders, never a value: a quoted string or a long number is input.
 const literalPattern = /'[^']*'|\b\d{5,}\b/;
 
+// pg-boss writes the queue's name and its own constants ('completed') into the SQL it runs on the `queue` schema,
+// and passes a job's data as `$1`. Neither is input. The shapes of personal data are still looked for in it.
+const queueStatementPattern = /\bqueue\.[a-z_]+\b/;
+
 // Instrumentation names these after the Redis client, not by the span-name convention; the Packages do not own them.
 const instrumentedNames = /^redis-[A-Za-z]+$/;
 
@@ -40,7 +44,8 @@ export const telemetryHygieneProblems = ({
 				.filter(
 					({ key, value }) =>
 						key === "db.query.text" &&
-						literalPattern.test(value.stringValue ?? ""),
+						literalPattern.test(value.stringValue ?? "") &&
+						!queueStatementPattern.test(value.stringValue ?? ""),
 				)
 				.map(
 					() =>
