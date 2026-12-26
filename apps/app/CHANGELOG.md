@@ -1,5 +1,14 @@
 # app
 
+## 30.6.1
+
+### Patch Changes
+
+- 726634d: The agent docs say how to add an index to a table that has not shipped yet without failing `migration-lint`, and that a "newest first" test advances the memory clock between creates (#1213).
+- Updated dependencies [5cb8123]
+  - @n8io/baseline-authn@10.3.0
+  - @n8io/baseline-authn-server@2.2.0
+
 ## 30.6.0
 
 ### Minor Changes
