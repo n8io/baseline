@@ -140,6 +140,9 @@ export const fooRepositoryTestListHostileName = (id: string | undefined) => {
 		"src/contexts/foo/application/foo-update.test.ts": [
 			{ block: 'it("returns FooNameTakenError' },
 		],
+		"src/contexts/foo/application/foo-use-cases-analytics.test.ts": [
+			{ block: 'it("tracks nothing when the create fails"' },
+		],
 		"src/contexts/foo/testing/foo-input.ts": [
 			{
 				// biome-ignore lint/suspicious/noTemplateCurlyInString: the Template's own line.

@@ -175,6 +175,17 @@ ${link(fieldShown(field))}`
 				to: "",
 			},
 			{ from: "\tconst nameErrors = errors?.name;\n", to: "" },
+			// A checkbox is never refused, so a page of only those shows no errors.
+			...(fields.some((field) => field.kind !== "boolean")
+				? []
+				: [
+						{
+							from: `	const errors =
+		actionData && "errors" in actionData ? actionData.errors : undefined;
+`,
+							to: "",
+						},
+					]),
 			{
 				from: nameInput({
 					indent: "\t\t\t\t\t\t\t",
