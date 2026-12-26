@@ -18,12 +18,15 @@ const fakePoolCreate = (
 	pgPool: PostgresTransactionRunPool;
 	queries: string[];
 	releases: unknown[];
+	values: (readonly unknown[])[];
 } => {
 	const queries: string[] = [];
 	const releases: unknown[] = [];
+	const values: (readonly unknown[])[] = [];
 	const pgClient = Object.assign(new EventEmitter(), {
-		query: async (text: string) => {
+		query: async (text: string, params?: readonly unknown[]) => {
 			queries.push(text);
+			if (params) values.push(params);
 			if (failing.includes(text)) {
 				throw new Error(`${text} failed`);
 			}
@@ -34,19 +37,22 @@ const fakePoolCreate = (
 		},
 	});
 	const pgPool: PostgresTransactionRunPool = { connect: async () => pgClient };
-	return { pgClient, pgPool, queries, releases };
+	return { pgClient, pgPool, queries, releases, values };
 };
 
 describe("postgresTransactionRun client handling", () => {
 	it("returns a healthy client to the pool", async () => {
-		const { pgPool, queries, releases } = fakePoolCreate();
+		const { pgPool, queries, releases, values } = fakePoolCreate();
 
 		await postgresTransactionRun({ pgPool, work: async () => ok(undefined) });
 
+		// The timeout travels as a bound value, so no statement text holds a literal.
 		expect(queries).toEqual([
-			"BEGIN; SET LOCAL transaction_timeout = '5000ms'",
+			"BEGIN",
+			"SELECT set_config($1, $2, true)",
 			"COMMIT",
 		]);
+		expect(values).toEqual([["transaction_timeout", "5000ms"]]);
 		expect(releases).toEqual([undefined]);
 	});
 
