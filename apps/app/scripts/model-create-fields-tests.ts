@@ -150,8 +150,7 @@ export const fooRepositoryTestListHostileName = (id: string | undefined) => {
 		],
 		"src/contexts/foo/testing/foo-input.ts": [
 			{
-				// biome-ignore lint/suspicious/noTemplateCurlyInString: the Template's own line.
-				from: "\tname: `foo ${n}`,\n",
+				from: `\tname: \`foo \${n}\`,\n`,
 				to: fields
 					.map((f) => `\t${f.name}: ${exampleNth[f.kind](f.name)},\n`)
 					.join(""),
