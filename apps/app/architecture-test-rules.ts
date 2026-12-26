@@ -1177,7 +1177,7 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 					const where = `${f.path}:${line}: ${word} in a ${kind}`;
 					if (word !== "throw") {
 						return [
-							`${where}; move the call that throws behind a port in adapters/outbound/, which returns its failure as a Result`,
+							`${where}; move the call that throws behind a port in adapters/outbound/, which returns its failure as a Result${kind === "domain/ file" ? ", or into a shared schema when it checks a value (src/time-zone-schema.ts)" : ""}`,
 						];
 					}
 					const instead =
