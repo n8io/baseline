@@ -75,7 +75,7 @@ pnpm model-create invoice invoice --bare --pages --seed
 pnpm codegen --name invoice_create
 ```
 
-`model-create` writes the Model (`id`, a unique `name`, `createdBy`, timestamps), its table, Use cases, HTTP routes, tests and an Event, wires them in, then runs `pnpm check` and `pnpm test`. `--bare` is the core; `--pages` adds its list and detail pages (a Project with the UI needs them); `--seed` adds development rows. `codegen` writes the migration from the table. Shape the Model in `src/contexts/invoice/domain/invoice.ts` and its table in `adapters/outbound/invoice-table.ts`, then run `pnpm codegen --name <what_changed>` again. More: [context-create.md](../apps/app/docs/agents/context-create.md).
+`model-create` writes the Model (`id`, a unique `name`, `createdBy`, timestamps), its table, Use cases, HTTP routes, tests and an Event, wires them in, then runs `pnpm check` and `pnpm test`. `--bare` is the core; `--pages` adds its list and detail pages (a Project with the UI needs them); `--seed` adds development rows. Fields listed after the Model, as in `invoice invoice dueOn:date amount:number`, take the place of `name`. `codegen` writes the migration from the table. Shape the Model in `src/contexts/invoice/domain/invoice.ts` and its table in `adapters/outbound/invoice-table.ts`, then run `pnpm codegen --name <what_changed>` again. More: [context-create.md](../apps/app/docs/agents/context-create.md).
 
 ## 4. Call it
 

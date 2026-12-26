@@ -1,4 +1,4 @@
-// pnpm model-create <context> <model> [--plural <p>] [--shared] [--bare] [options]: copies Foo, the
+// pnpm model-create <context> <model> [<field>:<type>...] [--plural <p>] [--shared] [--bare] [options]: copies Foo, the
 // Template's Model, into an existing context under a new name, and wires it in at every
 // `wiring:` marker, in the context's own files and in the entry points. --bare copies only
 // Foo's core and the options named. Writes no migration and never commits. pnpm context-create makes
@@ -6,6 +6,7 @@
 
 import { argsFail, argsParse, argsUsageFail } from "./args.ts";
 import { modelFilesCreate } from "./model-create-build.ts";
+import { modelFieldsParse } from "./model-create-fields-parse.ts";
 import { modelRefusal } from "./model-create-names.ts";
 import { modelOptions } from "./model-create-options.ts";
 import {
@@ -20,12 +21,15 @@ import {
 } from "./model-create-run.ts";
 import type { NameForms, TemplateFile } from "./template-render-types.ts";
 
-const usage = `Usage: pnpm model-create <context> <model> [--plural <plural>] [--shared] [--bare] [options]
+const usage = `Usage: pnpm model-create <context> <model> [<field>:<type>...] [--plural <plural>]
+                         [--shared] [--bare] [options]
 
 Copies Foo, the Template's Model, into src/contexts/<context>/ as <model>, and wires it
 into the context's files, the Server, the Worker and the UI. Make the context first with
 pnpm context-create, and add <model>'s **Term**: entry to its CONTEXT.md.
 
+  <field>:<type>     a field it holds, such as dueOn:date; the type is text, number, date or
+                     boolean. Without any it holds one text, a unique name.
   --plural <plural>  the plural, when it is not <model>s
   --shared           every signed-in person may read every row; without it get and list
                      answer only the rows the caller created
@@ -58,15 +62,17 @@ const main = () => {
 	const parsed = argsParse({ allowPositionals: true, options: flags, usage });
 	if (parsed === undefined) return;
 	const { positionals, values } = parsed;
-	const [context, kebab] = positionals;
-	if (
-		context === undefined ||
-		kebab === undefined ||
-		positionals.length !== 2
-	) {
+	const [context, kebab, ...fieldTexts] = positionals;
+	if (context === undefined || kebab === undefined) {
 		argsUsageFail(usage);
 		return;
 	}
+	const listed = modelFieldsParse(fieldTexts);
+	if ("refusal" in listed) {
+		argsFail("model-create", listed.refusal);
+		return;
+	}
+	const { fields } = listed;
 	const named = modelOptions.filter((option) => values[option] === true);
 	if (!values.bare && named.length > 0) {
 		argsFail(
@@ -94,6 +100,7 @@ const main = () => {
 			model,
 			appDirectory,
 			context,
+			fields,
 			options,
 			shared: values.shared ?? false,
 			templateFull: templateOf(appDirectory),
@@ -121,6 +128,7 @@ const main = () => {
 			{
 				model,
 				context,
+				fields,
 				migrated: modelHasMigration({ model, appDirectory, context }),
 				options: options ?? optionsAvailableFind(appDirectory),
 				shared: values.shared ?? false,
