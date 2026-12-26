@@ -25,8 +25,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": [
@@ -78,8 +78,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": [
@@ -119,8 +119,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": [
@@ -161,8 +161,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": ["@n8io/baseline-logger"],
@@ -210,8 +210,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": ["@n8io/baseline-logger"],
@@ -267,8 +267,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": ["@n8io/baseline-logger"],
@@ -280,7 +280,7 @@
 									},
 									{
 										"group": ["**/*.memory.ts"],
-										"message": "A19: only *.test.ts files (and adapters/outbound/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
+										"message": "A19: only *.test.ts files (and adapters/outbound/ and testing/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
 									},
 									{
 										"group": [
@@ -339,8 +339,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": ["@n8io/baseline-logger"],
@@ -352,7 +352,7 @@
 									},
 									{
 										"group": ["**/*.memory.ts"],
-										"message": "A19: only *.test.ts files (and adapters/outbound/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
+										"message": "A19: only *.test.ts files (and adapters/outbound/ and testing/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
 									},
 									{
 										"group": ["@hono/*"],
@@ -422,8 +422,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": ["@n8io/baseline-logger"],
@@ -435,7 +435,7 @@
 									},
 									{
 										"group": ["**/*.memory.ts"],
-										"message": "A19: only *.test.ts files (and adapters/outbound/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
+										"message": "A19: only *.test.ts files (and adapters/outbound/ and testing/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
 									},
 									{
 										"group": [
@@ -497,6 +497,54 @@
 		},
 		{
 			"includes": [
+				"src/contexts/*/testing/**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["@n8io/baseline-logger"],
+										"message": "A9: contexts and the UI never log; return an error or set a span attribute, and log in the entry points (src/ui/entry.server.tsx for page errors)"
+									},
+									{
+										"group": ["#ui/**", "**/ui/**"],
+										"message": "A10: contexts never import the UI; the UI calls the context"
+									},
+									{
+										"group": [
+											"../../*/index.ts",
+											"../../*/*/**",
+											"#contexts/**"
+										],
+										"message": "A6: contexts never import each other; read another through an anti-corruption layer in adapters/outbound/<context>-<upstream>-acl.ts, or handle its Event in adapters/inbound/<context>-<upstream>-<event>-handler.ts"
+									},
+									{
+										"group": ["@opentelemetry/*"],
+										"message": "A8: src/ never imports OpenTelemetry; use telemetrySpanAttributesSet and telemetrySpanRun from @n8io/baseline-telemetry/span"
+									},
+									{
+										"group": ["varlock/env"],
+										"message": "A22: only src/env.ts imports varlock/env; import ENV from #env in an entry point or src/connections.ts"
+									},
+									{
+										"group": ["#env"],
+										"message": "A22: only the entry points and src/connections.ts read #env; pass the values in as arguments (the UI gets them from the load context)"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
 				"src/contexts/*/adapters/inbound/**",
 				"!src/contexts/*/adapters/inbound/*-handler.ts",
 				"!src/contexts/*/adapters/inbound/*-seed.ts",
@@ -511,8 +559,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": ["@n8io/baseline-logger"],
@@ -524,7 +572,7 @@
 									},
 									{
 										"group": ["**/*.memory.ts"],
-										"message": "A19: only *.test.ts files (and adapters/outbound/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
+										"message": "A19: only *.test.ts files (and adapters/outbound/ and testing/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
 									},
 									{
 										"group": [
@@ -576,8 +624,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": ["@n8io/baseline-logger"],
@@ -646,8 +694,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": ["@n8io/baseline-logger"],
@@ -659,7 +707,7 @@
 									},
 									{
 										"group": ["**/*.memory.ts"],
-										"message": "A19: only *.test.ts files (and adapters/outbound/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
+										"message": "A19: only *.test.ts files (and adapters/outbound/ and testing/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
 									},
 									{
 										"group": [
@@ -710,8 +758,8 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["@n8io/baseline-*/testing"],
-										"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 									},
 									{
 										"group": ["@n8io/baseline-logger"],
@@ -807,12 +855,18 @@
 				"!clients/sdk/sdk.ts",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": ["./lint-plugins/max-params.grit"]
 		},
 		{
-			"includes": ["**/*.test.ts", "**/*.test.tsx", "**/*-test-*.ts"],
+			"includes": [
+				"**/*.test.ts",
+				"**/*.test.tsx",
+				"**/*-test-*.ts",
+				"src/contexts/*/testing/**"
+			],
 			"plugins": [
 				"./lint-plugins/no-mocks.grit",
 				"./lint-plugins/it-not-test.grit"
@@ -857,7 +911,12 @@
 			}
 		},
 		{
-			"includes": ["**/*.test.ts", "**/*.test.tsx", "**/*-test-*.ts"],
+			"includes": [
+				"**/*.test.ts",
+				"**/*.test.tsx",
+				"**/*-test-*.ts",
+				"src/contexts/*/testing/**"
+			],
 			"linter": {
 				"rules": {
 					"complexity": {
@@ -886,7 +945,8 @@
 				"src/**",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": [
 				"./lint-plugins/flag-value-cast.grit",
@@ -899,7 +959,8 @@
 				"!src/contexts/*/application/ports.ts",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": ["./lint-plugins/span-attribute-keys.grit"]
 		},
@@ -912,7 +973,8 @@
 				"src/**",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": ["./lint-plugins/child-process.grit"]
 		},
@@ -921,7 +983,8 @@
 				"src/**",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": ["./lint-plugins/no-swallowed-catch.grit"]
 		},
@@ -942,11 +1005,23 @@
 			"plugins": ["./lint-plugins/re-export.grit"]
 		},
 		{
-			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
+			"includes": [
+				"**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
+			],
 			"plugins": ["./lint-plugins/log-secret-field.grit"]
 		},
 		{
-			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
+			"includes": [
+				"**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
+			],
 			"plugins": ["./lint-plugins/log-field-semconv.grit"]
 		}
 	],

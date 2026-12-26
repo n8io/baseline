@@ -81,6 +81,7 @@ const structureViolations = (
 			"application",
 			"adapters/inbound",
 			"adapters/outbound",
+			"testing",
 		];
 		for (const file of ["index.ts", "application/ports.ts"]) {
 			if (!files.includes(file)) problems.push(`${base}/${file}: add ${file}`);
@@ -105,7 +106,7 @@ const structureViolations = (
 			const inFolder = folders.some((folder) => file.startsWith(`${folder}/`));
 			if (!allowed.has(file) && !inFolder) {
 				problems.push(
-					`${base}/${file}: a context root holds only CONTEXT.md, index.ts and <model>-error-status.ts; put the Models, errors and repository ports in domain/, Use cases and the other ports in application/, inbound adapters in adapters/inbound/, outbound adapters in adapters/outbound/`,
+					`${base}/${file}: a context root holds only CONTEXT.md, index.ts and <model>-error-status.ts; put the Models, errors and repository ports in domain/, Use cases and the other ports in application/, inbound adapters in adapters/inbound/, outbound adapters in adapters/outbound/, helpers its tests share in testing/`,
 				);
 			}
 		}
@@ -262,6 +263,7 @@ describe("context structure", () => {
 					"src/contexts/bar/application/helpers/bar-x.ts",
 					"src/contexts/bar/adapters/inbound/bar-routes.ts",
 					"src/contexts/bar/adapters/outbound/index.ts",
+					"src/contexts/bar/testing/bar-row.ts",
 				],
 				() => context,
 			),

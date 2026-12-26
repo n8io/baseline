@@ -56,6 +56,7 @@ One context per business area, holding its Models (context-create.md).
 | Port implementations, tables, contract tests      | `adapters/outbound/`             |
 | Each error's HTTP status, for routes and pages    | `<model>-error-status.ts`        |
 | A test through the context's interface            | `<file>.test.ts`                 |
+| A helper only the context's tests share           | `testing/<model>-<thing>.ts`     |
 
 - Outside code imports only `index.ts`, the context's one interface (A5).
 - `domain/` and `application/` never import `adapters/`; `index.ts` wires them.
@@ -64,7 +65,7 @@ One context per business area, holding its Models (context-create.md).
   - An exported name never starts with a verb.
   - Every exported function in a Package starts with its Package's name, or in a context with its context's or Model's name (`queueConsumerCreate`, `invoiceIsStale`).
   - A function that builds and returns a thing ends in `Create`. `Repository`, `Schema`, `Routes` and adapter names (`Memory`, `Postgres`, `Redis`) come last before it: `invoiceRepositoryPostgresCreate`, `idSchemaCreate`.
-  - A predicate (a `boolean` or type-predicate return) names its model first, then `Is`, `Has` or `Can`, so it reads as English: `invoiceIsPaid`, `invoiceHasLines`, `invoiceCanRefund`, not `invoicePaidIs` or `invoiceRefundCan`. A method or option callback keeps the `isAlive()` form.
+  - A predicate (a `boolean` or type-predicate return) names its model first, then `Is`, `Has` or `Can`: `invoiceIsPaid`, `invoiceHasLines`, `invoiceCanRefund`. A method or option callback keeps the `isAlive()` form.
   - A file is named after its primary export without `Create` (`invoice-routes.ts` has `invoiceRoutesCreate`) or the one subject all its exports share (`cursor.ts`). Port adapters are `<port>.memory.ts` and `<port>.postgres.ts` (A19 needs it), shared cases `<port>.contract.ts`.
   - Exceptions:
     - A Use case file exports the Use case by its business verb, not as a factory: `invoice-create.ts` exports `invoiceCreate(ports)`. So a new Model comes from `invoiceNew`.
@@ -72,7 +73,7 @@ One context per business area, holding its Models (context-create.md).
     - `ok` and `err` (result Package) take no prefix.
     - Types and schemas are not functions: a schema that is its type is PascalCase (`Invoice`), any other camelCase (`invoiceCreated`, `invoiceCached`).
     - React hooks (`use…`), components, React Router's own export names (`loader`, `action`, `links`) and names a library spells are framework names.
-- Up to two positional inputs (the second strongly coupled, maybe optional); three or more take one typed object (`queueScheduleCreate({ cron, name, run })`), whose optional fields are `?: T | null`. A callback whose shape a library fixes takes a `biome-ignore` naming the library. Test helpers (`*.test.ts(x)`, `*-test-*.ts`) are exempt.
+- Up to two positional inputs (the second strongly coupled, maybe optional); three or more take one typed object (`queueScheduleCreate({ cron, name, run })`), whose optional fields are `?: T | null`. A callback whose shape a library fixes takes a `biome-ignore` naming the library. Test helpers are exempt.
 - A read across contexts goes through an ACL in `adapters/outbound/`. A reaction is an Event.
 - UI pages live in `src/ui/`. They import contexts only through `index.ts`.
 - `domain/` imports only itself, Zod, `src/{id-schema,sort-list}.ts`, the result Package, authn and id types (A2).

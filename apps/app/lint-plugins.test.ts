@@ -77,7 +77,8 @@ describe("lint plugins", () => {
 			const text = readFileSync(path.join(samplesDir, name), "utf8");
 			const expected = /^\/\/ expect:[ ]?(.*)$/m.exec(text)?.[1] ?? "";
 			const output = await sampleRun(text);
-			if (expected === "") expect(output).not.toContain("plugin");
+			if (expected === "")
+				expect(output).not.toMatch(/plugin|noRestrictedImports/);
 			else expect(output).toContain(expected);
 		},
 		30_000,

@@ -1,0 +1,6 @@
+// A24: production code never imports a context's testing/ folder
+// expect: A24: only *.test.ts(x) files
+// @file src/contexts/bar/adapters/inbound/bar-seed.ts
+import { barRowBuild } from "../../testing/bar-row.ts";
+
+export const barSeed = () => barRowBuild();
