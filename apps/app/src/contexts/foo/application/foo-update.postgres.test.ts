@@ -15,6 +15,7 @@ import { fooRepositoryPostgresCreate } from "../adapters/outbound/foo-repository
 import { fooTransactionPostgresCreate } from "../adapters/outbound/foo-transaction.postgres.ts";
 import { FooNotFoundError } from "../domain/errors.ts";
 import type { Foo } from "../domain/foo.ts";
+import { fooInputNth, fooInputOther } from "../testing/foo-input.ts";
 import { fooCreate } from "./foo-create.ts";
 import { fooDelete } from "./foo-delete.ts";
 import { fooStaleArchive } from "./foo-stale-archive.ts";
@@ -75,11 +76,11 @@ const fooTransactionPausedCreate =
 			}),
 		);
 
-const fooStaleCreate = async (ports: FooPorts, name: string): Promise<Foo> => {
+const fooStaleCreate = async (ports: FooPorts, n: number): Promise<Foo> => {
 	const created = await fooCreate({
 		...ports,
 		fooClock: clockMemoryCreate(new Date(now.getTime() - 60 * 86_400_000)),
-	})(owner, { name });
+	})(owner, fooInputNth(n));
 	if (!created.ok) throw created.error;
 	return created.value;
 };
@@ -90,7 +91,7 @@ describe("Foo writes on Postgres under concurrency", () => {
 	// model-create-start: schedule
 	it("is not undone by a stale archive that runs between its read and its write", async () => {
 		const ports = portsCreate();
-		const foo = await fooStaleCreate(ports, "Stale then renamed");
+		const foo = await fooStaleCreate(ports, 1);
 
 		const run = await postgresTestInterleave({
 			first: (pause) =>
@@ -100,18 +101,18 @@ describe("Foo writes on Postgres under concurrency", () => {
 						ports.fooTransaction,
 						pause,
 					),
-				})(owner, { fooId: foo.id, name: "Renamed" }),
+				})(owner, { fooId: foo.id, ...fooInputOther }),
 			pgPool,
 			second: () => fooStaleArchive(ports)(owner),
 		});
 
-		// The archive waited for the rename to commit, and then the foo was no longer stale.
+		// The archive waited for the update to commit, and then the foo was no longer stale.
 		expect(run.second).toEqual(ok(0));
 		expect(run.first.ok).toBe(true);
 		expect(run.secondWaited).toBe(true);
 		expect(await ports.fooReadRepository.findById(foo.id)).toEqual({
 			...foo,
-			name: "Renamed",
+			...fooInputOther,
 			updatedAt: now,
 		});
 	});
@@ -119,7 +120,7 @@ describe("Foo writes on Postgres under concurrency", () => {
 
 	it("answers FooNotFoundError when a delete holds the row first", async () => {
 		const ports = portsCreate();
-		const foo = await fooStaleCreate(ports, "Deleted while renamed");
+		const foo = await fooStaleCreate(ports, 3);
 
 		const run = await postgresTestInterleave({
 			first: (pause) =>
@@ -132,7 +133,7 @@ describe("Foo writes on Postgres under concurrency", () => {
 				})(owner, { fooId: foo.id }),
 			pgPool,
 			second: () =>
-				fooUpdate(ports)(owner, { fooId: foo.id, name: "Too late" }),
+				fooUpdate(ports)(owner, { fooId: foo.id, ...fooInputOther }),
 		});
 
 		expect(run.second).toEqual(err(new FooNotFoundError(foo.id)));

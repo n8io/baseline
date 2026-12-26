@@ -7,6 +7,7 @@ import { queueTestConsumerRun } from "@n8io/baseline-queue/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
+import { fooInput, fooInputOther } from "../../testing/foo-input.ts";
 
 const owner: Actor = { id: "user-1", kind: "user", scopes: [] };
 
@@ -55,7 +56,7 @@ const sseRead = (response: Response) => {
 describe("GET /live/foo/:fooId", () => {
 	it("sends ready, then a live update when the foo is updated", async () => {
 		const { app, updatedSend, useCases } = setup();
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 		const fooId = created.value.id;
 
@@ -67,7 +68,10 @@ describe("GET /live/foo/:fooId", () => {
 		// Without a token expiry the stream stays open past its first moments.
 		await new Promise((resolve) => setTimeout(resolve, 50));
 
-		const updated = await useCases.fooUpdate(owner, { fooId, name: "beta" });
+		const updated = await useCases.fooUpdate(owner, {
+			fooId,
+			...fooInputOther,
+		});
 		expect(updated.ok).toBe(true);
 		await updatedSend(fooId);
 		expect(await sse.until("foo.updated")).toContain(
@@ -77,7 +81,7 @@ describe("GET /live/foo/:fooId", () => {
 
 	it("continues the stream's ids after the Last-Event-ID header", async () => {
 		const { app, useCases } = setup();
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 
 		const res = await app.request(`/live/foo/${created.value.id}`, {
@@ -94,7 +98,7 @@ describe("GET /live/foo/:fooId", () => {
 			actor: owner,
 			expiresAt: Date.now() - 1,
 		});
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 
 		const res = await app.request(`/live/foo/${created.value.id}`);
@@ -104,7 +108,7 @@ describe("GET /live/foo/:fooId", () => {
 
 	it("answers 429 RateLimited to a sixth open stream for one Actor", async () => {
 		const { app, useCases } = setup();
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 		const path = `/live/foo/${created.value.id}`;
 		for (let open = 0; open < 5; open += 1) {

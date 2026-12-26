@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
 import { liveHubOpen } from "../../../live-hub-open.ts";
+import { fooInput, fooInputOther } from "../testing/foo-input.ts";
 
 // The live updates the live Event handlers send for each change; the live piece owns this file.
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
@@ -43,11 +44,11 @@ const setup = () => {
 describe("foo live updates", () => {
 	it("sends nothing until the Event is handled, then foo.updated for a rename and foo.deleted for a delete", async () => {
 		const { deliver, sent, useCases } = setup();
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 		const fooId = created.value.id;
 
-		await useCases.fooUpdate(owner, { fooId, name: "gamma" });
+		await useCases.fooUpdate(owner, { fooId, ...fooInputOther });
 		await useCases.fooDelete(owner, { fooId });
 		expect(sent).toEqual([]);
 
@@ -71,13 +72,13 @@ describe("foo live updates", () => {
 				steps: { intakes: [], resources: [] },
 			}).liveHub,
 		}).fooContext;
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 		const fooId = created.value.id;
 
 		expect(
-			await useCases.fooUpdate(owner, { fooId, name: "gamma" }),
-		).toMatchObject({ ok: true, value: { name: "gamma" } });
+			await useCases.fooUpdate(owner, { fooId, ...fooInputOther }),
+		).toMatchObject({ ok: true, value: fooInputOther });
 		for (const consumer of handlers.filter((c) =>
 			["foo.foo-updated-live", "foo.foo-deleted-live"].includes(c.queueName),
 		)) {

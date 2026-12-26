@@ -67,6 +67,7 @@ export const prSizeGeneratedShapes = [
 	"application/{model}-use-cases-live.test.ts",
 	"application/{model}-use-cases-owner.test.ts",
 	"application/{model}-use-cases-queue.test.ts",
+	"testing/{model}-input.ts",
 ] as const;
 
 // The pages model-create adds (and the / redirect that comes with the first Model that has them), which
