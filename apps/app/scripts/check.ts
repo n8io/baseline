@@ -1,8 +1,9 @@
-// pnpm check: generates what the checks read (env types, route types), then runs Biome and tsc
-// and reports both, so one run shows every failure instead of the first. Exits non-zero when
+// pnpm check: generates what the checks read (env types, route types), then runs Biome and tsc at
+// the same time and reports both, so one run shows every failure instead of the first. Exits non-zero when
 // either failed. Route types are wiped just before they are generated, so a deleted page leaves no
 // stale type behind and a failed codegen leaves the old ones.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, rmSync } from "node:fs";
 import { argsParse } from "./args.ts";
 
@@ -39,21 +40,24 @@ export const checksPlanCreate = ({
 	],
 });
 
-export const checksRun = ({
+export const checksRun = async ({
+	checkRun,
+	generatorRun,
 	plan,
-	stepRun,
 }: {
+	checkRun: (step: Step) => Promise<number>;
+	generatorRun: (step: Step) => number;
 	plan: ReturnType<typeof checksPlanCreate>;
-	stepRun: (step: Step) => number;
-}): { failed: string[] } => {
+}): Promise<{ failed: string[] }> => {
 	for (const step of plan.generators) {
-		if (stepRun(step) !== 0) return { failed: [step.command] };
+		if (generatorRun(step) !== 0) return { failed: [step.command] };
 	}
-	const failed: string[] = [];
-	for (const step of plan.checks) {
-		if (stepRun(step) !== 0) failed.push(step.command);
-	}
-	return { failed };
+	const statuses = await Promise.all(plan.checks.map(checkRun));
+	return {
+		failed: plan.checks
+			.filter((_step, index) => statuses[index] !== 0)
+			.map((step) => step.command),
+	};
 };
 
 const usage = `Usage: pnpm check
@@ -88,20 +92,48 @@ const biomeTargetsOf = (): string[] => {
 		.filter((path) => biomeReads.test(path));
 };
 
-const main = () => {
+// The exit status is what checksRun reports, so these use child_process, not processRun.
+const generatorRun = ({ args, command }: Step): number => {
+	if (command === "react-router") {
+		rmSync(".react-router/types", { force: true, recursive: true });
+	}
+	const result = spawnSync(command, args, { stdio: "inherit" });
+	if (result.error) console.error(result.error.message);
+	return result.status ?? 1;
+};
+
+// A pipe turns a check's colors off, so a terminal asks for them.
+const colorArgs: Record<string, string[]> = {
+	biome: ["--colors=force"],
+	tsc: ["--pretty"],
+};
+
+// A check's output is printed whole when it ends, so the two reports never mix.
+const checkRun = async ({ args, command }: Step): Promise<number> => {
+	const colors = process.stdout.isTTY ? (colorArgs[command] ?? []) : [];
+	const child = spawn(command, [...args, ...colors], {
+		stdio: ["ignore", "pipe", "pipe"],
+	});
+	const output: Buffer[] = [];
+	child.stdout.on("data", (chunk: Buffer) => output.push(chunk));
+	child.stderr.on("data", (chunk: Buffer) => output.push(chunk));
+	try {
+		const [status] = (await once(child, "close")) as [number | null];
+		process.stdout.write(Buffer.concat(output));
+		return status ?? 1;
+	} catch (error) {
+		console.error((error as Error).message);
+		return 1;
+	}
+};
+
+const main = async () => {
 	if (argsParse({ options: {}, usage }) === undefined) return;
 	const uiIs = existsSync("react-router.config.ts");
-	const { failed } = checksRun({
+	const { failed } = await checksRun({
+		checkRun,
+		generatorRun,
 		plan: checksPlanCreate({ biomeTargets: biomeTargetsOf(), uiIs }),
-		stepRun: (step) => {
-			if (step.command === "react-router") {
-				rmSync(".react-router/types", { force: true, recursive: true });
-			}
-			// The exit status is what checksRun reports, so this runs through spawnSync, not processRun.
-			const result = spawnSync(step.command, step.args, { stdio: "inherit" });
-			if (result.error) console.error(result.error.message);
-			return result.status ?? 1;
-		},
 	});
 	if (failed.length > 0) {
 		console.error(`check failed: ${failed.join(", ")}`);
@@ -109,4 +141,4 @@ const main = () => {
 	}
 };
 
-if (import.meta.main) main();
+if (import.meta.main) await main();
