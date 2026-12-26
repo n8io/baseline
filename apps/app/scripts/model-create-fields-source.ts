@@ -1,7 +1,8 @@
 import type { ModelEdit } from "./model-create-edits.ts";
-import type {
-	ModelField,
-	ModelFieldKind,
+import {
+	type ModelField,
+	type ModelFieldKind,
+	modelFieldKinds,
 } from "./model-create-fields-parse.ts";
 
 // The edits that turn Foo's `name`, unique and sortable, into the fields a Model is made with:
@@ -36,6 +37,16 @@ const columnCreate = ({ kind, name }: ModelField): string => {
 	const column = columnName(name);
 	return `${fieldTypes[kind].column}(${column === name ? "" : `"${column}"`}).notNull()`;
 };
+
+// The listed fields a Model's domain file holds, in its order. A field with another schema is left
+// out: it was not listed, or its rule was tightened by hand since.
+export const modelFieldsSourceRead = (text: string): ModelField[] =>
+	[...text.matchAll(/^\t([a-z][A-Za-z0-9]*): (.+),$/gm)].flatMap(
+		([, name, schema]) => {
+			const kind = modelFieldKinds.find((k) => fieldTypes[k].schema === schema);
+			return kind === undefined || name === undefined ? [] : [{ kind, name }];
+		},
+	);
 
 export const modelFieldsSourceEdits = (
 	fields: readonly ModelField[],

@@ -1045,6 +1045,25 @@ describe.runIf(template)(
 			expect(test).toContain('idCreate("sales_rep")');
 		});
 
+		it("keeps the first text field of a Model made with fields, and creates it with every field", () => {
+			const written = readsApply({
+				fieldsFind: () => [
+					{ kind: "date", name: "dueOn" },
+					{ kind: "text", name: "status" },
+				],
+				files: [],
+				reads: ["school:attendance"],
+			});
+			const outbound = "src/contexts/foo/adapters/outbound";
+
+			expect(textOf(written, `${outbound}/foo-school-acl.ts`)).toContain(
+				"{ status: r.value.status }",
+			);
+			const test = textOf(written, `${outbound}/foo-school-acl.test.ts`);
+			expect(test).toContain('{ dueOn: "2026-01-02", status: "Acme" }');
+			expect(test).toContain('toEqual({ status: "Acme" })');
+		});
+
 		it.each([
 			["identity:user", "Reads a user through"],
 			["identity:account", "Reads an account through"],

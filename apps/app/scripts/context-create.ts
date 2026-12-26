@@ -19,7 +19,11 @@ import {
 	optionsApply,
 	templateWithoutPieces,
 } from "./model-create-options.ts";
-import { readsApply, readsRefusal } from "./model-create-reads.ts";
+import {
+	readsApply,
+	readsFieldsFind,
+	readsRefusal,
+} from "./model-create-reads.ts";
 import { targetParse } from "./model-create-reads-acl.ts";
 import { filesFormat, filesWriteAll, templateOf } from "./model-create-run.ts";
 import {
@@ -101,6 +105,7 @@ export const contextFilesCreate = ({
 		templateWithoutPieces(templateFull, piecesRemovedFind(appDirectory)),
 	);
 	const read = readsApply({
+		fieldsFind: (target) => readsFieldsFind({ appDirectory, read: target }),
 		files: template.filter(
 			(f) => contextFilePaths.has(f.path) || f.path === "src/contexts.ts",
 		),

@@ -1,5 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ModelField } from "./model-create-fields-parse.ts";
+import { modelFieldsSourceRead } from "./model-create-fields-source.ts";
 import { kebabPattern } from "./model-create-foo.ts";
 import {
 	acl,
@@ -74,16 +76,35 @@ export const readsRefusal = ({
 	return undefined;
 };
 
+// The fields of the Model a --reads target names, or none when it is not there yet.
+export const readsFieldsFind = ({
+	appDirectory,
+	read,
+}: {
+	appDirectory: string;
+	read: string;
+}): ModelField[] => {
+	const { context, model } = targetParse(read);
+	const path = join(appDirectory, `src/contexts/${context}/domain/${model}.ts`);
+	return existsSync(path)
+		? modelFieldsSourceRead(readFileSync(path, "utf8"))
+		: [];
+};
+
 // Foo's files, and src/contexts.ts, as a foo that reads each target would have them: still in
 // foo's names, so the rename that follows spells them for the new context.
 export const readsApply = ({
+	fieldsFind,
 	files,
 	reads,
 }: {
+	fieldsFind?: ((read: string) => readonly ModelField[]) | null;
 	files: TemplateFile[];
 	reads: string[];
 }): TemplateFile[] => {
-	const targets = reads.map(targetNames);
+	const targets = reads.map((read) =>
+		targetNames(read, fieldsFind?.(read) ?? []),
+	);
 	if (targets.length === 0) return files;
 	const field = (t: Target) => `foo${t.pascal}Acl`;
 	const changed = files.map(({ path, text }): TemplateFile => {

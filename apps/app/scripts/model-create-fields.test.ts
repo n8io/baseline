@@ -6,6 +6,7 @@ import {
 	type ModelField,
 	modelFieldKinds,
 } from "./model-create-fields-parse.ts";
+import { modelFieldsSourceRead } from "./model-create-fields-source.ts";
 import { filesRead } from "./template-render-tree.ts";
 
 // The files this test reads from disk, so `pnpm test --changed` runs it when one changes.
@@ -71,6 +72,12 @@ describe.runIf(template)("modelFieldsApply on the Template", () => {
 				'score: values.score === "" ? undefined : Number(values.score),',
 			);
 		}
+	});
+
+	it("reads the fields back from the Model's domain file", () => {
+		const text = textsCreate(attendance).get("src/contexts/foo/domain/foo.ts");
+
+		expect(modelFieldsSourceRead(text ?? "")).toEqual(attendance);
 	});
 
 	it("leaves no unique name, its error or a sort by it behind", () => {
