@@ -1,20 +1,14 @@
 import { idCreate } from "@n8io/baseline-id";
 import { err, ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
-import { cursorTestPagesCheck } from "../../../../cursor-test-pages-check.ts";
 import type {
 	FooTransaction,
 	FooTransactionPorts,
 } from "../../application/ports.ts";
 import { FooNameTakenError, FooNotFoundError } from "../../domain/errors.ts";
-import { type Foo, FooListInput, fooSortFields } from "../../domain/foo.ts";
+import type { Foo } from "../../domain/foo.ts";
 import type { FooReadRepository } from "../../domain/repositories.ts";
-import {
-	fooRepositoryTestListHostile,
-	fooRepositoryTestListOrders,
-	fooRepositoryTestListTied,
-	fooRepositoryTestListValues,
-} from "./foo-repository-test-list.ts";
+import { fooRepositoryListContract } from "./foo-repository-list.contract.ts";
 
 export type FooRepositoryContractPorts = {
 	fooReadRepository: FooReadRepository;
@@ -214,136 +208,7 @@ export const fooRepositoryContract = (
 		});
 	});
 
-	describe("list", () => {
-		const day = (n: number): Date => new Date(Date.UTC(2026, 0, n, 0, 0, 0, 0));
-		const seed = async (
-			ports: FooRepositoryContractPorts,
-		): Promise<readonly Foo[]> => {
-			const foos = ["Delta", "Alpha", "Charlie", "Bravo", "Echo"].map(
-				(name, index) => fooBuild({ createdAt: day(index + 1), name }),
-			);
-			for (const foo of foos) await insert(ports, foo);
-			await insert(
-				ports,
-				fooBuild({ archivedAt: day(9), createdAt: day(9), name: "Old" }),
-			);
-			return foos;
-		};
-		const names = (items: readonly Foo[]) => items.map((foo) => foo.name);
-
-		const tied = async (
-			ports: FooRepositoryContractPorts,
-		): Promise<readonly Foo[]> => {
-			const foos = fooRepositoryTestListTied.map((row) => fooBuild(row));
-			for (const foo of foos) await insert(ports, foo);
-			await insert(ports, fooBuild({ archivedAt: day(9), name: "Old" }));
-			return foos;
-		};
-
-		it("pages every single sort to the end, ties by id", async () => {
-			const ports = await create();
-			const foos = await tied(ports);
-			await cursorTestPagesCheck({
-				items: foos,
-				list: (input) =>
-					ports.fooReadRepository.list(FooListInput.parse(input)),
-				sorts: fooSortFields.flatMap((field) => [[field], [`-${field}`]]),
-				sortValues: fooRepositoryTestListValues,
-			});
-		});
-
-		it("pages sorts of two and three fields, mixed directions included, to the end", async () => {
-			const ports = await create();
-			const foos = await tied(ports);
-			await cursorTestPagesCheck({
-				items: foos,
-				list: (input) =>
-					ports.fooReadRepository.list(FooListInput.parse(input)),
-				sorts: fooRepositoryTestListOrders,
-				sortValues: fooRepositoryTestListValues,
-			});
-		});
-
-		it("reads a cursor from other sorts, or a mangled one, as the first page", async () => {
-			const ports = await create();
-			await seed(ports);
-			const page = (sort: string[], cursor?: string) =>
-				ports.fooReadRepository.list(
-					FooListInput.parse({ cursor, limit: 2, sort }),
-				);
-			// Only the sorts that wrote a cursor read it; any others show their first page.
-			const sorts = [
-				["-name"],
-				["createdAt"],
-				["-name", "createdAt"],
-				["createdAt", "-name"],
-			];
-			for (const from of sorts) {
-				const written = (await page(from)).nextCursor ?? "";
-				expect(written).not.toBe("");
-				for (const to of sorts) {
-					const first = names((await page(to)).items);
-					const read = names((await page(to, written)).items);
-					if (from === to) expect(read, `${from}`).not.toEqual(first);
-					else expect(read, `${from} read as ${to}`).toEqual(first);
-				}
-			}
-			expect(names((await page(["createdAt"], "nonsense")).items)).toEqual(
-				names((await page(["createdAt"])).items),
-			);
-		});
-
-		// A cursor is input from outside: whatever it holds, the answer is the first page, never an error.
-		it("reads a hostile cursor as the first page", async () => {
-			const ports = await create();
-			await seed(ports);
-			const page = (cursor?: string) =>
-				ports.fooReadRepository.list(
-					FooListInput.parse({
-						cursor,
-						limit: 2,
-						sort: ["name", "-createdAt"],
-					}),
-				);
-			const first = names((await page()).items);
-			const id = (await page()).items[0]?.id;
-
-			for (const cursor of fooRepositoryTestListHostile(id)) {
-				expect(names((await page(cursor)).items), cursor).toEqual(first);
-			}
-		});
-
-		it("sorts descending and counts on request", async () => {
-			const ports = await create();
-			await seed(ports);
-			const byName = await ports.fooReadRepository.list(
-				FooListInput.parse({ count: true, limit: 3, sort: ["-name"] }),
-			);
-			expect(names(byName.items)).toEqual(["Echo", "Delta", "Charlie"]);
-			expect(byName.total).toBe(5);
-			const newest = await ports.fooReadRepository.list(
-				FooListInput.parse({ limit: 5 }),
-			);
-			expect(names(newest.items)).toEqual([
-				"Echo",
-				"Bravo",
-				"Charlie",
-				"Alpha",
-				"Delta",
-			]);
-			expect(newest.nextCursor).toBeNull();
-		});
-
-		it("lists archived foos only when asked", async () => {
-			const ports = await create();
-			await seed(ports);
-			const archived = await ports.fooReadRepository.list(
-				FooListInput.parse({ archived: true, count: true }),
-			);
-			expect(names(archived.items)).toEqual(["Old"]);
-			expect(archived.total).toBe(1);
-		});
-	});
+	fooRepositoryListContract({ build: fooBuild, create, insert });
 
 	// model-create-start: schedule
 	it("archives every unarchived foo updated before the cutoff", async () => {

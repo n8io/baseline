@@ -91,10 +91,10 @@ index 6424398..3512ce0 100644
  	},
  	(t) => [
  		uniqueIndex("invoice_line_name_key").on(t.name),
-@@ -27,5 +28,6 @@ export const invoiceLine = invoiceLineSchema.table(
- 		index("invoice_line_name_c_id_idx").on(sql`${t.name} COLLATE "C"`, t.id),
- 		index("invoice_line_created_at_id_idx").on(t.createdAt, t.id),
+@@ -29,5 +30,6 @@ export const invoiceLine = invoiceLineSchema.table(
  		index("invoice_line_updated_at_id_idx").on(t.updatedAt, t.id),
+ 		// One owner's invoice lines, which invoiceLineList reads for an Actor that holds no scope.
+ 		index("invoice_line_created_by_idx").on(t.createdBy),
 +		index("invoice_line_customer_id_idx").on(t.customerId),
  	],
  );

@@ -9,7 +9,7 @@ import { sortListParse } from "../../../../sort-list.ts";
 import { FooNameTakenError, FooNotFoundError } from "../../domain/errors.ts";
 import {
 	type Foo,
-	type FooListInput,
+	type FooListQuery,
 	type FooSortField,
 	fooSortFields,
 } from "../../domain/foo.ts";
@@ -64,7 +64,7 @@ export const fooRepositoryMemoryCreate = (state: {
 			state.foos.set(foo.id, structuredClone(foo));
 			return ok(structuredClone(foo));
 		},
-		list: async (input: FooListInput) => {
+		list: async (input: FooListQuery) => {
 			const sorts = input.sort.map((value): CursorMemorySort<Foo> => {
 				const { descending, field } = sortListParse(value, fooSortFields);
 				return { ...fooSortValues[field], descending };
@@ -77,7 +77,9 @@ export const fooRepositoryMemoryCreate = (state: {
 					})
 				: null;
 			const matching = [...state.foos.values()].filter(
-				(foo) => (foo.archivedAt !== null) === input.archived,
+				(foo) =>
+					(foo.archivedAt !== null) === input.archived &&
+					(input.createdBy === null || foo.createdBy === input.createdBy),
 			);
 			const page = cursorMemoryPage({
 				after,

@@ -107,4 +107,15 @@ describe("barList", () => {
 			await useCases.barList(owner, { fooId: idCreate("foo"), limit: 50 }),
 		).toEqual(err(expect.any(FooNotFoundError)));
 	});
+
+	it("answers a person who may not read the foo as if it did not exist", async () => {
+		const { useCases } = setup();
+		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		if (!created.ok) throw created.error;
+		const stranger: Actor = { id: "other", kind: "user", scopes: [] };
+
+		expect(
+			await useCases.barList(stranger, { fooId: created.value.id, limit: 50 }),
+		).toEqual(err(expect.any(FooNotFoundError)));
+	});
 });

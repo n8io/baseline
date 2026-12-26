@@ -34,6 +34,7 @@ export const prSizeGeneratedShapes = [
 	"adapters/inbound/{model}-seed.test.ts",
 	"adapters/outbound/{model}-cache.ts",
 	"adapters/outbound/{model}-cache.postgres.test.ts",
+	"adapters/outbound/{model}-repository-list.contract.ts",
 	"adapters/outbound/{model}-repository-test-list.ts",
 	"adapters/outbound/{model}-repository.contract.ts",
 	"adapters/outbound/{model}-repository.memory.ts",
@@ -64,6 +65,7 @@ export const prSizeGeneratedShapes = [
 	"application/{model}-use-cases-analytics.test.ts",
 	"application/{model}-use-cases-cache.test.ts",
 	"application/{model}-use-cases-live.test.ts",
+	"application/{model}-use-cases-owner.test.ts",
 	"application/{model}-use-cases-queue.test.ts",
 ] as const;
 

@@ -4,10 +4,11 @@ import { clockMemoryCreate } from "../../../../clock.ts";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
 import type { FooUseCases } from "../../application/foo-use-cases.ts";
-import { FooListInput } from "../../domain/foo.ts";
+import { FooListInput, fooScopes } from "../../domain/foo.ts";
 import { fooSeed } from "./foo-seed.ts";
 
-const actor: Actor = { id: "dev-seed", kind: "client", scopes: [] };
+// As src/seed.ts runs it: it holds every scope, so it finds a foo someone else created.
+const actor: Actor = { id: "dev-seed", kind: "client", scopes: [...fooScopes] };
 const connections = await connectionsOpen({ role: "publisher" });
 
 // The seed on the context's Use cases, as its `seeds` entry runs it for the seed command. A

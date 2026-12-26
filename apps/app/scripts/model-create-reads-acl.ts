@@ -59,11 +59,11 @@ import type { Foo${t.pascal}Acl } from "../../application/ports.ts";
 // What the ACL uses of the ${t.words} context's interface.
 export type Foo${t.pascal}Upstream = Pick<${t.pascal}Context, "useCases">;
 
-// The ACL's own machine Actor: it only reads, so it holds no scope.
+// The ACL's own machine Actor: it reads ${t.model.words} rows whoever created them, and changes none.
 const foo${t.pascal}AclActor: Actor = {
 	id: "foo-${t.kebab}-acl",
 	kind: "client",
-	scopes: [],
+	scopes: ["${t.model.kebab}:read"],
 };
 
 // Reads ${article(t.model.words)} through ${t.model.camel}Get and keeps only what foo needs of it.

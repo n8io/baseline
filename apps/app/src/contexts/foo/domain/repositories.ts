@@ -2,11 +2,11 @@ import type { Id } from "@n8io/baseline-id";
 import type { Result } from "@n8io/baseline-result";
 import type { Bar, BarList, BarListInput } from "./bar.ts";
 import type { FooNameTakenError, FooNotFoundError } from "./errors.ts";
-import type { Foo, FooList, FooListInput } from "./foo.ts";
+import type { Foo, FooList, FooListQuery } from "./foo.ts";
 
 export type FooReadRepository = {
 	findById(id: Id<"foo">): Promise<Foo | undefined>;
-	list(input: FooListInput): Promise<FooList>;
+	list(input: FooListQuery): Promise<FooList>;
 };
 
 // Each write names only the errors it can return.

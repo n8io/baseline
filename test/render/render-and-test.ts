@@ -6,7 +6,7 @@
 // model-create: customer with --bare first, invoice-line with --bare and --reads customer, one
 // --bare context per option, so each option passes app-ci alone and fills the wiring the first context
 // left empty, and vendor with every option, which then gets a second Model, vendor-contact, with
-// every option too. Then the second-context fixture: a customer_id column on invoice lines and the
+// every option too and --shared. Then the second-context fixture: a customer_id column on invoice lines and the
 // Event handler that clears it when a customer is deleted. HEAD installs this checkout's packages/*.
 import {
 	cpSync,
@@ -70,6 +70,7 @@ const contexts: {
 	options: ModelOption[] | null;
 	plural: string;
 	reads: string[];
+	shared?: boolean;
 }[] = [
 	{
 		definition: "Someone invoice lines are billed to.",
@@ -115,6 +116,7 @@ const contexts: {
 		options: null,
 		plural: "vendor-contacts",
 		reads: [],
+		shared: true,
 	},
 ];
 
@@ -130,7 +132,7 @@ const contextCreate = ({
 	files: ReturnType<typeof checkoutExport>;
 	spec: ContextSpec;
 }) => {
-	const { context, definition, kebab, options, plural, reads } = spec;
+	const { context, definition, kebab, options, plural, reads, shared } = spec;
 	const created: string[] = [];
 	if (context === undefined) {
 		glossaryContextMapDefine({ context: kebab, directory });
@@ -169,6 +171,7 @@ const contextCreate = ({
 		appDirectory: directory,
 		context: context ?? kebab,
 		options,
+		shared: shared ?? false,
 		templateFull: files,
 	});
 	filesWrite(directory, modelFiles);

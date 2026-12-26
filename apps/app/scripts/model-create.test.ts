@@ -30,6 +30,7 @@ import {
 } from "./model-create-options.ts";
 import { aclPath, readsApply, readsRefusal } from "./model-create-reads.ts";
 import { modelNextStepsText } from "./model-create-run.ts";
+import { modelSharedApply } from "./model-create-shared.ts";
 import { contextsPairsFill, wiringInsert } from "./model-create-wiring.ts";
 import { pieceBlocksRemove } from "./pieces-markers.ts";
 import type { Piece } from "./pieces-names.ts";
@@ -519,6 +520,9 @@ describe("modelNextStepsText", () => {
 		expect(bare).toContain(
 			"src/contexts/billing/adapters/inbound/invoice-line-seed.ts",
 		);
+		expect(bare).toContain(
+			"only the rows the caller created: invoiceLineReadOwner",
+		);
 		expect(bare).not.toContain("Schedule");
 		expect(bare).not.toContain("pages");
 
@@ -527,7 +531,9 @@ describe("modelNextStepsText", () => {
 			context: "billing",
 			migrated: true,
 			options: null,
+			shared: true,
 		});
+		expect(full).toContain("Every signed-in person can read every row");
 		expect(full).not.toContain("codegen");
 		expect(full).toContain("Schedule");
 		expect(full).toContain("pages");
@@ -975,6 +981,56 @@ describe.runIf(template)(
 			expect(later.map((f) => f.path)).toContain("src/ui/routes/home.tsx");
 		});
 
+		it("gives a Model owner-only reads, and --shared opens its one read rule", () => {
+			const domainOf = (shared: boolean) => {
+				using project = projectBuild({ models: [] }).folder;
+				const created = modelFilesCreate({
+					appDirectory: project.path,
+					context: "billing",
+					model: names,
+					shared,
+					templateFull: filesRead(appRoot.pathname),
+				});
+				expect(created.filter((f) => f.text.includes("model-create-"))).toEqual(
+					[],
+				);
+				return {
+					paths: created.map((f) => f.path),
+					domain: textOf(
+						created,
+						"src/contexts/billing/domain/invoice-line.ts",
+					),
+					table: textOf(
+						created,
+						"src/contexts/billing/adapters/outbound/invoice-line-table.ts",
+					),
+				};
+			};
+			const owned = domainOf(false);
+			const shared = domainOf(true);
+
+			expect(owned.domain).toContain('read: "invoice-line:read"');
+			expect(owned.domain).toContain("? null : actor.id;");
+			expect(owned.table).toContain("invoice_line_created_by_idx");
+			expect(shared.domain).toContain(
+				"invoiceLineReadOwner = (_actor: Actor): string | null => null;",
+			);
+			expect(shared.domain).not.toContain(":read");
+			expect(shared.table).not.toContain("created_by_idx");
+			const test =
+				"src/contexts/billing/application/invoice-line-use-cases-owner.test.ts";
+			expect(owned.paths).toContain(test);
+			expect(shared.paths).not.toContain(test);
+		});
+
+		it("refuses --shared when foo's read rule has changed shape", () => {
+			expect(() =>
+				modelSharedApply([
+					{ path: "src/contexts/foo/domain/foo.ts", text: "" },
+				]),
+			).toThrow("--shared cannot find");
+		});
+
 		it("reads the Model that --reads names, through an ACL named after its context", () => {
 			const written = readsApply({ files: [], reads: ["identity:sales-rep"] });
 			const outbound = "src/contexts/foo/adapters/outbound";
@@ -984,6 +1040,7 @@ describe.runIf(template)(
 			expect(acl).toContain('from "#contexts/identity/index.ts"');
 			expect(acl).toContain("useCases.salesRepGet(fooIdentityAclActor, {");
 			expect(acl).toContain("salesRepId: id,");
+			expect(acl).toContain('scopes: ["sales-rep:read"]');
 			expect(test).toContain("identity.useCases.salesRepCreate(owner");
 			expect(test).toContain('idCreate("sales_rep")');
 		});

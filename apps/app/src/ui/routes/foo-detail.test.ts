@@ -74,7 +74,7 @@ describe("foo detail loader", () => {
 	});
 
 	it("hides update and delete from an actor the predicates refuse", async () => {
-		const { context, foo } = await setup(stranger);
+		const { context, foo } = await setup({ ...stranger, scopes: ["foo:read"] });
 		const result = await loader(getArgs(context, foo.id));
 		expect(result.can).toEqual({ delete: false, update: false });
 	});

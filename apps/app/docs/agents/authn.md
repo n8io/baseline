@@ -30,9 +30,20 @@ actorLookup: async ({ actor, claims, issuer }) =>
 - A predicate in `domain/<model>.ts` reads the Actor and answers yes or no: `actor.scopes.includes("invoice:refund") || invoice.createdBy === actor.id`. The model function that needs it calls it and returns the forbidden error (`invoiceRefund(invoice, { actor, now })`), so no Use case can skip it; a delete, which has no model function, checks it in the Use case; the route and the page never check a scope themselves.
 - Only a machine may call it: no Template predicate does yet, so write one that tests `actor.kind === "client"`, such as `invoiceCanImport = (actor: Actor): boolean => actor.kind === "client"`. A user holding every scope still fails it.
 
+## Who may read a Model
+
+One rule decides who sees which rows: `<model>ReadOwner(actor)` in `domain/<model>.ts`. It answers the owner whose rows the Actor may read, or `null` for everyone's. As generated, a person reads the rows they created, and a holder of any of the Model's scopes reads them all; `model-create --shared` writes the rule as `null`, for data every signed-in person may see.
+
+- Get checks it through `<model>CanRead` and answers another person's row with not found, the same as an id that does not exist. It checks a cached row too.
+- List passes it to the repository as `createdBy`, so the database narrows the rows and a page or a `total` never counts one the Actor cannot see. Never filter a page after reading it.
+- To widen or narrow it, such as to a team, change the rule and the column the repository compares, together. The route and the page never filter.
+- A new Use case that reads the Model, or a Model under it, checks `<model>CanRead` as well.
+- A name is unique across owners: creating one that another person holds answers that it is taken. Change the unique index when that says too much.
+- Seeded rows belong to `dev-seed`, so in development Dev admin sees them and Dev user starts with an empty list.
+
 ## Actors that are not a person
 
-An Event handler, an anti-corruption layer and a Schedule call Use cases with an Actor they build themselves, `{ id: "invoice-schedule", kind: "client", scopes: [] }`. The Use case checks it like any other, so give it only the scopes that Use case's predicates need. Never hand it a list of every scope.
+An Event handler, an anti-corruption layer and a Schedule call Use cases with an Actor they build themselves, `{ id: "invoice-schedule", kind: "client", scopes: [] }`. The Use case checks it like any other: one that reads rows people created holds `<model>:read`. Give it only the scopes that Use case's predicates need. Never hand it a list of every scope.
 
 ## One dev user per role
 

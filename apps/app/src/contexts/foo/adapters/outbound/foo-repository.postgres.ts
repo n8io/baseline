@@ -122,9 +122,10 @@ export const fooRepositoryPostgresCreate = (
 			return { ...fooSortColumns[field], descending };
 		});
 		const kinds = sorts.map(({ kind }) => kind);
-		const archived = input.archived
-			? isNotNull(foo.archivedAt)
-			: isNull(foo.archivedAt);
+		const matching = and(
+			input.archived ? isNotNull(foo.archivedAt) : isNull(foo.archivedAt),
+			input.createdBy === null ? undefined : eq(foo.createdBy, input.createdBy),
+		);
 		// A cursor from other sorts reads as none: the first page.
 		const after = input.cursor
 			? cursorDecode({ cursor: input.cursor, kinds, prefix: "foo" })
@@ -142,7 +143,7 @@ export const fooRepositoryPostgresCreate = (
 		const rows = await db
 			.select()
 			.from(foo)
-			.where(and(archived, keyset.where))
+			.where(and(matching, keyset.where))
 			.orderBy(...keyset.orderBy)
 			.limit(input.limit + 1);
 		const page = rows.slice(0, input.limit).map(fooFromRow);
@@ -159,7 +160,7 @@ export const fooRepositoryPostgresCreate = (
 		const [counted] = await db
 			.select({ total: count() })
 			.from(foo)
-			.where(archived);
+			.where(matching);
 		return { items: page, nextCursor, total: counted?.total ?? 0 };
 	},
 	update: async (value) => {

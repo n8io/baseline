@@ -1,3 +1,4 @@
+import { modelSharedApply } from "./model-create-shared.ts";
 import { pieceBlocksRemove } from "./pieces-markers.ts";
 import { type Piece, pieces } from "./pieces-names.ts";
 import type { TemplateFile } from "./template-render-types.ts";
@@ -106,12 +107,15 @@ const optionBlocksRemove = (text: string, option: ModelOption): string =>
 export const optionsApply = ({
 	files,
 	optionsLeftOut,
+	shared,
 }: {
 	files: TemplateFile[];
 	optionsLeftOut: ModelOption[];
+	// Whether every signed-in Actor reads the Model's rows, not only their owner.
+	shared?: boolean | null;
 }): TemplateFile[] =>
 	templateWithoutPieces(
-		files.filter(
+		(shared ? modelSharedApply(files) : files).filter(
 			(file) =>
 				!optionsLeftOut.some((option) =>
 					optionPaths[option].some((r) => r.test(file.path)),

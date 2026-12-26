@@ -27,5 +27,7 @@ export const foo = fooSchema.table(
 		index("foo_name_c_id_idx").on(sql`${t.name} COLLATE "C"`, t.id),
 		index("foo_created_at_id_idx").on(t.createdAt, t.id),
 		index("foo_updated_at_id_idx").on(t.updatedAt, t.id),
+		// One owner's foos, which fooList reads for an Actor that holds no scope.
+		index("foo_created_by_idx").on(t.createdBy),
 	],
 );
