@@ -14,6 +14,7 @@ Read when touching a table, a repository, a list, a migration, SQL or a cached r
 - To look at data, use the read-only role: `postgres://agent_readonly:agent_readonly@localhost:<POSTGRES_HOST_PORT>/baseline` (the port is in `.env.schema`). `deploy/postgres/agent-readonly.sql` creates it when compose first makes the volume (`pnpm dev:reset` then `pnpm dev` on an older one); it reads every table and writes nothing, and a test proves it. An agent never uses the app role and never connects to production; a production question is answered from logs, traces and a person's own query.
 - Tables hold UUIDs; code and the API speak prefixed ids (`invoice_…`). `postgresIdColumnCreate("invoice")` converts at the column; in raw values use `idToUuid` and `idFromUuid` from `@n8io/baseline-id`.
 - No foreign keys across bounded contexts. Store another context's id as a plain indexed `uuid` column.
+- Between two Models of one context a foreign key is fine, without `onDelete: "cascade"`: a cascade deletes the other Model past its rules and Events, so its own Use case deletes it. `cascade` is for the rows a Model owns, such as its list ([child-list.md](child-list.md)).
 - Do not use `sql.raw` in `adapters/outbound/`.
 
 ## Lists
