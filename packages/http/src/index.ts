@@ -20,6 +20,7 @@ export {
 	type HttpProblem,
 	httpProblemHeaders,
 } from "./http-problem.ts";
+export { httpPublicOriginCreate } from "./http-public-origin.ts";
 export { httpRouteName } from "./http-route-name.ts";
 export { httpRouterCreate } from "./http-router.ts";
 export {

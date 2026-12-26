@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { integrationSuite } from "./integration-suite.ts";
+import {
+	productionServerBootMs,
+	productionServerStart,
+} from "./production-server.ts";
 
 const suite = integrationSuite();
 
@@ -48,6 +52,36 @@ describe("cross-site requests to cookie routes on the production build", () => {
 			await res.body?.cancel();
 		}
 	});
+
+	it(
+		"passes a page post through to React Router behind a proxy that ends TLS",
+		async () => {
+			// The browser is at https://app.example; the proxy reaches the Server on plain http.
+			const origin = "https://app.example";
+			await using server = await productionServerStart({
+				databaseUrl: "memory://",
+				env: { APP_URL: origin },
+			});
+			for (const path of ["/no-such-page", "/no-such-page.data"]) {
+				const post = (url: string, headers: Record<string, string>) =>
+					fetch(new URL(path, url), {
+						body: new URLSearchParams({ name: "a" }),
+						headers: { ...headers, "sec-fetch-site": "same-origin" },
+						method: "POST",
+						redirect: "manual",
+					});
+				const direct = await post(suite.server().url, {
+					origin: suite.server().url,
+				});
+				const proxied = await post(server.url, { origin });
+				await direct.body?.cancel();
+				await proxied.body?.cancel();
+				expect(direct.status).not.toBe(400);
+				expect(proxied.status).toBe(direct.status);
+			}
+		},
+		productionServerBootMs * 2,
+	);
 	// piece-end: ui
 
 	it("ignores x-forwarded-proto: the origin must match APP_URL", async () => {
