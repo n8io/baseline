@@ -90,6 +90,32 @@ describe("devInstanceWrite", () => {
 		);
 	});
 
+	it("gives a compose service the Project added its own port, also when it was added later", () => {
+		using root = mkdtempDisposableSync(join(tmpdir(), "dev-instance-"));
+		const { linked } = checkoutsCreate(root.path);
+		const path = join(linked, devInstanceFile);
+		const schemaPath = join(linked, ".env.schema");
+		const schema = readFileSync(schemaPath, "utf8");
+		const first =
+			(hostPortsCreate("invoicing-fix-login-bug")["POSTGRES_HOST_PORT"] ?? 0) -
+			10_000;
+
+		writeFileSync(schemaPath, `${schema}STORAGE_HOST_PORT=9100\n`);
+		devInstanceWrite(linked);
+		const written = readFileSync(path, "utf8");
+		expect(written).toContain(`STORAGE_HOST_PORT=${first}\n`);
+
+		writeFileSync(
+			schemaPath,
+			`${schema}STORAGE_HOST_PORT=9100\nSEARCH_HOST_PORT=7700\n`,
+		);
+		devInstanceWrite(linked);
+		devInstanceWrite(linked);
+		expect(readFileSync(path, "utf8")).toBe(
+			`${written}SEARCH_HOST_PORT=${first + 1}\n`,
+		);
+	});
+
 	it("refuses a worktree folder that would name the original checkout's instance", () => {
 		using root = mkdtempDisposableSync(join(tmpdir(), "dev-instance-"));
 		const { original } = checkoutsCreate(root.path);
