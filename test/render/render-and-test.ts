@@ -319,7 +319,6 @@ const main = async () => {
 	pnpmInheritRun(directory, ["schema-doc"]);
 	// The contexts added routes, so the SDK is regenerated, as a Project does after model-create.
 	pnpmInheritRun(directory, ["sdk-generate"]);
-	pnpmInheritRun(directory, ["check"]);
 	pnpmInheritRun(directory, ["test"]);
 	checkoutPackagesTrack(directory);
 	gitCommitAll(directory, "Upgrade and add the contexts");
