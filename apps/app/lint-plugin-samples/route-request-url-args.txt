@@ -1,0 +1,5 @@
+// route-request-url: a loader that reads the raw address
+// expect: read the page's address from args.url
+// @file src/ui/routes/demo.tsx
+export const loader = (args: { request: Request }) =>
+	new URL(args.request.url).pathname;

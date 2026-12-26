@@ -38,7 +38,7 @@ export const meta: Route.MetaFunction = () => [{ title: "Foos" }];
 
 export const loader = async (args: Route.LoaderArgs) => {
 	const actor = authnClientPageActorRequire(args);
-	const cursor = new URL(args.request.url).searchParams.get("cursor");
+	const cursor = args.url.searchParams.get("cursor");
 	const input = FooListInput.parse(cursor === null ? {} : { cursor });
 	const result = await args.context
 		.get(fooUseCasesContext)

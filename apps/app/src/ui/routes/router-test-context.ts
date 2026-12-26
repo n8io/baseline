@@ -17,6 +17,15 @@ export const routerTestContextCreate = (
 		]),
 	);
 
+// The address React Router asks for after a click inside the app, where a loader's `args.url` stays the page's.
+const urlRaw = (url: URL): URL => {
+	const raw = new URL(url);
+	raw.pathname = url.pathname.endsWith("/")
+		? `${url.pathname}_.data`
+		: `${url.pathname}.data`;
+	return raw;
+};
+
 export const routerTestArgsCreate = <
 	Params extends Record<string, string> = Record<never, never>,
 >(options: {
@@ -32,11 +41,11 @@ export const routerTestArgsCreate = <
 		params: (options.params ?? {}) as Params,
 		pattern: options.pattern ?? url.pathname,
 		request: options.form
-			? new Request(url, {
+			? new Request(urlRaw(url), {
 					body: new URLSearchParams(options.form),
 					method: "POST",
 				})
-			: new Request(url),
+			: new Request(urlRaw(url)),
 		url,
 	};
 };
