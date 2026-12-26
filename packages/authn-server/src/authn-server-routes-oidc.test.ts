@@ -675,6 +675,69 @@ describe("OIDC sign-out, edges", () => {
 	});
 });
 
+describe("OIDC sign-in after a sign-out", () => {
+	// Signs in, signs out, and reads the prompt the next sign-in asks the provider for.
+	const setup = async (
+		options: { authorizeParams?: { prompt: string } } = {},
+	) => {
+		const { app } = await authnServerTestAppCreate({
+			...oidcOptions,
+			...options,
+		});
+		const { jar } = await signIn(app);
+		jar.store(
+			await app.request(new URL("/auth/sign-out", authnServerTestOrigin).href, {
+				headers: { Cookie: jar.header() },
+				method: "POST",
+			}),
+		);
+		const start = async () => {
+			const res = await app.request(appUrl("/auth/sign-in", {}), {
+				headers: { Cookie: jar.header() },
+			});
+			jar.store(res);
+			return res.headers.get("Location") ?? "";
+		};
+		const finish = async (authorizeUrl: string) => {
+			const state = new URL(authorizeUrl).searchParams.get("state") ?? "";
+			const code = provider.authorize(authorizeUrl);
+			jar.store(
+				await app.request(
+					appUrl("/auth/callback", { code, state, iss: authnTestIdpOrigin }),
+					{ headers: { Cookie: jar.header() } },
+				),
+			);
+		};
+		return { finish, start };
+	};
+	const promptOf = (authorizeUrl: string) =>
+		new URL(authorizeUrl).searchParams.get("prompt");
+
+	it("asks which account to use until someone signs in, when the provider keeps its own session", async () => {
+		provider.options.noEndSession = true;
+		const { finish, start } = await setup();
+
+		expect(promptOf(await start())).toBe("select_account");
+		const second = await start();
+		expect(promptOf(second)).toBe("select_account");
+		await finish(second);
+		expect(promptOf(await start())).toBeNull();
+	});
+
+	it("keeps the prompt the app's authorizeParams set", async () => {
+		provider.options.noEndSession = true;
+		const { start } = await setup({ authorizeParams: { prompt: "login" } });
+
+		expect(promptOf(await start())).toBe("login");
+	});
+
+	it("asks nothing when the provider ended its session", async () => {
+		const { start } = await setup();
+
+		expect(promptOf(await start())).toBeNull();
+	});
+});
+
 describe("authnCreate with a provider that advertises no key set", () => {
 	it("throws, stopping startup", async () => {
 		provider.options.noJwksUri = true;

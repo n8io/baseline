@@ -331,4 +331,21 @@ describe("AuthnOidcIssuer.signOutUrl", () => {
 
 		expect(issuer.signOutUrl("https://app.test/")).toBeUndefined();
 	});
+
+	it("warns at startup that a sign-out cannot end such a provider's session", async () => {
+		const warned: string[] = [];
+		const logger = {
+			warn: (_fields: object, message: string) => {
+				warned.push(message);
+			},
+		};
+		await issuerOf({ logger });
+		expect(warned).toEqual([]);
+
+		provider.options.noEndSession = true;
+		await issuerOf({ logger });
+		expect(warned).toEqual([
+			"The provider has no end_session_endpoint; a sign-out leaves its session open and the next sign-in asks which account",
+		]);
+	});
 });
