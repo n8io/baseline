@@ -22,11 +22,15 @@ it("names a tool whose description is padded", () => {
 	expect(problems[0]).toContain("tool fooGet takes");
 });
 
-it("fails a list that is over budget though each tool fits", () => {
+it("holds the whole list to a budget only when it is given one", () => {
 	const many = Array.from({ length: 60 }, (_, index) =>
 		tool(`fooGet${index}`, "y".repeat(100)),
 	);
-	const problems = mcpToolsBudgetCheck(many);
+	expect(mcpToolsBudgetCheck(many)).toEqual([]);
+	expect(mcpToolsBudgetCheck(many, { toolsBytes: null })).toEqual([]);
+	const problems = mcpToolsBudgetCheck(many, { toolsBytes: 6000 });
 	expect(problems).toHaveLength(1);
-	expect(problems[0]).toContain("tools/list takes");
+	expect(problems[0]).toMatch(
+		/tools\/list takes \d+ bytes, over the 6000 budget/,
+	);
 });

@@ -286,6 +286,7 @@ export const pieceManifest = {
 			"test/integration/foo-mcp-budget.test.ts",
 			"test/integration/foo-mcp.test.ts",
 			"test/integration/integration-mcp.ts",
+			"test/integration/mcp-budget.test.ts",
 			"test/integration/mcp-telemetry.test.ts",
 			"test/integration/mcp.test.ts",
 		],
