@@ -1,6 +1,22 @@
 import type { MiddlewareHandler } from "hono";
 import { NONCE, secureHeaders } from "hono/secure-headers";
 
+type HttpSecureHeadersPermission =
+	"camera" | "geolocation" | "microphone" | "payment" | "usb";
+
+// Denied unless `permissionsPolicy` allows an origin: nothing in the Template uses them, and a script injected into
+// a page cannot either.
+const permissionsDenied: Record<
+	HttpSecureHeadersPermission,
+	readonly string[]
+> = {
+	camera: [],
+	geolocation: [],
+	microphone: [],
+	payment: [],
+	usb: [],
+};
+
 /** What `httpSecureHeadersCreate` takes. */
 export type HttpSecureHeadersOptions = {
 	/**
@@ -13,6 +29,14 @@ export type HttpSecureHeadersOptions = {
 	 * policy has no `img-src` and `default-src 'self'` applies.
 	 */
 	readonly imgSrc?: readonly string[] | null;
+	/**
+	 * The origins that may use a browser feature this policy denies by default: `{ camera: ["self"] }` lets the
+	 * app's own pages open the camera. `"self"` is this origin; any other is an origin such as
+	 * `https://pay.example.com`. A feature left out stays denied, and its call fails as if the person had refused.
+	 */
+	readonly permissionsPolicy?: Partial<
+		Record<HttpSecureHeadersPermission, readonly string[]>
+	> | null;
 	/**
 	 * Sources added to `script-src` beside `'self'` and the nonce, written as the CSP writes them
 	 * (`'wasm-unsafe-eval'` lets a script compile WebAssembly, which a Flipt client in the page needs).
@@ -36,12 +60,13 @@ export type HttpSecureHeadersOptions = {
  * Referrer-Policy and the rest) plus an enforced CSP whose `script-src` takes a fresh nonce per
  * request, read with `c.get("secureHeadersNonce")`, and whose `connect-src` is `'self'` plus the
  * origins given. `scriptSrc` adds sources to `script-src` after the nonce; `imgSrc`, `styleSrc` and `workerSrc` add
- * a directive for those sources beside `'self'`, and without them the policy has none. The CSP also upgrades insecure requests, and a deny-all Permissions-Policy turns
- * off the camera, microphone, geolocation, payment and USB.
+ * a directive for those sources beside `'self'`, and without them the policy has none. The CSP also upgrades insecure requests, and the Permissions-Policy turns
+ * off the camera, microphone, geolocation, payment and USB, but for the origins `permissionsPolicy` allows.
  */
 export const httpSecureHeadersCreate = ({
 	connectSrc,
 	imgSrc,
+	permissionsPolicy,
 	scriptSrc,
 	styleSrc,
 	workerSrc,
@@ -61,12 +86,9 @@ export const httpSecureHeadersCreate = ({
 			// which form-action 'self' would block.
 			upgradeInsecureRequests: [],
 		},
-		// Deny-all: nothing here uses these, and a script injected into a page cannot either.
-		permissionsPolicy: {
-			camera: [],
-			geolocation: [],
-			microphone: [],
-			payment: [],
-			usb: [],
-		},
+		permissionsPolicy: Object.fromEntries(
+			Object.entries({ ...permissionsDenied, ...permissionsPolicy }).map(
+				([feature, origins]) => [feature, [...origins]],
+			),
+		),
 	});
