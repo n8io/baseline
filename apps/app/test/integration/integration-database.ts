@@ -16,9 +16,9 @@ const adminQuery = async (text: string): Promise<void> => {
 };
 
 // A migrated, empty database copied from the template database (about 8 ms). `drop` and `await using`
-// release it, but do not drop it: DROP DATABASE forces a Postgres checkpoint, which took 8 s on a CI
-// runner and ran inside the test. The run's global teardown drops every database it made at once
-// (integrationDatabasesDrop), so those checkpoints are shared and no test waits for one.
+// release it: it takes no new connection from then on, but is not dropped yet. DROP DATABASE forces a
+// Postgres checkpoint, which took 8 s on a CI runner and ran inside the test, so the run drops the
+// released ones in batches, outside any test (integration-databases-sweep.ts), and the rest at its end.
 export const integrationDatabaseCreate = async (): Promise<
 	AsyncDisposable & { databaseUrl: string; drop: () => Promise<void> }
 > => {
@@ -28,6 +28,7 @@ export const integrationDatabaseCreate = async (): Promise<
 	);
 	const url = new URL(inject("integrationDatabaseUrl"));
 	url.pathname = `/${name}`;
-	const drop = async (): Promise<void> => {};
+	const drop = (): Promise<void> =>
+		adminQuery(`ALTER DATABASE "${name}" ALLOW_CONNECTIONS false`);
 	return { databaseUrl: url.toString(), drop, [Symbol.asyncDispose]: drop };
 };
