@@ -1,5 +1,5 @@
 import { type Id, idFromUuid } from "@n8io/baseline-id";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
 	type Cursor,
