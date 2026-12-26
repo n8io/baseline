@@ -6,6 +6,7 @@ import type { Context } from "hono";
 import {
 	authnServerCookieClear,
 	authnServerCookieGet,
+	authnServerCookieSet,
 } from "./authn-server-cookie.ts";
 import { authnServerLoggerDefault as logger } from "./authn-server-logger-default.ts";
 
@@ -34,5 +35,15 @@ export const authnServerRoutesSignOut = async (
 	const endSession = issuer.signOutUrl(
 		authnRequestUrlPublic(authn.origin, "/").href,
 	);
-	return c.redirect(endSession ?? "/", 302);
+	if (endSession === undefined) {
+		// The provider would sign the same person in again unasked, so the next sign-in asks who.
+		await authnServerCookieSet({
+			c,
+			key: authn.cookieKey,
+			name: "signedOut",
+			value: "true",
+		});
+		return c.redirect("/", 302);
+	}
+	return c.redirect(endSession, 302);
 };

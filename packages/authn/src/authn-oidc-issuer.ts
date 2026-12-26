@@ -114,7 +114,7 @@ const issuerFromConfig = (
 		refreshTokenRevoke(config, refreshToken),
 	signInFinish: ({ callbackUrl, flow }) =>
 		signInFinish({ callbackUrl, config, flow }),
-	signInStart: async (redirectUri) => {
+	signInStart: async (redirectUri, { accountSelect } = {}) => {
 		const flow = {
 			codeVerifier: randomPKCECodeVerifier(),
 			nonce: randomNonce(),
@@ -122,6 +122,7 @@ const issuerFromConfig = (
 		};
 		const url = buildAuthorizationUrl(config, {
 			scope: "openid offline_access",
+			...(accountSelect ? { prompt: "select_account" } : {}),
 			...options.authorizeParams,
 			code_challenge: await calculatePKCECodeChallenge(flow.codeVerifier),
 			code_challenge_method: "S256",
@@ -164,6 +165,12 @@ export const authnOidcIssuerCreate = async (
 	const metadata = config.serverMetadata();
 	if (metadata.jwks_uri === undefined) {
 		throw new TypeError("authnCreate: the issuer advertises no jwks_uri");
+	}
+	if (metadata.end_session_endpoint === undefined) {
+		options.logger?.warn(
+			{ issuer: metadata.issuer },
+			"The provider has no end_session_endpoint; a sign-out leaves its session open and the next sign-in asks which account",
+		);
 	}
 	return {
 		issuer: issuerFromConfig(config, options),

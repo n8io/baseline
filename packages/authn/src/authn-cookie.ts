@@ -6,6 +6,7 @@ export const authnCookieNames = {
 	access: "__Host-authn",
 	flow: "__Secure-authn-flow",
 	refresh: "__Secure-authn-refresh",
+	signedOut: "__Secure-authn-signed-out",
 } as const;
 
 /** One of the authn cookies, by its key in `authnCookieNames`. */
@@ -31,6 +32,7 @@ export const authnCookieSettings: Readonly<
 	access: { ...cookieFlags, maxAge: signedInMaxAgeSeconds, path: "/" },
 	flow: { ...cookieFlags, maxAge: flowMaxAgeSeconds, path: "/auth/callback" },
 	refresh: { ...cookieFlags, maxAge: signedInMaxAgeSeconds, path: "/auth" },
+	signedOut: { ...cookieFlags, maxAge: signedInMaxAgeSeconds, path: "/auth" },
 };
 
 /** The cookie encryption key derived from `secret`. */

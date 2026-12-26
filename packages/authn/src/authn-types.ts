@@ -64,7 +64,7 @@ export type AuthnOptions = {
 	memoryClients?: readonly AuthnMemoryClient[] | null;
 	/** Sends every request to an OIDC provider: discovery, key set, token, revocation. `null` means the global `fetch`. Unused with `memory://`. */
 	fetch?: typeof fetch | null;
-	/** Where a key set fetch that fails while the last good keys still serve is warned about, once per 30 s. Unset, the fallback is silent; pass the app's logger. Unused with `memory://`. */
+	/** Where a key set fetch that fails while the last good keys still serve is warned about, once per 30 s, and at startup a provider without an end-session endpoint. Unset, both are silent; pass the app's logger. Unused with `memory://`. */
 	logger?: AuthnLogger;
 	/** Must be `true` for `issuerUrl: "memory://"`; pass it only in development and test. */
 	memoryIssuerAllowed?: boolean | null;
@@ -131,8 +131,15 @@ export type AuthnRevoked =
 /** A discovered OIDC provider, as the routes reach it. */
 export type AuthnOidcIssuer = {
 	readonly kind: "oidc";
-	/** Starts the authorization code flow with PKCE; `redirectUri` is the public callback URL. */
-	readonly signInStart: (redirectUri: string) => Promise<AuthnSignInStarted>;
+	/**
+	 * Starts the authorization code flow with PKCE; `redirectUri` is the public callback URL.
+	 * `accountSelect` has the provider ask which account to use (`prompt=select_account`), unless
+	 * `authorizeParams` sets a `prompt`.
+	 */
+	readonly signInStart: (
+		redirectUri: string,
+		options?: { accountSelect?: boolean | null },
+	) => Promise<AuthnSignInStarted>;
 	/** Exchanges the code in `callbackUrl` (the public callback URL with the provider's query). */
 	readonly signInFinish: (options: {
 		callbackUrl: URL;
