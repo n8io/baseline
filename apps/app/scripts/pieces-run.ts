@@ -1,5 +1,7 @@
 // Running a Piece removal: pnpm steps, the check, and the undo when it fails.
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { pieceFilesRemove } from "./pieces-files.ts";
 import { type Piece, pieces } from "./pieces-names.ts";
 import {
@@ -86,6 +88,20 @@ export const pieceRemoveUnchecked = (
 ): PieceRemoveFailure | undefined =>
 	pieceRemoveRun({ check: false, directory, piece });
 
+// The app's files the removal wrote. Only they can need a format: the tree was clean before, and a
+// format of all of a large Project's files takes seconds for each removal.
+const filesChanged = (directory: string): string[] =>
+	gitRun(directory, [
+		"ls-files",
+		"--modified",
+		"--others",
+		"--exclude-standard",
+		"--deduplicate",
+		"-z",
+	])
+		.split("\0")
+		.filter((file) => file !== "" && existsSync(join(directory, file)));
+
 const pieceRemoveRun = ({
 	check,
 	directory,
@@ -143,7 +159,15 @@ const pieceRemoveRun = ({
 			"--only=correctness/noUnusedImports",
 			".",
 		]);
-		pnpmRun(directory, ["exec", "biome", "check", "--write", "."]);
+		pnpmRun(directory, [
+			"exec",
+			"biome",
+			"check",
+			"--write",
+			"--files-ignore-unknown=true",
+			"--no-errors-on-unmatched",
+			...filesChanged(directory),
+		]);
 	} catch (error) {
 		if (error instanceof PackageManagerError) {
 			return failure(error.message, error.command);

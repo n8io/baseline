@@ -712,18 +712,20 @@ describe("pieceRemove", () => {
 		process.env["PATH"] = pathBefore;
 		delete process.env["FAKE_PNPM_FAIL"];
 		delete process.env["FAKE_PNPM_CHECK"];
+		delete process.env["FAKE_PNPM_LOG"];
 	});
 
 	// A `pnpm` first on PATH that fails the one command named by FAKE_PNPM_FAIL (a registry
 	// error) and succeeds at every other, so no network is needed. FAKE_PNPM_CHECK names a script
 	// that `pnpm check` runs in place of succeeding, so a check can fail without a real pnpm.
+	// FAKE_PNPM_LOG names a file that gets one line for each command.
 	const pnpmFake = () => {
 		const folder = mkdtempDisposableSync(join(tmpdir(), "fake-pnpm-"));
 		const bin = folder.path;
 		const file = join(bin, "pnpm");
 		writeFileSync(
 			file,
-			'#!/bin/sh\nif [ "$1" = "$FAKE_PNPM_FAIL" ]; then echo "ERR_PNPM_FETCH_404 from the registry"; exit 1; fi\nif [ "$1" = "check" ] && [ -n "$FAKE_PNPM_CHECK" ]; then exec node "$FAKE_PNPM_CHECK"; fi\nexit 0\n',
+			'#!/bin/sh\nif [ -n "$FAKE_PNPM_LOG" ]; then echo "$*" >> "$FAKE_PNPM_LOG"; fi\nif [ "$1" = "$FAKE_PNPM_FAIL" ]; then echo "ERR_PNPM_FETCH_404 from the registry"; exit 1; fi\nif [ "$1" = "check" ] && [ -n "$FAKE_PNPM_CHECK" ]; then exec node "$FAKE_PNPM_CHECK"; fi\nexit 0\n',
 		);
 		chmodSync(file, 0o755);
 		process.env["PATH"] = `${bin}:${pathBefore ?? ""}`;
@@ -770,6 +772,27 @@ describe("pieceRemove", () => {
 		const directory = folder.path;
 		expect(pieceRemove(directory, "live")).toBeUndefined();
 		expect(existsSync(join(directory, "src/live-hub-open.ts"))).toBe(false);
+	});
+
+	it("formats only the files the removal changed", () => {
+		using folder = projectCreate({
+			"package.json": `${JSON.stringify({ name: "fixture" }, null, "\t")}\n`,
+			"src/live-hub-open.ts": "live\n",
+			"src/server.ts":
+				"// piece-start: live\nliveHubOpen();\n// piece-end: live\nserve();\n",
+			"src/untouched.ts": "export const x = 1;\n",
+		});
+		using logs = mkdtempDisposableSync(join(tmpdir(), "fake-pnpm-log-"));
+		using _fake = pnpmFake();
+		const log = join(logs.path, "log");
+		process.env["FAKE_PNPM_LOG"] = log;
+		expect(pieceRemove(folder.path, "live")).toBeUndefined();
+		const format = readFileSync(log, "utf8")
+			.split("\n")
+			.find((line) => line.startsWith("exec biome check"));
+		expect(format).toContain(" src/server.ts");
+		expect(format).not.toContain("src/untouched.ts");
+		expect(format).not.toContain("src/live-hub-open.ts");
 	});
 
 	describe("when the package manager fails", () => {
