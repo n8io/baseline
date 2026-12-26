@@ -1,5 +1,21 @@
 # app
 
+## 30.9.0
+
+### Minor Changes
+
+- ed7f4fd: A Project whose `pnpm check` is clean but too large for 30 s sets its own budget: `check-seconds`, under `with:` in the `ci` job of `.github/workflows/ci.yml` (#1291).
+
+### Patch Changes
+
+- 6ebc526: Architecture rules A14, A23 and A29 find each context's Models once instead of once per file, so the unit tests stay inside their 5 s limit on a Project with thousands of files (#1298).
+- 1883973: CI keeps the type check's saved results when `pnpm check` fails or runs out of time, so the next run starts from them. `pnpm piece-check` names its time limit when that is what stopped it, instead of a crash (#1291).
+- cb0ed1d: `test/e2e/instances.test.ts` boots two Servers at once, not three. Two show that instances share nothing, and take about a third less time on a 2-CPU runner (#1306).
+- 4413964: `mcpToolsBudgetCheck` takes `toolBytes`, a budget by tool name for the few tools that need more than 800 bytes in `tools/list`. `test/integration/mcp-budget.test.ts` has an empty one to fill (#1299).
+- 4b7d2ba: `pnpm piece-check` runs `pnpm check` once for a piece that goes after others (`redis`, `queue`, `sdk`), not once per removal, so a large Project's check of it stays inside the limit (#1302). Each removal formats only the files it changed.
+- Updated dependencies [4413964]
+  - @n8io/baseline-mcp@2.1.0
+
 ## 30.8.4
 
 ### Patch Changes
