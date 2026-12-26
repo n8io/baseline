@@ -7,6 +7,22 @@ Read when a task depends on who may do what: a new role, a scope, a Use case onl
 - Production: the identity provider puts them in the access token. `actorFromClaims` in `src/actor-from-claims.ts` reads them (the default reads the space-separated `scope` claim; the comment above it lists the claims of other providers) and returns the `Actor`: `{ id, kind: "user" | "client", scopes }`. Switching providers edits that file and `src/authn.ts`.
 - Development and test: the memory issuer, `AUTHN_ISSUER_URL=memory://`. `src/authn.ts` lists its users (`authnMemoryUsersCreate`) and machine clients (`authnMemoryClientsCreate`). Only development and test may use it; in production `memory://` refuses to boot.
 
+## When the app has its own users
+
+The provider names a person by its own id. When the app keeps its own user row, with another id or roles, set `actorLookup` in `authnOptions` in `src/server.ts`, and nowhere else: pages, the API and the MCP, if the app has one, all sign in with those options, so a person is the same Actor in each. Call a Use case of the context that owns the users:
+
+```ts
+actorLookup: async ({ actor, claims, issuer }) =>
+	actor.kind === "client"
+		? actor
+		: await userActorFind({ issuer, subject: String(claims["sub"]) }),
+```
+
+- The row stores `issuer` and the subject, unique together. Never match on an email: it changes and can be reused.
+- Return `null` for a person the app does not know: the token is refused. A throw answers 500 and signs nobody out.
+- When the provider already sends the right scopes, leave it `null`.
+- The memory issuer's `dev-user` and `dev-admin` go through it too, with the issuer `memory://`, so seed a row for each.
+
 ## Scopes and predicates
 
 - A context's `index.ts` exports each Model's scopes, `<model>Scopes` (`invoiceScopes = ["invoice:refund"] as const`). `src/server.ts` spreads each into the one `scopes` list; `pnpm model-create` adds the new Model's there.

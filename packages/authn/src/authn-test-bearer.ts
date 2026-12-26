@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Actor } from "./actor.ts";
 import { authnCreate } from "./authn-create.ts";
 import { authnTestTokenCreate } from "./authn-test-token.ts";
-import type { Authn, AuthnClaims } from "./authn-types.ts";
+import type { Authn, AuthnClaims, AuthnOptions } from "./authn-types.ts";
 
 /** What `authnTestBearerCreate` returns. */
 export type AuthnTestBearer = {
@@ -16,6 +16,8 @@ export type AuthnTestBearer = {
 export type AuthnTestBearerOptions = {
 	/** The Project's own mapping from claims to an Actor. */
 	actorFromClaims: (claims: AuthnClaims) => Actor;
+	/** The Project's own lookup, when a test covers it; `null` keeps the Actor of the claims. */
+	actorLookup?: AuthnOptions["actorLookup"];
 };
 
 /**
@@ -24,9 +26,11 @@ export type AuthnTestBearerOptions = {
  */
 export const authnTestBearerCreate = async ({
 	actorFromClaims,
+	actorLookup = null,
 }: AuthnTestBearerOptions): Promise<AuthnTestBearer> => {
 	const authn = await authnCreate({
 		actorFromClaims,
+		actorLookup,
 		audience: "test",
 		clientId: "test",
 		clientSecret: "test",

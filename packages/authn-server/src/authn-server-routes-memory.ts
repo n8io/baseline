@@ -34,7 +34,7 @@ export const authnServerRoutesMemorySignIn = async ({
 		(await authnServerRoutesTokensStore({ c, authn, tokens })) === undefined
 	) {
 		throw new TypeError(
-			"authn: actorFromClaims rejected a memory issuer token",
+			"authn: actorFromClaims or actorLookup refused a memory issuer token",
 		);
 	}
 	return c.redirect(authnReturnToSafe(form.data.returnTo), 302);

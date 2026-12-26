@@ -1,7 +1,7 @@
 // Entry point for the HTTP server: the API, sign-in, pages and live streams. A block marked
 // with a Piece's name belongs to that Piece; `pnpm piece-remove` takes it out.
 import type { Server } from "node:http";
-import { authnCreate } from "@n8io/baseline-authn";
+import { type AuthnOptions, authnCreate } from "@n8io/baseline-authn";
 import {
 	authnServerActorRequire,
 	authnServerMiddlewareCreate,
@@ -230,14 +230,18 @@ const serverCreate = async () => {
 		...fooScopes,
 		// wiring: scopes
 	];
-	const authn = await authnCreate({
+	// Every way in signs in with these, so a person is the same Actor in each.
+	const authnOptions: AuthnOptions = {
 		...authnProviderOptionsCreate(ENV),
 		actorFromClaims,
+		// Turns the provider's Actor into the app's own; see docs/agents/authn.md.
+		actorLookup: null,
 		logger,
 		memoryClients: authnMemoryClientsCreate(scopes),
 		memoryUsers: authnMemoryUsersCreate(scopes),
 		memoryIssuerAllowed: envLocal,
-	});
+	};
+	const authn = await authnCreate(authnOptions);
 	const rateLimits = rateLimitOpen({
 		// Test runs carry no limits: only the tests that exercise a limit set one. Production keeps the defaults.
 		apiPerMinute:
@@ -270,17 +274,9 @@ const serverCreate = async () => {
 	app.route(
 		"/",
 		mcpOpenRoutesCreate({
-			authn: await authnCreate({
-				...mcpOpenAuthnOptionsCreate({
-					provider: authnProviderOptionsCreate(ENV),
-					rules: mcpRules,
-				}),
-				actorFromClaims,
-				logger,
-				memoryClients: authnMemoryClientsCreate(scopes),
-				memoryUsers: authnMemoryUsersCreate(scopes),
-				memoryIssuerAllowed: envLocal,
-			}),
+			authn: await authnCreate(
+				mcpOpenAuthnOptionsCreate({ provider: authnOptions, rules: mcpRules }),
+			),
 			documentGet: async () => {
 				const res = await app.request(apiPathsOpenapi);
 				if (!res.ok) {
