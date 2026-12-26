@@ -88,17 +88,6 @@ describe("foo detail loader", () => {
 		expect(result.can).toEqual({ delete: false, update: true });
 	});
 
-	// model-create-start: owner-reads
-	it("throws 404 for a foo of another owner", async () => {
-		const { context, foo } = await setup(stranger);
-		const error = await thrown(() => loader(getArgs(context, foo.id)));
-		expect(error).toMatchObject({
-			data: { type: "FooNotFound" },
-			init: { status: 404 },
-		});
-	});
-	// model-create-end: owner-reads
-
 	it("throws 404 for a malformed id", async () => {
 		const { context } = await setup();
 		const error = await thrown(() => loader(getArgs(context, "nope")));

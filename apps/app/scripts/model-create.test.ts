@@ -995,6 +995,7 @@ describe.runIf(template)(
 					[],
 				);
 				return {
+					paths: created.map((f) => f.path),
 					domain: textOf(
 						created,
 						"src/contexts/billing/domain/invoice-line.ts",
@@ -1016,6 +1017,10 @@ describe.runIf(template)(
 			);
 			expect(shared.domain).not.toContain(":read");
 			expect(shared.table).not.toContain("created_by_idx");
+			const test =
+				"src/contexts/billing/application/invoice-line-use-cases-owner.test.ts";
+			expect(owned.paths).toContain(test);
+			expect(shared.paths).not.toContain(test);
 		});
 
 		it("refuses --shared when foo's read rule has changed shape", () => {

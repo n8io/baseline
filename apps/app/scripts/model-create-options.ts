@@ -93,10 +93,7 @@ export const wiringOptionOf = ({
 };
 
 // Drops every block from a `model-create-start: <option>` line through its end line.
-const optionBlocksRemove = (
-	text: string,
-	option: ModelOption | "owner-reads",
-): string =>
+const optionBlocksRemove = (text: string, option: ModelOption): string =>
 	text.replaceAll(
 		new RegExp(
 			`^[ \\t]*// model-create-start: ${option}\\n[\\s\\S]*?^[ \\t]*// model-create-end: ${option}\\n`,
@@ -130,7 +127,7 @@ export const optionsApply = ({
 		}),
 	).map((file) => ({
 		path: file.path,
-		text: [...optionsLeftOut, ...(shared ? (["owner-reads"] as const) : [])]
+		text: optionsLeftOut
 			.reduce((text, option) => optionBlocksRemove(text, option), file.text)
 			.replaceAll(/^[ \t]*\/\/ model-create-(start|end): [a-z-]+\n/gm, ""),
 	}));
