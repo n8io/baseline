@@ -1,7 +1,7 @@
 {
 	"A24": {
-		"group": ["@n8io/baseline-*/testing"],
-		"message": "A24: only *.test.ts(x) files and files under test/ import a Package's test helpers; production code imports @n8io/baseline-<package>, where its memory adapter is"
+		"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+		"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
 	},
 	"A9": {
 		"group": ["@n8io/baseline-logger"],
@@ -13,7 +13,7 @@
 	},
 	"A19": {
 		"group": ["**/*.memory.ts"],
-		"message": "A19: only *.test.ts files (and adapters/outbound/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
+		"message": "A19: only *.test.ts files (and adapters/outbound/ and testing/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
 	},
 	"A21": {
 		"group": [

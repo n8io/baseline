@@ -234,6 +234,32 @@
 		},
 		{
 			"includes": [
+				"src/contexts/*/testing/**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									"$A9",
+									"$A10-contexts",
+									"$A6-layer",
+									"$A8-opentelemetry",
+									"$A22-varlock",
+									"$A22-env"
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
 				"src/contexts/*/adapters/inbound/**",
 				"!src/contexts/*/adapters/inbound/*-handler.ts",
 				"!src/contexts/*/adapters/inbound/*-seed.ts",
@@ -398,12 +424,18 @@
 				"!clients/sdk/sdk.ts",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": ["./lint-plugins/max-params.grit"]
 		},
 		{
-			"includes": ["**/*.test.ts", "**/*.test.tsx", "**/*-test-*.ts"],
+			"includes": [
+				"**/*.test.ts",
+				"**/*.test.tsx",
+				"**/*-test-*.ts",
+				"src/contexts/*/testing/**"
+			],
 			"plugins": [
 				"./lint-plugins/no-mocks.grit",
 				"./lint-plugins/it-not-test.grit"
@@ -448,7 +480,12 @@
 			}
 		},
 		{
-			"includes": ["**/*.test.ts", "**/*.test.tsx", "**/*-test-*.ts"],
+			"includes": [
+				"**/*.test.ts",
+				"**/*.test.tsx",
+				"**/*-test-*.ts",
+				"src/contexts/*/testing/**"
+			],
 			"linter": {
 				"rules": {
 					"complexity": {
@@ -477,7 +514,8 @@
 				"src/**",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": [
 				"./lint-plugins/flag-value-cast.grit",
@@ -490,7 +528,8 @@
 				"!src/contexts/*/application/ports.ts",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": ["./lint-plugins/span-attribute-keys.grit"]
 		},
@@ -503,7 +542,8 @@
 				"src/**",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": ["./lint-plugins/child-process.grit"]
 		},
@@ -512,7 +552,8 @@
 				"src/**",
 				"!**/*.test.ts",
 				"!**/*.test.tsx",
-				"!**/*-test-*.ts"
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
 			],
 			"plugins": ["./lint-plugins/no-swallowed-catch.grit"]
 		},
@@ -533,11 +574,23 @@
 			"plugins": ["./lint-plugins/re-export.grit"]
 		},
 		{
-			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
+			"includes": [
+				"**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
+			],
 			"plugins": ["./lint-plugins/log-secret-field.grit"]
 		},
 		{
-			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*-test-*.ts"],
+			"includes": [
+				"**",
+				"!**/*.test.ts",
+				"!**/*.test.tsx",
+				"!**/*-test-*.ts",
+				"!src/contexts/*/testing/**"
+			],
 			"plugins": ["./lint-plugins/log-field-semconv.grit"]
 		}
 	],

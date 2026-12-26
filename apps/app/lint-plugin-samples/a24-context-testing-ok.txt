@@ -1,0 +1,16 @@
+// A24: a context's testing/ helper imports memory adapters, Use cases, Package test helpers and its context's index.ts
+// expect:
+// @file src/contexts/bar/testing/bar-setup.ts
+import { authnTestSignIn } from "@n8io/baseline-authn/testing";
+import { barPortsMemoryCreate } from "../adapters/outbound/bar-ports.memory.ts";
+import { barCreate } from "../application/bar-create.ts";
+import { barContextCreate } from "../index.ts";
+import { barRow } from "./bar-row.ts";
+
+export const barSetup = () => ({
+	authnTestSignIn,
+	barContextCreate,
+	barCreate,
+	barPortsMemoryCreate,
+	barRow,
+});

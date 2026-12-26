@@ -22,6 +22,10 @@ const { useCases } = contextsCreate(connections).invoiceContext;
 - A test that reads an app file declares it (`import.meta.glob([...], { query: "?raw" })`) or says `// Reads and runs no file of the app`; `structure.test.ts` fails one that does neither, and any test outside `src/`, `scripts/`, `test/` or the app root.
 - Context test files share one import graph (`isolate: false`): keep the modules they share free of state a test changes.
 
+## Shared helpers
+
+A helper that several of a context's tests share, such as one that builds a valid row, goes in `src/contexts/<context>/testing/<model>-<thing>.ts`. It may import anything of its own context, memory adapters and a Package's `/testing` too, and A1, A19, A27 and A30 do not apply. It still follows A23's names, never imports another context (A6), and production code never imports it (A24).
+
 ## Past the interface
 
 Only three kinds of test reach behind `index.ts`:
