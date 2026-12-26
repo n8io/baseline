@@ -1,5 +1,16 @@
 # app
 
+## 30.8.0
+
+### Minor Changes
+
+- 991ef40: A Project can add its own services to `compose.yaml`. A linked worktree gives each `<NAME>_HOST_PORT` in `.env.schema` a port of its own, also for a service added after the worktree was made. A service with `profiles: [integration]` starts with `pnpm test:integration`, on your machine and in CI (#1219).
+- ffd637e: An existing app can move onto the Template in one pull request: `api-check`, `glossary-check`, `pr-size` and `tests-weakened` skip it, because main is still the old app and there is nothing to compare with. They skip only while `.template.json` has never been on main, so it happens once per repo. `pnpm api-check` and `pnpm glossary-check` also skip, instead of failing, in a Project with no remote yet. The steps, with how to keep ids, links and data, are in baseline's `docs/agents/project-move.md` (#1212).
+
+### Patch Changes
+
+- bc2ef4e: The Template's property tests use fast-check 5, which has no default export, so they import it as `import * as fc from "fast-check"` and await `fc.assert`, which now returns a Promise.
+
 ## 30.7.0
 
 ### Minor Changes
