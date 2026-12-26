@@ -102,6 +102,7 @@
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.11",
 		"@react-router/dev": "^8.5.5",
+		"@sentry/browser": "^11.27.0",
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"@tailwindcss/vite": "^4.3.5",

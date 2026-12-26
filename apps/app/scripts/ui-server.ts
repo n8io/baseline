@@ -71,9 +71,11 @@ type Boot = { clash: string } | { server: UiServer };
 
 // One boot on two fresh ports. A port another process took in the meantime is a clash, not an error.
 const uiServerBoot = async ({
+	env,
 	telemetry,
 	timeoutMs,
 }: {
+	env: Record<string, string>;
 	telemetry: boolean;
 	timeoutMs: number;
 }): Promise<Boot> => {
@@ -100,6 +102,7 @@ const uiServerBoot = async ({
 				OTEL_METRICS_EXPORTER: "none",
 				OTEL_TRACES_EXPORTER: "none",
 				PORT: String(port),
+				...env,
 			}),
 			stdio: ["ignore", "pipe", "pipe"],
 		},
@@ -156,12 +159,15 @@ const uiServerBoot = async ({
 export const uiServerStart = async (
 	options?: {
 		attempt?: number | null;
+		/** Variables to add to the Server's, or to set differently. */
+		env?: Record<string, string> | null;
 		telemetry?: boolean | null;
 		timeoutMs?: number | null;
 	} | null,
 ): Promise<UiServer> => {
 	const attempt = options?.attempt ?? 1;
 	const booted = await uiServerBoot({
+		env: options?.env ?? {},
 		telemetry: options?.telemetry ?? false,
 		timeoutMs: options?.timeoutMs ?? 30_000,
 	});

@@ -5,9 +5,11 @@ import { teardownLane, teardownRun } from "./teardown.ts";
 /** The Server and the browser one e2e file shares. */
 export type UiBrowser = { browser: Browser; server: UiServer };
 
-/** Boots the Server and launches Chromium. */
-export const uiBrowserStart = async (): Promise<UiBrowser> => ({
-	server: await uiServerStart(),
+/** Boots the Server, with `env` added to its variables, and launches Chromium. */
+export const uiBrowserStart = async (
+	env: Record<string, string> | null = null,
+): Promise<UiBrowser> => ({
+	server: await uiServerStart({ env }),
 	browser: await chromium.launch(),
 });
 

@@ -2,7 +2,10 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { loggerCreate } from "@n8io/baseline-logger";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { errorTrackingOpen } from "./error-tracking-open.ts";
+import {
+	errorTrackingOpen,
+	errorTrackingOpenRelayGet,
+} from "./error-tracking-open.ts";
 import type { ShutdownSteps } from "./shutdown-step-add.ts";
 
 const logger = loggerCreate();
@@ -90,5 +93,34 @@ describe("errorTrackingOpen", () => {
 		expect(written.join("")).toContain(
 			"Queue error; the queue keeps polling and logs this at most once per 30 s",
 		);
+	});
+});
+
+describe("errorTrackingOpenRelayGet", () => {
+	it("is null without a DSN, so no page reports", () => {
+		expect(errorTrackingOpenRelayGet({ env: { APP_ENV: "test" } })).toBeNull();
+		expect(
+			errorTrackingOpenRelayGet({ env: { APP_ENV: "test", SENTRY_DSN: "" } }),
+		).toBeNull();
+	});
+
+	it("hands a page's report on to the DSN, under this deployment's name", async () => {
+		const { bodies, dsn } = await ingestOpen();
+		const opened = errorTrackingOpenRelayGet({
+			env: { APP_ENV: "test", SENTRY_DSN: dsn },
+		});
+		const report = { exception: { values: [{ type: "RangeError" }] } };
+		if (!opened) throw new Error("expected a relay");
+		const response = await opened.relay(
+			new Request("http://localhost/error-reports", {
+				body: ["{}", '{"type":"event"}', JSON.stringify(report)].join("\n"),
+				method: "POST",
+			}),
+		);
+		expect(opened.path).toBe("/error-reports");
+		expect(response.status).toBe(200);
+		expect(bodies).toHaveLength(1);
+		expect(bodies[0]).toContain('"RangeError"');
+		expect(bodies[0]).toContain('"environment":"test"');
 	});
 });
