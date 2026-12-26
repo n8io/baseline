@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
 import { FooForbiddenError, FooNotFoundError } from "../domain/errors.ts";
+import { fooInput, fooInputOther } from "../testing/foo-input.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 const stranger: Actor = { id: "other", kind: "user", scopes: [] };
@@ -12,7 +13,7 @@ const connections = await connectionsOpen({ role: "publisher" });
 
 const setup = async () => {
 	const { useCases } = contextsCreate(connections).fooContext;
-	const created = await useCases.fooCreate(owner, { name: "alpha" });
+	const created = await useCases.fooCreate(owner, fooInput);
 	if (!created.ok) throw created.error;
 	return { foo: created.value, useCases };
 };
@@ -68,7 +69,7 @@ describe("fooDelete", () => {
 
 	it("deletes the foo's bars with it and leaves other foos' bars", async () => {
 		const { foo, useCases } = await setup();
-		const other = await useCases.fooCreate(owner, { name: "beta" });
+		const other = await useCases.fooCreate(owner, fooInputOther);
 		if (!other.ok) throw other.error;
 		await useCases.barCreate(owner, { fooId: foo.id, text: "gone" });
 		const kept = await useCases.barCreate(owner, {

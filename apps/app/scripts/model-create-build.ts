@@ -1,5 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { modelFieldsApply } from "./model-create-fields.ts";
+import type { ModelField } from "./model-create-fields-parse.ts";
 import {
 	barRemove,
 	contextFilePaths,
@@ -64,6 +66,7 @@ export const modelFilesCreate = ({
 	model,
 	appDirectory,
 	context,
+	fields = [],
 	options = null,
 	shared = false,
 	templateFull,
@@ -71,6 +74,8 @@ export const modelFilesCreate = ({
 	model: NameForms;
 	appDirectory: string;
 	context: string;
+	// The fields it holds in place of Foo's `name`; none keeps `name`.
+	fields?: readonly ModelField[];
 	options?: ModelOption[] | null;
 	shared?: boolean | null;
 	templateFull: TemplateFile[];
@@ -81,7 +86,10 @@ export const modelFilesCreate = ({
 			: modelOptions.filter((option) => !options.includes(option));
 	const contextNames = { kebab: context, plural: `${context}s` };
 	const template = barRemove(
-		templateWithoutPieces(templateFull, piecesRemovedFind(appDirectory)),
+		modelFieldsApply(
+			templateWithoutPieces(templateFull, piecesRemovedFind(appDirectory)),
+			fields,
+		),
 	);
 	// The first Model with pages fills the / route's pair in src/ui/routes.ts and brings
 	// home.tsx back with it.

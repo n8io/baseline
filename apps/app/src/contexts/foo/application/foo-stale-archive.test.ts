@@ -5,6 +5,7 @@ import { clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
 import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
+import { fooInputNth } from "../testing/foo-input.ts";
 import { fooStaleArchive, fooStaleArchiveBatch } from "./foo-stale-archive.ts";
 import type { FooTransaction } from "./ports.ts";
 
@@ -18,11 +19,13 @@ const setup = () => {
 	const clock = clockMemoryCreate(now);
 	const { useCases } = contextsCreate({ ...connections, clock }).fooContext;
 	// A foo last changed at `at`.
-	const fooAt = async (name: string, at: Date) => {
+	let created = 0;
+	const fooAt = async (at: Date) => {
 		clock.set(at);
-		const created = await useCases.fooCreate(owner, { name });
-		if (!created.ok) throw created.error;
-		return created.value;
+		created += 1;
+		const result = await useCases.fooCreate(owner, fooInputNth(created));
+		if (!result.ok) throw result.error;
+		return result.value;
 	};
 	const archivedAt = async (fooId: Id<"foo">) => {
 		const got = await useCases.fooGet(owner, { fooId });
@@ -36,16 +39,16 @@ describe("fooStaleArchive", () => {
 	it("archives only unarchived foos older than 30 days and returns the count", async () => {
 		const { archivedAt, clock, fooAt, useCases } = setup();
 		// Archived 10 days ago, when it was already 50 days old.
-		const done = await fooAt("done", daysAgo(60));
+		const done = await fooAt(daysAgo(60));
 		clock.set(daysAgo(10));
 		expect(await useCases.fooStaleArchive(system)).toEqual({
 			ok: true,
 			value: 1,
 		});
-		const old = await fooAt("old", daysAgo(31));
-		const older = await fooAt("older", daysAgo(90));
-		const fresh = await fooAt("fresh", daysAgo(29));
-		const boundary = await fooAt("boundary", daysAgo(30));
+		const old = await fooAt(daysAgo(31));
+		const older = await fooAt(daysAgo(90));
+		const fresh = await fooAt(daysAgo(29));
+		const boundary = await fooAt(daysAgo(30));
 		clock.set(now);
 
 		const result = await useCases.fooStaleArchive(system);
@@ -80,7 +83,7 @@ describe("fooStaleArchive in batches", () => {
 				createdAt: daysAgo(60),
 				createdBy: owner.id,
 				id,
-				name: `foo ${n}`,
+				...fooInputNth(n),
 				updatedAt: daysAgo(60),
 			});
 		}

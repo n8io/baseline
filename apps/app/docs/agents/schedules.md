@@ -133,7 +133,7 @@ When each changed row needs an Event, return the rows (`.returning()`) instead o
 const clock = clockMemoryCreate(new Date("2020-01-01T00:00:00Z"));
 const connected = { ...connections, clock };
 const { schedules, useCases } = contextsCreate(connected).bazContext;
-const created = await useCases.bazCreate(owner, { name: "old" });
+const created = await useCases.bazCreate(owner, bazInput);
 if (!created.ok) throw created.error;
 const bazId = created.value.id;
 clock.set(new Date("2026-06-01T00:00:00Z"));

@@ -12,6 +12,7 @@ import {
 	FooForbiddenError,
 	FooNotFoundError,
 } from "../domain/errors.ts";
+import { fooInput } from "../testing/foo-input.ts";
 import { barCreate } from "./bar-create.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
@@ -21,7 +22,7 @@ const connections = await connectionsOpen({ role: "publisher" });
 const setup = async () => {
 	const clock = clockMemoryCreate();
 	const { useCases } = contextsCreate({ ...connections, clock }).fooContext;
-	const created = await useCases.fooCreate(owner, { name: "alpha" });
+	const created = await useCases.fooCreate(owner, fooInput);
 	if (!created.ok) throw created.error;
 	return { clock, foo: created.value, useCases };
 };

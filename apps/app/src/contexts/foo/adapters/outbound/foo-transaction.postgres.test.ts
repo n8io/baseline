@@ -8,6 +8,7 @@ import { integrationDatabaseCreate } from "../../../../../test/integration/integ
 import { type Connections, connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
 import { fooCreated, fooDeleted } from "../../domain/foo.ts";
+import { fooInputNth } from "../../testing/foo-input.ts";
 import { fooTransactionPostgresCreate } from "./foo-transaction.postgres.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
@@ -68,7 +69,7 @@ afterAll(async () => {
 describe("foo events on Postgres", () => {
 	it("publishes foo.created and foo.deleted when their transactions commit", async () => {
 		const { useCases } = contextsCreate(connections).fooContext;
-		const created = await useCases.fooCreate(owner, { name: "Committed" });
+		const created = await useCases.fooCreate(owner, fooInputNth(1));
 		if (!created.ok) throw created.error;
 		expect(await jobsRead("baz.foo-created")).toContainEqual({
 			data: { fooId: created.value.id },
@@ -86,7 +87,7 @@ describe("foo events on Postgres", () => {
 
 	it("publishes foo.deleted once when two deletes race", async () => {
 		const { useCases } = contextsCreate(connections).fooContext;
-		const created = await useCases.fooCreate(owner, { name: "Raced" });
+		const created = await useCases.fooCreate(owner, fooInputNth(2));
 		if (!created.ok) throw created.error;
 		const fooId = created.value.id;
 
@@ -103,16 +104,16 @@ describe("foo events on Postgres", () => {
 		).toHaveLength(1);
 	});
 
-	it("publishes nothing for a taken name, a forbidden delete or an unknown id", async () => {
+	it("publishes nothing for a refused create, a forbidden delete or an unknown id", async () => {
 		const { useCases } = contextsCreate(connections).fooContext;
-		const created = await useCases.fooCreate(owner, { name: "Taken" });
+		const created = await useCases.fooCreate(owner, fooInputNth(3));
 		if (!created.ok) throw created.error;
 		const before = {
 			created: await jobsData("baz.foo-created"),
 			deleted: await jobsData("baz.foo-deleted"),
 		};
 
-		await useCases.fooCreate(owner, { name: "Taken" });
+		await useCases.fooCreate(owner, fooInputNth(3));
 		await useCases.fooDelete(stranger, { fooId: created.value.id });
 		await useCases.fooDelete(owner, { fooId: idCreate("foo") });
 

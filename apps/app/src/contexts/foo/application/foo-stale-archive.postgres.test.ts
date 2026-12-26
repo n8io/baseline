@@ -6,6 +6,7 @@ import { integrationDatabaseCreate } from "../../../../test/integration/integrat
 import { type Connections, connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
 import { foo } from "../adapters/outbound/foo-table.ts";
+import { fooInputNth } from "../testing/foo-input.ts";
 import { fooStaleArchiveBatch } from "./foo-stale-archive.ts";
 
 let connections: Connections;
@@ -39,7 +40,7 @@ describe("fooStaleArchive on Postgres", () => {
 				createdAt: old,
 				createdBy: "owner",
 				id: idCreate("foo"),
-				name: `stale ${n}`,
+				...fooInputNth(n),
 				updatedAt: old,
 			})),
 		);

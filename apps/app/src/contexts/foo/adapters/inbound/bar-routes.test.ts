@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
 import { cursorSchemaLengthMax } from "../../../../cursor-schema.ts";
+import { fooInput } from "../../testing/foo-input.ts";
 
 const owner: Actor = { id: "user-1", kind: "user", scopes: [] };
 const stranger: Actor = { id: "user-2", kind: "user", scopes: [] };
@@ -14,7 +15,7 @@ const connections = await connectionsOpen({ role: "publisher" });
 // The context's routes mounted where the Server mounts them; a test's path is relative to /api/v1/foos.
 const setup = async () => {
 	const { routes, useCases } = contextsCreate(connections).fooContext;
-	const foo = await useCases.fooCreate(owner, { name: "alpha" });
+	const foo = await useCases.fooCreate(owner, fooInput);
 	if (!foo.ok) throw foo.error;
 	let actor: Actor = owner;
 	const app = httpRouterCreate();

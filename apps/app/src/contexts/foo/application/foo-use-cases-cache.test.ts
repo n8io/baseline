@@ -10,6 +10,7 @@ import { fooCacheHandlersCreate } from "../adapters/inbound/foo-cache-handlers.t
 import { fooCacheCreate } from "../adapters/outbound/foo-cache.ts";
 import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
 import { FooNotFoundError } from "../domain/errors.ts";
+import { fooInput, fooInputOther } from "../testing/foo-input.ts";
 import { fooUseCasesCreate } from "./foo-use-cases.ts";
 
 // The read-through in fooGet and the clears the cache's Event handlers make after a change; the
@@ -54,7 +55,7 @@ const setup = async ({ clock }: { clock?: Clock | null } = {}) => {
 			}
 		}
 	};
-	const created = await useCases.fooCreate(actor, { name: "alpha" });
+	const created = await useCases.fooCreate(actor, fooInput);
 	if (!created.ok) throw created.error;
 	return {
 		counts,
@@ -125,16 +126,16 @@ describe("foo cache", () => {
 		await useCases.fooGet(actor, { fooId: foo.id });
 		await settled();
 
-		await useCases.fooUpdate(actor, { fooId: foo.id, name: "beta" });
+		await useCases.fooUpdate(actor, { fooId: foo.id, ...fooInputOther });
 		// The Event has committed but its handler has not run: the cache still holds the old name.
 		expect(await useCases.fooGet(actor, { fooId: foo.id })).toMatchObject({
 			ok: true,
-			value: { name: "alpha" },
+			value: fooInput,
 		});
 		await deliver();
 		expect(await useCases.fooGet(actor, { fooId: foo.id })).toMatchObject({
 			ok: true,
-			value: { name: "beta" },
+			value: fooInputOther,
 		});
 		await settled();
 
@@ -153,7 +154,7 @@ describe("foo cache", () => {
 			...connections,
 			cacheStore: { get: down, set: down, setIfAbsent: down },
 		}).fooContext;
-		const created = await useCases.fooCreate(actor, { name: "alpha" });
+		const created = await useCases.fooCreate(actor, fooInput);
 		if (!created.ok) throw created.error;
 		const foo = created.value;
 		for (const consumer of handlers.filter((c) =>
@@ -169,8 +170,8 @@ describe("foo cache", () => {
 			value: foo,
 		});
 		expect(
-			await useCases.fooUpdate(actor, { fooId: foo.id, name: "beta" }),
-		).toMatchObject({ ok: true, value: { name: "beta" } });
+			await useCases.fooUpdate(actor, { fooId: foo.id, ...fooInputOther }),
+		).toMatchObject({ ok: true, value: fooInputOther });
 		expect(await useCases.fooDelete(actor, { fooId: foo.id })).toEqual({
 			ok: true,
 			value: undefined,
@@ -181,7 +182,7 @@ describe("foo cache", () => {
 		const { clock, ports, state } = fooPortsMemoryCreate();
 		const useCases = fooUseCasesCreate(ports);
 		const handlers = fooCacheHandlersCreate(useCases);
-		const created = await useCases.fooCreate(actor, { name: "v1" });
+		const created = await useCases.fooCreate(actor, fooInput);
 		if (!created.ok) throw created.error;
 		const { id } = created.value;
 		// The first read returns v1, then waits; the update commits while it waits.
@@ -203,7 +204,7 @@ describe("foo cache", () => {
 
 		const pendingGet = slow.fooGet(actor, { fooId: id });
 		clock.set(new Date(clock.now().getTime() + 1000));
-		await useCases.fooUpdate(actor, { fooId: id, name: "v2" });
+		await useCases.fooUpdate(actor, { fooId: id, ...fooInputOther });
 		for (const { data, name } of state.published.slice(1)) {
 			for (const consumer of handlers.filter((c) => c.eventName === name)) {
 				await queueTestConsumerRun({ consumer, data });
@@ -215,7 +216,7 @@ describe("foo cache", () => {
 
 		expect(await useCases.fooGet(actor, { fooId: id })).toMatchObject({
 			ok: true,
-			value: { name: "v2" },
+			value: fooInputOther,
 		});
 	});
 
@@ -229,7 +230,7 @@ describe("foo cache", () => {
 				setIfAbsent: never,
 			},
 		}).fooContext;
-		const created = await useCases.fooCreate(actor, { name: "alpha" });
+		const created = await useCases.fooCreate(actor, fooInput);
 		if (!created.ok) throw created.error;
 
 		expect(await useCases.fooGet(actor, { fooId: created.value.id })).toEqual({

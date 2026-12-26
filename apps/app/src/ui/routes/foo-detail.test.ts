@@ -5,6 +5,11 @@ import { describe, expect, it } from "vitest";
 import { fooUseCasesContext } from "#ui/context.ts";
 import { action, loader } from "#ui/routes/foo-detail.tsx";
 import { connectionsOpen } from "../../connections.ts";
+import {
+	fooInput,
+	fooInputForm,
+	fooInputOther,
+} from "../../contexts/foo/testing/foo-input.ts";
 import { contextsCreate } from "../../contexts.ts";
 import {
 	routerTestArgsCreate,
@@ -18,7 +23,7 @@ const connections = await connectionsOpen({ role: "publisher" });
 
 const setup = async (actor: Actor | null = owner) => {
 	const useCases = contextsCreate(connections).fooContext.useCases;
-	const created = await useCases.fooCreate(owner, { name: "alpha" });
+	const created = await useCases.fooCreate(owner, fooInput);
 	if (!created.ok) {
 		throw created.error;
 	}
@@ -64,7 +69,7 @@ describe("foo detail loader", () => {
 	it("returns the foo", async () => {
 		const { context, foo } = await setup();
 		const result = await loader(getArgs(context, foo.id));
-		expect(result.foo.name).toBe("alpha");
+		expect(result.foo).toEqual(foo);
 	});
 
 	it("lets the owner update and delete", async () => {
@@ -121,18 +126,18 @@ describe("foo detail loader", () => {
 });
 
 describe("foo detail action update", () => {
-	it("renames the foo", async () => {
+	it("changes the foo", async () => {
 		const { context, foo, useCases } = await setup();
 		const result = await action(
 			postArgs({
 				context,
 				fooId: foo.id,
-				form: { intent: "update", name: "beta" },
+				form: { intent: "update", ...fooInputForm(fooInputOther) },
 			}),
 		);
 		expect(result).toEqual({ ok: true });
 		const got = await useCases.fooGet(owner, { fooId: foo.id });
-		expect(got.ok && got.value.name).toBe("beta");
+		expect(got).toMatchObject({ ok: true, value: fooInputOther });
 	});
 
 	it("returns 400 for an empty name", async () => {
@@ -152,16 +157,16 @@ describe("foo detail action update", () => {
 
 	it("returns 409 for a taken name", async () => {
 		const { context, foo, useCases } = await setup();
-		await useCases.fooCreate(owner, { name: "beta" });
+		await useCases.fooCreate(owner, fooInputOther);
 		const result = await action(
 			postArgs({
 				context,
 				fooId: foo.id,
-				form: { intent: "update", name: "beta" },
+				form: { intent: "update", ...fooInputForm(fooInputOther) },
 			}),
 		);
 		expect(result).toMatchObject({
-			data: { errors: { name: ["A foo named beta already exists"] } },
+			data: { errors: { name: ["A foo named foo 2 already exists"] } },
 			init: { status: 409 },
 		});
 	});
@@ -173,7 +178,7 @@ describe("foo detail action update", () => {
 				postArgs({
 					context,
 					fooId: foo.id,
-					form: { intent: "update", name: "beta" },
+					form: { intent: "update", ...fooInputForm(fooInputOther) },
 				}),
 			),
 		);

@@ -1,6 +1,7 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { describe, expect, it } from "vitest";
 import { fooPortsMemoryCreate } from "../adapters/outbound/foo-ports.memory.ts";
+import { fooInputNth } from "../testing/foo-input.ts";
 import { fooUseCasesCreate } from "./foo-use-cases.ts";
 
 // The Events the Schedule's Use case publishes; the queue piece owns this file.
@@ -18,9 +19,7 @@ describe("fooStaleArchive Events", () => {
 			created.length < 2 ||
 			created.join() === [...created].sort().join()
 		) {
-			const foo = await useCases.fooCreate(owner, {
-				name: `foo ${created.length}`,
-			});
+			const foo = await useCases.fooCreate(owner, fooInputNth(created.length));
 			if (!foo.ok) throw new Error("setup failed");
 			created.push(foo.value.id);
 		}
