@@ -1,5 +1,20 @@
 # app
 
+## 30.7.0
+
+### Minor Changes
+
+- 54f822c: Postgres now tells a Worker about each new job, so it starts at once instead of at the next 2 s poll, and an idle Worker polls every 30 s instead of every 2 s. A Worker holds one more Postgres connection, beside `DATABASE_POOL_MAX`: count it against `max_connections`. Behind PgBouncer in transaction mode nothing changes: the Worker logs one warning at boot and polls every 2 s. `@n8io/baseline-postgres` pools have a new `listen(channel, handlers)` (#1217).
+- 8493dc3: A route reads its address from `args.url`: `request.url` under `src/ui` now fails `pnpm check` (`route-request-url`), because it ends in `.data` after a click inside the app and a redirect made from it is a 404. `routerTestArgsCreate` gives its request that raw address, so a route test catches it too (#1271). In a Project, replace `new URL(args.request.url)` with `args.url`.
+
+### Patch Changes
+
+- d4d2b61: The browser tests' axe check waits for entrance animations to end, so text halfway through a fade no longer fails contrast (#1216). The agent docs say that a route module without a default component gets no error page (#1216), and when two Models of one context may use a foreign key (#1212).
+- 58a624d: A new agent guide, `docs/agents/child-list.md`, has the full code for a Model that owns a list, such as a quiz and its questions: the tables, reading and saving, the API and the tests (#1213).
+- Updated dependencies [54f822c]
+  - @n8io/baseline-postgres@9.3.0
+  - @n8io/baseline-queue@11.2.0
+
 ## 30.6.1
 
 ### Patch Changes
