@@ -1,0 +1,6 @@
+// route-request-url: the page's own address, and the document render that only ever sees a page's address
+// expect:
+// @file src/ui/routes/demo.tsx
+export const loader = (args: { url: URL }) => args.url.pathname;
+// @file src/ui/entry.server.tsx
+export const demoUrl = (request: Request) => request.url;
