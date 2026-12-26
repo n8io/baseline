@@ -140,21 +140,19 @@ Other hard rules: no `any`; every Biome and Semgrep suppression states a reason 
 
 ## Read when
 
-Read the match.
-
-- A role, a scope, a dev user or a machine-only Use case: [authn.md](docs/agents/authn.md)
+- A role, a scope, a dev user or a machine-only Use case: [authn.md](docs/agents/authn.md); a secret link or short id: [secret-links.md](docs/agents/secret-links.md)
 - A new context, Model, Seed, model function or Use case; one Model per transaction: [context-create.md](docs/agents/context-create.md)
 - An Event handler or a Domain event: [events.md](docs/agents/events.md)
 - A context reading another (an ACL), or a saga across contexts: [acl.md](docs/agents/acl.md)
 - A table, a repository, a list, a migration, SQL or a cached read: [data.md](docs/agents/data.md); a Model's list: [child-list.md](docs/agents/child-list.md)
 - A Schedule: [schedules.md](docs/agents/schedules.md)
-- Adding, changing, testing or removing a page: [ui.md](docs/agents/ui.md)
+- A page: [ui.md](docs/agents/ui.md)
 - A log line: [logging.md](docs/agents/logging.md); a span, attribute or metric: [tracing.md](docs/agents/tracing.md); a failure or slowness: [debugging.md](docs/agents/debugging.md)
 - Deploying a Project or changing how it runs: [deploy.md](docs/agents/deploy.md)
 - Running on Kubernetes or several instances (probes, PgBouncer, rollouts): [deploy-kubernetes.md](docs/agents/deploy-kubernetes.md)
 - A Template upgrade (`/template-upgrade`): [template-upgrade.md](docs/agents/template-upgrade.md)
 - A route, its method, a field or an error under `/api/v1`: [api.md](docs/agents/api.md)
-- A dependency, a Dependabot PR or an update walkthrough: [dependency-updates.md](docs/agents/dependency-updates.md)
+- A dependency or a Dependabot PR: [dependency-updates.md](docs/agents/dependency-updates.md)
 - Closing what a test, script or helper opens (`await using`): [using.md](docs/agents/using.md)
 - A context's tests: [tests.md](docs/agents/tests.md)
 - An outside service (email, payments, a partner API): [ports.md](docs/agents/ports.md)
