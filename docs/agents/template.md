@@ -27,7 +27,7 @@ Each one is a test; raise a limit only on purpose, in the same pull request, and
 
 ## The render fixture
 
-`test/render/second-context/` (`files/` and `wiring.patch`) adds an Event handler between two rendered contexts. Its `child-list.patch` gives the rendered `quiz` its questions, and `apps/app/docs/agents/child-list.md` quotes it: change both together, and regenerate it the same way with `git diff -U12 -- src/contexts/school`. The patch holds a copy of the generated `src/env.d.ts` and hunks against files rendered from foo, so a new `.env.schema` line, or a foo change next to a hunk, breaks the `render` job. To regenerate it:
+`test/render/second-context/` (`files/` and `wiring.patch`) adds an Event handler between two rendered contexts. Its `child-list.patch` gives the rendered `quiz` its questions, and `apps/app/docs/agents/child-list.md` quotes it: change both together, and regenerate it the same way with `git diff -U12 -- src/contexts/school`. `wiring.patch` holds a copy of the generated `src/env.d.ts` and hunks against files rendered from foo, so a new `.env.schema` line, or a foo change next to a hunk, breaks the `render` job. To regenerate it:
 
 1. Commit, then `RENDER_AND_TEST_STOP=fixture node test/render/render-and-test.ts <folder>`.
 2. In that folder copy `test/render/second-context/files` in and `git apply` the old patch (`--exclude` the hunks you will redo, or `--reject` and apply the rejects by hand).
