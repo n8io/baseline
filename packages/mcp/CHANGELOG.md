@@ -1,5 +1,21 @@
 # @n8io/baseline-mcp
 
+## 2.0.0
+
+### Major Changes
+
+- 9bc56e9: The MCP budget holds each tool to 800 bytes and no longer the whole `tools/list` to 6000, which a real API outgrows (#1220). `mcpBudget.toolsBytes` is gone; pass `mcpToolsBudgetCheck(tools, { toolsBytes })` to set a total. A Project now has `test/integration/mcp-budget.test.ts`, which checks its own tools.
+
+### Minor Changes
+
+- aac175d: A person the app's `actorLookup` turns away gets the app's own answer: `authnServerRoutesCreate` takes `refusedRespond(c, { reason, returnTo })`, and shows the sign-in failed page (403) without it. The sign-in leaves no cookies. The API answers 403 `AuthnRefused` and the MCP 403 `access_denied`, because signing in again would not help (#1215).
+
+### Patch Changes
+
+- Updated dependencies [887d2bd]
+- Updated dependencies [aac175d]
+  - @n8io/baseline-authn@10.2.0
+
 ## 1.2.0
 
 ### Minor Changes

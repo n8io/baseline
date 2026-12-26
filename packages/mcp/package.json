@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-mcp",
-	"version": "1.2.0",
+	"version": "2.0.0",
 	"description": "The contract for a Model Context Protocol server beside an API: what a tool is, which tools are read-only, and the auth rules a client must meet.",
 	"license": "MIT",
 	"type": "module",

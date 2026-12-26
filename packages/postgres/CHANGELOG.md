@@ -1,5 +1,11 @@
 # @n8io/baseline-postgres
 
+## 9.2.1
+
+### Patch Changes
+
+- bf0389e: `postgresTransactionRun` sends the transaction timeout as a bound value (`SELECT set_config($1, $2, true)`) after `BEGIN`, so no statement text holds a literal for a telemetry check to flag. It costs one extra round trip per transaction.
+
 ## 9.2.0
 
 ### Minor Changes

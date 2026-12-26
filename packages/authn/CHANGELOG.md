@@ -1,5 +1,12 @@
 # @n8io/baseline-authn
 
+## 10.2.0
+
+### Minor Changes
+
+- 887d2bd: `authnCreate` takes an optional `actorLookup`, one function that turns the provider's Actor into the app's own, such as a user id and roles from its own table. It gets the issuer, the claims and the mapped Actor; `{ refused: reason }` turns the person away, and a throw is an outage. `authnTestBearerCreate` takes it too. In the Template, `server.ts` holds the sign-in options once and the MCP reuses them, so a person is the same Actor on pages, the API and the MCP (#1215).
+- aac175d: A person the app's `actorLookup` turns away gets the app's own answer: `authnServerRoutesCreate` takes `refusedRespond(c, { reason, returnTo })`, and shows the sign-in failed page (403) without it. The sign-in leaves no cookies. The API answers 403 `AuthnRefused` and the MCP 403 `access_denied`, because signing in again would not help (#1215).
+
 ## 10.1.0
 
 ### Minor Changes
