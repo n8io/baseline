@@ -14,8 +14,14 @@ import { inject } from "vitest";
 import { childEnvCreate } from "../../scripts/child-env.ts";
 import { integrationPortClaimerCreate } from "./integration-port-claimer.ts";
 
-// The preload every entry runs; the image sets it in NODE_OPTIONS. Absolute, for a `directory`.
-const preloadFlags = ["--import", resolve("src/preload.ts")];
+// The preload every entry runs; the image sets it in NODE_OPTIONS. Then the one that ends the child with the test
+// run. Absolute, for a `directory`.
+const preloadFlags = [
+	"--import",
+	resolve("src/preload.ts"),
+	"--import",
+	resolve("test/integration/integration-parent-watch.ts"),
+];
 
 const serverEntry = "build/server/index.js";
 
@@ -97,7 +103,8 @@ const appProcessSpawn = async ({
 			...extraEnv,
 			...env,
 		}),
-		stdio: ["ignore", "pipe", "pipe"],
+		// integration-parent-watch.ts reads stdin.
+		stdio: ["pipe", "pipe", "pipe"],
 	});
 	let stdout = "";
 	let stderr = "";

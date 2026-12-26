@@ -14,6 +14,16 @@ describe("integrationLimitsRead", () => {
 		});
 	});
 
+	it("starts at most 12 workers by default, which Postgres's 100 connections can serve", () => {
+		expect(integrationLimitsRead({ cpus: 64, env: {} }).maxWorkers).toBe(12);
+		expect(
+			integrationLimitsRead({
+				cpus: 64,
+				env: { INTEGRATION_MAX_WORKERS: "20" },
+			}).maxWorkers,
+		).toBe(20);
+	});
+
 	it("takes each limit from its variable, so a loaded machine can slow every integration run", () => {
 		expect(
 			integrationLimitsRead({

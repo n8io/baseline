@@ -38,7 +38,7 @@ Delete a test that only repeats an interface test, such as a test of one model f
 
 ## Integration runs on a busy machine
 
-`pnpm test:integration` runs two vitest runs, and a flag reaches only the last one, so the limits come from variables that reach both: `INTEGRATION_MAX_WORKERS` (default one per CPU), `INTEGRATION_TEST_TIMEOUT_MS` (5000) and `INTEGRATION_HOOK_TIMEOUT_MS` (10000). Lower the workers and raise the timeouts together on a loaded or small machine; `test/integration/integration-limits.ts` reads them.
+`pnpm test:integration` runs two vitest runs, and a flag reaches only the last one, so the limits come from variables that reach both: `INTEGRATION_MAX_WORKERS` (default one per CPU, at most 12: four use about 20 of Postgres's 100 connections), `INTEGRATION_TEST_TIMEOUT_MS` (5000) and `INTEGRATION_HOOK_TIMEOUT_MS` (10000). Lower the workers and raise the timeouts together on a loaded or small machine; `test/integration/integration-limits.ts` reads them. A Server or Worker a test booted ends with the test run, also when the run is killed (`integration-parent-watch.ts`).
 
 ## Rules Biome checks
 
