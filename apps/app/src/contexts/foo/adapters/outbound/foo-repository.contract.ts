@@ -6,8 +6,11 @@ import type {
 	FooTransactionPorts,
 } from "../../application/ports.ts";
 import { FooNameTakenError, FooNotFoundError } from "../../domain/errors.ts";
-import type { Foo } from "../../domain/foo.ts";
-import type { FooReadRepository } from "../../domain/repositories.ts";
+import type { Foo, FooCreateInput } from "../../domain/foo.ts";
+import type {
+	FooReadRepository,
+	FooRepositoryInsertError,
+} from "../../domain/repositories.ts";
 import { fooRepositoryListContract } from "./foo-repository-list.contract.ts";
 
 export type FooRepositoryContractPorts = {
@@ -15,24 +18,29 @@ export type FooRepositoryContractPorts = {
 	fooTransaction: FooTransaction;
 };
 
-const fooBuild = (overrides: Partial<Foo> = {}): Foo => {
-	const now = new Date("2026-01-01T00:00:00.000Z");
-	return {
-		archivedAt: null,
-		createdAt: now,
-		createdBy: "user-1",
-		id: idCreate("foo"),
-		name: `Foo ${idCreate("foo")}`,
-		updatedAt: now,
-		...overrides,
-	};
-};
-
 // Runs against every FooRepository adapter: memory in unit tests, Postgres in the Postgres tests.
-// `create` gives each test empty ports.
+// `create` gives each test empty ports, and
+// `inputNth` the nth valid input, no two the same.
 export const fooRepositoryContract = (
 	create: () => Promise<FooRepositoryContractPorts>,
+	inputNth: (n: number) => FooCreateInput,
 ): void => {
+	let built = 0;
+
+	const fooBuild = (overrides: Partial<Foo> = {}): Foo => {
+		built += 1;
+		const now = new Date("2026-01-01T00:00:00.000Z");
+		return {
+			archivedAt: null,
+			createdAt: now,
+			createdBy: "user-1",
+			id: idCreate("foo"),
+			...inputNth(built),
+			updatedAt: now,
+			...overrides,
+		};
+	};
+
 	const insert = async (
 		{ fooTransaction }: FooRepositoryContractPorts,
 		foo: Foo,
@@ -103,13 +111,13 @@ export const fooRepositoryContract = (
 			const repeat = fooBuild();
 			for (const foo of [first, repeat]) {
 				// Explicit type arguments take an inbox too.
-				const result = await ports.fooTransaction<void, FooNameTakenError>(
-					async ({ fooRepository }) => {
-						const inserted = await fooRepository.insert(foo);
-						return inserted.ok ? ok(undefined) : inserted;
-					},
-					inbox,
-				);
+				const result = await ports.fooTransaction<
+					void,
+					FooRepositoryInsertError
+				>(async ({ fooRepository }) => {
+					const inserted = await fooRepository.insert(foo);
+					return inserted.ok ? ok(undefined) : inserted;
+				}, inbox);
 				expect(result).toEqual(ok(undefined));
 			}
 			expect(await ports.fooReadRepository.findById(first.id)).toEqual(first);
@@ -118,6 +126,7 @@ export const fooRepositoryContract = (
 		// piece-end: queue
 	});
 
+	// model-create-start: name
 	describe("names", () => {
 		it("refuses a taken name on insert and update", async () => {
 			const ports = await create();
@@ -152,25 +161,26 @@ export const fooRepositoryContract = (
 				err(expect.any(FooNameTakenError)),
 			]);
 		});
+	});
+	// model-create-end: name
 
-		it("updates and deletes", async () => {
-			const ports = await create();
-			const foo = fooBuild();
-			await insert(ports, foo);
-			const renamed = { ...foo, name: "Renamed" };
-			expect(
-				await ports.fooTransaction(({ fooRepository }) =>
-					fooRepository.update(renamed),
-				),
-			).toEqual(ok(renamed));
-			expect(await ports.fooReadRepository.findById(foo.id)).toEqual(renamed);
-			expect(
-				await ports.fooTransaction(({ fooRepository }) =>
-					fooRepository.delete(foo.id),
-				),
-			).toEqual(ok(undefined));
-			expect(await ports.fooReadRepository.findById(foo.id)).toBeUndefined();
-		});
+	it("updates and deletes", async () => {
+		const ports = await create();
+		const foo = fooBuild();
+		await insert(ports, foo);
+		const changed = { ...foo, ...inputNth(0) };
+		expect(
+			await ports.fooTransaction(({ fooRepository }) =>
+				fooRepository.update(changed),
+			),
+		).toEqual(ok(changed));
+		expect(await ports.fooReadRepository.findById(foo.id)).toEqual(changed);
+		expect(
+			await ports.fooTransaction(({ fooRepository }) =>
+				fooRepository.delete(foo.id),
+			),
+		).toEqual(ok(undefined));
+		expect(await ports.fooReadRepository.findById(foo.id)).toBeUndefined();
 	});
 
 	describe("missing rows", () => {

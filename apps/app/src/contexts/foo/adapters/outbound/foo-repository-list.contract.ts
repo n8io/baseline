@@ -9,6 +9,7 @@ import {
 } from "../../domain/foo.ts";
 import {
 	fooRepositoryTestListHostile,
+	fooRepositoryTestListHostileName,
 	fooRepositoryTestListOrders,
 	fooRepositoryTestListTied,
 	fooRepositoryTestListValues,
@@ -37,22 +38,17 @@ export const fooRepositoryListContract = ({
 	describe("list", () => {
 		const day = (n: number): Date => new Date(Date.UTC(2026, 0, n, 0, 0, 0, 0));
 		const seed = async (ports: ListPorts): Promise<readonly Foo[]> => {
-			const foos = ["Delta", "Alpha", "Charlie", "Bravo", "Echo"].map(
-				(name, index) => build({ createdAt: day(index + 1), name }),
-			);
+			const foos = [1, 2, 3, 4, 5].map((n) => build({ createdAt: day(n) }));
 			for (const foo of foos) await insert(ports, foo);
-			await insert(
-				ports,
-				build({ archivedAt: day(9), createdAt: day(9), name: "Old" }),
-			);
+			await insert(ports, build({ archivedAt: day(9), createdAt: day(9) }));
 			return foos;
 		};
-		const names = (items: readonly Foo[]) => items.map((foo) => foo.name);
+		const ids = (items: readonly Foo[]) => items.map((foo) => foo.id);
 
 		const tied = async (ports: ListPorts): Promise<readonly Foo[]> => {
 			const foos = fooRepositoryTestListTied.map((row) => build(row));
 			for (const foo of foos) await insert(ports, foo);
-			await insert(ports, build({ archivedAt: day(9), name: "Old" }));
+			await insert(ports, build({ archivedAt: day(9) }));
 			return foos;
 		};
 
@@ -85,27 +81,30 @@ export const fooRepositoryListContract = ({
 				ports.fooReadRepository.list(listQuery({ cursor, limit: 2, sort }));
 			// Only the sorts that wrote a cursor read it; any others show their first page.
 			const sorts = [
-				["-name"],
-				["name"],
 				["createdAt"],
 				["-createdAt"],
-				["updatedAt"],
+				["-createdAt", "updatedAt"],
+				["-createdAt", "-updatedAt"],
+				// model-create-start: name
+				["-name"],
+				["name"],
 				["-name", "createdAt"],
 				["-name", "updatedAt"],
 				["createdAt", "-name"],
+				// model-create-end: name
 			];
 			for (const from of sorts) {
 				const written = (await page(from)).nextCursor ?? "";
 				expect(written).not.toBe("");
 				for (const to of sorts) {
-					const first = names((await page(to)).items);
-					const read = names((await page(to, written)).items);
+					const first = ids((await page(to)).items);
+					const read = ids((await page(to, written)).items);
 					if (from === to) expect(read, `${from}`).not.toEqual(first);
 					else expect(read, `${from} read as ${to}`).toEqual(first);
 				}
 			}
-			expect(names((await page(["createdAt"], "nonsense")).items)).toEqual(
-				names((await page(["createdAt"])).items),
+			expect(ids((await page(["createdAt"], "nonsense")).items)).toEqual(
+				ids((await page(["createdAt"])).items),
 			);
 		});
 
@@ -113,40 +112,42 @@ export const fooRepositoryListContract = ({
 		it("reads a hostile cursor as the first page", async () => {
 			const ports = await create();
 			await seed(ports);
-			const page = (cursor?: string) =>
-				ports.fooReadRepository.list(
-					listQuery({
-						cursor,
-						limit: 2,
-						sort: ["name", "-createdAt"],
-					}),
-				);
-			const first = names((await page()).items);
-			const id = (await page()).items[0]?.id;
+			const firstPageExpect = async (
+				sort: string[],
+				hostile: (id: string | undefined) => string[],
+			) => {
+				const page = (cursor?: string) =>
+					ports.fooReadRepository.list(listQuery({ cursor, limit: 2, sort }));
+				const { items } = await page();
+				for (const cursor of hostile(items[0]?.id)) {
+					expect(ids((await page(cursor)).items), cursor).toEqual(ids(items));
+				}
+			};
 
-			for (const cursor of fooRepositoryTestListHostile(id)) {
-				expect(names((await page(cursor)).items), cursor).toEqual(first);
-			}
+			await firstPageExpect(
+				["updatedAt", "-createdAt"],
+				fooRepositoryTestListHostile,
+			);
+			// model-create-start: name
+			await firstPageExpect(
+				["name", "-createdAt"],
+				fooRepositoryTestListHostileName,
+			);
+			// model-create-end: name
 		});
 
-		it("sorts descending and counts on request", async () => {
+		it("sorts both ways, newest first by default, and counts on request", async () => {
 			const ports = await create();
-			await seed(ports);
-			const byName = await ports.fooReadRepository.list(
-				listQuery({ count: true, limit: 3, sort: ["-name"] }),
+			const foos = await seed(ports);
+			const oldest = await ports.fooReadRepository.list(
+				listQuery({ count: true, limit: 3, sort: ["createdAt"] }),
 			);
-			expect(names(byName.items)).toEqual(["Echo", "Delta", "Charlie"]);
-			expect(byName.total).toBe(5);
+			expect(ids(oldest.items)).toEqual(ids(foos).slice(0, 3));
+			expect(oldest.total).toBe(5);
 			const newest = await ports.fooReadRepository.list(
 				listQuery({ limit: 5 }),
 			);
-			expect(names(newest.items)).toEqual([
-				"Echo",
-				"Bravo",
-				"Charlie",
-				"Alpha",
-				"Delta",
-			]);
+			expect(ids(newest.items)).toEqual(ids(foos).toReversed());
 			expect(newest.nextCursor).toBeNull();
 		});
 
@@ -156,19 +157,17 @@ export const fooRepositoryListContract = ({
 			const archived = await ports.fooReadRepository.list(
 				listQuery({ archived: true, count: true }),
 			);
-			expect(names(archived.items)).toEqual(["Old"]);
+			expect(archived.items.map((foo) => foo.archivedAt)).toEqual([day(9)]);
 			expect(archived.total).toBe(1);
 		});
 
 		it("lists and counts only one owner's foos when asked, over every page", async () => {
 			const ports = await create();
 			await seed(ports);
-			for (const [index, name] of ["Mine 1", "Mine 2", "Mine 3"].entries()) {
-				await insert(
-					ports,
-					build({ createdAt: day(index), createdBy: "user-2", name }),
-				);
-			}
+			const mine = [1, 2, 3].map((n) =>
+				build({ createdAt: day(n), createdBy: "user-2" }),
+			);
+			for (const foo of mine) await insert(ports, foo);
 			const page = (cursor?: string) =>
 				ports.fooReadRepository.list(
 					listQuery({
@@ -176,15 +175,15 @@ export const fooRepositoryListContract = ({
 						createdBy: "user-2",
 						cursor,
 						limit: 2,
-						sort: ["name"],
+						sort: ["createdAt"],
 					}),
 				);
 			const first = await page();
 			const second = await page(first.nextCursor ?? "");
 
-			expect(names(first.items)).toEqual(["Mine 1", "Mine 2"]);
+			expect(ids(first.items)).toEqual(ids(mine).slice(0, 2));
 			expect(first.total).toBe(3);
-			expect(names(second.items)).toEqual(["Mine 3"]);
+			expect(ids(second.items)).toEqual(ids(mine).slice(2));
 			expect(second.nextCursor).toBeNull();
 		});
 	});

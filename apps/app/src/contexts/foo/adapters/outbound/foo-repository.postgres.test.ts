@@ -5,6 +5,7 @@ import {
 import { queueCreate, queueEventsCreate } from "@n8io/baseline-queue";
 import { afterAll } from "vitest";
 import { integrationDatabaseCreate } from "../../../../../test/integration/integration-database.ts";
+import { fooInputNth } from "../../testing/foo-input.ts";
 import { fooRepositoryContract } from "./foo-repository.contract.ts";
 import { fooRepositoryPostgresCreate } from "./foo-repository.postgres.ts";
 import { fooTransactionPostgresCreate } from "./foo-transaction.postgres.ts";
@@ -39,4 +40,4 @@ fooRepositoryContract(async () => {
 			// piece-end: queue
 		),
 	};
-});
+}, fooInputNth);

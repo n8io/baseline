@@ -6,6 +6,7 @@ import { clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
 import { contextsCreate } from "../../../contexts.ts";
 import { FooNotFoundError } from "../domain/errors.ts";
+import { fooInput } from "../testing/foo-input.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 const connections = await connectionsOpen({ role: "publisher" });
@@ -46,7 +47,7 @@ describe("barList", () => {
 
 	it("pages through the bars with nextCursor, each bar once", async () => {
 		const { clock, useCases } = setup();
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 		const fooId = created.value.id;
 		// Two bars share a createdAt: the id breaks the tie, and no page may skip or repeat one.
@@ -75,7 +76,7 @@ describe("barList", () => {
 
 	it("reads a cursor that is not a bar cursor as the first page", async () => {
 		const { useCases } = setup();
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 		await useCases.barCreate(owner, { fooId: created.value.id, text: "one" });
 
@@ -92,7 +93,7 @@ describe("barList", () => {
 
 	it("answers an empty list for a foo with no bars", async () => {
 		const { useCases } = setup();
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 
 		expect(
@@ -110,7 +111,7 @@ describe("barList", () => {
 
 	it("answers a person who may not read the foo as if it did not exist", async () => {
 		const { useCases } = setup();
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 		const stranger: Actor = { id: "other", kind: "user", scopes: [] };
 

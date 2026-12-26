@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { Actor } from "@n8io/baseline-authn";
 import { idCreate } from "@n8io/baseline-id";
 import { err } from "@n8io/baseline-result";
@@ -10,6 +11,8 @@ import {
 	FooNameTakenError,
 	FooNotFoundError,
 } from "../domain/errors.ts";
+import type { Foo } from "../domain/foo.ts";
+import { fooInput, fooInputOther } from "../testing/foo-input.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 const stranger: Actor = { id: "other", kind: "user", scopes: [] };
@@ -18,27 +21,27 @@ const connections = await connectionsOpen({ role: "publisher" });
 const setup = async () => {
 	const clock = clockMemoryCreate();
 	const { useCases } = contextsCreate({ ...connections, clock }).fooContext;
-	const created = await useCases.fooCreate(owner, { name: "alpha" });
+	const created = await useCases.fooCreate(owner, fooInput);
 	if (!created.ok) throw created.error;
 	return { clock, foo: created.value, useCases };
 };
 
 describe("fooUpdate", () => {
-	it("lets the owner rename, and the next get reads the new name", async () => {
+	it("lets the owner change it, and the next get reads the change", async () => {
 		const { foo, useCases } = await setup();
 
 		const result = await useCases.fooUpdate(owner, {
 			fooId: foo.id,
-			name: "beta",
+			...fooInputOther,
 		});
 
 		expect(result).toEqual({
 			ok: true,
-			value: expect.objectContaining({ id: foo.id, name: "beta" }),
+			value: expect.objectContaining({ id: foo.id, ...fooInputOther }),
 		});
 		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual({
 			ok: true,
-			value: expect.objectContaining({ name: "beta" }),
+			value: expect.objectContaining(fooInputOther),
 		});
 	});
 
@@ -48,14 +51,14 @@ describe("fooUpdate", () => {
 
 		const result = await useCases.fooUpdate(owner, {
 			fooId: foo.id,
-			name: "beta",
+			...fooInputOther,
 		});
 
 		expect(result).toEqual({
 			ok: true,
 			value: {
 				...foo,
-				name: "beta",
+				...fooInputOther,
 				updatedAt: new Date(foo.createdAt.getTime() + 60_000),
 			},
 		});
@@ -66,7 +69,7 @@ describe("fooUpdate", () => {
 
 		const [deleted, updated] = await Promise.all([
 			useCases.fooDelete(owner, { fooId: foo.id }),
-			useCases.fooUpdate(owner, { fooId: foo.id, name: "beta" }),
+			useCases.fooUpdate(owner, { fooId: foo.id, ...fooInputOther }),
 		]);
 
 		expect(deleted.ok).toBe(true);
@@ -78,7 +81,10 @@ describe("fooUpdate", () => {
 
 		for (const actor of [stranger, { ...stranger, scopes: ["foo:delete"] }]) {
 			expect(
-				await useCases.fooUpdate(actor, { fooId: foo.id, name: "beta" }),
+				await useCases.fooUpdate(actor, {
+					fooId: foo.id,
+					...fooInputOther,
+				}),
 			).toEqual(err(expect.any(FooForbiddenError)));
 		}
 		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual({
@@ -87,11 +93,11 @@ describe("fooUpdate", () => {
 		});
 	});
 
-	it("lets a holder of foo:update rename", async () => {
+	it("lets a holder of foo:update change it", async () => {
 		const { foo, useCases } = await setup();
 		const result = await useCases.fooUpdate(
 			{ ...stranger, scopes: ["foo:update"] },
-			{ fooId: foo.id, name: "beta" },
+			{ fooId: foo.id, ...fooInputOther },
 		);
 
 		expect(result.ok).toBe(true);
@@ -101,19 +107,20 @@ describe("fooUpdate", () => {
 		const { useCases } = await setup();
 		const result = await useCases.fooUpdate(owner, {
 			fooId: idCreate("foo"),
-			name: "beta",
+			...fooInputOther,
 		});
 
 		expect(result).toEqual(err(expect.any(FooNotFoundError)));
 	});
 
+	// model-create-start: name
 	it("returns FooNameTakenError when another foo has the name, and keeps the old name", async () => {
 		const { foo, useCases } = await setup();
-		await useCases.fooCreate(owner, { name: "beta" });
+		await useCases.fooCreate(owner, fooInputOther);
 
 		const result = await useCases.fooUpdate(owner, {
 			fooId: foo.id,
-			name: "beta",
+			...fooInputOther,
 		});
 
 		expect(result).toEqual(err(expect.any(FooNameTakenError)));
@@ -122,20 +129,21 @@ describe("fooUpdate", () => {
 			value: foo,
 		});
 	});
+	// model-create-end: name
 
-	it("renames only when the precondition holds, and otherwise keeps the name", async () => {
+	it("changes it only when the precondition holds, and otherwise keeps it", async () => {
 		const { foo, useCases } = await setup();
 
 		const refused = await useCases.fooUpdate(owner, {
 			fooId: foo.id,
-			name: "beta",
+			...fooInputOther,
 			precondition: () => false,
 		});
 		const kept = await useCases.fooGet(owner, { fooId: foo.id });
 		const held = await useCases.fooUpdate(owner, {
 			fooId: foo.id,
-			name: "beta",
-			precondition: (locked) => locked.name === "alpha",
+			...fooInputOther,
+			precondition: (locked) => isDeepStrictEqual(locked, foo),
 		});
 
 		expect(refused).toEqual(
@@ -144,17 +152,25 @@ describe("fooUpdate", () => {
 		expect(kept).toEqual({ ok: true, value: foo });
 		expect(held).toEqual({
 			ok: true,
-			value: expect.objectContaining({ name: "beta" }),
+			value: expect.objectContaining(fooInputOther),
 		});
 	});
 
-	it("tests the precondition on the locked foo: of two writes that read the same name, one loses", async () => {
+	it("tests the precondition on the locked foo: of two writes that read the same foo, one loses", async () => {
 		const { foo, useCases } = await setup();
-		const precondition = (locked: { name: string }) => locked.name === "alpha";
+		const precondition = (locked: Foo) => isDeepStrictEqual(locked, foo);
 
 		const [first, second] = await Promise.all([
-			useCases.fooUpdate(owner, { fooId: foo.id, name: "beta", precondition }),
-			useCases.fooUpdate(owner, { fooId: foo.id, name: "gamma", precondition }),
+			useCases.fooUpdate(owner, {
+				fooId: foo.id,
+				...fooInputOther,
+				precondition,
+			}),
+			useCases.fooUpdate(owner, {
+				fooId: foo.id,
+				...fooInputOther,
+				precondition,
+			}),
 		]);
 
 		expect(first.ok).toBe(true);

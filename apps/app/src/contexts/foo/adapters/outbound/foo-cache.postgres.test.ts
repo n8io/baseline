@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { integrationDatabaseCreate } from "../../../../../test/integration/integration-database.ts";
 import { type Connections, connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
+import { fooInput, fooInputOther } from "../../testing/foo-input.ts";
 
 // The cache's Event handler on a real queue; the cache piece owns this file.
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
@@ -57,20 +58,20 @@ describe("the foo cache on Postgres", () => {
 		}).fooContext;
 		// What the Server does at boot, so a publish reaches the handlers' queues.
 		await connections.events.consumersSubscribe(handlers);
-		const created = await useCases.fooCreate(owner, { name: "alpha" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 		const fooId = created.value.id;
 		await useCases.fooGet(owner, { fooId });
 		await filled;
 
 		// The request commits the rename and dies before anything clears the cache.
-		await useCases.fooUpdate(owner, { fooId, name: "beta" });
+		await useCases.fooUpdate(owner, { fooId, ...fooInputOther });
 		const jobs = await pgPool.query<{ data: unknown }>(
 			"SELECT data FROM queue.job WHERE name = $1 AND singleton_key = $2",
 			["foo.foo-updated-cache.ordered", fooId],
 		);
 		expect(await useCases.fooGet(owner, { fooId })).toMatchObject({
-			value: { name: "alpha" },
+			value: fooInput,
 		});
 
 		// A Worker later takes the Event the commit left behind.
@@ -83,7 +84,7 @@ describe("the foo cache on Postgres", () => {
 			await queueTestConsumerRun({ consumer, data: jobs.rows[0]?.data }),
 		).toEqual({ ok: true, value: undefined });
 		expect(await useCases.fooGet(owner, { fooId })).toMatchObject({
-			value: { name: "beta" },
+			value: fooInputOther,
 		});
 	});
 });

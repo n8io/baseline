@@ -5,6 +5,7 @@ import { clockMemoryCreate } from "../../../../clock.ts";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
 import { fooSchedules } from "../../index.ts";
+import { fooInput } from "../../testing/foo-input.ts";
 import { fooSchedule } from "./foo-schedule.ts";
 
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
@@ -22,7 +23,7 @@ describe("foo's schedule", () => {
 		const clock = clockMemoryCreate(new Date("2020-01-01T00:00:00Z"));
 		const connected = { ...connections, clock };
 		const { schedules, useCases } = contextsCreate(connected).fooContext;
-		const created = await useCases.fooCreate(owner, { name: "old" });
+		const created = await useCases.fooCreate(owner, fooInput);
 		if (!created.ok) throw created.error;
 		const fooId = created.value.id;
 		clock.set(new Date("2026-06-01T00:00:00Z"));

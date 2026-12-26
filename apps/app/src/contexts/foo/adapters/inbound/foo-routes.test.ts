@@ -7,6 +7,12 @@ import { clockMemoryCreate } from "../../../../clock.ts";
 import { connectionsOpen } from "../../../../connections.ts";
 import { contextsCreate } from "../../../../contexts.ts";
 import { cursorSchemaLengthMax } from "../../../../cursor-schema.ts";
+import { fooSortFields } from "../../domain/foo.ts";
+import {
+	fooInput,
+	fooInputNth,
+	fooInputOther,
+} from "../../testing/foo-input.ts";
 
 const owner: Actor = { id: "user-1", kind: "user", scopes: [] };
 const stranger: Actor = { id: "user-2", kind: "user", scopes: [] };
@@ -53,18 +59,27 @@ const setup = () => {
 			},
 			method,
 		});
-	const create = async (name: string) =>
-		(await (
-			await send({ path: "/", method: "POST", body: { name } })
-		).json()) as { id: string };
-	// The ETag of a foo, and a PATCH that renames it, optionally on an If-Match.
+	const create = async (input = fooInput) =>
+		(await (await send({ path: "/", method: "POST", body: input })).json()) as {
+			id: string;
+		};
+	// That many foos, a second apart, oldest first; answers their ids.
+	const createMany = async (count: number) => {
+		const ids: string[] = [];
+		for (let n = 0; n < count; n += 1) {
+			ids.push((await create(fooInputNth(n))).id);
+			clock.advance(1000);
+		}
+		return ids;
+	};
+	// The ETag of a foo, and a PATCH that changes it, optionally on an If-Match.
 	const etagOf = async (id: string) =>
 		(await send({ path: `/${id}` })).headers.get("etag") ?? "";
-	const patch = (id: string, name: string, ifMatch?: string) =>
+	const patch = (id: string, ifMatch?: string) =>
 		send({
 			path: `/${id}`,
 			method: "PATCH",
-			body: { name },
+			body: fooInputOther,
 			headers: ifMatch === undefined ? {} : { "If-Match": ifMatch },
 		});
 	return {
@@ -77,6 +92,7 @@ const setup = () => {
 			actor = next;
 		},
 		create,
+		createMany,
 		send,
 	};
 };
@@ -108,7 +124,7 @@ describe("POST /", () => {
 		const res = await send({
 			path: "/",
 			method: "POST",
-			body: { name: "alpha" },
+			body: fooInput,
 		});
 
 		expect(res.status).toBe(201);
@@ -119,18 +135,19 @@ describe("POST /", () => {
 			createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
 			createdBy: "user-1",
 			id: expect.stringMatching(/^foo_/),
-			name: "alpha",
+			...fooInput,
 			updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
 		});
 	});
 
+	// model-create-start: name
 	it("answers a duplicate name with a 409 problem", async () => {
 		const { create, send } = setup();
-		await create("alpha");
+		await create();
 		const res = await send({
 			path: "/",
 			method: "POST",
-			body: { name: "alpha" },
+			body: fooInput,
 		});
 
 		expect(res.status).toBe(409);
@@ -139,13 +156,14 @@ describe("POST /", () => {
 			problem({ status: 409, title: "Conflict", code: "FooNameTaken" }),
 		);
 	});
+	// model-create-end: name
 
 	it("rejects an unknown body key with 400 ValidationFailed", async () => {
 		const { send } = setup();
 		const res = await send({
 			path: "/",
 			method: "POST",
-			body: { extra: 1, name: "alpha" },
+			body: { ...fooInput, extra: 1 },
 		});
 
 		expect(res.status).toBe(400);
@@ -155,9 +173,10 @@ describe("POST /", () => {
 		});
 	});
 
+	// model-create-start: name
 	it("rejects a NUL in the name with 400 ValidationFailed, on create and rename", async () => {
 		const { create, send } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 		const created = await send({
 			path: "/",
 			method: "POST",
@@ -174,12 +193,13 @@ describe("POST /", () => {
 		expect(renamed.status).toBe(400);
 		expect(await renamed.json()).toMatchObject({ code: "ValidationFailed" });
 	});
+	// model-create-end: name
 
 	it.each(["POST", "PATCH", "QUERY"])(
 		"rejects %s without a body or Content-Type with 400",
 		async (method) => {
 			const { app, create } = setup();
-			const { id } = await create("alpha");
+			const { id } = await create();
 			const path = method === "PATCH" ? `/${id}` : "/";
 			const res = await app.request(url(path), { method });
 
@@ -193,7 +213,7 @@ describe("POST /", () => {
 		const res = await send({
 			path: "/",
 			method: "POST",
-			body: { name: "alpha" },
+			body: fooInput,
 		});
 
 		expect(res.status).toBe(401);
@@ -210,12 +230,12 @@ describe("QUERY /", () => {
 
 	it("lists foos without a total", async () => {
 		const { create, send } = setup();
-		await create("alpha");
+		await create();
 		const res = await list(send, {});
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toStrictEqual({
-			items: [expect.objectContaining({ name: "alpha" })],
+			items: [expect.objectContaining(fooInput)],
 			nextCursor: null,
 		});
 	});
@@ -238,8 +258,8 @@ describe("QUERY /", () => {
 
 	it("adds total with count: true", async () => {
 		const { create, send } = setup();
-		await create("alpha");
-		await create("beta");
+		await create();
+		await create(fooInputOther);
 		const body = await (await list(send, { count: true })).json();
 
 		expect(body).toMatchObject({ total: 2 });
@@ -259,14 +279,14 @@ describe("QUERY /", () => {
 
 	// httpRouterCreate answers every QUERY route as a GET too, through the same schema and handler.
 	it("answers a GET with the fields in the query string as it does the QUERY", async () => {
-		const { create, send } = setup();
-		for (const name of ["a", "b", "c"]) await create(name);
+		const { createMany, send } = setup();
+		await createMany(3);
 		const queried = await list(send, {
 			count: true,
 			limit: 2,
-			sort: ["name"],
+			sort: ["createdAt"],
 		});
-		const got = await send({ path: "/?count=true&limit=2&sort=name" });
+		const got = await send({ path: "/?count=true&limit=2&sort=createdAt" });
 
 		expect(got.status).toBe(200);
 		expect(await got.json()).toStrictEqual(await queried.json());
@@ -274,19 +294,14 @@ describe("QUERY /", () => {
 		expect((await send({ path: "/?count=yes" })).status).toBe(400);
 	});
 
-	// A list repeats its key in a query string: `sort=-updatedAt&sort=name` is two sorts, in order.
+	// A list repeats its key in a query string: `sort=-updatedAt&sort=createdAt` is two sorts, in order.
 	it("answers a GET with a repeated sort key as it does the QUERY's list of sorts", async () => {
-		const { create, send } = setup();
-		for (const name of ["b", "a", "d", "c"]) await create(name);
+		const { createMany, send } = setup();
+		await createMany(4);
 		for (const [sort, path] of [
-			[["name"], "/?limit=3&sort=name"],
-			[["-name"], "/?limit=3&sort=-name"],
-			[["-updatedAt", "name"], "/?limit=3&sort=-updatedAt&sort=name"],
-			[["name", "-createdAt"], "/?limit=3&sort=name&sort=-createdAt"],
-			[
-				["-createdAt", "updatedAt", "-name"],
-				"/?limit=3&sort=-createdAt&sort=updatedAt&sort=-name",
-			],
+			[["createdAt"], "/?limit=3&sort=createdAt"],
+			[["-createdAt"], "/?limit=3&sort=-createdAt"],
+			[["-updatedAt", "createdAt"], "/?limit=3&sort=-updatedAt&sort=createdAt"],
 		] as const) {
 			const queried = await (await list(send, { limit: 3, sort })).json();
 			const got = await send({ path });
@@ -297,56 +312,56 @@ describe("QUERY /", () => {
 	});
 
 	it("sorts by several fields and pages through them with nextCursor", async () => {
-		const { create, send } = setup();
-		for (const name of ["b", "a", "d", "c", "e"]) await create(name);
-		const sort = ["-updatedAt", "name"];
-		const names: string[] = [];
+		const { createMany, send } = setup();
+		await createMany(5);
+		const sort = ["-updatedAt", "createdAt"];
+		const ids: string[] = [];
 		let cursor: string | undefined;
 		for (let page = 0; page < 5; page += 1) {
 			const body = (await (
 				await list(send, { cursor, limit: 2, sort })
 			).json()) as {
-				items: { name: string }[];
+				items: { id: string }[];
 				nextCursor: string | null;
 			};
-			names.push(...body.items.map((item) => item.name));
+			ids.push(...body.items.map((item) => item.id));
 			if (body.nextCursor === null) break;
 			cursor = body.nextCursor;
 		}
 		const whole = (await (await list(send, { sort })).json()) as {
-			items: { name: string }[];
+			items: { id: string }[];
 		};
 
-		expect(names).toHaveLength(5);
-		expect(names).toStrictEqual(whole.items.map((item) => item.name));
+		expect(ids).toHaveLength(5);
+		expect(ids).toStrictEqual(whole.items.map((item) => item.id));
 	});
 
 	// A sort value is an enum member, or the request is refused before any repository runs: nothing a
 	// client sends is ever read as SQL.
 	const hostileSorts: [string, string[]][] = [
-		["SQL after a field", ["name; DROP TABLE foo"]],
-		["a subquery", ["name DESC, (SELECT pg_sleep(5))"]],
+		["SQL after a field", ["createdAt; DROP TABLE foo"]],
+		["a subquery", ["createdAt DESC, (SELECT pg_sleep(5))"]],
 		["a condition", ["1=1"]],
-		["a comment", ["name--"]],
-		["an injection in the second sort", ["name", "-name' OR '1'='1"]],
-		["a quoted field", ['"name"']],
+		["a comment", ["createdAt--"]],
+		["an injection in the second sort", ["createdAt", "-createdAt' OR '1'='1"]],
+		["a quoted field", ['"createdAt"']],
 		["an unknown field", ["title"]],
-		["a double minus", ["--name"]],
+		["a double minus", ["--createdAt"]],
 		["a prototype key", ["__proto__"]],
 		["an object method", ["-constructor"]],
-		["a plus", ["+name"]],
-		["another case", ["NAME"]],
+		["a plus", ["+createdAt"]],
+		["another case", ["CREATEDAT"]],
 		["an empty string", [""]],
 		["a bare minus", ["-"]],
-		["a repeated field", ["name", "name"]],
-		["a field in both directions", ["name", "-name"]],
+		["a repeated field", ["createdAt", "createdAt"]],
+		["a field in both directions", ["createdAt", "-createdAt"]],
 		[
 			"a list longer than the fields",
-			["name", "createdAt", "updatedAt", "-name"],
+			["createdAt", "updatedAt", "-createdAt", "-updatedAt"],
 		],
 		[
 			"a list of every value",
-			["name", "-name", "createdAt", "-createdAt", "updatedAt", "-updatedAt"],
+			fooSortFields.flatMap((field) => [field, `-${field}`]),
 		],
 	];
 
@@ -354,7 +369,7 @@ describe("QUERY /", () => {
 		"refuses %s with 400 on a QUERY and a GET",
 		async (_name, sort) => {
 			const { create, send } = setup();
-			await create("alpha");
+			await create();
 			const queried = await list(send, { sort });
 			const got = await send({
 				path: sharedUrlPathCreate({
@@ -371,15 +386,15 @@ describe("QUERY /", () => {
 
 	// A query string only carries text, so a value that is not a list of strings is a QUERY's alone.
 	it.each([
-		["the old string", "name"],
+		["the old string", "createdAt"],
 		["a number", 1],
 		["null", null],
 		["a boolean", true],
-		["an object", { name: "asc" }],
+		["an object", { createdAt: "asc" }],
 		["a list with a number", [1]],
 		["a list with null", [null]],
-		["a list with an object", [{ field: "name" }]],
-		["a list with a list", [["name"]]],
+		["a list with an object", [{ field: "createdAt" }]],
+		["a list with a list", [["createdAt"]]],
 		["a list with a boolean", [true]],
 	])("refuses %s as the sort with 400", async (_name, sort) => {
 		const { send } = setup();
@@ -391,7 +406,7 @@ describe("QUERY /", () => {
 
 	it("refuses an empty list of sorts in a QUERY, and reads none in a query string as the default", async () => {
 		const { create, send } = setup();
-		await create("alpha");
+		await create();
 
 		expect((await list(send, { sort: [] })).status).toBe(400);
 		expect((await send({ path: "/" })).status).toBe(200);
@@ -401,8 +416,8 @@ describe("QUERY /", () => {
 		const { send } = setup();
 
 		for (const path of [
-			"/?sort[]=name",
-			"/?sort[0]=name",
+			"/?sort[]=createdAt",
+			"/?sort[0]=createdAt",
 			"/?sort=a,b",
 			"/?sort=",
 		]) {
@@ -411,22 +426,22 @@ describe("QUERY /", () => {
 	});
 
 	it("sorts, filters and pages with nextCursor", async () => {
-		const { create, send } = setup();
-		for (const name of ["a", "b", "c"]) await create(name);
-		const input = { archived: false, limit: 2, sort: ["name"] };
+		const { createMany, send } = setup();
+		const ids = await createMany(3);
+		const input = { archived: false, limit: 2, sort: ["createdAt"] };
 		const first = (await (await list(send, input)).json()) as {
-			items: { name: string }[];
+			items: { id: string }[];
 			nextCursor: string;
 		};
 
-		expect(first.items.map((i) => i.name)).toStrictEqual(["a", "b"]);
+		expect(first.items.map((i) => i.id)).toStrictEqual(ids.slice(0, 2));
 		expect(first.nextCursor).toEqual(expect.any(String));
 
 		const second = (await (
 			await list(send, { ...input, cursor: first.nextCursor })
-		).json()) as { items: { name: string }[]; nextCursor: string | null };
+		).json()) as { items: { id: string }[]; nextCursor: string | null };
 
-		expect(second.items.map((i) => i.name)).toStrictEqual(["c"]);
+		expect(second.items.map((i) => i.id)).toStrictEqual(ids.slice(2));
 		expect(second.nextCursor).toBeNull();
 	});
 });
@@ -434,16 +449,16 @@ describe("QUERY /", () => {
 describe("GET /{fooId}", () => {
 	it("returns the foo", async () => {
 		const { create, send } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 		const res = await send({ path: `/${id}` });
 
 		expect(res.status).toBe(200);
-		expect(await res.json()).toMatchObject({ id, name: "alpha" });
+		expect(await res.json()).toMatchObject({ id, ...fooInput });
 	});
 
 	it("answers a strong ETag that a second read repeats", async () => {
 		const { create, send } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 		const first = await send({ path: `/${id}` });
 		const second = await send({ path: `/${id}` });
 
@@ -475,54 +490,52 @@ describe("GET /{fooId}", () => {
 });
 
 describe("PATCH /{fooId}", () => {
-	it("renames the foo", async () => {
+	it("changes the foo", async () => {
 		const { create, send } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 		const res = await send({
 			path: `/${id}`,
 			method: "PATCH",
-			body: { name: "beta" },
+			body: fooInputOther,
 		});
 
 		expect(res.status).toBe(200);
-		expect(await res.json()).toMatchObject({ id, name: "beta" });
+		expect(await res.json()).toMatchObject({ id, ...fooInputOther });
 	});
 
 	it("answers the new ETag, which a GET repeats", async () => {
 		const { create, etagOf, patch } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 		const before = await etagOf(id);
-		const res = await patch(id, "beta");
+		const res = await patch(id);
 
 		expect(res.headers.get("etag")).not.toBe(before);
 		expect(await etagOf(id)).toBe(res.headers.get("etag"));
 	});
 
-	it("renames when If-Match lists the current ETag among others", async () => {
+	it("changes the foo when If-Match lists the current ETag among others", async () => {
 		const { create, etagOf, patch } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 
-		expect(
-			(await patch(id, "beta", `"other", ${await etagOf(id)}`)).status,
-		).toBe(200);
+		expect((await patch(id, `"other", ${await etagOf(id)}`)).status).toBe(200);
 	});
 
 	it.each([
 		["a stale ETag", async () => '"stale"'],
 		["a weak ETag", async (etag: string) => `W/${etag}`],
 	])(
-		"answers 412 FooPreconditionFailed for %s, and keeps the name",
+		"answers 412 FooPreconditionFailed for %s, and keeps the foo",
 		async (_, ifMatch) => {
 			const { create, etagOf, patch, send } = setup();
-			const { id } = await create("alpha");
-			const res = await patch(id, "beta", await ifMatch(await etagOf(id)));
+			const { id } = await create();
+			const res = await patch(id, await ifMatch(await etagOf(id)));
 
 			expect(res.status).toBe(412);
 			expect(res.headers.get("content-type")).toBe("application/problem+json");
 			expect(await res.json()).toStrictEqual(preconditionFailed);
-			expect(await (await send({ path: `/${id}` })).json()).toMatchObject({
-				name: "alpha",
-			});
+			expect(await (await send({ path: `/${id}` })).json()).toMatchObject(
+				fooInput,
+			);
 		},
 	);
 
@@ -531,7 +544,7 @@ describe("PATCH /{fooId}", () => {
 		const res = await send({
 			path: `/${idCreate("foo")}`,
 			method: "PATCH",
-			body: { name: "beta" },
+			body: fooInputOther,
 		});
 
 		expect(res.status).toBe(404);
@@ -540,14 +553,15 @@ describe("PATCH /{fooId}", () => {
 		);
 	});
 
+	// model-create-start: name
 	it("answers 409 FooNameTaken", async () => {
 		const { create, send } = setup();
-		const { id } = await create("alpha");
-		await create("beta");
+		const { id } = await create();
+		await create(fooInputOther);
 		const res = await send({
 			path: `/${id}`,
 			method: "PATCH",
-			body: { name: "beta" },
+			body: fooInputOther,
 		});
 
 		expect(res.status).toBe(409);
@@ -555,15 +569,16 @@ describe("PATCH /{fooId}", () => {
 			problem({ status: 409, title: "Conflict", code: "FooNameTaken" }),
 		);
 	});
+	// model-create-end: name
 
 	it("answers 403 FooForbidden for a stranger", async () => {
 		const { as, create, send } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 		as(stranger);
 		const res = await send({
 			path: `/${id}`,
 			method: "PATCH",
-			body: { name: "beta" },
+			body: fooInputOther,
 		});
 
 		expect(res.status).toBe(403);
@@ -576,7 +591,7 @@ describe("PATCH /{fooId}", () => {
 describe("DELETE /{fooId}", () => {
 	it("deletes the foo and answers 204 with no body", async () => {
 		const { create, send } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 		const res = await send({ path: `/${id}`, method: "DELETE" });
 
 		expect(res.status).toBe(204);
@@ -586,7 +601,7 @@ describe("DELETE /{fooId}", () => {
 
 	it("deletes when If-Match is *", async () => {
 		const { create, send } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 
 		expect(
 			(
@@ -601,7 +616,7 @@ describe("DELETE /{fooId}", () => {
 
 	it("answers 412 FooPreconditionFailed for a stale If-Match, and keeps the foo", async () => {
 		const { create, send } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 		const res = await send({
 			path: `/${id}`,
 			method: "DELETE",
@@ -625,7 +640,7 @@ describe("DELETE /{fooId}", () => {
 
 	it("answers 403 FooForbidden for a stranger", async () => {
 		const { as, create, send } = setup();
-		const { id } = await create("alpha");
+		const { id } = await create();
 		as(stranger);
 		const res = await send({ path: `/${id}`, method: "DELETE" });
 

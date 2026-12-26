@@ -1,11 +1,12 @@
 import { idCreate } from "@n8io/baseline-id";
 import { ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
+import { fooInputNth } from "../../testing/foo-input.ts";
 import { fooPortsMemoryCreate } from "./foo-ports.memory.ts";
 import { fooRepositoryContract } from "./foo-repository.contract.ts";
 
 describe("fooRepositoryMemoryCreate", () => {
-	fooRepositoryContract(async () => fooPortsMemoryCreate().ports);
+	fooRepositoryContract(async () => fooPortsMemoryCreate().ports, fooInputNth);
 
 	// piece-start: queue
 	it("records events only when the transaction commits", async () => {
