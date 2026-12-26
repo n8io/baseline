@@ -1,5 +1,13 @@
 # app
 
+## 30.8.4
+
+### Patch Changes
+
+- 6a4fe9e: `pnpm check` runs Biome and tsc at the same time, and CI keeps tsc's build info between runs, so a large Project stays inside the 30 s budget. CI now says so when the budget is what stopped it (#1291).
+- ead3965: The telemetry check no longer reports the queue's own SQL, which names a queue in its text, when a request publishes an Event (#1292).
+- d9ef71d: Integration tests drop finished test databases while the run goes on, so a Project with many tables and tests no longer fills CI's Postgres (#1293).
+
 ## 30.8.3
 
 ### Patch Changes
