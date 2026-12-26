@@ -32,6 +32,7 @@ export const billingOrderPlacedHandlerCreate = (u: BillingUseCases) =>
 - Delivery is at least once. The Use case takes `inbox` in its input and passes it to its transaction port: `billingTransaction(work, inbox)`.
 - The adapter inserts `(consumer, eventId)` into `queue.inbox` in the same transaction. A repeat skips the work and returns `ok`.
 - Such a Use case returns `Result<void, E>`.
+- When a handler needs to know when something happened (a feed, a due date), put that time on the Event, as an `occurredAt` the Use case reads from its Clock beside the write. A handler's own clock is late by the wait, hours after a Worker outage, and the queue's time for a job starts anew when it is redriven.
 - Publish an Event only inside the Use case's transaction, through its Model's `<model>Events` port, and after the write it is about.
 - A new Event needs three edits: its schema in `domain/<model>.ts`, its name in `<Model>EventMap` in the same file (which types the Events port), and its export at the `// wiring: events` marker in the context's `index.ts`.
 - A context whose ids other contexts hold publishes `<model>.deleted`. Each context holding that id handles it: see [Holding another context's id](#holding-another-contexts-id).
