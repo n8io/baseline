@@ -8,6 +8,11 @@ import {
 } from "./model-create-fields-parse.ts";
 import { filesRead } from "./template-render-tree.ts";
 
+// The files this test reads from disk, so `pnpm test --changed` runs it when one changes.
+import.meta.glob(["../src/contexts/foo/**", "../src/ui/routes/foo-*"], {
+	query: "?raw",
+});
+
 const appRoot = fileURLToPath(new URL("../", import.meta.url));
 // Only the Template has foo: a Project, which keeps this file, skips these tests.
 const template = existsSync(new URL("../src/contexts/foo/", import.meta.url));
