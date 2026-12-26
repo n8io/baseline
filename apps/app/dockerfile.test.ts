@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { dockerfileSecretProblems } from "./dockerfile-secret-problems.ts";
 
 // The files this test reads or runs from disk, so `pnpm test --changed` runs it when one changes.
 import.meta.glob(
@@ -121,14 +122,8 @@ describe("Dockerfile", () => {
 		).toHaveLength(built);
 	});
 
-	it("builds with no registry token or secret", () => {
-		expect(dockerfile).not.toMatch(/--mount=type=secret|_authToken/);
-		const declared = instructions.filter(
-			({ keyword }) => keyword === "ARG" || keyword === "ENV",
-		);
-		for (const { args } of declared) {
-			expect(args).not.toMatch(/token|secret|password|_auth/i);
-		}
+	it("builds with no registry token or secret in a layer; a secret mount by id is the way", () => {
+		expect(dockerfileSecretProblems(dockerfile)).toEqual([]);
 	});
 
 	it("turns off varlock's telemetry in every entry, so a production process sends nothing to ph.varlock.dev", () => {
