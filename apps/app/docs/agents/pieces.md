@@ -168,7 +168,7 @@ A Model Context Protocol server beside the API, so an agent can use the Project'
 
 It has its own sign-in. Its audience is its own URL (`APP_URL` with `/mcp`), made with the URL API; the API's `AUTHN_AUDIENCE` is refused here and this one there. A missing or bad token gets 401 with `WWW-Authenticate: Bearer resource_metadata="<url>"`; a request that names another `Origin` gets 403; each request counts against the API's per-Actor rate limit. No env var is added: the issuer is `AUTHN_ISSUER_URL`, and with the memory issuer (`memory://`, development and test) the app is its own issuer.
 
-A model reads every byte, so the server keeps them few (`mcpBudget` in `@n8io/baseline-mcp`): a description is one sentence, a schema keeps only what builds a call, a result drops `null` fields and is cut at 12000 bytes with a marker, and a list tool returns 20 items unless the client passes `limit`. An integration test fails when the Template's `tools/list` outgrows its budget.
+A model reads every byte, so the server keeps them few (`mcpBudget` in `@n8io/baseline-mcp`): a description is one sentence, a schema keeps only what builds a call, a result drops `null` fields and is cut at 12000 bytes with a marker, and a list tool returns 20 items unless the client passes `limit`. `test/integration/mcp-budget.test.ts` fails when one tool takes more than 800 bytes in `tools/list`. The whole list has no limit, because it grows with the API; set `toolsBytes` in that test to hold it to one.
 
 Each request is traced: one SERVER span per MCP request, named `{mcp.method.name} {tool}` (`tools/call widgetGet`, `tools/list`; a method or tool the server does not have is `_OTHER` or left out of the name), in the OpenTelemetry MCP convention (`mcpTelemetryAttributes` in `@n8io/baseline-mcp`). It is a child of the `POST /mcp` span, or of the trace in the message's `params._meta`; a failed tool sets `error.type` to `tool_error`, a JSON-RPC error to its code. Each in-process API call (`mcpTelemetryApiRun`) is a child span, named by the route that answered, so the route never renames the MCP span.
 
@@ -185,6 +185,6 @@ To add `/mcp` as a custom MCP server in Claude, with any issuer, check each line
 
 With Clerk as the issuer, turn on Dynamic client registration in its OAuth applications settings, then add the server in Claude with the URL `APP_URL/mcp`.
 
-The piece is `src/mcp-open*.ts` with their tests, `test/integration/mcp.test.ts` and `test/integration/mcp-telemetry.test.ts`, one block in `src/server.ts` and the `@n8io/baseline-mcp` dependency. Nothing in the API imports any of it, so removing it changes no route, schema or Use case, and `pnpm piece-check mcp` proves the Project still passes `pnpm check` and `pnpm test` without it. It can go in any order.
+The piece is `src/mcp-open*.ts` with their tests, `test/integration/mcp.test.ts`, `test/integration/mcp-budget.test.ts` and `test/integration/mcp-telemetry.test.ts`, one block in `src/server.ts` and the `@n8io/baseline-mcp` dependency. Nothing in the API imports any of it, so removing it changes no route, schema or Use case, and `pnpm piece-check mcp` proves the Project still passes `pnpm check` and `pnpm test` without it. It can go in any order.
 
 Add the MCP back: `git revert` the "Remove mcp" commit, then run `pnpm install`.

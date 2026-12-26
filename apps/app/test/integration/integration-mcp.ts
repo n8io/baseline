@@ -1,5 +1,6 @@
 import { authnCreate } from "@n8io/baseline-authn";
 import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
+import type { McpToolListed } from "@n8io/baseline-mcp";
 import { actorFromClaims } from "../../src/actor-from-claims.ts";
 import { productionServerMemoryUse } from "./production-server-memory.ts";
 
@@ -55,10 +56,22 @@ export const integrationMcpTokenCreate = async ({
 /** The production build on memory adapters for a whole test file, with its /mcp address and a way to call it. */
 export const integrationMcpServerUse = () => {
 	const server = productionServerMemoryUse();
+	const rpc = (input: { message: unknown; token?: string }) =>
+		integrationMcpRpc({ ...input, url: server.url });
 	return {
 		endpoint: () => integrationMcpEndpoint(server.url),
-		rpc: (input: { message: unknown; token?: string }) =>
-			integrationMcpRpc({ ...input, url: server.url }),
+		rpc,
 		server,
+		/** The tools a client reads from `tools/list`. */
+		toolsList: async (): Promise<readonly McpToolListed[]> => {
+			const res = await rpc({
+				message: { id: 1, jsonrpc: "2.0", method: "tools/list" },
+				token: await integrationMcpTokenCreate({ scopes: [], url: server.url }),
+			});
+			const body = (await res.json()) as {
+				result: { tools: readonly McpToolListed[] };
+			};
+			return body.result.tools;
+		},
 	};
 };
