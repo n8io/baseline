@@ -14,7 +14,7 @@ The loader requires a signed-in Actor, reads its input from the URL with the con
 // src/ui/routes/baz-list.tsx
 export const loader = async (args: Route.LoaderArgs) => {
 	const actor = authnClientPageActorRequire(args);
-	const cursor = new URL(args.request.url).searchParams.get("cursor");
+	const cursor = args.url.searchParams.get("cursor");
 	const input = BazListInput.parse(cursor === null ? {} : { cursor });
 	const result = await args.context
 		.get(bazUseCasesContext)
@@ -26,6 +26,7 @@ export const loader = async (args: Route.LoaderArgs) => {
 };
 ```
 
+- `args.url` is the page's address. After a click inside the app `args.request.url` is React Router's own (`/baz.data`), so a redirect or link made from it is a 404; `route-request-url` refuses it under `src/ui`.
 - Each bounded context's Use cases are one router context key, `<context>UseCasesContext` in `src/ui/context.ts`. A context's first Model with pages adds the key and its entry in `uiLoadContextCreate`.
 - A Use case error the page cannot go on from (not found, forbidden) is thrown as `data(...)` with its status from the context's exported `bazErrorStatus`, keyed by the error's `type` (the same table the API uses). Never write a status literal for a Use case's error.
 - Show a control only when the Actor may use it: call the context's exported "can" predicates in the loader and return booleans. The Use case still checks; the predicate only hides what it would refuse.
@@ -112,7 +113,7 @@ const setup = (actor: Actor | null = owner) => {
 };
 ```
 
-- `routerTestContextCreate` and `routerTestArgsCreate` in `router-test-context.ts` build the context and the request. Pass one `[context key, Use cases]` entry per bounded context the page reads.
+- `routerTestContextCreate` and `routerTestArgsCreate` in `router-test-context.ts` build the context and the request, which has the raw `.data` address of a click inside the app. Pass one `[context key, Use cases]` entry per bounded context the page reads.
 - Check what a thrown `data(...)` carries with `toMatchObject({ data: { type }, init: { status } })`.
 
 ## Look at the page

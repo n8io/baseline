@@ -1,0 +1,9 @@
+// After a click inside the app React Router asks for `/items.data`, so a route's request.url is not the page's address: a redirect or link made from it is a 404. args.url is the page's address. The rule sees `request.url` on the args and on a destructured `request`, not on another name.
+language js
+
+or {
+	`$_.request.url`,
+	`request.url`
+} as $url where {
+	register_diagnostic(span=$url, message="route-request-url: after a click inside the app request.url ends in .data; read the page's address from args.url, which is a URL already", severity="error")
+}

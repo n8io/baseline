@@ -1,0 +1,5 @@
+// route-request-url: the same through a destructured request
+// expect: read the page's address from args.url
+// @file src/ui/lib/demo.ts
+export const demoPath = ({ request }: { request: Request }) =>
+	new URL(request.url).pathname;
