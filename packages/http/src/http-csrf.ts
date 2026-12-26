@@ -1,5 +1,6 @@
 import type { MiddlewareHandler } from "hono";
 import { csrf } from "hono/csrf";
+import { httpOriginCheck } from "./http-origin-check.ts";
 
 /**
  * `app.use(httpCsrfCreate({ origin }))` on cookie-authenticated routes: Hono's `csrf()` answers a
@@ -13,15 +14,6 @@ export const httpCsrfCreate = ({
 }: {
 	origin: string;
 }): MiddlewareHandler => {
-	const parsed = URL.canParse(origin) ? new URL(origin) : null;
-	if (
-		parsed === null ||
-		(parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
-		parsed.origin !== origin
-	) {
-		throw new TypeError(
-			`httpCsrfCreate: origin must be an http(s) origin with no path, such as https://app.example, found "${origin}"`,
-		);
-	}
+	httpOriginCheck("httpCsrfCreate", origin);
 	return csrf({ origin });
 };

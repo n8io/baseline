@@ -12,6 +12,7 @@ import {
 	httpCsrfCreate,
 	httpErrorHandle,
 	httpNotFoundHandle,
+	httpPublicOriginCreate,
 	httpRouteName,
 	httpRouterCreate,
 	httpSecureHeadersCreate,
@@ -123,11 +124,13 @@ const appCreate = ({
 	app.use("/api/*", bodyLimit({ maxSize: 1024 * 1024 }));
 	app.use("*", except(["/api/*"], bodyLimit({ maxSize: 5 * 1024 * 1024 })));
 	// Cookies ride along on a cross-site request, so cookie routes refuse one; /api uses bearer tokens.
-	app.use("*", except(["/api/*"], httpCsrfCreate({ origin: ENV.APP_URL })));
+	// React Router compares a post's Origin with the request's URL, which behind a proxy names its hop.
 	app.use(
 		"*",
 		except(
 			["/api/*"],
+			httpCsrfCreate({ origin: ENV.APP_URL }),
+			httpPublicOriginCreate({ origin: ENV.APP_URL }),
 			authnServerMiddlewareCreate(authn, { source: "cookie" }),
 		),
 	);
