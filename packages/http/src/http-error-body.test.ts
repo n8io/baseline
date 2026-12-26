@@ -20,15 +20,19 @@ describe("httpErrorBodyCreate", () => {
 	});
 
 	it("adds a Project's extension members, which never replace a standard member", () => {
-		const body = httpErrorBodyCreate({ type: "EmailTaken" }, 409, {
-			extensions: {
-				code: "Forged",
-				field: "email",
-				instance: "urn:forged",
-				status: 200,
-				traceId: "forged",
+		const body = httpErrorBodyCreate(
+			{
+				extensions: {
+					code: "Forged",
+					field: "email",
+					instance: "urn:forged",
+					status: 200,
+					traceId: "forged",
+				},
+				type: "EmailTaken",
 			},
-		});
+			409,
+		);
 
 		expect(body).toStrictEqual({
 			code: "EmailTaken",
@@ -41,7 +45,7 @@ describe("httpErrorBodyCreate", () => {
 
 	it("answers the same body when extensions is null or left out", () => {
 		expect(
-			httpErrorBodyCreate({ type: "EmailTaken" }, 409, { extensions: null }),
+			httpErrorBodyCreate({ extensions: null, type: "EmailTaken" }, 409),
 		).toStrictEqual(httpErrorBodyCreate({ type: "EmailTaken" }, 409));
 	});
 });

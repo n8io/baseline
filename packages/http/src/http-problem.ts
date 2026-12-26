@@ -35,16 +35,6 @@ export const httpProblemHeaders: {
 	"Content-Type": "application/problem+json",
 };
 
-// The members a problem body sets itself, which an extension never replaces or adds when untraced.
-const httpProblemStandardMembers: ReadonlySet<string> = new Set([
-	"code",
-	"instance",
-	"status",
-	"title",
-	"traceId",
-	"type",
-]);
-
 const httpLetters = (text: string): string =>
 	text.replaceAll(/[^A-Za-z]+/g, "").toLowerCase();
 
@@ -63,26 +53,16 @@ const httpTraceIdActive = (): string | undefined => {
 
 /**
  * The problem body for `status` with `code`, carrying the active trace id when there is one, for an
- * answer that is not a business error (validation, CSRF, not found). `extensions` adds a Project's
- * own members (RFC 9457 3.2); a standard member always wins over one of the same name. For this
- * Package's own modules only: the Package entry does not export it.
+ * answer that is not a business error (validation, CSRF, not found). For this Package's own modules
+ * only: the Package entry does not export it.
  */
 // It takes `(status, code)`; `httpErrorBodyCreate` takes `(error, status)`.
 export const httpProblemCreate = (
 	status: number,
 	code: string,
-	{
-		extensions,
-	}: { extensions?: Readonly<Record<string, unknown>> | null } = {},
 ): HttpProblem => {
 	const traceId = httpTraceIdActive();
 	return {
-		// RFC 9457 3.2: a Project's own members, minus the standard ones, which the body sets itself.
-		...Object.fromEntries(
-			Object.entries(extensions ?? {}).filter(
-				([name]) => !httpProblemStandardMembers.has(name),
-			),
-		),
 		type: httpProblemType(status, code),
 		status,
 		title: STATUS_CODES[status] ?? "Unknown",
