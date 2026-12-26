@@ -55,26 +55,32 @@ const encode = (value: unknown): string =>
 // reads as the first page. `id` is a real foo's.
 export const fooRepositoryTestListHostile = (id: string | undefined) => {
 	const kinds = ["text", "date"];
+	const sort = ["name", "-createdAt"];
 	const values = ["Alpha", "2026-01-01T00:00:00.000Z"];
 	return [
 		"not base64 !!",
 		"====",
 		Buffer.from("{").toString("base64url"),
 		encode(null),
-		encode([id, kinds, values]),
-		encode({ id, kinds, values: ["Alpha"] }),
-		encode({ id, kinds, values: [...values, "extra"] }),
-		encode({ id, kinds: ["text"], values: ["Alpha"] }),
-		encode({ id, kinds: ["date", "text"], values: [values[1], values[0]] }),
-		encode({ id, kinds: ["text", "integer"], values: ["Alpha", 1] }),
-		encode({ id, kinds, values: [1, values[1]] }),
-		encode({ id, kinds, values: ["Alpha", 1] }),
-		encode({ id, kinds, values: [{ $gt: "" }, values[1]] }),
-		encode({ id, kinds, values: ["Al\0pha", values[1]] }),
-		encode({ id, kinds, values: ["Alpha", "2026-02-30T00:00:00.000Z"] }),
-		encode({ id, kinds, values: ["Alpha", "'); DROP TABLE foo; --"] }),
-		encode({ id: "foo_x", kinds, values }),
-		encode({ id: "customer_x", kinds, values }),
-		encode({ id: `${id}'; DROP TABLE foo; --`, kinds, values }),
+		encode([id, kinds, sort, values]),
+		encode({ id, kinds, sort, values: ["Alpha"] }),
+		encode({ id, kinds, sort, values: [...values, "extra"] }),
+		encode({ id, kinds: ["text"], sort, values: ["Alpha"] }),
+		encode({
+			id,
+			kinds: ["date", "text"],
+			sort,
+			values: [values[1], values[0]],
+		}),
+		encode({ id, kinds: ["text", "integer"], sort, values: ["Alpha", 1] }),
+		encode({ id, kinds, sort, values: [1, values[1]] }),
+		encode({ id, kinds, sort, values: ["Alpha", 1] }),
+		encode({ id, kinds, sort, values: [{ $gt: "" }, values[1]] }),
+		encode({ id, kinds, sort, values: ["Al\0pha", values[1]] }),
+		encode({ id, kinds, sort, values: ["Alpha", "2026-02-30T00:00:00.000Z"] }),
+		encode({ id, kinds, sort, values: ["Alpha", "'); DROP TABLE foo; --"] }),
+		encode({ id: "foo_x", kinds, sort, values }),
+		encode({ id: "customer_x", kinds, sort, values }),
+		encode({ id: `${id}'; DROP TABLE foo; --`, kinds, sort, values }),
 	];
 };

@@ -74,6 +74,7 @@ export const fooRepositoryMemoryCreate = (state: {
 						cursor: input.cursor,
 						kinds: sorts.map(({ kind }) => kind),
 						prefix: "foo",
+						sort: input.sort,
 					})
 				: null;
 			const matching = [...state.foos.values()].filter(
@@ -85,6 +86,7 @@ export const fooRepositoryMemoryCreate = (state: {
 				after,
 				items: matching,
 				limit: input.limit,
+				sort: input.sort,
 				sorts,
 			});
 			const items = page.items.map((foo) => structuredClone(foo));

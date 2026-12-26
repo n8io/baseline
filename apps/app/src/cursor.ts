@@ -8,10 +8,12 @@ export type CursorKind = "date" | "integer" | "number" | "text";
 
 // A list page's position: the id of its last item and its value for each sort, in the order of the
 // sorts, as base64url JSON. Every repository adapter of a Model, memory or Postgres, uses it, so a
-// cursor from one reads the same in another. `kinds` says which sorts wrote it.
+// cursor from one reads the same in another. `kinds` says how its values compare. `sort` is the
+// list's own `sort` that wrote it (`["-createdAt"]`); a list with one fixed order has none.
 export type Cursor<P extends string> = {
 	id: Id<P>;
 	kinds: readonly CursorKind[];
+	sort?: readonly string[] | null;
 	values: readonly (number | string)[];
 };
 
@@ -37,17 +39,26 @@ const valueIs = (kind: CursorKind, value: unknown): value is number | string =>
 					: /^(?!0000)\d{4}-/.test(value) &&
 						new Date(value).toISOString() === value);
 
-// A cursor that is too long, does not decode, comes from other sorts (its kinds differ, in length or in order),
+const sortIs = (found: unknown, sort: readonly string[] | null): boolean =>
+	sort === null
+		? found === undefined
+		: Array.isArray(found) &&
+			found.length === sort.length &&
+			sort.every((value, index) => found[index] === value);
+
+// A cursor that is too long, does not decode, comes from another sort (its `sort` or its kinds differ, in length or in order),
 // holds a value that is not its kind's, or whose id has another prefix, reads as none, so a mangled
 // or stale link shows the first page.
 export const cursorDecode = <P extends string>({
 	cursor,
 	kinds,
 	prefix,
+	sort,
 }: {
 	cursor: string;
 	kinds: readonly CursorKind[];
 	prefix: P;
+	sort?: readonly string[] | null;
 }): Cursor<P> | null => {
 	if (cursor.length > cursorSchemaLengthMax) return null;
 	try {
@@ -55,10 +66,16 @@ export const cursorDecode = <P extends string>({
 			Buffer.from(cursor, "base64url").toString(),
 		);
 		if (typeof parsed !== "object" || parsed === null) return null;
-		const { id, kinds: found, values } = parsed as Record<string, unknown>;
+		const {
+			id,
+			kinds: found,
+			sort: foundSort,
+			values,
+		} = parsed as Record<string, unknown>;
 		if (
 			typeof id !== "string" ||
 			!id.startsWith(`${prefix}_`) ||
+			!sortIs(foundSort, sort ?? null) ||
 			!Array.isArray(found) ||
 			!Array.isArray(values) ||
 			found.length !== kinds.length ||
@@ -70,7 +87,12 @@ export const cursorDecode = <P extends string>({
 		}
 		// Throws on an id that is no id, which reads as none too.
 		idToUuid(id as Id<P>);
-		return { id: id as Id<P>, kinds, values: values as (number | string)[] };
+		return {
+			id: id as Id<P>,
+			kinds,
+			...(sort ? { sort } : {}),
+			values: values as (number | string)[],
+		};
 	} catch {
 		// Bad JSON, an unparsable date and a malformed id all throw.
 		return null;
@@ -97,16 +119,18 @@ export type CursorMemorySort<T> = {
 // The memory adapter's page: the items after `after` in the order of postgresKeysetCreate (each
 // sort in turn, then id as Postgres compares it, in the direction of the last sort; strings by
 // byte, like COLLATE "C"), at most `limit`, and the cursor of the next page or null. `items` are
-// already filtered. Throws a TypeError when `after` was not written by `sorts`.
+// already filtered. `sort` is what the cursor names as its writer. Throws a TypeError when `after` was not written by `sorts`.
 export const cursorMemoryPage = <P extends string, T extends { id: Id<P> }>({
 	after,
 	items,
 	limit,
+	sort,
 	sorts,
 }: {
 	after?: Cursor<P> | null;
 	items: T[];
 	limit: number;
+	sort?: readonly string[] | null;
 	sorts: readonly CursorMemorySort<T>[];
 }): { items: T[]; nextCursor: string | null } => {
 	if (after && after.values.length !== sorts.length) {
@@ -143,7 +167,8 @@ export const cursorMemoryPage = <P extends string, T extends { id: Id<P> }>({
 			rest.length > limit && last
 				? cursorEncode({
 						id: last.item.id,
-						kinds: sorts.map((sort) => sort.kind),
+						kinds: sorts.map(({ kind }) => kind),
+						...(sort ? { sort } : {}),
 						values: last.values,
 					})
 				: null,

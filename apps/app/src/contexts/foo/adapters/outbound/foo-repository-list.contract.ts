@@ -86,8 +86,12 @@ export const fooRepositoryListContract = ({
 			// Only the sorts that wrote a cursor read it; any others show their first page.
 			const sorts = [
 				["-name"],
+				["name"],
 				["createdAt"],
+				["-createdAt"],
+				["updatedAt"],
 				["-name", "createdAt"],
+				["-name", "updatedAt"],
 				["createdAt", "-name"],
 			];
 			for (const from of sorts) {
