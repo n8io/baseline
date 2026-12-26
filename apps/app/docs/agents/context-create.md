@@ -94,7 +94,7 @@ A Model changes only through its model functions, in `domain/<model>.ts` beside 
 
 ## Code several contexts share
 
-A function or schema that more than one context's `domain/` needs, such as `moneyRound`, goes in `src/domain/<name>.ts` (`src/domain/money.ts`), with its test beside it. It is as pure as a context's `domain/`: it imports nothing of a context (A2) and never throws or catches (A27), and an adapter does not call its functions (A3, A4). A Model never goes there: it belongs to one context, and another reads it through an ACL ([acl.md](acl.md)). Move code there when a second context needs it, not before.
+A function or schema that more than one context's `domain/` needs, such as `moneyRound`, goes in `src/domain/<name>.ts` (`src/domain/money.ts`), with its test beside it. It is as pure as a context's `domain/`: it imports nothing of a context (A2) and never throws or catches (A27), and an adapter does not call its functions (A3, A4). A Model never goes there: it belongs to one context, and another reads it through an ACL ([acl.md](acl.md)). Move code there when a second context or a page needs it, not before.
 
 ## What they never write
 
