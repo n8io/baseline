@@ -708,7 +708,24 @@ describe("OIDC sign-in after a sign-out", () => {
 				),
 			);
 		};
-		return { finish, start };
+		// The provider sends the browser back with an error in place of a code.
+		const refuse = async (
+			authorizeUrl: string,
+			answer: { error?: string; state?: string } = {},
+		) => {
+			const res = await app.request(
+				appUrl("/auth/callback", {
+					error: "invalid_request",
+					iss: authnTestIdpOrigin,
+					state: new URL(authorizeUrl).searchParams.get("state") ?? "",
+					...answer,
+				}),
+				{ headers: { Cookie: jar.header() } },
+			);
+			jar.store(res);
+			return res;
+		};
+		return { finish, refuse, start };
 	};
 	const promptOf = (authorizeUrl: string) =>
 		new URL(authorizeUrl).searchParams.get("prompt");
@@ -727,6 +744,52 @@ describe("OIDC sign-in after a sign-out", () => {
 	it("keeps the prompt the app's authorizeParams set", async () => {
 		provider.options.noEndSession = true;
 		const { start } = await setup({ authorizeParams: { prompt: "login" } });
+
+		expect(promptOf(await start())).toBe("login");
+	});
+
+	it("asks for a login, then for nothing, when the provider refuses each prompt", async () => {
+		provider.options.noEndSession = true;
+		const { finish, refuse, start } = await setup();
+
+		const login = await refuse(await start());
+		expect(login.status).toBe(302);
+		const loginUrl = login.headers.get("Location") ?? "";
+		expect(promptOf(loginUrl)).toBe("login");
+		const plain = await refuse(loginUrl);
+		expect(plain.status).toBe(302);
+		const plainUrl = plain.headers.get("Location") ?? "";
+		expect(new URL(plainUrl).origin).toBe(authnTestIdpOrigin);
+		expect(promptOf(plainUrl)).toBeNull();
+		expect((await refuse(plainUrl)).status).toBe(400);
+
+		await finish((await refuse(await start())).headers.get("Location") ?? "");
+		expect(promptOf(await start())).toBeNull();
+	});
+
+	it("starts no second sign-in for another error or another sign-in's state", async () => {
+		provider.options.noEndSession = true;
+		const { refuse, start } = await setup();
+
+		const denied = await refuse(await start(), { error: "access_denied" });
+		expect(denied.status).toBe(400);
+		const forged = await refuse(await start(), { state: "another" });
+		expect(forged.status).toBe(400);
+	});
+
+	it("asks for a login when the provider lists its prompts without select_account", async () => {
+		provider.options.noEndSession = true;
+		const { fetch } = provider.app;
+		provider.app.fetch = async (request) => {
+			const res = await fetch(request);
+			if (!request.url.endsWith("/openid-configuration")) return res;
+			return Response.json(
+				Object.assign({}, await res.json(), {
+					prompt_values_supported: ["none", "login", "consent"],
+				}),
+			);
+		};
+		const { start } = await setup();
 
 		expect(promptOf(await start())).toBe("login");
 	});

@@ -101,10 +101,15 @@ export type AuthnMemoryIssuer = {
 	) => Promise<AuthnTokens | undefined>;
 };
 
+/** What a sign-in after a sign-out asks the provider for, the first it supports. */
+export type AuthnSignInPrompt = "login" | "select_account";
+
 /** The values one sign-in at an OIDC provider must find again at its callback. */
 export type AuthnSignInFlow = {
 	readonly codeVerifier: string;
 	readonly nonce: string;
+	/** The `prompt` that `accountSelect` added, so a refusal of it can be told from any other. */
+	readonly prompt?: AuthnSignInPrompt | undefined;
 	readonly state: string;
 };
 
@@ -117,10 +122,12 @@ export type AuthnSignInStarted = {
 /**
  * What the callback's code exchange found: the tokens, or the provider's refusal (an error in the
  * callback or token response, or a state, nonce, PKCE or ID token check that failed). A network
- * failure is not a refusal; it rejects.
+ * failure is not a refusal; it rejects. `prompt-refused` is a provider that does not support the
+ * flow's `prompt`: start the sign-in again with it as `promptRefused`.
  */
 export type AuthnSignInFinished =
 	| { readonly status: "signed-in"; readonly tokens: AuthnTokens }
+	| { readonly status: "prompt-refused"; readonly prompt: AuthnSignInPrompt }
 	| { readonly status: "refused"; readonly error: unknown };
 
 /** What revoking a refresh token at sign-out found; a failure still signs out locally. */
@@ -133,12 +140,16 @@ export type AuthnOidcIssuer = {
 	readonly kind: "oidc";
 	/**
 	 * Starts the authorization code flow with PKCE; `redirectUri` is the public callback URL.
-	 * `accountSelect` has the provider ask which account to use (`prompt=select_account`), unless
-	 * `authorizeParams` sets a `prompt`.
+	 * `accountSelect` has the provider ask which account to use (`prompt=select_account`), or for a
+	 * login where it does not support that, unless `authorizeParams` sets a `prompt`.
+	 * `promptRefused` is the prompt it has just refused.
 	 */
 	readonly signInStart: (
 		redirectUri: string,
-		options?: { accountSelect?: boolean | null },
+		options?: {
+			accountSelect?: boolean | null;
+			promptRefused?: AuthnSignInPrompt | null;
+		},
 	) => Promise<AuthnSignInStarted>;
 	/** Exchanges the code in `callbackUrl` (the public callback URL with the provider's query). */
 	readonly signInFinish: (options: {
