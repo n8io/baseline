@@ -1,5 +1,13 @@
 # @n8io/baseline-authn-server
 
+## 2.2.1
+
+### Patch Changes
+
+- 0b708fc: A sign-in after a sign-out works again on a provider that refuses `prompt=select_account`, such as Clerk: the callback asks for `prompt=login` instead, and for no prompt when that is refused too. An app that set `authorizeParams: { prompt: "" }` to get around it can drop that (#1310).
+- Updated dependencies [0b708fc]
+  - @n8io/baseline-authn@10.3.1
+
 ## 2.2.0
 
 ### Minor Changes
