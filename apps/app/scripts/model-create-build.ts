@@ -1,5 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { modelFieldsApply } from "./model-create-fields.ts";
+import type { ModelField } from "./model-create-fields-parse.ts";
 import {
 	barRemove,
 	contextFilePaths,
@@ -64,6 +66,7 @@ export const modelFilesCreate = ({
 	model,
 	appDirectory,
 	context,
+	fields = [],
 	options = null,
 	shared = false,
 	templateFull,
@@ -71,6 +74,8 @@ export const modelFilesCreate = ({
 	model: NameForms;
 	appDirectory: string;
 	context: string;
+	// The fields it holds in place of Foo's `name`; none keeps `name`.
+	fields?: readonly ModelField[];
 	options?: ModelOption[] | null;
 	shared?: boolean | null;
 	templateFull: TemplateFile[];
@@ -104,7 +109,11 @@ export const modelFilesCreate = ({
 		files: foo,
 		reads: contextReadsFind({ appDirectory, context }),
 	}).filter((f) => foo.some((g) => g.path === f.path));
-	const own = optionsApply({ files: read, optionsLeftOut, shared });
+	const own = optionsApply({
+		files: modelFieldsApply(read, fields),
+		optionsLeftOut,
+		shared,
+	});
 	const rename = (path: string) => (text: string) =>
 		contextModelRename({ model, context: contextNames, path, text });
 	const pathOf = (path: string) =>
@@ -142,7 +151,10 @@ export const modelFilesCreate = ({
 			throw new Error(`${path} is missing; the template wires Models there`);
 		}
 		const [source = file] = contextFile
-			? optionsApply({ files: [file], optionsLeftOut })
+			? optionsApply({
+					files: modelFieldsApply([file], fields),
+					optionsLeftOut,
+				})
 			: [file];
 		const project = readFileSync(target, "utf8");
 		const pairWanted: PairWanted = (option) =>
