@@ -34,4 +34,4 @@ export {
 	type QueueSchedulesSyncOptions,
 	queueSchedulesSync,
 } from "./queue-schedules-sync.ts";
-export type { QueueSql } from "./queue-sql.ts";
+export type { QueuePool, QueueSql } from "./queue-sql.ts";

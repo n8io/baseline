@@ -13,6 +13,7 @@ import { queueField } from "./queue-field.ts";
 import { queueJobRun } from "./queue-job-run.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
 import { queueOrderedName } from "./queue-ordered.ts";
+import { queueOrderedKeyWake } from "./queue-ordered-key-wake.ts";
 import { type QueueSlots, queueSlotsGet } from "./queue-slots.ts";
 
 // The most jobs taken per fetch (each of another key).
@@ -103,17 +104,25 @@ const consumerJobExecute = async ({
 // Settles a job at once, so its key moves on; a failed settle is left to the results.
 const consumerJobSettle = async ({
 	boss,
+	key,
 	name,
 	result,
 }: {
 	boss: PgBoss;
+	key: string | null;
 	name: string;
 	result: JobResult;
 }): Promise<void> => {
-	await (result.status === "completed"
-		? boss.complete(name, result.id)
-		: boss.fail(name, result.id, result.output)
-	).catch((err: unknown) => {
+	const settle = async (): Promise<void> => {
+		await (result.status === "completed"
+			? boss.complete(name, result.id)
+			: boss.fail(name, result.id, result.output));
+		if (key !== null) {
+			// This Worker fetches again only when the whole fetch ends; another may take the key now.
+			await queueOrderedKeyWake(boss, { key, name });
+		}
+	};
+	await settle().catch((err: unknown) => {
 		logger().warn(
 			{ err, queue: name },
 			"Queue job could not be settled; the queue runs it again once its expiry passes",
@@ -170,7 +179,12 @@ const consumerWork = async ({
 						results.push(result);
 						running -= 1;
 						if (running > 0) {
-							await consumerJobSettle({ boss, name, result });
+							await consumerJobSettle({
+								boss,
+								key: job.singletonKey,
+								name,
+								result,
+							});
 						}
 					});
 				}

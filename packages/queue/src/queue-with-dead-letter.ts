@@ -30,6 +30,8 @@ export const queueWithDeadLetterCreate = async ({
 		deadLetter: deadLetter ?? `${name}.dead`,
 		...(expireInSeconds != null && { expireInSeconds }),
 		heartbeatSeconds: 30,
+		// A job sent to the queue tells the Workers that listen, once its transaction commits.
+		notify: true,
 		retryBackoff: true,
 		retryDelay: 10,
 		retryLimit: queueWithDeadLetterRetryLimit,
