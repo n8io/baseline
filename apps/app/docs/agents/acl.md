@@ -6,7 +6,7 @@ Read when one bounded context reads another (an anti-corruption layer, ACL), or 
 
 An ACL reads an upstream context for a downstream one. It lives in the downstream context's `adapters/outbound/<context>-<upstream>-acl.ts`, calls the upstream's interface (its `*Get` or `*List` Use cases) with its own machine Actor, and returns the downstream's own small shape. Reads only. Never write across contexts: a write is a Domain event. It runs in process, so no memory fake stands in for the upstream: tests build the real upstream on memory adapters.
 
-`pnpm context-create <context> --reads <upstream>` writes everything below (the ACL's slot in the ports, the ACL and its test, `upstream` on the context's factories, the test helper and the wiring); you then change what the ACL returns. When the upstream's Model is not named after its context, name both: `--reads identity:user`. The code is what it writes in baseline's render test, where invoice lines read a customer's name; a test fails when this page and that code differ.
+`pnpm context-create <context> --reads <upstream>` writes everything below (the ACL's slot in the ports, the ACL and its test, `upstream` on the context's factories, the test helper and the wiring); you then change what the ACL returns. When the upstream's Model is not named after its context, name both: `--reads identity:user`. The ACL keeps the Model's `name`, or its first text field when it was made with fields. The code is what it writes in baseline's render test, where invoice lines read a customer's name; a test fails when this page and that code differ.
 
 The downstream context names what it reads, in its own terms, in `application/ports.ts`, and adds it to its ports:
 

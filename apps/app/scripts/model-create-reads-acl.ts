@@ -1,5 +1,9 @@
 // The ACL a context reads an upstream through, as --reads writes it: its port, its adapter, its
 // test and the upstream's test build, all in foo's names before the rename.
+import type {
+	ModelField,
+	ModelFieldKind,
+} from "./model-create-fields-parse.ts";
 import { camelFromKebab, pascalFromKebab } from "./template-render-names.ts";
 
 type TargetForms = {
@@ -10,8 +14,28 @@ type TargetForms = {
 	words: string;
 };
 
-// The upstream context, and the Model of it that the ACL reads.
-export type Target = TargetForms & { model: TargetForms };
+// The upstream context, the Model of it that the ACL reads, and the fields that Model was made with.
+export type Target = TargetForms & {
+	fields: readonly ModelField[];
+	model: TargetForms;
+};
+
+const fieldValues: Record<ModelFieldKind, { example: string; type: string }> = {
+	boolean: { example: "true", type: "boolean" },
+	date: { example: '"2026-01-02"', type: "string" },
+	number: { example: "1", type: "number" },
+	text: { example: '"Acme"', type: "string" },
+};
+
+// What a Model made without fields holds.
+const nameField: ModelField = { kind: "text", name: "name" };
+
+// The one field the generated ACL keeps, for its author to change: the first text, or the first.
+const fieldKept = ({ fields }: Target): ModelField =>
+	fields.find((field) => field.kind === "text") ?? fields[0] ?? nameField;
+
+const fieldExample = ({ kind, name }: ModelField): string =>
+	`${name}: ${fieldValues[kind].example}`;
 
 // What one --reads names: <context>:<model>, or <context> alone when its Model has the same name.
 export const targetParse = (
@@ -31,9 +55,16 @@ const targetForms = (kebab: string): TargetForms => ({
 	words: kebab.replaceAll("-", " "),
 });
 
-export const targetNames = (read: string): Target => {
+export const targetNames = (
+	read: string,
+	fields: readonly ModelField[],
+): Target => {
 	const { context, model } = targetParse(read);
-	return { ...targetForms(context), model: targetForms(model) };
+	return {
+		...targetForms(context),
+		fields: fields.length === 0 ? [nameField] : fields,
+		model: targetForms(model),
+	};
 };
 
 // By sound: a user and a unit, though they start with a vowel.
@@ -46,7 +77,7 @@ export const aclPort = (t: Target): string[] => [
 	`// What the context reads about ${article(t.model.words)}, in its own terms: the anti-corruption layer in`,
 	`// adapters/outbound/foo-${t.kebab}-acl.ts fills it from the ${t.words} context.`,
 	`export type Foo${t.pascal}Acl = {`,
-	`\tget(id: Id<"${t.model.snake}">): Promise<{ name: string } | undefined>;`,
+	`\tget(id: Id<"${t.model.snake}">): Promise<{ ${fieldKept(t).name}: ${fieldValues[fieldKept(t).kind].type} } | undefined>;`,
 	"};",
 	"",
 ];
@@ -74,7 +105,7 @@ export const foo${t.pascal}AclCreate = ({
 		const r = await useCases.${t.model.camel}Get(foo${t.pascal}AclActor, {
 			${t.model.camel}Id: id,
 		});
-		return r.ok ? { name: r.value.name } : undefined;
+		return r.ok ? { ${fieldKept(t).name}: r.value.${fieldKept(t).name} } : undefined;
 	},
 });
 `;
@@ -89,14 +120,14 @@ import { fooTestUpstreamCreate } from "./foo-test-upstream.ts";
 const owner: Actor = { id: "owner", kind: "user", scopes: [] };
 
 describe("foo${t.pascal}AclCreate", () => {
-	it("reads ${article(t.model.words)}'s name through ${t.model.camel}Get", async () => {
+	it("reads ${article(t.model.words)}'s ${fieldKept(t).name} through ${t.model.camel}Get", async () => {
 		const { ${t.camel} } = await fooTestUpstreamCreate();
-		const created = await ${t.camel}.useCases.${t.model.camel}Create(owner, { name: "Acme" });
+		const created = await ${t.camel}.useCases.${t.model.camel}Create(owner, { ${t.fields.map(fieldExample).join(", ")} });
 		if (!created.ok) throw created.error;
 
 		const acl = foo${t.pascal}AclCreate(${t.camel});
 
-		expect(await acl.get(created.value.id)).toEqual({ name: "Acme" });
+		expect(await acl.get(created.value.id)).toEqual({ ${fieldExample(fieldKept(t))} });
 	});
 
 	it("answers undefined for ${article(t.model.words)} that does not exist", async () => {
