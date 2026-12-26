@@ -333,6 +333,47 @@ describe("architecture", () => {
 		expect(architectureRules["A14"]?.([own, invoice, shipping])).toEqual([]);
 	});
 
+	// Counted, not timed: a rule that rereads the whole project per file takes 16 s on a large one (#1298).
+	it.each(ruleIds)(
+		"%s reads a large project's files a few times each, not once per other file",
+		async (rule) => {
+			const contextNames = Array.from({ length: 12 }, (_, i) => `context-${i}`);
+			const sources = contextNames.flatMap((context, i) => {
+				const folder = `src/contexts/${context}`;
+				const other = `model-${(i + 1) % contextNames.length}`;
+				return [
+					[
+						`${folder}/adapters/outbound/model-${i}-table.ts`,
+						`export const t = { otherId: text("${other.replace("-", "_")}_id") };\n`,
+					],
+					[`${folder}/domain/model-${i}.ts`, "export const a = 1;\n"],
+					...Array.from({ length: 20 }, (_, use) => [
+						`${folder}/application/model-${i}-get-${use}.ts`,
+						`export const model${i}Get${use} = () => 1;\n`,
+					]),
+				];
+			});
+			let reads = 0;
+			const counted = (
+				await Promise.all(
+					sources.map(([path = "", source = ""]) =>
+						architectureFileCreate(path, source),
+					),
+				)
+			).map((file) => ({
+				...file,
+				get path() {
+					reads += 1;
+					return file.path;
+				},
+			}));
+
+			architectureRules[rule]?.(counted);
+
+			expect(reads / counted.length).toBeLessThan(100);
+		},
+	);
+
 	it("A14 reads the context's own longer Model name before another context's shorter one", async () => {
 		const files = await Promise.all(
 			[

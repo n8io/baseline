@@ -451,20 +451,29 @@ const tableIs = (p: string): boolean =>
 export const architectureModelsFind = (
 	paths: string[],
 	context: string,
-): string[] =>
-	paths.flatMap((p) => {
-		const name = new RegExp(
-			`^src/contexts/${context}/adapters/outbound/([^/]+)-table\\.ts$`,
-		).exec(p)?.[1];
+): string[] => {
+	const table = new RegExp(
+		`^src/contexts/${context}/adapters/outbound/([^/]+)-table\\.ts$`,
+	);
+	return paths.flatMap((p) => {
+		const name = table.exec(p)?.[1];
 		return name && paths.includes(`src/contexts/${context}/domain/${name}.ts`)
 			? [name]
 			: [];
 	});
-const modelsOf = (files: ArchitectureFile[], context: string): string[] =>
-	architectureModelsFind(
-		files.map((f) => f.path),
-		context,
+};
+// Every context's Models, read once per rule: finding them goes through every path.
+const modelsByContextFind = (
+	files: ArchitectureFile[],
+): ReadonlyMap<string, string[]> => {
+	const paths = files.map((f) => f.path);
+	return new Map(
+		contextsOf(files).map((context) => [
+			context,
+			architectureModelsFind(paths, context),
+		]),
 	);
+};
 // "sentry" ends English words (PresentryItem), so it names the vendor only where a word starts.
 const vendorNameIs = (word: string): boolean =>
 	/openpanel|launch-?darkly|flipt/i.test(word) ||
@@ -937,18 +946,27 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 
 	// Only for an Event its own context publishes: a Model that is never deleted needs no handler.
 	A14: (files) => {
-		const contexts = contextsOf(files);
-		const deletedPublished = (other: string): boolean =>
-			files.some((f) => {
+		const models = modelsByContextFind(files);
+		const names = [
+			...new Set([...models].flatMap(([context, own]) => [context, ...own])),
+		];
+		const deletedPublished = new Set(
+			files.flatMap((f) => {
 				const owner = contextOf(f.path);
-				return (
-					owner !== undefined &&
-					["domain", "application"].includes(layerOf(f.path) ?? "") &&
-					!testIs(f.path) &&
-					(owner === other || modelsOf(files, owner).includes(other)) &&
-					new RegExp(`["'\`]${other}\\.deleted["'\`]`).test(f.source)
-				);
-			});
+				if (
+					owner === undefined ||
+					!["domain", "application"].includes(layerOf(f.path) ?? "") ||
+					testIs(f.path)
+				) {
+					return [];
+				}
+				return [...f.source.matchAll(/["'`]([^"'`.\s]+)\.deleted["'`]/g)]
+					.map((m) => m[1] ?? "")
+					.filter(
+						(name) => name === owner || models.get(owner)?.includes(name),
+					);
+			}),
+		);
 		return files
 			.filter((f) => tableIs(f.path))
 			.flatMap((f) => {
@@ -972,12 +990,8 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 				// column named <other>_id counts too, with any suffix (member_id_lo). An id of the context's own Model needs no handler.
 				// The context's own names count while picking the longest match, so its order-item id
 				// is not read as another context's item id, then drop out: they need no handler.
-				const own = new Set([context, ...modelsOf(files, context)]);
-				const held = [
-					...new Set(
-						contexts.flatMap((other) => [other, ...modelsOf(files, other)]),
-					),
-				]
+				const own = new Set([context, ...(models.get(context) ?? [])]);
+				const held = names
 					.filter((other) => {
 						const camelOther = camel(other);
 						const capital = `${camelOther.charAt(0).toUpperCase()}${camelOther.slice(1)}`;
@@ -991,7 +1005,7 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 						(other, _i, matched) =>
 							!matched.some((longer) => longer.endsWith(`-${other}`)),
 					)
-					.filter((other) => !own.has(other) && deletedPublished(other));
+					.filter((other) => !own.has(other) && deletedPublished.has(other));
 				return held
 					.filter(
 						(other) =>
@@ -1080,60 +1094,63 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 				`@ts-${m[1]} is banned in src/contexts/; fix the type instead`,
 		}),
 
-	A23: (files) => [
-		...architectureFileNamesCheck(files),
-		...textCheck({
-			files,
-			fileIs: () => true,
-			pattern: exportedVerbFirst,
-			reason: ([, name = "", verb = "", rest = ""]) =>
-				exemptIs(name)
-					? undefined
-					: `${name} starts with a verb; name it generic to specific, scope then subject then action: ${rest.charAt(0).toLowerCase()}${rest.slice(1)}${verb.charAt(0).toUpperCase()}${verb.slice(1)}`,
-		}),
-		...textCheck({
-			files,
-			fileIs: () => true,
-			pattern: exportedUntypedFunction,
-			reason: ([, constName, functionName]) => {
-				const name = constName ?? functionName ?? "";
-				return !exemptIs(name) && thingWords.test(name)
-					? `${name} builds and returns a thing; a factory ends in Create: ${name}Create`
-					: undefined;
-			},
-		}),
-		...textCheck({
-			files,
-			fileIs: () => true,
-			pattern: exportedPredicate,
-			reason: ([, constName, functionName]) => {
-				const name = constName ?? functionName ?? "";
-				return !exemptIs(name) && !/[a-z0-9](?:Is|Has|Can)[A-Z0-9]/.test(name)
-					? `${name} returns a boolean; a predicate names its model first, then Is, Has or Can, so it reads as English (invoiceIsPaid, invoiceHasLines, invoiceCanRefund)`
-					: undefined;
-			},
-		}),
-		...textCheck({
-			files,
-			fileIs: (f) => !testIs(f.path) && scopeOf(f.path) !== undefined,
-			pattern: exportedFunction,
-			reason: ([, constName, functionName], f) => {
-				const name = constName ?? functionName ?? "";
-				const scope = scopeOf(f.path) ?? "";
-				// A context's export may start with one of its Models' names instead.
-				const context = contextOf(f.path);
-				const scopes = [
-					scope,
-					...(context ? modelsOf(files, context).map(camel) : []),
-				];
-				return exemptIs(name) ||
-					unscopedNames.has(name) ||
-					scopes.some((s) => new RegExp(`^${s}(?:[A-Z0-9]|$)`).test(name))
-					? undefined
-					: `${name} is exported from ${scope}; start every exported function with its Package or context name, or one of its context's Models: ${scope}${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-			},
-		}),
-	],
+	A23: (files) => {
+		const models = modelsByContextFind(files);
+		return [
+			...architectureFileNamesCheck(files),
+			...textCheck({
+				files,
+				fileIs: () => true,
+				pattern: exportedVerbFirst,
+				reason: ([, name = "", verb = "", rest = ""]) =>
+					exemptIs(name)
+						? undefined
+						: `${name} starts with a verb; name it generic to specific, scope then subject then action: ${rest.charAt(0).toLowerCase()}${rest.slice(1)}${verb.charAt(0).toUpperCase()}${verb.slice(1)}`,
+			}),
+			...textCheck({
+				files,
+				fileIs: () => true,
+				pattern: exportedUntypedFunction,
+				reason: ([, constName, functionName]) => {
+					const name = constName ?? functionName ?? "";
+					return !exemptIs(name) && thingWords.test(name)
+						? `${name} builds and returns a thing; a factory ends in Create: ${name}Create`
+						: undefined;
+				},
+			}),
+			...textCheck({
+				files,
+				fileIs: () => true,
+				pattern: exportedPredicate,
+				reason: ([, constName, functionName]) => {
+					const name = constName ?? functionName ?? "";
+					return !exemptIs(name) && !/[a-z0-9](?:Is|Has|Can)[A-Z0-9]/.test(name)
+						? `${name} returns a boolean; a predicate names its model first, then Is, Has or Can, so it reads as English (invoiceIsPaid, invoiceHasLines, invoiceCanRefund)`
+						: undefined;
+				},
+			}),
+			...textCheck({
+				files,
+				fileIs: (f) => !testIs(f.path) && scopeOf(f.path) !== undefined,
+				pattern: exportedFunction,
+				reason: ([, constName, functionName], f) => {
+					const name = constName ?? functionName ?? "";
+					const scope = scopeOf(f.path) ?? "";
+					// A context's export may start with one of its Models' names instead.
+					const context = contextOf(f.path);
+					const scopes = [
+						scope,
+						...(models.get(context ?? "") ?? []).map(camel),
+					];
+					return exemptIs(name) ||
+						unscopedNames.has(name) ||
+						scopes.some((s) => new RegExp(`^${s}(?:[A-Z0-9]|$)`).test(name))
+						? undefined
+						: `${name} is exported from ${scope}; start every exported function with its Package or context name, or one of its context's Models: ${scope}${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+				},
+			}),
+		];
+	},
 
 	// A7 keeps OpenAPI out of domain/. A Model schema is plain Zod, so `.openapi` is missing on it until
 	// @hono/zod-openapi has loaded: a call on one works or throws with test order.
@@ -1255,8 +1272,9 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 	// variable named for it or loaded by a repository find, and no literal handed to its
 	// repository's write. Text, not types, like A23: it reads names, so an untyped literal under
 	// another name slips by. A type brand would make every adapter and test cast its rows.
-	A29: (files) =>
-		files
+	A29: (files) => {
+		const modelsByContext = modelsByContextFind(files);
+		return files
 			.filter((f) => applicationUseCaseIs(f.path) && !f.path.includes("-test-"))
 			.flatMap((f) => {
 				const context = contextOf(f.path) ?? "";
@@ -1269,7 +1287,7 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 					),
 				].map((m) => ({ name: m[1] ?? "", repository: m[2] ?? "" }));
 				// The longest name first, so a change to an invoiceLine is not also one to a line.
-				const models = modelsOf(files, context).toSorted(
+				const models = (modelsByContext.get(context) ?? []).toSorted(
 					(a, b) => b.length - a.length,
 				);
 				const variables = new Set(models.map(camel));
@@ -1308,7 +1326,8 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 					}
 				}
 				return [...problems.values()];
-			}),
+			});
+	},
 
 	// A32: the flags are declared once. `featureFlagsDefine` is called only in src/flags.ts, so one
 	// file holds every flag's key, fallback and type. Tests are exempt (they may define a throwaway
