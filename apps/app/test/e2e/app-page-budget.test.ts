@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { type BrowserContext, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { uiEntryCreate } from "../../scripts/ui-entry.ts";
 import {
 	type UiServer,
 	uiServerPortFree,
@@ -16,6 +17,7 @@ import {
 } from "./lighthouse-budget-measure.ts";
 import { lighthouseFlagsTestTimeoutMs } from "./lighthouse-flags.ts";
 import { teardownLane, teardownRun, teardownStepTimed } from "./teardown.ts";
+import { uiSignIn } from "./ui-sign-in.ts";
 
 // Reads and runs no file of the app, only a temporary browser profile and pgrep.
 // The app's own pages' performance budget: the list page and an entry's detail page. They sit behind
@@ -42,8 +44,6 @@ let userDataDir: string;
 let detailUrl: string;
 let listUrl: string;
 
-const detailPath = /^\/[^/]+\/[^/]+$/;
-
 // The Server boot and the browser launch need nothing from each other, so they overlap: on a loaded
 // 2-CPU runner the boot alone took over half of beforeAll's 10 s.
 beforeAll(async () => {
@@ -56,14 +56,10 @@ beforeAll(async () => {
 		}),
 	]);
 	page = await context.newPage();
-	await page.goto(new URL("/auth/sign-in", server.url).href);
-	await page.getByRole("button", { name: "Dev user" }).click();
-	await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
+	await uiSignIn(page, server);
 	// Where sign-in lands: the list itself, not the "/" that redirects to it.
 	listUrl = page.url();
-	await page.getByLabel("Name").fill(`budget${Date.now().toString(36)}`);
-	await page.getByRole("button", { name: "Create" }).click();
-	await page.waitForURL((url) => detailPath.test(url.pathname));
+	await uiEntryCreate({ name: `budget${Date.now().toString(36)}`, page });
 	detailUrl = page.url();
 });
 

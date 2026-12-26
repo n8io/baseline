@@ -130,6 +130,7 @@ const setup = (actor: Actor | null = owner) => {
 `test/e2e/` holds the browser tests. `pnpm test:e2e` builds, then runs them in Playwright's Chromium against the production build on memory adapters; app-ci.yml's `browser` job runs the same command in every Project.
 
 - `ui-flows.test.ts` clicks through sign-in, the home redirect, a Model's list and detail, and one create and one edit.
+- `scripts/ui-entry.ts` is the one file that knows the first page's form and its entries' paths. When a Project replaces that page, change its functions, and `pnpm ui-shot --entry` and every browser test follow. `test/e2e/ui-sign-in.ts` signs in and knows nothing of that page.
 - Each UI Piece has a smoke test that proves its page renders: `ui-smoke.test.ts` (ui), `api-reference-smoke.test.ts` (api-reference) and `feature-flags-smoke.test.ts` (feature-flags). Live's smoke test is the Template's first Model's, so a Project does not get it: its first Model may have no live updates. A new page with a Piece's behaviour gets a smoke test in that Piece's file, and the file is listed under the Piece in `scripts/piece-manifest.ts`, so `pnpm piece-remove` deletes it with the Piece.
 - Visual comparison (`toHaveScreenshot`) is not used: its baselines would be screenshots in the repository, and screenshots are never committed (above).
 

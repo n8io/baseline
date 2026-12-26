@@ -6,7 +6,7 @@ import { repoRoot } from "./repo-root.ts";
 
 const e2eDirectory = "apps/app/test/e2e";
 // A browser test that creates an entry through a page has nothing to drive once ui is removed.
-const pageCreates = /getByRole\("button", \{ name: "Create" \}\)/;
+const pageCreates = /uiEntryCreate\(/;
 
 describe("browser tests of the ui Piece", () => {
 	it("are all deleted with ui, so a Project without pages has none left to fail", () => {
@@ -23,5 +23,18 @@ describe("browser tests of the ui Piece", () => {
 		for (const path of needPages) {
 			expect(pieces.ui.paths, path).toContain(path);
 		}
+	});
+
+	it("leave the first page's form to ui-entry.ts, so a Project that replaces the page changes one file", () => {
+		const formUsers = readdirSync(join(repoRoot, e2eDirectory))
+			.map((name) => join(e2eDirectory, name))
+			.concat("apps/app/scripts/ui-shot.ts")
+			.filter((path) =>
+				/getByLabel\("Name"\)|name: "(?:Create|Save)"/.test(
+					readFileSync(join(repoRoot, path), "utf8"),
+				),
+			);
+
+		expect(formUsers).toEqual([]);
 	});
 });
