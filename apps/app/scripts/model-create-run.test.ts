@@ -10,6 +10,8 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { filesFormat } from "./model-create-run.ts";
 
+// Reads and runs no file of the app, only its imports and a temporary folder.
+
 // An app in a monorepo, as this one is, with its Biome and one rule, which `text` breaks. Its
 // biome.json sits below the root's, where Biome ignores --linter-enabled=false.
 const setup = (text: string) => {
