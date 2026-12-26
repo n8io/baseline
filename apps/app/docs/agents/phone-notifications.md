@@ -521,6 +521,8 @@ self.addEventListener("activate", (event) =>
 );
 ```
 
+An app that shows saved pages offline ([offline.md](offline.md)) keeps both in this one file.
+
 When people share a phone, sign-out should call `unsubscribe()` too, or the next person sees the last one's messages until they open this page.
 
 ## The Home Screen, for iPhones
