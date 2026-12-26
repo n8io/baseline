@@ -1,5 +1,5 @@
-// A17: path parameter names in adapters/inbound/*-routes.ts (API and live) and src/ui/routes.ts end in Id
-// expect: src/contexts/bar/adapters/inbound/bar-routes.ts: path parameter bar in "/:bar" must end in Id
+// A17: path parameter names in adapters/inbound/*-routes.ts (API and live) and src/ui/routes.ts name a subject, then what the value is
+// expect: src/contexts/bar/adapters/inbound/bar-routes.ts: path parameter bar in "/:bar" must name its subject
 // @file src/contexts/bar/adapters/inbound/bar-routes.ts
 import { httpRouterCreate } from "@n8io/baseline-http";
 

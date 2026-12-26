@@ -155,6 +155,46 @@ describe("architecture", () => {
 		expect(architectureRules["A36"]?.([file])).toHaveLength(1);
 	});
 
+	it.each([
+		["/{invoiceId}", 0],
+		["/:teamSlug", 0],
+		["/reports/{reportYear}", 0],
+		["/orders/{orderId}/lines/{lineNumber}", 0],
+		["/:id", 1],
+		["/teams/{slug}", 1],
+		["/orders/{orderId}/lines/{number}", 1],
+	])("A17 reads the path parameters of %s", async (route, found) => {
+		const file = await architectureFileCreate(
+			"src/contexts/bar/adapters/inbound/bar-routes.ts",
+			`export const barPath = "${route}";\n`,
+		);
+		expect(architectureRules["A17"]?.([file])).toHaveLength(found);
+	});
+
+	// The way docs/agents/api.md shows to answer a derived value.
+	it("A3 and A29 let a Use case return a derived value that the route puts on the Model", async () => {
+		const files = await Promise.all([
+			architectureFileCreate(
+				"src/contexts/billing/application/invoice-get.ts",
+				'import { invoiceIsOverdue } from "../domain/invoice.ts";\nexport const invoiceGet = (ports) => async (actor, input) => {\n\tconst invoice = await ports.invoiceReadRepository.findById(input.invoiceId);\n\treturn ok({ invoice, isOverdue: invoiceIsOverdue(invoice, ports.clock.now()) });\n};\n',
+			),
+			architectureFileCreate(
+				"src/contexts/billing/adapters/inbound/invoice-routes.ts",
+				"export const invoiceAnswer = (c, { invoice, isOverdue }) => c.json({ ...invoice, isOverdue });\n",
+			),
+			architectureFileCreate(
+				"src/contexts/billing/domain/invoice.ts",
+				"export const invoiceIsOverdue = (invoice, now) => invoice.dueAt < now;\n",
+			),
+			architectureFileCreate(
+				"src/contexts/billing/adapters/outbound/invoice-table.ts",
+				"export const a = 1;\n",
+			),
+		]);
+		expect(architectureRules["A3"]?.(files)).toEqual([]);
+		expect(architectureRules["A29"]?.(files)).toEqual([]);
+	});
+
 	// The passing side of each rule that A14 and A25 loosened or added.
 	it("A6 lets only tests and test helpers in a context build contexts or open connections", async () => {
 		const source =
