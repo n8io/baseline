@@ -27,6 +27,8 @@ import type {
 	AuthnOptions,
 	AuthnRevoked,
 	AuthnSignInFinished,
+	AuthnSignInFlow,
+	AuthnSignInPrompt,
 	AuthnTokens,
 } from "./authn-types.ts";
 
@@ -38,6 +40,21 @@ const authnProviderRefusalIs = (error: unknown): boolean =>
 	error instanceof WWWAuthenticateChallengeError ||
 	error instanceof ClientError;
 
+// What a sign-in after a sign-out asks for, best first. Clerk refuses `select_account`.
+const signInPrompts: readonly AuthnSignInPrompt[] = ["select_account", "login"];
+
+// The first prompt after `refused` that the provider may support. Many providers that do support
+// `select_account` (Google) list no prompts, so without a list each is tried.
+const signInPromptNext = (
+	config: Configuration,
+	refused: AuthnSignInPrompt | null,
+): AuthnSignInPrompt | undefined => {
+	const supported = config.serverMetadata()["prompt_values_supported"];
+	return signInPrompts
+		.slice(refused === null ? 0 : signInPrompts.indexOf(refused) + 1)
+		.find((prompt) => !Array.isArray(supported) || supported.includes(prompt));
+};
+
 const signInFinish = async ({
 	callbackUrl,
 	config,
@@ -45,7 +62,7 @@ const signInFinish = async ({
 }: {
 	callbackUrl: URL;
 	config: Configuration;
-	flow: { codeVerifier: string; nonce: string; state: string };
+	flow: AuthnSignInFlow;
 }): Promise<AuthnSignInFinished> => {
 	try {
 		const tokens = await authorizationCodeGrant(config, callbackUrl, {
@@ -63,6 +80,14 @@ const signInFinish = async ({
 		};
 	} catch (error) {
 		if (!authnProviderRefusalIs(error)) throw error;
+		// The state was checked before the provider's error was read, so this answers our own request.
+		if (
+			flow.prompt !== undefined &&
+			error instanceof AuthorizationResponseError &&
+			error.error === "invalid_request"
+		) {
+			return { prompt: flow.prompt, status: "prompt-refused" };
+		}
 		return { error, status: "refused" };
 	}
 };
@@ -114,15 +139,19 @@ const issuerFromConfig = (
 		refreshTokenRevoke(config, refreshToken),
 	signInFinish: ({ callbackUrl, flow }) =>
 		signInFinish({ callbackUrl, config, flow }),
-	signInStart: async (redirectUri, { accountSelect } = {}) => {
+	signInStart: async (redirectUri, { accountSelect, promptRefused } = {}) => {
 		const flow = {
 			codeVerifier: randomPKCECodeVerifier(),
 			nonce: randomNonce(),
+			prompt:
+				accountSelect && options.authorizeParams?.["prompt"] === undefined
+					? signInPromptNext(config, promptRefused ?? null)
+					: undefined,
 			state: randomState(),
 		};
 		const url = buildAuthorizationUrl(config, {
 			scope: "openid offline_access",
-			...(accountSelect ? { prompt: "select_account" } : {}),
+			...(flow.prompt === undefined ? {} : { prompt: flow.prompt }),
 			...options.authorizeParams,
 			code_challenge: await calculatePKCECodeChallenge(flow.codeVerifier),
 			code_challenge_method: "S256",

@@ -1,5 +1,6 @@
 import {
 	type AuthnOidcIssuer,
+	type AuthnSignInPrompt,
 	type AuthnState,
 	authnRequestUrlPublic,
 } from "@n8io/baseline-authn/adapter";
@@ -18,6 +19,7 @@ import { authnServerSignInPageFailed } from "./authn-server-sign-in-page.ts";
 const FlowState = z.object({
 	codeVerifier: z.string(),
 	nonce: z.string(),
+	prompt: z.enum(["login", "select_account"]).optional(),
 	returnTo: z.string(),
 	state: z.string(),
 });
@@ -28,11 +30,14 @@ export const authnServerRoutesSignInStart = async ({
 	authn,
 	c,
 	issuer,
+	promptRefused,
 	returnTo,
 }: {
 	authn: AuthnState;
 	c: Context;
 	issuer: AuthnOidcIssuer;
+	/** The prompt the provider has just refused. */
+	promptRefused?: AuthnSignInPrompt | null;
 	returnTo: string;
 }): Promise<Response> => {
 	const signedOut = await authnServerCookieGet({
@@ -42,7 +47,10 @@ export const authnServerRoutesSignInStart = async ({
 	});
 	const { flow, url } = await issuer.signInStart(
 		authnRequestUrlPublic(authn.origin, callbackPath).href,
-		{ accountSelect: signedOut !== undefined && signedOut !== "invalid" },
+		{
+			accountSelect: signedOut !== undefined && signedOut !== "invalid",
+			promptRefused: promptRefused ?? null,
+		},
 	);
 	await authnServerCookieSet({
 		c,
@@ -78,6 +86,15 @@ export const authnServerRoutesSignInCallback = async ({
 	const callbackUrl = authnRequestUrlPublic(authn.origin, callbackPath);
 	callbackUrl.search = new URL(c.req.url).search;
 	const finished = await issuer.signInFinish({ callbackUrl, flow });
+	if (finished.status === "prompt-refused") {
+		return authnServerRoutesSignInStart({
+			authn,
+			c,
+			issuer,
+			promptRefused: finished.prompt,
+			returnTo: flow.returnTo,
+		});
+	}
 	if (finished.status === "refused") {
 		logger().warn(
 			{ err: finished.error, "http.route": callbackPath },
