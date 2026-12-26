@@ -1,4 +1,4 @@
-// pnpm model-create <context> <model> [--plural <p>] [--bare] [options]: copies Foo, the
+// pnpm model-create <context> <model> [--plural <p>] [--shared] [--bare] [options]: copies Foo, the
 // Template's Model, into an existing context under a new name, and wires it in at every
 // `wiring:` marker, in the context's own files and in the entry points. --bare copies only
 // Foo's core and the options named. Writes no migration and never commits. pnpm context-create makes
@@ -20,13 +20,15 @@ import {
 } from "./model-create-run.ts";
 import type { NameForms, TemplateFile } from "./template-render-types.ts";
 
-const usage = `Usage: pnpm model-create <context> <model> [--plural <plural>] [--bare] [options]
+const usage = `Usage: pnpm model-create <context> <model> [--plural <plural>] [--shared] [--bare] [options]
 
 Copies Foo, the Template's Model, into src/contexts/<context>/ as <model>, and wires it
 into the context's files, the Server, the Worker and the UI. Make the context first with
 pnpm context-create, and add <model>'s **Term**: entry to its CONTEXT.md.
 
   --plural <plural>  the plural, when it is not <model>s
+  --shared           every signed-in person may read every row; without it get and list
+                     answer only the rows the caller created
   --bare             only the core: the Model, its errors, create/get/list/update/delete, the
                      API, the repository (memory, Postgres, contract test), created and deleted
                      Events. Without --bare every option below is copied.
@@ -49,6 +51,7 @@ const flags = {
 	plural: { type: "string" },
 	schedule: { type: "boolean" },
 	seed: { type: "boolean" },
+	shared: { type: "boolean" },
 } as const;
 
 const main = () => {
@@ -92,6 +95,7 @@ const main = () => {
 			appDirectory,
 			context,
 			options,
+			shared: values.shared ?? false,
 			templateFull: templateOf(appDirectory),
 		});
 	} catch (error) {
@@ -119,6 +123,7 @@ const main = () => {
 				context,
 				migrated: modelHasMigration({ model, appDirectory, context }),
 				options: options ?? optionsAvailableFind(appDirectory),
+				shared: values.shared ?? false,
 			},
 		)}`,
 	);

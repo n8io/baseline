@@ -27,7 +27,7 @@ The ACL is the only file that calls the upstream context, and it imports only it
 export type InvoiceLineCustomerUpstream = Pick<CustomerContext, "useCases">;
 ```
 
-It calls the upstream with its own machine Actor, `invoiceLineCustomerAclActor`, which holds no scope because it only reads:
+It calls the upstream with its own machine Actor, `invoiceLineCustomerAclActor`, which holds only `customer:read`, so it reads a customer whoever created it. The downstream context's own rule then decides who sees what it returns:
 
 ```ts
 // src/contexts/invoice-line/adapters/outbound/invoice-line-customer-acl.ts

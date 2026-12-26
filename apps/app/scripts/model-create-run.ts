@@ -13,6 +13,7 @@ import {
 } from "./model-create-options.ts";
 import { piecesRemovedFind } from "./pieces-signs.ts";
 import { processRun } from "./process-run.ts";
+import { camelFromKebab } from "./template-render-names.ts";
 import {
 	appIsMonorepo,
 	templateFetch,
@@ -106,12 +107,14 @@ export const modelNextStepsText = ({
 	context,
 	migrated,
 	options,
+	shared,
 }: {
 	model: NameForms;
 	context: string;
 	// Whether a migration already creates the Model's table.
 	migrated: boolean;
 	options: ModelOption[] | null;
+	shared?: boolean | null;
 }): string => {
 	const folder = `src/contexts/${context}`;
 	const name = model.kebab;
@@ -119,6 +122,7 @@ export const modelNextStepsText = ({
 		options === null || options.includes(option);
 	const steps = [
 		`Edit the Model in ${folder}/domain/${name}.ts and its table in ${folder}/adapters/outbound/${name}-table.ts; give it its own model functions there, and delete the Use cases and API operations it does not need.`,
+		`${shared ? "Every signed-in person can read every row" : "Get and list answer only the rows the caller created"}: ${camelFromKebab(name)}ReadOwner in ${folder}/domain/${name}.ts decides who sees what.`,
 		...(migrated
 			? []
 			: [

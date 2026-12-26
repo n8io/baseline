@@ -1,3 +1,4 @@
+import { modelSharedApply } from "./model-create-shared.ts";
 import { pieceBlocksRemove } from "./pieces-markers.ts";
 import { type Piece, pieces } from "./pieces-names.ts";
 import type { TemplateFile } from "./template-render-types.ts";
@@ -92,7 +93,10 @@ export const wiringOptionOf = ({
 };
 
 // Drops every block from a `model-create-start: <option>` line through its end line.
-const optionBlocksRemove = (text: string, option: ModelOption): string =>
+const optionBlocksRemove = (
+	text: string,
+	option: ModelOption | "owner-reads",
+): string =>
 	text.replaceAll(
 		new RegExp(
 			`^[ \\t]*// model-create-start: ${option}\\n[\\s\\S]*?^[ \\t]*// model-create-end: ${option}\\n`,
@@ -106,12 +110,15 @@ const optionBlocksRemove = (text: string, option: ModelOption): string =>
 export const optionsApply = ({
 	files,
 	optionsLeftOut,
+	shared,
 }: {
 	files: TemplateFile[];
 	optionsLeftOut: ModelOption[];
+	// Whether every signed-in Actor reads the Model's rows, not only their owner.
+	shared?: boolean | null;
 }): TemplateFile[] =>
 	templateWithoutPieces(
-		files.filter(
+		(shared ? modelSharedApply(files) : files).filter(
 			(file) =>
 				!optionsLeftOut.some((option) =>
 					optionPaths[option].some((r) => r.test(file.path)),
@@ -123,7 +130,7 @@ export const optionsApply = ({
 		}),
 	).map((file) => ({
 		path: file.path,
-		text: optionsLeftOut
+		text: [...optionsLeftOut, ...(shared ? (["owner-reads"] as const) : [])]
 			.reduce((text, option) => optionBlocksRemove(text, option), file.text)
 			.replaceAll(/^[ \t]*\/\/ model-create-(start|end): [a-z-]+\n/gm, ""),
 	}));

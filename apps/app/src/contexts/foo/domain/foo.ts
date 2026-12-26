@@ -77,6 +77,12 @@ export const FooListInput = z.object({
 });
 export type FooListInput = Readonly<z.infer<typeof FooListInput>>;
 
+// What a repository lists: createdBy keeps one owner's foos, null everyone's. Required, and not in
+// the input schema: the Use case sets it from the Actor, never a request.
+export type FooListQuery = FooListInput & {
+	readonly createdBy: string | null;
+};
+
 export type FooList = {
 	readonly items: readonly Foo[];
 	readonly nextCursor: string | null;
@@ -106,9 +112,27 @@ export const fooNew = ({
 	archivedAt: null,
 });
 
-// Scopes an Actor may hold to change other people's foos: the one place their strings are spelled.
-export const fooScope = { delete: "foo:delete", update: "foo:update" } as const;
-export const fooScopes = [fooScope.update, fooScope.delete] as const;
+// Scopes an Actor may hold over other people's foos: the one place their strings are spelled.
+export const fooScope = {
+	delete: "foo:delete",
+	read: "foo:read",
+	update: "foo:update",
+} as const;
+export const fooScopes = [
+	fooScope.read,
+	fooScope.update,
+	fooScope.delete,
+] as const;
+
+// Whose foos an Actor may read: only its own, or everyone's (null) for a holder of any foo scope.
+// Every read asks this one rule, so change it here to widen or narrow who sees what.
+export const fooReadOwner = (actor: Actor): string | null =>
+	fooScopes.some((scope) => actor.scopes.includes(scope)) ? null : actor.id;
+
+export const fooCanRead = (foo: Foo, actor: Actor): boolean => {
+	const owner = fooReadOwner(actor);
+	return owner === null || foo.createdBy === owner;
+};
 
 // The owner or a holder of foo:update may change a foo.
 export const fooCanUpdate = (foo: Foo, actor: Actor): boolean =>

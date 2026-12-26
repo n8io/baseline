@@ -33,3 +33,4 @@ Indexes:
 - `foo_name_c_id_idx`: an expression, `id`
 - `foo_created_at_id_idx`: `created_at`, `id`
 - `foo_updated_at_id_idx`: `updated_at`, `id`
+- `foo_created_by_idx`: `created_by`

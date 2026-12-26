@@ -7,7 +7,12 @@ import type {
 	FooTransactionPorts,
 } from "../../application/ports.ts";
 import { FooNameTakenError, FooNotFoundError } from "../../domain/errors.ts";
-import { type Foo, FooListInput, fooSortFields } from "../../domain/foo.ts";
+import {
+	type Foo,
+	FooListInput,
+	type FooListQuery,
+	fooSortFields,
+} from "../../domain/foo.ts";
 import type { FooReadRepository } from "../../domain/repositories.ts";
 import {
 	fooRepositoryTestListHostile,
@@ -48,6 +53,14 @@ export const fooRepositoryContract = (
 		);
 		expect(result).toEqual(ok(foo));
 	};
+
+	// Everyone's foos, unless the input names an owner.
+	const listQuery = ({
+		createdBy = null,
+		...input
+	}: Record<string, unknown> & {
+		createdBy?: string | null;
+	} = {}): FooListQuery => ({ ...FooListInput.parse(input), createdBy });
 
 	describe("transactions", () => {
 		it("commits on ok", async () => {
@@ -245,8 +258,7 @@ export const fooRepositoryContract = (
 			const foos = await tied(ports);
 			await cursorTestPagesCheck({
 				items: foos,
-				list: (input) =>
-					ports.fooReadRepository.list(FooListInput.parse(input)),
+				list: (input) => ports.fooReadRepository.list(listQuery(input)),
 				sorts: fooSortFields.flatMap((field) => [[field], [`-${field}`]]),
 				sortValues: fooRepositoryTestListValues,
 			});
@@ -257,8 +269,7 @@ export const fooRepositoryContract = (
 			const foos = await tied(ports);
 			await cursorTestPagesCheck({
 				items: foos,
-				list: (input) =>
-					ports.fooReadRepository.list(FooListInput.parse(input)),
+				list: (input) => ports.fooReadRepository.list(listQuery(input)),
 				sorts: fooRepositoryTestListOrders,
 				sortValues: fooRepositoryTestListValues,
 			});
@@ -268,9 +279,7 @@ export const fooRepositoryContract = (
 			const ports = await create();
 			await seed(ports);
 			const page = (sort: string[], cursor?: string) =>
-				ports.fooReadRepository.list(
-					FooListInput.parse({ cursor, limit: 2, sort }),
-				);
+				ports.fooReadRepository.list(listQuery({ cursor, limit: 2, sort }));
 			// Only the sorts that wrote a cursor read it; any others show their first page.
 			const sorts = [
 				["-name"],
@@ -299,7 +308,7 @@ export const fooRepositoryContract = (
 			await seed(ports);
 			const page = (cursor?: string) =>
 				ports.fooReadRepository.list(
-					FooListInput.parse({
+					listQuery({
 						cursor,
 						limit: 2,
 						sort: ["name", "-createdAt"],
@@ -317,12 +326,12 @@ export const fooRepositoryContract = (
 			const ports = await create();
 			await seed(ports);
 			const byName = await ports.fooReadRepository.list(
-				FooListInput.parse({ count: true, limit: 3, sort: ["-name"] }),
+				listQuery({ count: true, limit: 3, sort: ["-name"] }),
 			);
 			expect(names(byName.items)).toEqual(["Echo", "Delta", "Charlie"]);
 			expect(byName.total).toBe(5);
 			const newest = await ports.fooReadRepository.list(
-				FooListInput.parse({ limit: 5 }),
+				listQuery({ limit: 5 }),
 			);
 			expect(names(newest.items)).toEqual([
 				"Echo",
@@ -338,10 +347,38 @@ export const fooRepositoryContract = (
 			const ports = await create();
 			await seed(ports);
 			const archived = await ports.fooReadRepository.list(
-				FooListInput.parse({ archived: true, count: true }),
+				listQuery({ archived: true, count: true }),
 			);
 			expect(names(archived.items)).toEqual(["Old"]);
 			expect(archived.total).toBe(1);
+		});
+
+		it("lists and counts only one owner's foos when asked, over every page", async () => {
+			const ports = await create();
+			await seed(ports);
+			for (const [index, name] of ["Mine 1", "Mine 2", "Mine 3"].entries()) {
+				await insert(
+					ports,
+					fooBuild({ createdAt: day(index), createdBy: "user-2", name }),
+				);
+			}
+			const page = (cursor?: string) =>
+				ports.fooReadRepository.list(
+					listQuery({
+						count: true,
+						createdBy: "user-2",
+						cursor,
+						limit: 2,
+						sort: ["name"],
+					}),
+				);
+			const first = await page();
+			const second = await page(first.nextCursor ?? "");
+
+			expect(names(first.items)).toEqual(["Mine 1", "Mine 2"]);
+			expect(first.total).toBe(3);
+			expect(names(second.items)).toEqual(["Mine 3"]);
+			expect(second.nextCursor).toBeNull();
 		});
 	});
 

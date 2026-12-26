@@ -65,12 +65,14 @@ export const modelFilesCreate = ({
 	appDirectory,
 	context,
 	options = null,
+	shared = false,
 	templateFull,
 }: {
 	model: NameForms;
 	appDirectory: string;
 	context: string;
 	options?: ModelOption[] | null;
+	shared?: boolean | null;
 	templateFull: TemplateFile[];
 }): TemplateFile[] => {
 	const optionsLeftOut =
@@ -102,7 +104,7 @@ export const modelFilesCreate = ({
 		files: foo,
 		reads: contextReadsFind({ appDirectory, context }),
 	}).filter((f) => foo.some((g) => g.path === f.path));
-	const own = optionsApply({ files: read, optionsLeftOut });
+	const own = optionsApply({ files: read, optionsLeftOut, shared });
 	const rename = (path: string) => (text: string) =>
 		contextModelRename({ model, context: contextNames, path, text });
 	const pathOf = (path: string) =>

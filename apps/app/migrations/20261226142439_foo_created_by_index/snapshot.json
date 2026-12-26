@@ -1,0 +1,56 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c22dcc51-da73-4080-b03f-ab2cb5ec3ab3",
+  "prevIds": [
+    "bc037532-0f0f-4bd5-ad23-3e86dbfd53d3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "foo",
+        "foo",
+        "foo_created_by_idx"
+      ],
+      "writes": [
+        "s|idx|foo.foo_created_by_idx",
+        "n|idx|foo.foo_created_by_idx",
+        "e|idx|foo.foo_created_by_idx",
+        "n|rel|foo.foo_created_by_idx"
+      ],
+      "reads": [
+        "n|tbl|foo.foo",
+        "n|sch|foo",
+        "n|col|foo.foo.created_by"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "foo",
+        "table": "foo",
+        "name": "foo_created_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

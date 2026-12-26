@@ -27,5 +27,9 @@ export const foo = fooSchema.table(
 		index("foo_name_c_id_idx").on(sql`${t.name} COLLATE "C"`, t.id),
 		index("foo_created_at_id_idx").on(t.createdAt, t.id),
 		index("foo_updated_at_id_idx").on(t.updatedAt, t.id),
+		// model-create-start: owner-reads
+		// One owner's foos, which a list for an Actor without a foo scope reads.
+		index("foo_created_by_idx").on(t.createdBy),
+		// model-create-end: owner-reads
 	],
 );
