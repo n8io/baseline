@@ -18,4 +18,24 @@ describe("httpErrorBodyCreate", () => {
 			"Content-Type": "application/problem+json",
 		});
 	});
+
+	it("adds a Project's extension members, which never replace a standard member", () => {
+		const body = httpErrorBodyCreate({ type: "EmailTaken" }, 409, {
+			extensions: { code: "Forged", field: "email", status: 200 },
+		});
+
+		expect(body).toStrictEqual({
+			code: "EmailTaken",
+			field: "email",
+			status: 409,
+			title: "Conflict",
+			type: "urn:baseline:problem:email-taken",
+		});
+	});
+
+	it("answers the same body when extensions is null or left out", () => {
+		expect(
+			httpErrorBodyCreate({ type: "EmailTaken" }, 409, { extensions: null }),
+		).toStrictEqual(httpErrorBodyCreate({ type: "EmailTaken" }, 409));
+	});
 });
