@@ -773,7 +773,7 @@ const adapterDomainLogicImports = (
 				...namespaces.map((m) => `* as ${m[1]}`),
 			].map(
 				(name) =>
-					`${f.path} imports ${name}: ${layer}/ holds no business logic; call a Use case that applies the model function`,
+					`${f.path} imports ${name}: ${layer}/ holds no business logic; call a Use case that applies the model function, and have it return a derived value such as isOverdue beside the Model (docs/agents/api.md)`,
 			);
 		});
 
@@ -1005,9 +1005,10 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 					),
 				]
 					.map((p) => p[1] ?? p[2] ?? "")
-					.filter((name) => !name.endsWith("Id"));
+					// A subject, then what the value is: teamSlug, not slug.
+					.filter((name) => !/^[a-z][a-z0-9]*[A-Z]/.test(name));
 				return names.length > 0
-					? `path parameter ${names.join(", ")} in "${m[2]}" must end in Id (:<thing>Id)`
+					? `path parameter ${names.join(", ")} in "${m[2]}" must name its subject, then what it is (:invoiceId, :teamSlug, :lineNumber)`
 					: undefined;
 			},
 		}),
