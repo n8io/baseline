@@ -22,6 +22,18 @@ export const trackedFiles = (directory: string): string[] =>
 		.split("\0")
 		.filter((p) => p !== "" && existsSync(join(directory, p)));
 
+// Tracked and new files, without what git ignores (a scratch folder, build output).
+export const unignoredFiles = (directory: string): string[] =>
+	gitRun(directory, [
+		"ls-files",
+		"-z",
+		"--cached",
+		"--others",
+		"--exclude-standard",
+	])
+		.split("\0")
+		.filter((p) => p !== "" && existsSync(join(directory, p)));
+
 // Every Piece whose pieceSign the Project lacks, redis included: the Pieces it removed.
 export const piecesRemovedFind = (directory: string): Piece[] => {
 	const signs = pieceSignsFind(directory);

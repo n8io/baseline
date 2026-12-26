@@ -460,6 +460,10 @@ const modelsOf = (files: ArchitectureFile[], context: string): string[] =>
 		files.map((f) => f.path),
 		context,
 	);
+// "sentry" ends English words (PresentryItem), so it names the vendor only where a word starts.
+const vendorNameIs = (word: string): boolean =>
+	/openpanel|launch-?darkly|flipt/i.test(word) ||
+	/(?<![A-Za-z])sentry|Sentry|(?<![A-Z])SENTRY/.test(word);
 // The entry points, as CONTEXT.md lists them: each file starts one process.
 const roots = [
 	"src/blocked-keys.ts",
@@ -1238,13 +1242,29 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 				);
 				const loaded = [
 					...code.matchAll(
-						/\b(?:const|let)\s+(\w+)\s*=\s*await\s+[\w.]*Repository\s*\.\s*find\w*\(/g,
+						/\b(?:const|let)\s+(\w+)\s*=\s*await\s+(?:\w+\s*\.\s*)*?(\w*)Repository\s*\.\s*find\w*\(/g,
 					),
-				].map((m) => m[1] ?? "");
-				return modelsOf(files, context).flatMap((kebab) => {
+				].map((m) => ({ name: m[1] ?? "", repository: m[2] ?? "" }));
+				// The longest name first, so a change to an invoiceLine is not also one to a line.
+				const models = modelsOf(files, context).toSorted(
+					(a, b) => b.length - a.length,
+				);
+				const variables = new Set(models.map(camel));
+				const problems = new Map<number, string>();
+				for (const kebab of models) {
 					const variable = camel(kebab);
 					const pascal = variable.charAt(0).toUpperCase() + variable.slice(1);
-					const names = [variable, `\\w+${pascal}`, ...loaded].join("|");
+					// A variable loaded by another Model's repository is that Model's, not this one's.
+					const names = [
+						variable,
+						`\\w+${pascal}`,
+						...loaded
+							.filter(
+								({ repository }) =>
+									repository === variable || !variables.has(repository),
+							)
+							.map(({ name }) => name),
+					].join("|");
 					const pattern = new RegExp(
 						[
 							`:\\s*${pascal}\\s*=\\s*\\{`,
@@ -1255,11 +1275,16 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 						].join("|"),
 						"g",
 					);
-					return [...code.matchAll(pattern)].map((m) => {
+					for (const m of code.matchAll(pattern)) {
+						if (problems.has(m.index)) continue;
 						const line = code.slice(0, m.index).split("\n").length;
-						return `${f.path}:${line}: ${m[0].trim()} makes or changes a ${pascal} in a Use case; do it only through a model function in domain/${kebab}.ts that returns Result, so its invariants hold`;
-					});
-				});
+						problems.set(
+							m.index,
+							`${f.path}:${line}: ${m[0].trim()} makes or changes a ${pascal} in a Use case; do it only through a model function in domain/${kebab}.ts that returns Result, so its invariants hold`,
+						);
+					}
+				}
+				return [...problems.values()];
 			}),
 
 	// A32: the flags are declared once. `featureFlagsDefine` is called only in src/flags.ts, so one
@@ -1328,7 +1353,9 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 				!testIs(f.path) && !openFileIs(f.path) && f.path !== "src/env.d.ts",
 			pattern: /\w*(?:openpanel|sentry|launch-?darkly|flipt)\w*/gi,
 			reason: (m, f) =>
-				`${f.source.slice(0, m.index).split("\n").length}: ${m[0]} names a vendor; only the src/*-open.ts files do, so move it there and hand callers a neutral handle or setting (docs/agents/vendor-settings.md)`,
+				vendorNameIs(m[0])
+					? `${f.source.slice(0, m.index).split("\n").length}: ${m[0]} names a vendor; only the src/*-open.ts files do, so move it there and hand callers a neutral handle or setting (docs/agents/vendor-settings.md)`
+					: undefined,
 		}),
 
 	// A37: nothing slow or outside Postgres inside a transaction: it holds a connection and its locks,
