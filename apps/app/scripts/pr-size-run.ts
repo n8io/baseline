@@ -7,6 +7,7 @@ import { prSizeCount } from "./pr-size-count.ts";
 import { prSizeFilesRead } from "./pr-size-files-read.ts";
 import { prSizeLimit } from "./pr-size-limit.ts";
 import { prSizeUpgradeHasNewRelease } from "./pr-size-upgrade.ts";
+import { templateBaseMissing } from "./template-base-missing.ts";
 
 if (import.meta.main) {
 	const args = argsParse({
@@ -21,7 +22,13 @@ if (import.meta.main) {
 	if (args !== undefined) {
 		const limit = Number(args.values.limit);
 		if (!Number.isFinite(limit)) throw new Error("--limit must be a number");
-		if (prSizeUpgradeHasNewRelease(args.values.base)) {
+		const missing = templateBaseMissing({
+			base: args.values.base,
+			directory: ".",
+		});
+		if (missing !== null) {
+			console.log(`ok: skipped: ${missing}`);
+		} else if (prSizeUpgradeHasNewRelease(args.values.base)) {
 			console.log(
 				"ok: a Template upgrade (`.template.json` moves to a newer release) has no size limit",
 			);

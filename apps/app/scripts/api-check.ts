@@ -14,6 +14,7 @@ import {
 import { argsParse } from "./args.ts";
 import { gitRun, processRun } from "./process-run.ts";
 import { retryUntil } from "./retry-until.ts";
+import { templateBaseMissing } from "./template-base-missing.ts";
 
 const installLine =
 	"oasdiff is not on PATH. Install it with `brew install oasdiff`, or download v1.35.0 from https://github.com/oasdiff/oasdiff/releases.";
@@ -131,6 +132,11 @@ Fails when this change breaks the API a client of origin/main already uses.
 
 const main = async () => {
 	if (argsParse({ options: {}, usage }) === undefined) return;
+	const missing = templateBaseMissing({ base: "origin/main", directory: "." });
+	if (missing !== null) {
+		console.log(`api-check: skipped: ${missing}`);
+		return;
+	}
 	// A probe: its exit status is the answer, so it runs through spawnSync, not processRun.
 	if (spawnSync("oasdiff", ["--version"]).status !== 0) {
 		console.error(installLine);

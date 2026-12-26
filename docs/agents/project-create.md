@@ -1,6 +1,6 @@
 # Walkthrough: create a Project
 
-Read when someone asks to create a new Project, or asks to be walked through it. To start one, ask your agent: "Walk me through creating a Project with docs/agents/project-create.md."
+Read when someone asks to create a new Project, or asks to be walked through it. To move an app that already runs, read [project-move.md](project-move.md). To start one, ask your agent: "Walk me through creating a Project with docs/agents/project-create.md."
 
 ## How to guide
 
