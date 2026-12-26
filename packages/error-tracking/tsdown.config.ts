@@ -5,6 +5,7 @@ export default defineConfig({
 	entry: {
 		index: "src/index.ts",
 		sentry: "src/sentry.ts",
+		"sentry-browser": "src/sentry-browser.ts",
 	},
 	fixedExtension: false,
 	format: "esm",
