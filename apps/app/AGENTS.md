@@ -140,7 +140,7 @@ Other hard rules: no `any`; every Biome and Semgrep suppression states a reason 
 
 ## Read when
 
-- A role, a scope, a dev user or a machine-only Use case: [authn.md](docs/agents/authn.md); a secret link or short id: [secret-links.md](docs/agents/secret-links.md)
+- A role, a scope, a dev user or a machine-only Use case: [authn.md](docs/agents/authn.md); a secret link or short id: [secret-links.md](docs/agents/secret-links.md); a password to keep: [sealed-values.md](docs/agents/sealed-values.md)
 - A new context, Model, Seed, model function or Use case; one Model per transaction: [context-create.md](docs/agents/context-create.md)
 - An Event handler or a Domain event: [events.md](docs/agents/events.md)
 - A context reading another (an ACL), or a saga across contexts: [acl.md](docs/agents/acl.md)
@@ -150,14 +150,14 @@ Other hard rules: no `any`; every Biome and Semgrep suppression states a reason 
 - A log line: [logging.md](docs/agents/logging.md); a span, attribute or metric: [tracing.md](docs/agents/tracing.md); a failure or slowness: [debugging.md](docs/agents/debugging.md)
 - Deploying a Project: [deploy.md](docs/agents/deploy.md)
 - Kubernetes or several instances (PgBouncer): [deploy-kubernetes.md](docs/agents/deploy-kubernetes.md)
-- A Template upgrade (`/template-upgrade`): [template-upgrade.md](docs/agents/template-upgrade.md)
+- `/template-upgrade`: [template-upgrade.md](docs/agents/template-upgrade.md)
 - A route, its method, a field or an error under `/api/v1`: [api.md](docs/agents/api.md)
 - A dependency or a Dependabot PR: [dependency-updates.md](docs/agents/dependency-updates.md)
-- Closing what a test, script or helper opens (`await using`): [using.md](docs/agents/using.md)
+- Closing what you open (`await using`): [using.md](docs/agents/using.md)
 - A context's tests: [tests.md](docs/agents/tests.md)
 - An outside service (email): [ports.md](docs/agents/ports.md); uploads: [file-storage.md](docs/agents/file-storage.md); phone alerts: [phone-notifications.md](docs/agents/phone-notifications.md)
 - A vendor-only setting (Postgres TLS), or a vendor name (only `src/*-open.ts`, A36): [vendor-settings.md](docs/agents/vendor-settings.md)
-- A script that calls the running app (flags, token, exit code): [scripts.md](docs/agents/scripts.md)
+- A script that calls the running app: [scripts.md](docs/agents/scripts.md)
 - Removing, restoring or keeping (`piecesKept`) a piece: [pieces.md](docs/agents/pieces.md)
 - The SDK and CLI: [clients.md](docs/agents/clients.md)
 - Planning a build of several contexts: [planning.md](docs/agents/planning.md)
