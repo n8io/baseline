@@ -45,7 +45,7 @@ services:
   server:
     build: .
     profiles: [image]
-    depends_on:
+    depends_on: &image-depends-on
       postgres: { condition: service_healthy }
       # piece-start: redis
       redis: { condition: service_healthy }
@@ -70,11 +70,7 @@ services:
     build: .
     profiles: [image]
     command: ["node", "src/worker.ts"]
-    depends_on:
-      postgres: { condition: service_healthy }
-      # piece-start: redis
-      redis: { condition: service_healthy }
-      # piece-end: redis
+    depends_on: *image-depends-on
     environment:
       <<: *image-env
       OTEL_SERVICE_NAME: app-worker
