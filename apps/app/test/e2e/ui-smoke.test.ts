@@ -1,5 +1,10 @@
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+	uiEntryCreate,
+	uiEntryFormWait,
+	uiEntryPathPattern,
+} from "../../scripts/ui-entry.ts";
 import type { UiServer } from "../../scripts/ui-server.ts";
 import { uiBrowserStart, uiBrowserStop } from "./ui-browser.ts";
 import { uiConsoleErrorsCollect } from "./ui-console-errors.ts";
@@ -26,13 +31,11 @@ describe("ui pages render", () => {
 
 			await page.goto(new URL("/", server.url).href);
 			expect(new URL(page.url()).pathname).not.toBe("/");
-			await page.getByLabel("Name").waitFor();
+			await uiEntryFormWait(page);
 
 			const name = `smoke${Math.random().toString(36).slice(2, 10)}`;
-			await page.getByLabel("Name").fill(name);
-			await page.getByRole("button", { name: "Create" }).click();
-			await page.getByText(name, { exact: true }).waitFor();
-			expect(new URL(page.url()).pathname).toMatch(/^\/[^/]+\/[^/]+$/);
+			await uiEntryCreate({ name, page });
+			expect(new URL(page.url()).pathname).toMatch(uiEntryPathPattern);
 
 			expect(consoleErrors).toEqual([]);
 		} finally {

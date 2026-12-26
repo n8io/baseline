@@ -1,5 +1,6 @@
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { uiEntryCreate, uiEntryFormWait } from "../../scripts/ui-entry.ts";
 import type { UiServer } from "../../scripts/ui-server.ts";
 import { uiBrowserStart, uiBrowserStop } from "./ui-browser.ts";
 import { uiConsoleErrorsCollect } from "./ui-console-errors.ts";
@@ -25,15 +26,13 @@ describe("feature flags on the page", () => {
 		const consoleErrors = uiConsoleErrorsCollect(page);
 		try {
 			await uiSignIn(page, server);
-			await page.getByLabel("Name").waitFor();
+			await uiEntryFormWait(page);
 
 			const name = `flags${Math.random().toString(36).slice(2, 10)}`;
 			await page.evaluate(() => {
 				Object.assign(window, { marker: "still here" });
 			});
-			await page.getByLabel("Name").fill(name);
-			await page.getByRole("button", { name: "Create" }).click();
-			await page.getByText(name, { exact: true }).waitFor();
+			await uiEntryCreate({ name, page });
 			expect(
 				await page.evaluate(() => (window as { marker?: string }).marker),
 			).toBe("still here");

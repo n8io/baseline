@@ -1,5 +1,11 @@
 import type { Browser, BrowserContext, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+	uiEntryCreate,
+	uiEntryFormWait,
+	uiEntryPathPattern,
+	uiEntryRename,
+} from "../../scripts/ui-entry.ts";
 import type { UiServer } from "../../scripts/ui-server.ts";
 import { axeBlocking } from "./axe-blocking.ts";
 import { uiBrowserStart, uiBrowserStop } from "./ui-browser.ts";
@@ -9,7 +15,7 @@ import { uiSignIn } from "./ui-sign-in.ts";
 // create and one edit. One Server and one browser serve every flow; each flow signs in in a context of
 // its own, so cookies never leak between them. Memory adapters: nothing persists between runs.
 // This file names no Model: the render keeps only lines without the Template's Model name, so the
-// paths come from the home redirect and the page's form, and the detail page is matched by its shape.
+// paths come from the home redirect and the page's form, which ui-entry.ts knows.
 let server: UiServer;
 let browser: Browser;
 
@@ -39,16 +45,13 @@ const pageOpen = async (): Promise<{
 
 const signIn = (page: Page) => uiSignIn(page, server);
 
-// The home page redirects to the list, whose form is the Name field and a Create button.
+// The home page redirects to the list, which shows the form.
 const listOpen = async (page: Page) => {
 	await page.goto(new URL("/", server.url).href);
-	await page.getByLabel("Name").waitFor();
+	await uiEntryFormWait(page);
 };
 
 const pathOf = (page: Page) => new URL(page.url()).pathname;
-
-// The detail page's path: one segment for the list, two for an entry.
-const detailPath = /^\/[^/]+\/[^/]+$/;
 
 // A name no other flow has used on this Server.
 const nameCreate = () => `flow${Math.random().toString(36).slice(2, 10)}`;
@@ -59,7 +62,7 @@ describe("sign-in flow", () => {
 		try {
 			await signIn(page);
 			expect(pathOf(page)).not.toMatch(/^\/auth\//);
-			await page.getByLabel("Name").waitFor();
+			await uiEntryFormWait(page);
 			await expect.poll(() => page.title()).toBe("Foos");
 			expect(consoleErrors).toEqual([]);
 			expect(await axeBlocking(page)).toEqual([]);
@@ -75,7 +78,7 @@ describe("sign-in flow", () => {
 			await expect.poll(() => pathOf(page)).toBe("/auth/sign-in");
 			await page.getByRole("button", { name: "Dev user" }).click();
 			await expect.poll(() => pathOf(page)).not.toMatch(/^\/auth\//);
-			await page.getByLabel("Name").waitFor();
+			await uiEntryFormWait(page);
 		} finally {
 			await context.close();
 		}
@@ -89,7 +92,7 @@ describe("home and list", () => {
 			await signIn(page);
 			await page.goto(new URL("/", server.url).href);
 			expect(pathOf(page)).not.toBe("/");
-			await page.getByLabel("Name").waitFor();
+			await uiEntryFormWait(page);
 		} finally {
 			await context.close();
 		}
@@ -102,9 +105,8 @@ describe("create and edit", () => {
 		const name = nameCreate();
 		try {
 			await signIn(page);
-			await page.getByLabel("Name").fill(name);
-			await page.getByRole("button", { name: "Create" }).click();
-			await expect.poll(() => pathOf(page)).toMatch(detailPath);
+			await uiEntryCreate({ name, page });
+			await expect.poll(() => pathOf(page)).toMatch(uiEntryPathPattern);
 			await page.getByText(name, { exact: true }).waitFor();
 			await expect.poll(() => page.title()).toBe(name);
 			expect(consoleErrors).toEqual([]);
@@ -119,13 +121,12 @@ describe("create and edit", () => {
 		const name = nameCreate();
 		try {
 			await signIn(page);
-			await page.getByLabel("Name").fill(name);
-			await page.getByRole("button", { name: "Create" }).click();
-			await expect.poll(() => pathOf(page)).toMatch(detailPath);
+			await uiEntryCreate({ name, page });
+			await expect.poll(() => pathOf(page)).toMatch(uiEntryPathPattern);
 			await listOpen(page);
 			expect(await axeBlocking(page)).toEqual([]);
 			await page.getByRole("link", { name }).click();
-			await expect.poll(() => pathOf(page)).toMatch(detailPath);
+			await expect.poll(() => pathOf(page)).toMatch(uiEntryPathPattern);
 			await page.getByText(name, { exact: true }).waitFor();
 			expect(await axeBlocking(page)).toEqual([]);
 		} finally {
@@ -139,12 +140,9 @@ describe("create and edit", () => {
 		const renamed = nameCreate();
 		try {
 			await signIn(page);
-			await page.getByLabel("Name").fill(name);
-			await page.getByRole("button", { name: "Create" }).click();
-			await expect.poll(() => pathOf(page)).toMatch(detailPath);
-			await page.getByLabel("Name").fill(renamed);
-			await page.getByRole("button", { name: "Save" }).click();
-			await page.getByText(renamed, { exact: true }).waitFor();
+			await uiEntryCreate({ name, page });
+			await expect.poll(() => pathOf(page)).toMatch(uiEntryPathPattern);
+			await uiEntryRename({ name: renamed, page });
 			expect(consoleErrors).toEqual([]);
 			expect(await axeBlocking(page)).toEqual([]);
 		} finally {

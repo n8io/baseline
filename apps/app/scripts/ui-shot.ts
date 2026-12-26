@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { chromium, type Page } from "playwright";
 import { argsFail, argsParse } from "./args.ts";
+import { uiEntryCreate, uiEntryFormWait } from "./ui-entry.ts";
 import { uiServerStart } from "./ui-server.ts";
 
 const usage = `Usage: pnpm ui-shot [--label <name>] [--path <route>]... [--sign-in] [--entry] [--url <origin>] [--out <dir>]
@@ -83,14 +84,11 @@ const entryShoot = async ({
 	page: Page;
 }): Promise<void> => {
 	await page.goto(new URL("/", origin).href);
-	await page.getByLabel("Name").waitFor();
+	await uiEntryFormWait(page);
 	await page.screenshot({ fullPage: true, path: files.list });
 	console.log(files.list);
 	const name = entryNameCreate();
-	await page.getByLabel("Name").fill(name);
-	await page.getByRole("button", { name: "Create" }).click();
-	await page.waitForURL((url) => /^\/[^/]+\/[^/]+$/.test(url.pathname));
-	await page.getByText(name, { exact: true }).waitFor();
+	await uiEntryCreate({ name, page });
 	await page.waitForLoadState("networkidle");
 	await page.screenshot({ fullPage: true, path: files.detail });
 	console.log(files.detail);

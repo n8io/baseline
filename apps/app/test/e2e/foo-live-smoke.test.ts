@@ -1,5 +1,6 @@
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { uiEntryCreate } from "../../scripts/ui-entry.ts";
 import type { UiServer } from "../../scripts/ui-server.ts";
 import { uiBrowserStart, uiBrowserStop } from "./ui-browser.ts";
 import { uiSignIn } from "./ui-sign-in.ts";
@@ -25,9 +26,7 @@ describe("live updates on a foo's detail page", () => {
 			await uiSignIn(page, server);
 
 			const name = `live${Math.random().toString(36).slice(2, 10)}`;
-			await page.getByLabel("Name").fill(name);
-			await page.getByRole("button", { name: "Create" }).click();
-			await page.getByText(name, { exact: true }).waitFor();
+			await uiEntryCreate({ name, page });
 
 			const stream = page.waitForResponse((response) =>
 				response.url().includes("/live/foo/"),
