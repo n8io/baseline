@@ -1,0 +1,6 @@
+// A2: src/domain/ never imports a context
+// expect: A2: src/domain/ is as pure as a context's domain/
+// @file src/domain/money.ts
+import type { Bar } from "../contexts/bar/domain/bar.ts";
+
+export const moneyOf = (bar: Bar): number => bar.amount;

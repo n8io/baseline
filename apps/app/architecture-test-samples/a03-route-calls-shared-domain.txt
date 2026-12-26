@@ -1,0 +1,8 @@
+// A3: an inbound adapter never calls a function of src/domain/
+// expect: src/contexts/bar/adapters/inbound/bar-routes.ts imports moneyRound: adapters/inbound/ holds no business logic
+// @file src/contexts/bar/adapters/inbound/bar-routes.ts
+import { moneyRound } from "../../../../domain/money.ts";
+
+export const barTotal = (amount: number): number => moneyRound(amount);
+// @file src/domain/money.ts
+export const moneyRound = (amount: number): number => Math.round(amount);

@@ -1,0 +1,10 @@
+// A27: src/domain/ neither throws nor catches, like a context's domain/
+// expect: src/domain/money.ts:2: try in a domain/ file; move the call that throws behind a port
+// @file src/domain/money.ts
+export const moneyRound = (amount: string): bigint => {
+	try {
+		return BigInt(amount);
+	} catch {
+		return 0n;
+	}
+};

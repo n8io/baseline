@@ -366,19 +366,21 @@
 											"!@n8io/baseline-result",
 											"!@n8io/baseline-id",
 											"!@n8io/baseline-authn",
+											"!../../../domain/**",
 											"!../../../cursor-schema.ts",
 											"!../../../id-schema.ts",
 											"!../../../sort-list.ts",
 											"!../../../text-schema.ts",
 											"!../../../time-zone-schema.ts"
 										],
-										"message": "A2: domain/ is pure: it imports only its own domain/, zod, src/cursor-schema.ts, src/id-schema.ts, src/sort-list.ts, src/text-schema.ts, src/time-zone-schema.ts, the result Package and the types of the authn and id Packages; move this to a Use case in application/"
+										"message": "A2: domain/ is pure: it imports only its own domain/, zod, src/domain/, src/cursor-schema.ts, src/id-schema.ts, src/sort-list.ts, src/text-schema.ts, src/time-zone-schema.ts, the result Package and the types of the authn and id Packages; move this to a Use case in application/"
 									},
 									{
 										"group": [
 											"../../*/index.ts",
 											"../../*/*/**",
-											"#contexts/**"
+											"#contexts/**",
+											"!../../../domain/**"
 										],
 										"message": "A6: contexts never import each other; read another through an anti-corruption layer in adapters/outbound/<context>-<upstream>-acl.ts, or handle its Event in adapters/inbound/<context>-<upstream>-<event>-handler.ts"
 									},
@@ -401,6 +403,50 @@
 									{
 										"group": ["#env"],
 										"message": "A22: only the entry points and src/connections.ts read #env; pass the values in as arguments (the UI gets them from the load context)"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/domain/**", "!**/*.test.ts", "!**/*.test.tsx"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["@n8io/baseline-*/testing", "**/testing/**"],
+										"message": "A24: only *.test.ts(x) files, files under test/ and a context's testing/ import test helpers (a Package's /testing, a context's testing/); production code imports @n8io/baseline-<package>, where its memory adapter is"
+									},
+									{
+										"group": ["@n8io/baseline-logger"],
+										"message": "A9: contexts and the UI never log; return an error or set a span attribute, and log in the entry points (src/ui/entry.server.tsx for page errors)"
+									},
+									{
+										"group": ["**/*.memory.ts"],
+										"message": "A19: only *.test.ts files (and adapters/outbound/ and testing/) import memory adapters; production code gets ports from <context>PortsCreate in adapters/outbound/index.ts"
+									},
+									{
+										"group": [
+											"**",
+											"!./**",
+											"!zod",
+											"!@n8io/baseline-result",
+											"!@n8io/baseline-id",
+											"!@n8io/baseline-authn",
+											"!../cursor-schema.ts",
+											"!../id-schema.ts",
+											"!../sort-list.ts",
+											"!../text-schema.ts",
+											"!../time-zone-schema.ts"
+										],
+										"message": "A2: src/domain/ is as pure as a context's domain/: it imports only its own files, zod, the shared schemas beside it in src/, the result Package and the types of the authn and id Packages, and never a context; move this to the context that needs it"
 									}
 								]
 							}
@@ -465,7 +511,8 @@
 										"group": [
 											"../../*/index.ts",
 											"../../*/*/**",
-											"#contexts/**"
+											"#contexts/**",
+											"!../../../domain/**"
 										],
 										"message": "A6: contexts never import each other; read another through an anti-corruption layer in adapters/outbound/<context>-<upstream>-acl.ts, or handle its Event in adapters/inbound/<context>-<upstream>-<event>-handler.ts"
 									},
@@ -521,7 +568,8 @@
 										"group": [
 											"../../*/index.ts",
 											"../../*/*/**",
-											"#contexts/**"
+											"#contexts/**",
+											"!../../../domain/**"
 										],
 										"message": "A6: contexts never import each other; read another through an anti-corruption layer in adapters/outbound/<context>-<upstream>-acl.ts, or handle its Event in adapters/inbound/<context>-<upstream>-<event>-handler.ts"
 									},
@@ -579,7 +627,8 @@
 										"group": [
 											"../../../*/index.ts",
 											"../../../*/*/**",
-											"#contexts/**"
+											"#contexts/**",
+											"!../../../../domain/**"
 										],
 										"message": "A6: contexts never import each other; read another through an anti-corruption layer in adapters/outbound/<context>-<upstream>-acl.ts, or handle its Event in adapters/inbound/<context>-<upstream>-<event>-handler.ts"
 									},
@@ -640,7 +689,8 @@
 										"group": [
 											"../../../*/index.ts",
 											"../../../*/*/**",
-											"#contexts/**"
+											"#contexts/**",
+											"!../../../../domain/**"
 										],
 										"message": "A6: contexts never import each other; read another through an anti-corruption layer in adapters/outbound/<context>-<upstream>-acl.ts, or handle its Event in adapters/inbound/<context>-<upstream>-<event>-handler.ts"
 									},
