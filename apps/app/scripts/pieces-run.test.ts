@@ -462,6 +462,28 @@ describe("pieceFilesRemove", () => {
 		);
 	});
 
+	it.each([
+		["analytics", "OPENPANEL_CLIENT_ID"],
+		["error-tracking", "SENTRY_DSN"],
+		["feature-flags", "LAUNCHDARKLY_SDK_KEY"],
+	] as const)(
+		"drops the lines a Project added to its env files with the %s piece",
+		(piece, name) => {
+			using folder = projectCreate();
+			const directory = folder.path;
+			for (const env of ["development", "production", "test"]) {
+				const path = join(directory, `.env.${env}`);
+				writeFileSync(path, `PORT=3000\n${name}=value\nLOG_LEVEL=info\n`);
+			}
+			pieceFilesRemove(directory, piece);
+			for (const env of ["development", "production", "test"]) {
+				expect(read(directory, `.env.${env}`), env).toBe(
+					"PORT=3000\nLOG_LEVEL=info\n",
+				);
+			}
+		},
+	);
+
 	it("drops the API reference page, its tests and its server.ts block", () => {
 		using folder = projectCreate();
 		const directory = folder.path;

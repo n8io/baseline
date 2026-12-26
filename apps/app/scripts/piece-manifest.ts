@@ -27,6 +27,8 @@ export type PieceEntry = {
 	template?: { lines?: RegExp; paths: readonly RegExp[] };
 };
 
+// Every env file, by the end of its name. A Project may set a Piece's variables in any of them.
+const envNames = ["schema", "development", "production", "test"];
 // Each OPENPANEL_ line, its comment and its decorators.
 const openpanelLines = ["CLIENT_ID", "CLIENT_SECRET", "API_URL"].map(
 	(name) =>
@@ -44,8 +46,8 @@ const featureFlagsSchemaLines =
 // The Flipt dev tokens and their comment in .env.development.
 const featureFlagsDevelopmentLines =
 	/^# Flipt from compose\.yaml[\s\S]*?^FLIPT_BROWSER_TOKEN=.*\n/m;
-// The vendors' references in .env.production, once a Project adds them.
-const featureFlagsProductionLines = /^(?:LAUNCHDARKLY|FLIPT)_[A-Z_]+=.*\n/gm;
+// The vendors' lines a Project adds to its other env files.
+const featureFlagsAddedLines = /^(?:LAUNCHDARKLY|FLIPT)_[A-Z_]+=.*\n/gm;
 // The CACHE_URL line and the comment lines above it.
 const cacheUrlLines = /^(#.*\n)*CACHE_URL=.*\n/m;
 // The FLIPT_HOST_PORT line and its decorator.
@@ -64,7 +66,7 @@ export const pieceScheduleLines =
 // holds to this order.
 export const pieceManifest = {
 	analytics: {
-		envs: [{ envs: ["schema", "production"], lines: openpanelLines }],
+		envs: [{ envs: envNames, lines: openpanelLines }],
 		packages: ["@n8io/baseline-analytics"],
 		paths: [
 			"src/analytics-open.ts",
@@ -102,7 +104,7 @@ export const pieceManifest = {
 		},
 	},
 	"error-tracking": {
-		envs: [{ envs: ["schema", "production"], lines: [sentryDsnLines] }],
+		envs: [{ envs: envNames, lines: [sentryDsnLines] }],
 		packages: ["@n8io/baseline-error-tracking"],
 		paths: ["src/error-tracking-open.ts", "src/error-tracking-open.test.ts"],
 	},
@@ -113,7 +115,10 @@ export const pieceManifest = {
 				envs: ["schema"],
 				lines: [featureFlagsSchemaLines, fliptHostPortLines],
 			},
-			{ envs: ["production"], lines: [featureFlagsProductionLines] },
+			{
+				envs: ["development", "production", "test"],
+				lines: [featureFlagsAddedLines],
+			},
 		],
 		packages: [
 			"@n8io/baseline-feature-flags",
@@ -199,7 +204,7 @@ export const pieceManifest = {
 		after: ["cache", "live"],
 		envs: [
 			{
-				envs: ["schema", "development", "production", "test"],
+				envs: envNames,
 				lines: [cacheUrlLines],
 			},
 			{ envs: ["schema"], lines: [redisHostPortLines] },

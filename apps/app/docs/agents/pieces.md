@@ -108,7 +108,7 @@ Add analytics back: `git revert` the "Remove analytics" commit. For each Model c
 
 `pnpm piece-remove error-tracking`
 
-Error reports sent to Sentry (`@n8io/baseline-error-tracking`, `src/error-tracking-open.ts`) and `SENTRY_DSN` in `.env.schema` (and in `.env.production`, once you add it). Code reports an error by logging it, so no context holds any of it, nothing else uses it, and it can go in any order. Errors are still logged after it goes.
+Error reports sent to Sentry (`@n8io/baseline-error-tracking`, `src/error-tracking-open.ts`) and `SENTRY_DSN` in `.env.schema` (and in any other env file you add it to). Code reports an error by logging it, so no context holds any of it, nothing else uses it, and it can go in any order. Errors are still logged after it goes.
 
 It reports what is logged at error or fatal from the moment `src/connections.ts` opens it, and a crash once the entry point has its shutdown handle. A throw before that and `src/migrate.ts` report nothing. The logger decides what reaches it: `LOG_LEVEL=fatal` reports only crashes, and `silent` reports nothing.
 
