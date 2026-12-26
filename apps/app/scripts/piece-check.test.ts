@@ -158,6 +158,10 @@ describe("pieceCheckRun", () => {
 			removed.push(name);
 			return undefined;
 		},
+		pieceRemoveUnchecked: (_tree: string, name: string) => {
+			removed.push(`${name} unchecked`);
+			return undefined;
+		},
 		pnpmRun: (_tree: string, args: string[]) =>
 			args[0] === failing
 				? { ok: false, output: `ERR_PNPM_TARBALL_HTTP_STATUS on ${args[0]}` }
@@ -236,6 +240,17 @@ describe("pieceCheckRun", () => {
 		const report = check("test");
 		expect(report?.code).toBe(3);
 		expect(report?.text).toContain("piece-check: cache fails at pnpm test.");
+	});
+
+	it("checks the tree once, after the last removal, when other pieces go first", () => {
+		removed.length = 0;
+		pieceCheckRun({
+			first: ["cache", "live"],
+			piece: "redis",
+			tools: tools({}),
+			tree: "/tree",
+		});
+		expect(removed).toEqual(["cache unchecked", "live unchecked", "redis"]);
 	});
 
 	it("reports nothing when every step passes", () => {

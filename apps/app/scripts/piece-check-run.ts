@@ -3,7 +3,12 @@ import { mkdtempDisposableSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { Piece } from "./pieces-names.ts";
-import { filesNamedIn, pieceRemove, pnpmRun } from "./pieces-run.ts";
+import {
+	filesNamedIn,
+	pieceRemove,
+	pieceRemoveUnchecked,
+	pnpmRun,
+} from "./pieces-run.ts";
 import { gitRun } from "./process-run.ts";
 
 // A checkout of HEAD that goes away with the scope; `path` is the app inside it. The folder's
@@ -67,11 +72,13 @@ export const treeCheck = (directory: string): PieceCheckFailure | undefined => {
 // The tools a piece's check runs in its worktree; a test replaces them.
 type PieceCheckTools = {
 	pieceRemove: typeof pieceRemove;
+	pieceRemoveUnchecked: typeof pieceRemoveUnchecked;
 	pnpmRun: typeof pnpmRun;
 };
 
 // Installs, removes the pieces and tests in a worktree at `tree`. Only a failure after a
-// successful install blames the piece.
+// successful install blames the piece. Each piece in `first` has a check of its own, so `pnpm check`
+// runs once here, after the last removal: once per removal took most of a large Project's time.
 export const pieceCheckRun = ({
 	first,
 	piece,
@@ -86,7 +93,9 @@ export const pieceCheckRun = ({
 	const installed = tools.pnpmRun(tree, ["install", "--frozen-lockfile"]);
 	if (!installed.ok) return pieceCheckFailureInstall(installed.output);
 	for (const name of [...first, piece]) {
-		const failed = tools.pieceRemove(tree, name);
+		const remove =
+			name === piece ? tools.pieceRemove : tools.pieceRemoveUnchecked;
+		const failed = remove(tree, name);
 		if (failed !== undefined) {
 			return {
 				...failed,
@@ -115,7 +124,7 @@ export const pieceCheck = (
 	return pieceCheckRun({
 		first,
 		piece,
-		tools: { pieceRemove, pnpmRun },
+		tools: { pieceRemove, pieceRemoveUnchecked, pnpmRun },
 		tree: worktree.path,
 	});
 };
