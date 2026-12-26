@@ -114,6 +114,10 @@ export const fooRepositoryTestListHostileName = (id: string | undefined) => {
 			},
 		],
 		"src/contexts/foo/application/foo-create.test.ts": [
+			{
+				from: 'import { FooNameTakenError } from "../domain/errors.ts";\n',
+				to: "",
+			},
 			{ block: 'it("returns FooNameTakenError' },
 		],
 		"src/contexts/foo/application/foo-list.test.ts": [
@@ -138,6 +142,7 @@ export const fooRepositoryTestListHostileName = (id: string | undefined) => {
 			},
 		],
 		"src/contexts/foo/application/foo-update.test.ts": [
+			{ from: "\tFooNameTakenError,\n", to: "" },
 			{ block: 'it("returns FooNameTakenError' },
 		],
 		"src/contexts/foo/application/foo-use-cases-analytics.test.ts": [

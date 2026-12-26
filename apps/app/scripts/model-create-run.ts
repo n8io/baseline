@@ -6,6 +6,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import type { ModelField } from "./model-create-fields-parse.ts";
 import {
 	type ModelOption,
 	modelOptions,
@@ -95,12 +96,14 @@ export const modelOptionsRefusal = ({
 export const modelNextStepsText = ({
 	model,
 	context,
+	fields = [],
 	migrated,
 	options,
 	shared,
 }: {
 	model: NameForms;
 	context: string;
+	fields?: readonly ModelField[];
 	// Whether a migration already creates the Model's table.
 	migrated: boolean;
 	options: ModelOption[] | null;
@@ -131,6 +134,11 @@ export const modelNextStepsText = ({
 		...(has("pages")
 			? [
 					`Change the pages in src/ui/routes/${name}-list.tsx and ${name}-detail.tsx.`,
+					...(fields.length === 0
+						? []
+						: [
+								"When these pages are the app's first, change the browser tests in test/e2e/, which fill a Name field.",
+							]),
 				]
 			: []),
 		"Business model functions, Event handlers and sagas are yours to write: docs/agents/context-create.md.",

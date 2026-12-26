@@ -22,6 +22,7 @@ import {
 	contextRefusal,
 } from "../../apps/app/scripts/context-create.ts";
 import { modelFilesCreate } from "../../apps/app/scripts/model-create-build.ts";
+import type { ModelField } from "../../apps/app/scripts/model-create-fields-parse.ts";
 import { modelRefusal } from "../../apps/app/scripts/model-create-names.ts";
 import type { ModelOption } from "../../apps/app/scripts/model-create-options.ts";
 import { readsRefusal } from "../../apps/app/scripts/model-create-reads.ts";
@@ -66,6 +67,8 @@ const answers = {
 const contexts: {
 	context?: string;
 	definition: string;
+	// What it holds in place of `name`.
+	fields?: readonly ModelField[];
 	kebab: string;
 	options: ModelOption[] | null;
 	plural: string;
@@ -112,6 +115,12 @@ const contexts: {
 	{
 		context: "vendor",
 		definition: "A person to call at a vendor.",
+		fields: [
+			{ kind: "text", name: "fullName" },
+			{ kind: "date", name: "metOn" },
+			{ kind: "number", name: "callCount" },
+			{ kind: "boolean", name: "active" },
+		],
 		kebab: "vendor-contact",
 		options: null,
 		plural: "vendor-contacts",
@@ -132,7 +141,8 @@ const contextCreate = ({
 	files: ReturnType<typeof checkoutExport>;
 	spec: ContextSpec;
 }) => {
-	const { context, definition, kebab, options, plural, reads, shared } = spec;
+	const { context, definition, fields, kebab, options, plural, reads, shared } =
+		spec;
 	const created: string[] = [];
 	if (context === undefined) {
 		glossaryContextMapDefine({ context: kebab, directory });
@@ -170,6 +180,7 @@ const contextCreate = ({
 		model,
 		appDirectory: directory,
 		context: context ?? kebab,
+		fields: fields ?? [],
 		options,
 		shared: shared ?? false,
 		templateFull: files,

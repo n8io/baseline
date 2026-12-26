@@ -128,6 +128,7 @@ const main = () => {
 			{
 				model,
 				context,
+				fields,
 				migrated: modelHasMigration({ model, appDirectory, context }),
 				options: options ?? optionsAvailableFind(appDirectory),
 				shared: values.shared ?? false,
