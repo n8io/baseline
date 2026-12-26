@@ -14,7 +14,7 @@ const { useCases } = contextsCreate(connections).invoiceContext;
 - Call `useCases`, or mount `routes` on a Hono app, or run a `schedules` entry or a `seeds` entry. Run an Event handler from `handlers` with `queueTestConsumerRun`.
 - Assert on what the call returns and on what a later read returns (`invoiceGet` after `invoiceUpdate`), never on a memory adapter's state.
 - A context that reads another gets it from `contextsCreate`, so its test needs no fake of the upstream.
-- To set the time, spread a memory clock into the connections: `{ ...connections, clock: clockMemoryCreate(now) }`, then `clock.set` or `clock.advance`.
+- To set the time, spread a memory clock into the connections: `{ ...connections, clock: clockMemoryCreate(now) }`, then `clock.set` or `clock.advance`. It stands still between calls, and ids made in one instant are in random order: `clock.advance(1000)` after each create in a test that reads newest first.
 - Write cases with `it`, not `test`.
 - No `vi.mock`, `vi.fn`, `vi.spyOn` or fake timers: a hand-written double on a connection is the one way to see what leaves a context, and the memory clock the one way to move time.
 - To see what leaves the context, spread a recording double into the connection it leaves through: an `analytics` that keeps what `track` gets, a `liveHub` that keeps what `send` gets, a `cacheStore` that counts hits. A failing double (a `cacheStore` that throws) tests that the change still goes through.
