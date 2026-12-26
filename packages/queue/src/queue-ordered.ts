@@ -1,6 +1,7 @@
 import type { PgBoss } from "pg-boss";
 import type { QueueBlockedKey } from "./queue.ts";
 import { queueField } from "./queue-field.ts";
+import { queueOrderedKeyWake } from "./queue-ordered-key-wake.ts";
 
 /**
  * A Consumer's jobs wait in the queue `<queueName>.ordered`, which hands out the jobs of one key
@@ -93,7 +94,9 @@ export const queueOrderedBlockedKeyRetry = async (
 	if (id === undefined) {
 		return false;
 	}
-	const response = await boss.retry(queueOrderedName(blocked.consumer), id);
+	const name = queueOrderedName(blocked.consumer);
+	const response = await boss.retry(name, id);
+	await queueOrderedKeyWake(boss, { key: blocked.key, name });
 	return queueOrderedAffected(response) > 0;
 };
 
@@ -107,11 +110,13 @@ export const queueOrderedBlockedKeyGiveUp = async (
 	boss: PgBoss,
 	{ consumer, key }: QueueBlockedKey,
 ): Promise<boolean> => {
+	const name = queueOrderedName(consumer);
 	const { rows } = await boss
 		.getDb()
 		.executeSql(
 			"DELETE FROM queue.job WHERE name = $1 AND singleton_key = $2 AND policy = 'key_strict_fifo' AND state = 'failed' RETURNING id",
-			[queueOrderedName(consumer), key],
+			[name, key],
 		);
+	await queueOrderedKeyWake(boss, { key, name });
 	return rows.length > 0;
 };

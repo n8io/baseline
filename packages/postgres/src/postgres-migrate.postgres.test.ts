@@ -1,10 +1,10 @@
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { describe, expect, inject, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test-database.ts";
 import { postgresMigrate } from "./index.ts";
 import { postgresMigrateLockKey } from "./postgres-migrate.ts";
+import { postgresTestPgbouncerStart } from "./postgres-test-pgbouncer.ts";
 
 const migrationsFolder = fileURLToPath(
 	new URL("postgres-test-migrations", import.meta.url),
@@ -53,61 +53,6 @@ const applied = async (databaseUrl: string): Promise<string[]> =>
 			"SELECT name FROM drizzle.__drizzle_migrations",
 		)
 	).map((row) => row.name);
-
-const docker = (...args: string[]): string =>
-	execFileSync("docker", args, { encoding: "utf8", stdio: "pipe" }).trim();
-
-// PgBouncer in front of the test database, removed when the test ends. Returns its URL.
-const pgbouncerStart = async (
-	databaseUrl: string,
-	poolMode: "session" | "transaction",
-): Promise<string> => {
-	const name = `baseline-pgbouncer-test-${process.pid}-${poolMode}`;
-	const upstream = new URL(databaseUrl);
-	upstream.host = `${docker(
-		"inspect",
-		"--format",
-		"{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
-		inject("postgresContainer"),
-	)}:5432`;
-	docker(
-		"run",
-		"--detach",
-		"--rm",
-		"--name",
-		name,
-		"--env",
-		`DATABASE_URL=${upstream}`,
-		"--env",
-		`POOL_MODE=${poolMode}`,
-		"--env",
-		"AUTH_TYPE=scram-sha-256",
-		"--publish",
-		"127.0.0.1::5432",
-		// Like the Postgres container, it ends by itself when teardown never runs.
-		"--entrypoint",
-		"timeout",
-		"edoburu/pgbouncer:v1.26.1-p0",
-		"300",
-		"/entrypoint.sh",
-		"/usr/bin/pgbouncer",
-		"/etc/pgbouncer/pgbouncer.ini",
-	);
-	onTestFinished(() => {
-		docker("rm", "--force", "--volumes", name);
-	});
-	const url = new URL(databaseUrl);
-	url.host = docker("port", name, "5432/tcp").split("\n")[0] ?? "";
-	await until(async () => {
-		try {
-			await query(url.toString(), "SELECT 1");
-			return true;
-		} catch {
-			return false;
-		}
-	});
-	return url.toString();
-};
 
 describe("postgresMigrate", () => {
 	it("applies pending migrations, then finds nothing on a rerun", async () => {
@@ -172,7 +117,7 @@ describe("postgresMigrate", () => {
 		"refuses to run through a connection pooler in %s mode, leaving no lock behind",
 		async (poolMode) => {
 			const databaseUrl = await postgresTestDatabaseCreate();
-			const pooledUrl = await pgbouncerStart(databaseUrl, poolMode);
+			const pooledUrl = await postgresTestPgbouncerStart(databaseUrl, poolMode);
 
 			await expect(
 				postgresMigrate({ databaseUrl: pooledUrl, migrationsFolder }),

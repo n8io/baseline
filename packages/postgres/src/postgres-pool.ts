@@ -4,6 +4,11 @@ import {
 	sharedTimerMaxMs,
 } from "@n8io/baseline-shared";
 import pg from "pg";
+import {
+	type PostgresListener,
+	type PostgresListenHandlers,
+	postgresListenerOpen,
+} from "./postgres-listener-open.ts";
 import { postgresLoggerDefault as logger } from "./postgres-logger-default.ts";
 import {
 	type PostgresVendorOwnedKey,
@@ -51,6 +56,16 @@ export type PostgresPool = PostgresClient &
 		 */
 		destroy(): Promise<void>;
 		end(): Promise<void>;
+		/**
+		 * Calls `onMessage` for each `NOTIFY` on `channel`, on one connection of its own beside the
+		 * pool's `max`, which reconnects by itself. Close the listener before `end()`, which leaves it
+		 * open. Rejects when the first connect fails, or when Postgres delivers nothing to it, as behind
+		 * PgBouncer in transaction mode.
+		 */
+		listen(
+			channel: string,
+			handlers: PostgresListenHandlers,
+		): Promise<PostgresListener>;
 	};
 
 /**
@@ -124,14 +139,13 @@ export const postgresPoolCreate = (
 			value: queryTimeoutMs,
 		});
 	}
-	const pgPool = new pg.Pool({
+	const config = {
 		// Probe an idle connection after 10 s, not the OS default of about 2 hours, so a dead peer shows.
 		keepAlive: true,
 		keepAliveInitialDelayMillis: 10_000,
 		...vendor,
 		connectionString: databaseUrl,
 		connectionTimeoutMillis: connectTimeoutMs,
-		max,
 		// A transaction a caller leaves open holds its locks and a pool slot: Postgres ends it.
 		idle_in_transaction_session_timeout: 30_000,
 		...(queryTimeoutMs === null
@@ -142,7 +156,8 @@ export const postgresPoolCreate = (
 					// The driver's own timer, a second later: it ends a query whose server went away without closing the socket.
 					query_timeout: Math.min(queryTimeoutMs + 1_000, sharedTimerMaxMs),
 				}),
-	});
+	};
+	const pgPool = new pg.Pool({ ...config, max });
 	// pg re-emits idle-client errors on the pool; without a listener Node exits.
 	pgPool.on("error", (error) => {
 		logger().error(
@@ -160,6 +175,25 @@ export const postgresPoolCreate = (
 		open.add(client);
 		client.once("end", () => open.delete(client));
 	});
+	const listeners = new Set<PostgresListener>();
+	const listen = async (
+		channel: string,
+		handlers: PostgresListenHandlers,
+	): Promise<PostgresListener> => {
+		const listener = await postgresListenerOpen({
+			channel,
+			config,
+			handlers,
+			pgPool,
+		});
+		listeners.add(listener);
+		return {
+			close: () => {
+				listeners.delete(listener);
+				return listener.close();
+			},
+		};
+	};
 	const destroy = async (): Promise<void> => {
 		const ended = [...open].map(
 			(client) =>
@@ -175,10 +209,14 @@ export const postgresPoolCreate = (
 				"Postgres pool did not end cleanly; shutdown goes on without waiting for it",
 			);
 		});
-		await Promise.all(ended);
+		await Promise.all([
+			...ended,
+			...[...listeners].map((listener) => listener.close()),
+		]);
 	};
 	return Object.assign(pgPool, {
 		[Symbol.asyncDispose]: () => pgPool.end(),
 		destroy,
+		listen,
 	});
 };

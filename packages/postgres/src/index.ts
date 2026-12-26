@@ -19,6 +19,10 @@ export {
 	postgresKeysetCreate,
 } from "./postgres-keyset.ts";
 export type { PostgresKeysetKind } from "./postgres-keyset-value.ts";
+export type {
+	PostgresListener,
+	PostgresListenHandlers,
+} from "./postgres-listener-open.ts";
 export {
 	type PostgresMigrateOptions,
 	postgresMigrate,

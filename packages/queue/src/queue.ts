@@ -1,6 +1,7 @@
 import { sharedIntegerAssert } from "@n8io/baseline-shared";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
 import { type ConstructorOptions, PgBoss } from "pg-boss";
+import { queueDatabaseCreate } from "./queue-database-create.ts";
 import { queueField } from "./queue-field.ts";
 import { queueInboxPruneStart } from "./queue-inbox.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
@@ -10,7 +11,7 @@ import {
 	queueOrderedBlockedKeysList,
 } from "./queue-ordered.ts";
 import { queueOrderedBlockedKeysWatch } from "./queue-ordered-blocked-keys-watch.ts";
-import type { QueueSql } from "./queue-sql.ts";
+import type { QueuePool } from "./queue-sql.ts";
 import { queueStopOptions } from "./queue-stop-options.ts";
 
 /** The key an Event failed on for good, as `Queue.blockedKeyRetry` and `blockedKeyGiveUp` take it. */
@@ -148,7 +149,7 @@ const queueOwnedKeys: Record<QueueOwnedKey, string> = {
 	schema: queueSetsItself,
 	ssl: queueRunsOnPool,
 	supervise: queueSetsItself,
-	useListenNotify: queueUnsupported,
+	useListenNotify: queueSetsItself,
 	user: queueRunsOnPool,
 };
 
@@ -169,7 +170,7 @@ export type QueueOptions = {
 	 */
 	concurrency?: number | null;
 	/** The pool every query of the queue runs on; the entry point closes it after the queue. */
-	pgPool: QueueSql;
+	pgPool: QueuePool;
 	/**
 	 * `"publisher"` (the Server) only sends: it runs no Consumers, no maintenance, no cron pass and
 	 * no Inbox pruning, and `isAlive()` is always true. `"worker"` runs all of them.
@@ -214,7 +215,7 @@ export const queueCreate = async (options: QueueOptions): Promise<Queue> => {
 	const worker = role === "worker";
 	const boss = new PgBoss({
 		...vendor,
-		db: { executeSql: (text, values) => pgPool.query(text, values) },
+		db: queueDatabaseCreate(pgPool),
 		migrate: false,
 		openTelemetry: {
 			propagateContext: true,
@@ -224,6 +225,7 @@ export const queueCreate = async (options: QueueOptions): Promise<Queue> => {
 		schedule: worker,
 		schema: queueSchema,
 		supervise: worker,
+		useListenNotify: worker && pgPool.listen !== undefined,
 	});
 	// pg-boss reports background failures (a poll, maintenance) as events; unhandled, they would
 	// crash the process.

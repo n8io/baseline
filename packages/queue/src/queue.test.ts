@@ -16,7 +16,8 @@ describe("queueCreate", () => {
 		["connectionString", "the queue runs on pgPool; set it on the pool"],
 		["ssl", "the queue runs on pgPool; set it on the pool"],
 		["createSchema", "it only acts in queueMigrate"],
-		["useListenNotify", "the queue does not support it"],
+		["useListenNotify", "queueCreate sets it itself"],
+		["notifyHeartbeatIntervalMs", "the queue does not support it"],
 	])("refuses vendor.%s: %s", async (key, reason) => {
 		await expect(
 			queueCreate({ pgPool, role: "publisher", vendor: { [key]: undefined } }),

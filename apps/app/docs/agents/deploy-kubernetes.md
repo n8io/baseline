@@ -31,21 +31,22 @@ Pin the app image in `deploy/kubernetes.yaml` as `repo:tag@sha256:<digest>` once
 Every process opens at most `DATABASE_POOL_MAX` Postgres connections (unset: 10 in a Server, 5 in a Worker). The queue shares that pool. A Worker runs at most pool max minus 1 Events and Schedule runs at once, whatever its number of Event handlers, so raise `DATABASE_POOL_MAX` on Workers to run more per pod. A connection that takes longer than `DATABASE_CONNECT_TIMEOUT_MS` (unset: 3000) to open fails the call that asked for it; raise it where a busy Postgres answers slowly.
 
 ```
-(Server pods + surge) x Server max + (Worker pods + surge) x Worker max + 5
+(Server pods + surge) x Server max + (Worker pods + surge) x (Worker max + 1) + 5
     <= max_connections - superuser_reserved_connections
 ```
 
-The 5 are for migrate (at most 2 at a time) and people. Surge pods count: old and new pods overlap in a rollout. A pod that is shutting down keeps its connections for up to 25 s more, so leave some headroom.
+A Worker's extra 1 is the connection on which Postgres tells it about new jobs. The 5 are for migrate (at most 2 at a time) and people. Surge pods count: old and new pods overlap in a rollout. A pod that is shutting down keeps its connections for up to 25 s more, so leave some headroom.
 
 Worked example, 12 pods: 8 Servers and 4 Workers, `maxSurge: 25%` (2 and 1 more), Postgres at `max_connections=100` with 3 reserved, so 97.
 
-- Defaults: 10 x 10 + 5 x 5 + 5 = 130. Too many: Postgres refuses connections.
-- `DATABASE_POOL_MAX=6` on Servers and `4` on Workers: 10 x 6 + 5 x 4 + 5 = 85. Fits. Each Worker then runs 3 at once.
+- Defaults: 10 x 10 + 5 x 6 + 5 = 135. Too many: Postgres refuses connections.
+- `DATABASE_POOL_MAX=6` on Servers and `4` on Workers: 10 x 6 + 5 x 5 + 5 = 90. Fits. Each Worker then runs 3 at once.
 - More pods or bigger pools than that: raise `max_connections`, or put PgBouncer in front.
 
 ## PgBouncer
 
 - Runtime goes through PgBouncer in transaction mode: requests, Events, Schedules and transactions use nothing a session must keep. That was measured once with Workers and a publisher; no test in the repo covers it. The formula above then counts against PgBouncer's `max_client_conn`, and its `default_pool_size` (one database, one user) plus the 5 must fit under `max_connections`.
+- Behind it a Worker cannot be told about new jobs: it logs one warning at boot and asks for work every 2 s for each Event handler and Schedule. With many of those, give the Workers a `DATABASE_URL` that reaches Postgres itself: they then listen and ask every 30 s. Their connections count against `max_connections` directly.
 - Settings a prod-like compose run used (one database and one user, Servers and Workers sized by the formula above):
 
   ```
