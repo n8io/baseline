@@ -12,6 +12,9 @@ import {
 } from "@n8io/baseline-http";
 import { loggerCreate } from "@n8io/baseline-logger";
 
+import type { BrowserClient } from "./browser-clients.ts";
+import type { featureFlagsOpenSettingsGet } from "./feature-flags-open.ts";
+
 const logger = loggerCreate();
 
 // What a response carries back to the browser: not the length or encoding fetch already undid.
@@ -119,3 +122,15 @@ export const featureFlagsProxyRoutesCreate = ({
 	});
 	return router;
 };
+
+// The page's client with the route that answers it, from featureFlagsOpenSettingsGet.
+export const featureFlagsProxyRoutesGet = ({
+	proxy,
+	...settings
+}: ReturnType<typeof featureFlagsOpenSettingsGet>): BrowserClient => ({
+	...settings,
+	route: proxy && {
+		path: proxy.path,
+		routerCreate: () => featureFlagsProxyRoutesCreate(proxy),
+	},
+});

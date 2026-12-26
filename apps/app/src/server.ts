@@ -36,19 +36,22 @@ import {
 } from "#authn";
 import { fooScopes } from "#contexts/foo/index.ts";
 import { ENV, envLocal } from "#env";
-import { analyticsClientSettingsContext } from "#ui/analytics-client-settings-context.ts";
+import { browserClientsContext } from "#ui/browser-clients-context.ts";
 import { uiLoadContextCreate } from "#ui/context.ts";
-import { featureFlagsClientSettingsContext } from "#ui/feature-flags-client-settings-context.ts";
 import { serverDevCloseCreate } from "#ui/server-dev-close.ts";
 import packageJson from "../package.json" with { type: "json" };
 import { actorFromClaims } from "./actor-from-claims.ts";
 import { analyticsOpenSettingsGet } from "./analytics-open.ts";
 import { apiPathsDocs, apiPathsOpenapi } from "./api-paths.ts";
 import { apiReferenceRoutesCreate } from "./api-reference.ts";
+import { bodyNative } from "./body-native.ts";
+import type { BrowserClients } from "./browser-clients.ts";
 import { connectionsBootOpen } from "./connections.ts";
 import { type ContextMounts, contextsCreate } from "./contexts.ts";
+import { errorTrackingOpenRelayGet } from "./error-tracking-open.ts";
+import { errorTrackingRelayRoutesGet } from "./error-tracking-relay-routes.ts";
 import { featureFlagsOpenSettingsGet } from "./feature-flags-open.ts";
-import { featureFlagsProxyRoutesCreate } from "./feature-flags-proxy-routes.ts";
+import { featureFlagsProxyRoutesGet } from "./feature-flags-proxy-routes.ts";
 import {
 	mcpOpenAuthnOptionsCreate,
 	mcpOpenRoutesCreate,
@@ -56,9 +59,7 @@ import {
 	mcpOpenScopesCreate,
 } from "./mcp-open.ts";
 import { type RateLimits, rateLimitOpen } from "./rate-limit-open.ts";
-// piece-start: redis
 import { rateLimitStoreRedisCreate } from "./rate-limit-store-redis.ts";
-// piece-end: redis
 import { seedsRun } from "./seed.ts";
 
 const logger = loggerCreate();
@@ -67,58 +68,28 @@ const logger = loggerCreate();
 // OpenAPI document.
 const appCreate = ({
 	authn,
+	browserClients,
 	mounts,
 	rateLimits,
 }: {
 	authn: Awaited<ReturnType<typeof authnCreate>>;
+	browserClients: BrowserClients;
 	mounts: ContextMounts[];
 	rateLimits: RateLimits;
 }) => {
 	const app = httpRouterCreate();
+	const clients = Object.values(browserClients);
 	app.use(httpRouteName);
 	app.onError(httpErrorHandle);
 	app.use(
 		httpSecureHeadersCreate({
-			connectSrc: [
-				// piece-start: analytics
-				// The origins the browser's analytics client sends to directly, none without a client.
-				...analyticsOpenSettingsGet({ env: ENV }).origins,
-				// piece-end: analytics
-				// piece-start: feature-flags
-				// The origins the browser's flag client reaches beyond this one.
-				...featureFlagsOpenSettingsGet({ env: ENV }).origins,
-				// piece-end: feature-flags
-			],
-			// piece-start: feature-flags
-			// What the browser's flag client needs to run, such as WebAssembly.
-			scriptSrc: featureFlagsOpenSettingsGet({ env: ENV }).scriptSrc,
-			// piece-end: feature-flags
+			connectSrc: clients.flatMap(({ origins }) => origins ?? []),
+			scriptSrc: clients.flatMap(({ scriptSrc }) => scriptSrc ?? []),
 		}),
 	);
 	// Sign-in, callback and refresh answer 429 past the limit per client IP, before they do any work.
 	app.use("/auth/*", rateLimits.auth);
-	// bodyLimit reads a body with no Content-Length (a DELETE with no body, a chunked POST) and copies
-	// the request with `new Request(raw, init)`. The Node adapter's request is not a native Request, so
-	// that copy throws ERR_INVALID_URL: give bodyLimit a native one (n8io/baseline#485). Drop this once
-	// hono's bodyLimit or the Node adapter can copy the adapter's request.
-	app.use("*", async (c, next) => {
-		const { body, headers, method, signal, url } = c.req.raw;
-		if (
-			body &&
-			(!headers.has("content-length") || headers.has("transfer-encoding"))
-		) {
-			const init: RequestInit & { duplex: "half" } = {
-				body,
-				duplex: "half",
-				headers,
-				method,
-				signal,
-			};
-			// mutates: Hono has no other way to give later handlers the replayed body
-			c.req.raw = new Request(url, init);
-		}
-		await next();
-	});
+	app.use("*", bodyNative);
 	// A body over the limit throws a 413 that httpErrorHandle answers as PayloadTooLarge: 1 MB on the
 	// API, 5 MB on every other route (a page's form post).
 	app.use("/api/*", bodyLimit({ maxSize: 1024 * 1024 }));
@@ -153,11 +124,9 @@ const appCreate = ({
 		),
 	);
 	app.route("/auth", authnServerRoutesCreate(authn));
-	// piece-start: feature-flags
-	const flagsProxy = featureFlagsOpenSettingsGet({ env: ENV }).proxy;
-	if (flagsProxy)
-		app.route(flagsProxy.path, featureFlagsProxyRoutesCreate(flagsProxy));
-	// piece-end: feature-flags
+	for (const { route } of clients) {
+		if (route) app.route(route.path, route.routerCreate(rateLimits));
+	}
 	for (const { path, router } of mounts.flatMap((m) => m.routes)) {
 		app.route(path, router);
 	}
@@ -263,7 +232,22 @@ const serverCreate = async () => {
 				: rateLimitStoreRedisCreate({ prefix, redis: connections.redis }),
 		// piece-end: redis
 	});
-	const app = appCreate({ authn, mounts, rateLimits });
+	const browserClients: BrowserClients = {
+		// piece-start: analytics
+		analytics: analyticsOpenSettingsGet({ env: ENV }),
+		// piece-end: analytics
+		// piece-start: error-tracking
+		errorTracking: errorTrackingRelayRoutesGet(
+			errorTrackingOpenRelayGet({ env: ENV }),
+		),
+		// piece-end: error-tracking
+		// piece-start: feature-flags
+		featureFlags: featureFlagsProxyRoutesGet(
+			featureFlagsOpenSettingsGet({ env: ENV }),
+		),
+		// piece-end: feature-flags
+	};
+	const app = appCreate({ authn, browserClients, mounts, rateLimits });
 	// piece-start: mcp
 	// The MCP beside the API, with its own audience: a token for one is refused at the other. It
 	// reads the OpenAPI document through this app and calls the contexts' routes in process.
@@ -302,6 +286,7 @@ const serverCreate = async () => {
 	// piece-end: mcp
 	return {
 		app,
+		browserClients,
 		health,
 		// wiring: contexts-start
 		contexts,
@@ -340,6 +325,7 @@ const serverStart = async () => {
 	const booted = await serverCreate();
 	const {
 		app,
+		browserClients,
 		health,
 		// wiring: contexts-start
 		contexts,
@@ -371,18 +357,7 @@ const serverStart = async () => {
 				contexts,
 				// wiring: contexts-end
 			);
-			// piece-start: analytics
-			loadContext.set(
-				analyticsClientSettingsContext,
-				analyticsOpenSettingsGet({ env: ENV }).client,
-			);
-			// piece-end: analytics
-			// piece-start: feature-flags
-			loadContext.set(
-				featureFlagsClientSettingsContext,
-				featureFlagsOpenSettingsGet({ env: ENV }).client,
-			);
-			// piece-end: feature-flags
+			loadContext.set(browserClientsContext, browserClients);
 			return loadContext;
 		},
 		listeningListener: serverListening,

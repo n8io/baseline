@@ -15,13 +15,13 @@ import {
 import type { Route } from "./+types/root.ts";
 import { AnalyticsBrowser } from "./analytics-browser.tsx";
 import { analyticsClientConfigGet } from "./analytics-client-config.ts";
-import { analyticsClientSettingsContext } from "./analytics-client-settings-context.ts";
 import appCss from "./app.css?url";
 import { assetReloadListen } from "./asset-reload-listen.ts";
+import { browserClientsContext } from "./browser-clients-context.ts";
 import { PageTitle } from "./components/page.tsx";
 import { CspNonce } from "./csp-nonce.ts";
+import { ErrorTrackingPathMeta } from "./error-tracking-path-meta.tsx";
 import { featureFlagsClientConfigGet } from "./feature-flags-client-config.ts";
-import { featureFlagsClientSettingsContext } from "./feature-flags-client-settings-context.ts";
 import { FeatureFlagsConfigScript } from "./feature-flags-config-script.tsx";
 
 export const links: Route.LinksFunction = () => [
@@ -34,13 +34,17 @@ export const loader = ({ context }: Route.LoaderArgs) => ({
 	// piece-start: analytics
 	analytics: analyticsClientConfigGet({
 		actor: context.get(actorContext),
-		settings: context.get(analyticsClientSettingsContext),
+		settings: context.get(browserClientsContext)["analytics"]?.client,
 	}),
 	// piece-end: analytics
+	// piece-start: error-tracking
+	errorTrackingPath: context.get(browserClientsContext)["errorTracking"]
+		?.client?.["path"],
+	// piece-end: error-tracking
 	// piece-start: feature-flags
 	featureFlags: featureFlagsClientConfigGet({
 		actor: context.get(actorContext),
-		settings: context.get(featureFlagsClientSettingsContext),
+		settings: context.get(browserClientsContext)["featureFlags"]?.client,
 	}),
 	// piece-end: feature-flags
 });
@@ -61,6 +65,11 @@ export const Layout = ({ children }: { children: ReactNode }) => (
 				nonce={use(CspNonce)}
 				suppressHydrationWarning
 			/>
+			{
+				// piece-start: error-tracking
+				<ErrorTrackingPathMeta />
+				// piece-end: error-tracking
+			}
 			{
 				// piece-start: feature-flags
 				<FeatureFlagsConfigScript />
