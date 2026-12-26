@@ -1,0 +1,557 @@
+diff --git a/src/contexts/school/adapters/inbound/quiz-routes.ts b/src/contexts/school/adapters/inbound/quiz-routes.ts
+index 95c2d65..1030038 100644
+--- a/src/contexts/school/adapters/inbound/quiz-routes.ts
++++ b/src/contexts/school/adapters/inbound/quiz-routes.ts
+@@ -1,87 +1,91 @@
+ import { createRoute, z } from "@hono/zod-openapi";
+ import { authnServerActorRequire } from "@n8io/baseline-authn-server";
+ import {
+ 	type HttpErrorStatus,
+ 	httpErrorResponsesCreate,
+ 	httpRouterCreate,
+ } from "@n8io/baseline-http";
+ import type { SchoolUseCases } from "../../application/school-use-cases.ts";
+ import type { QuizError } from "../../domain/errors.ts";
+-import { Quiz, QuizListInput } from "../../domain/quiz.ts";
++import { Quiz, QuizCreateInput, QuizListInput } from "../../domain/quiz.ts";
+ import { quizErrorStatus } from "../../quiz-error-status.ts";
+ import {
+ 	quizHttpCreatedCreate,
+ 	quizHttpErrorAnswer,
+ 	quizHttpEtagCreate,
+ 	quizHttpEtagResponseCreate,
+ 	quizHttpIfMatchIsMet,
+ 	quizHttpIfMatchParse,
+ 	quizHttpIfMatchSchema,
+ 	quizHttpJsonCreate,
+ 	quizHttpLocationCreate,
+ } from "./quiz-http.ts";
+ 
+ // The route table is the API's view of the context's statuses; it fails type-checking if the two disagree.
+ quizErrorStatus satisfies HttpErrorStatus<QuizError>;
+ 
+ // The API's own schemas: Model schemas carry no OpenAPI metadata. Dates go out as RFC 3339 UTC strings.
+ const QuizResponse = z
+ 	.object({
+ 		id: Quiz.shape.id,
+ 		title: z.string(),
+ 		dueOn: z.iso.date(),
++		questions: z.array(z.object({ prompt: z.string(), answer: z.string() })),
+ 		createdBy: z.string(),
+ 		createdAt: z.iso.datetime(),
+ 		updatedAt: z.iso.datetime(),
+ 		archivedAt: z.iso.datetime().nullable(),
+ 	})
+ 	.openapi("QuizResponse");
+ 
+ const QuizListResponse = z
+ 	.object({
+ 		items: z.array(QuizResponse),
+ 		nextCursor: z.string().nullable(),
+ 		total: z.number().int().optional(),
+ 	})
+ 	.openapi("QuizListResponse");
+ 
+ const QuizCreateBody = z
+ 	.strictObject({
+ 		title: Quiz.shape.title,
+ 		dueOn: Quiz.shape.dueOn,
++		questions: QuizCreateInput.shape.questions,
+ 	})
+ 	.openapi("QuizCreateBody");
+ 
+ // A merge patch (RFC 7396, ADR 0014): every field is optional, a field left out stays, and `null`
+ // clears a nullable field.
+ const QuizUpdateBody = z
+ 	.strictObject({
+ 		title: Quiz.shape.title.optional(),
+ 		dueOn: Quiz.shape.dueOn.optional(),
++		questions: Quiz.shape.questions.optional(),
+ 	})
+ 	.openapi("QuizUpdateBody");
+ 
+ // A read that takes input is a QUERY (RFC 10008; docs/agents/api.md): the input is a JSON body, so
+ // each field arrives as its own type and nothing is coerced from text.
+ const QuizListBody = z
+ 	.strictObject(QuizListInput.shape)
+ 	.openapi("QuizListBody");
+ 
+ const QuizParams = z.object({ quizId: Quiz.shape.id });
+ 
+ const quizResponse = (quiz: Quiz): z.infer<typeof QuizResponse> => ({
+ 	id: quiz.id,
+ 	title: quiz.title,
+ 	dueOn: quiz.dueOn,
++	questions: [...quiz.questions],
+ 	createdBy: quiz.createdBy,
+ 	createdAt: quiz.createdAt.toISOString(),
+ 	updatedAt: quiz.updatedAt.toISOString(),
+ 	archivedAt: quiz.archivedAt?.toISOString() ?? null,
+ });
+ 
+ // The ETag header of a response that shows this quiz.
+ const quizEtagHeader = (quiz: Quiz): { ETag: string } => ({
+ 	ETag: quizHttpEtagCreate(quizResponse(quiz)),
+ });
+ 
+ // The If-Match header as a Use case precondition on the locked quiz: it holds for the ETag of the
+diff --git a/src/contexts/school/adapters/outbound/quiz-repository.contract.ts b/src/contexts/school/adapters/outbound/quiz-repository.contract.ts
+index 7191fa1..57eb0bd 100644
+--- a/src/contexts/school/adapters/outbound/quiz-repository.contract.ts
++++ b/src/contexts/school/adapters/outbound/quiz-repository.contract.ts
+@@ -140,24 +140,44 @@ export const quizRepositoryContract = (
+ 				quizRepository.update(changed),
+ 			),
+ 		).toEqual(ok(changed));
+ 		expect(await ports.quizReadRepository.findById(quiz.id)).toEqual(changed);
+ 		expect(
+ 			await ports.schoolTransaction(({ quizRepository }) =>
+ 				quizRepository.delete(quiz.id),
+ 			),
+ 		).toEqual(ok(undefined));
+ 		expect(await ports.quizReadRepository.findById(quiz.id)).toBeUndefined();
+ 	});
+ 
++	it("replaces a quiz's questions on update, in order", async () => {
++		const ports = await create();
++		const [first, second] = [
++			{ prompt: "2 + 2?", answer: "4" },
++			{ prompt: "3 + 3?", answer: "6" },
++		];
++		const quiz = quizBuild({ questions: [first, second] });
++		const other = quizBuild({ questions: [second] });
++		await insert(ports, quiz);
++		await insert(ports, other);
++		for (const questions of [[second, first], [first], []]) {
++			const changed = { ...quiz, questions };
++			await ports.schoolTransaction(({ quizRepository }) =>
++				quizRepository.update(changed),
++			);
++			expect(await ports.quizReadRepository.findById(quiz.id)).toEqual(changed);
++		}
++		expect(await ports.quizReadRepository.findById(other.id)).toEqual(other);
++	});
++
+ 	describe("missing rows", () => {
+ 		it("reads a quiz for update like findById", async () => {
+ 			const ports = await create();
+ 			const quiz = quizBuild();
+ 			await insert(ports, quiz);
+ 			expect(
+ 				await ports.schoolTransaction(async ({ quizRepository }) =>
+ 					ok([
+ 						await quizRepository.findByIdForUpdate(quiz.id),
+ 						await quizRepository.findByIdForUpdate(idCreate("quiz")),
+ 					]),
+ 				),
+diff --git a/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts b/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
+index bad796d..c22e9af 100644
+--- a/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
++++ b/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
+@@ -1,44 +1,74 @@
++import type { Id } from "@n8io/baseline-id";
+ import {
+ 	type PostgresDatabase,
+ 	postgresKeysetCreate,
+ } from "@n8io/baseline-postgres";
+ import { err, ok } from "@n8io/baseline-result";
+-import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
++import {
++	and,
++	count,
++	eq,
++	getTableColumns,
++	isNotNull,
++	isNull,
++	sql,
++} from "drizzle-orm";
+ import type { AnyPgColumn } from "drizzle-orm/pg-core";
+ import {
+ 	type CursorKind,
+ 	cursorDecode,
+ 	cursorEncode,
+ } from "../../../../cursor.ts";
+ import { sortListParse } from "../../../../sort-list.ts";
+ import { QuizNotFoundError } from "../../domain/errors.ts";
+ import {
+ 	type Quiz,
++	type QuizQuestion,
+ 	type QuizSortField,
+ 	quizSortFields,
+ } from "../../domain/quiz.ts";
+ import type { QuizRepository } from "../../domain/repositories.ts";
+-import { quiz } from "./quiz-table.ts";
++import { quiz, quizQuestion } from "./quiz-table.ts";
+ 
+ // A nested Drizzle transaction is a compile error: schoolTransaction owns the transaction.
+ type QuizDatabase = Omit<PostgresDatabase, "transaction">;
+ 
+-const quizFromRow = (row: typeof quiz.$inferSelect): Quiz => ({
++// A quiz row with its questions, read in one statement, so a write between two reads cannot pair
++// an old quiz with new questions. A list costs one query, not one per quiz.
++const quizColumns = {
++	...getTableColumns(quiz),
++	questions: sql<QuizQuestion[]>`(
++		select coalesce(
++			json_agg(
++				json_build_object('prompt', ${quizQuestion.prompt}, 'answer', ${quizQuestion.answer})
++				order by ${quizQuestion.position}
++			),
++			'[]'
++		)
++		from ${quizQuestion}
++		where ${eq(quizQuestion.quizId, quiz.id)}
++	)`,
++};
++
++const quizFromRow = (
++	row: typeof quiz.$inferSelect & Pick<Quiz, "questions">,
++): Quiz => ({
+ 	archivedAt: row.archivedAt,
+ 	createdAt: row.createdAt,
+ 	createdBy: row.createdBy,
+ 	id: row.id,
+ 	title: row.title,
+ 	dueOn: row.dueOn,
++	questions: row.questions,
+ 	updatedAt: row.updatedAt,
+ });
+ 
+ // What a sort field is in Postgres: its column, how it compares, and where a row holds the value
+ // its cursor carries. The one place a sort field becomes SQL: a sort is looked up here, never
+ // written into a query.
+ const quizSortColumns: Record<
+ 	QuizSortField,
+ 	{
+ 		column: AnyPgColumn;
+ 		kind: CursorKind;
+ 		value: (quiz: Quiz) => number | string;
+@@ -47,50 +77,73 @@ const quizSortColumns: Record<
+ 	createdAt: {
+ 		column: quiz.createdAt,
+ 		kind: "date",
+ 		value: (row) => row.createdAt.toISOString(),
+ 	},
+ 	updatedAt: {
+ 		column: quiz.updatedAt,
+ 		kind: "date",
+ 		value: (row) => row.updatedAt.toISOString(),
+ 	},
+ };
+ 
++const quizFind = async (
++	db: QuizDatabase,
++	id: Id<"quiz">,
++): Promise<Quiz | undefined> => {
++	const [row] = await db.select(quizColumns).from(quiz).where(eq(quiz.id, id));
++	return row && quizFromRow(row);
++};
++
++const quizQuestionsInsert = async (
++	db: QuizDatabase,
++	{ id, questions }: Quiz,
++): Promise<void> => {
++	// Drizzle throws on an insert of no rows.
++	if (questions.length === 0) return;
++	await db.insert(quizQuestion).values(
++		questions.map((question, position) => ({
++			...question,
++			position,
++			quizId: id,
++		})),
++	);
++};
++
+ export const quizRepositoryPostgresCreate = (
+ 	db: QuizDatabase,
+ ): QuizRepository => ({
+ 	delete: async (id) => {
+ 		const deleted = await db
+ 			.delete(quiz)
+ 			.where(eq(quiz.id, id))
+ 			.returning({ id: quiz.id });
+ 		return deleted.length > 0 ? ok(undefined) : err(new QuizNotFoundError(id));
+ 	},
+-	findById: async (id) => {
+-		const [row] = await db.select().from(quiz).where(eq(quiz.id, id));
+-		return row && quizFromRow(row);
+-	},
++	findById: async (id) => quizFind(db, id),
+ 	findByIdForUpdate: async (id) => {
+-		const [row] = await db
+-			.select()
++		// Lock first, then read: a statement that waited on the lock still sees the questions as
++		// they were before the wait.
++		await db
++			.select({ id: quiz.id })
+ 			.from(quiz)
+ 			.where(eq(quiz.id, id))
+ 			.for("update");
+-		return row && quizFromRow(row);
++		return quizFind(db, id);
+ 	},
+ 	insert: async (value) => {
+ 		const [row] = await db.insert(quiz).values(value).returning();
+ 		if (!row) throw new Error(`Quiz ${value.id} was not inserted`);
+-		return ok(quizFromRow(row));
++		await quizQuestionsInsert(db, value);
++		return ok(quizFromRow({ ...row, questions: value.questions }));
+ 	},
+ 	list: async (input) => {
+ 		const sorts = input.sort.map((value) => {
+ 			const { descending, field } = sortListParse(value, quizSortFields);
+ 			return { ...quizSortColumns[field], descending };
+ 		});
+ 		const kinds = sorts.map(({ kind }) => kind);
+ 		const matching = and(
+ 			input.archived ? isNotNull(quiz.archivedAt) : isNull(quiz.archivedAt),
+ 			input.createdBy === null
+ 				? undefined
+ 				: eq(quiz.createdBy, input.createdBy),
+@@ -106,25 +159,25 @@ export const quizRepositoryPostgresCreate = (
+ 			: null;
+ 		const keyset = postgresKeysetCreate({
+ 			after,
+ 			idColumn: quiz.id,
+ 			sorts: sorts.map(({ column, descending, kind }) => ({
+ 				column,
+ 				descending,
+ 				kind,
+ 			})),
+ 		});
+ 
+ 		const rows = await db
+-			.select()
++			.select(quizColumns)
+ 			.from(quiz)
+ 			.where(and(matching, keyset.where))
+ 			.orderBy(...keyset.orderBy)
+ 			.limit(input.limit + 1);
+ 		const page = rows.slice(0, input.limit).map(quizFromRow);
+ 		const last = page.at(-1);
+ 		const nextCursor =
+ 			rows.length > input.limit && last
+ 				? cursorEncode({
+ 						id: last.id,
+ 						kinds,
+ 						sort: input.sort,
+@@ -137,15 +190,17 @@ export const quizRepositoryPostgresCreate = (
+ 			.from(quiz)
+ 			.where(matching);
+ 		return { items: page, nextCursor, total: counted?.total ?? 0 };
+ 	},
+ 	update: async (value) => {
+ 		const [row] = await db
+ 			.update(quiz)
+ 			.set(value)
+ 			.where(eq(quiz.id, value.id))
+ 			.returning();
+ 		// Deleted since it was read.
+ 		if (!row) return err(new QuizNotFoundError(value.id));
+-		return ok(quizFromRow(row));
++		await db.delete(quizQuestion).where(eq(quizQuestion.quizId, value.id));
++		await quizQuestionsInsert(db, value);
++		return ok(quizFromRow({ ...row, questions: value.questions }));
+ 	},
+ });
+diff --git a/src/contexts/school/adapters/outbound/quiz-table.ts b/src/contexts/school/adapters/outbound/quiz-table.ts
+index 1f8fd37..242d1b0 100644
+--- a/src/contexts/school/adapters/outbound/quiz-table.ts
++++ b/src/contexts/school/adapters/outbound/quiz-table.ts
+@@ -1,24 +1,47 @@
+ import { postgresIdColumnCreate } from "@n8io/baseline-postgres";
+-import { date, index, pgSchema, text, timestamp } from "drizzle-orm/pg-core";
++import {
++	date,
++	index,
++	integer,
++	pgSchema,
++	primaryKey,
++	text,
++	timestamp,
++} from "drizzle-orm/pg-core";
+ 
+ export const quizSchema = pgSchema("school");
+ 
+ export const quiz = quizSchema.table(
+ 	"quiz",
+ 	{
+ 		id: postgresIdColumnCreate("quiz")().primaryKey(),
+ 		title: text().notNull(),
+ 		dueOn: date("due_on").notNull(),
+ 		createdBy: text("created_by").notNull(),
+ 		createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+ 		updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+ 		archivedAt: timestamp("archived_at", { withTimezone: true }),
+ 	},
+ 	(t) => [
+ 		// One per sort, ending in the id the keyset breaks ties with, so a sorted page reads an index.
+ 		index("quiz_created_at_id_idx").on(t.createdAt, t.id),
+ 		index("quiz_updated_at_id_idx").on(t.updatedAt, t.id),
+ 		// One owner's quizs, which quizList reads for an Actor that holds no scope.
+ 		index("quiz_created_by_idx").on(t.createdBy),
+ 	],
+ );
++
++// One row per question. The primary key keeps a quiz's places unique and is the index its rows are
++// read by. Only quizRepository reads or writes this table.
++export const quizQuestion = quizSchema.table(
++	"quiz_question",
++	{
++		quizId: postgresIdColumnCreate("quiz")("quiz_id")
++			.notNull()
++			.references(() => quiz.id, { onDelete: "cascade" }),
++		position: integer().notNull(),
++		prompt: text().notNull(),
++		answer: text().notNull(),
++	},
++	(t) => [primaryKey({ columns: [t.quizId, t.position] })],
++);
+diff --git a/src/contexts/school/domain/quiz.ts b/src/contexts/school/domain/quiz.ts
+index 9b8f68f..d99160a 100644
+--- a/src/contexts/school/domain/quiz.ts
++++ b/src/contexts/school/domain/quiz.ts
+@@ -1,50 +1,63 @@
+ import type { Actor } from "@n8io/baseline-authn";
+ import type { Id } from "@n8io/baseline-id";
+ import { err, ok, type Result } from "@n8io/baseline-result";
+ import { z } from "zod";
+ import { cursorSchema } from "../../../cursor-schema.ts";
+ import { idSchemaCreate } from "../../../id-schema.ts";
+ import { sortListSchemaCreate } from "../../../sort-list.ts";
+ import { textSchema } from "../../../text-schema.ts";
+ import { QuizForbiddenError } from "./errors.ts";
+ 
++export const quizQuestionsMax = 50;
++
++// A question has no id: it is one row of its quiz's list, known by its place in it.
++export const QuizQuestion = z.object({
++	prompt: textSchema.trim().min(1).max(500),
++	answer: textSchema.trim().min(1).max(500),
++});
++export type QuizQuestion = Readonly<z.infer<typeof QuizQuestion>>;
++
+ // Schema casing: a schema that doubles as its type is PascalCase (Quiz, QuizCreateInput, and the
+ // API's QuizResponse). A Domain event schema is camelCase (quizCreated) beside its PascalCase type.
+ export const Quiz = z.object({
+ 	id: idSchemaCreate("quiz"),
+ 	title: textSchema.trim().min(1).max(100),
+ 	dueOn: z.iso.date(),
++	// In the order they are asked.
++	questions: z.array(QuizQuestion).max(quizQuestionsMax).readonly(),
+ 	// The creating Actor's id.
+ 	createdBy: textSchema,
+ 	createdAt: z.date(),
+ 	updatedAt: z.date(),
+ 	archivedAt: z.date().nullable(),
+ });
+ export type Quiz = Readonly<z.infer<typeof Quiz>>;
+ 
+ export const QuizCreateInput = Quiz.pick({
+ 	title: true,
+ 	dueOn: true,
+-});
++}).extend({ questions: Quiz.shape.questions.default([]) });
+ export type QuizCreateInput = Readonly<z.infer<typeof QuizCreateInput>>;
+ 
+ export const QuizGetInput = z.object({ quizId: idSchemaCreate("quiz") });
+ export type QuizGetInput = Readonly<z.infer<typeof QuizGetInput>>;
+ 
+ export const QuizUpdateInput = z.object({
+ 	quizId: idSchemaCreate("quiz"),
+ 	// A merge patch (RFC 7396): a field left out stays.
+ 	title: Quiz.shape.title.optional(),
+ 	dueOn: Quiz.shape.dueOn.optional(),
++	// The whole list: a merge patch replaces an array, it never edits one entry.
++	questions: Quiz.shape.questions.optional(),
+ });
+ export type QuizUpdateInput = Readonly<z.infer<typeof QuizUpdateInput>>;
+ 
+ // A condition on the quiz as it stands when the write runs, such as an If-Match header (RFC 9110
+ // 13.1.1) the API turns into a test of the quiz's ETag. A Use case checks it on the quiz it locked,
+ // inside its transaction, so a concurrent write cannot slip in between; false is
+ // QuizPreconditionFailedError. Left out, the write is unconditional. Not part of the input schemas:
+ // a function, so only code, never a request body, supplies it.
+ export type QuizPrecondition = (quiz: Quiz) => boolean;
+ export type QuizPreconditionInput = {
+ 	readonly precondition?: QuizPrecondition | null;
+ };
+@@ -103,24 +116,25 @@ export const quizNew = ({
+ 	id,
+ 	input,
+ 	now,
+ }: {
+ 	actor: Actor;
+ 	id: Id<"quiz">;
+ 	input: QuizCreateInput;
+ 	now: Date;
+ }): Quiz => ({
+ 	id,
+ 	title: input.title,
+ 	dueOn: input.dueOn,
++	questions: input.questions,
+ 	createdBy: actor.id,
+ 	createdAt: now,
+ 	updatedAt: now,
+ 	archivedAt: null,
+ });
+ 
+ // Scopes an Actor may hold over other people's quizs: the one place their strings are spelled.
+ export const quizScope = {
+ 	delete: "quiz:delete",
+ 	read: "quiz:read",
+ 	update: "quiz:update",
+ } as const;
+@@ -153,24 +167,25 @@ export const quizChange = (
+ 	quiz: Quiz,
+ 	{
+ 		actor,
+ 		change,
+ 		now,
+ 	}: { actor: Actor; change: Omit<QuizUpdateInput, "quizId">; now: Date },
+ ): Result<Quiz, QuizForbiddenError> =>
+ 	quizCanUpdate(quiz, actor)
+ 		? ok({
+ 				...quiz,
+ 				title: change.title ?? quiz.title,
+ 				dueOn: change.dueOn ?? quiz.dueOn,
++				questions: change.questions ?? quiz.questions,
+ 				updatedAt: now,
+ 			})
+ 		: err(new QuizForbiddenError(quiz.id));
+ 
+ // piece-start: queue
+ export const quizCreated = z.object({ quizId: idSchemaCreate("quiz") });
+ export type QuizCreated = Readonly<z.infer<typeof quizCreated>>;
+ 
+ // A change to a quiz that is not its creation or deletion: a changed field or an archive.
+ export const quizUpdated = z.object({ quizId: idSchemaCreate("quiz") });
+ export type QuizUpdated = Readonly<z.infer<typeof quizUpdated>>;
+ 
+diff --git a/src/contexts/school/testing/quiz-input.ts b/src/contexts/school/testing/quiz-input.ts
+index 2f0e91f..8167306 100644
+--- a/src/contexts/school/testing/quiz-input.ts
++++ b/src/contexts/school/testing/quiz-input.ts
+@@ -1,18 +1,22 @@
+ import type { QuizCreateInput } from "../domain/quiz.ts";
+ 
+ // Valid input for tests that need a quiz but do not care what it holds. The nth differs from the one
+ // before it in every field.
+ export const quizInputNth = (n: number): QuizCreateInput => ({
+ 	title: `title ${n}`,
+ 	dueOn: new Date(Date.UTC(2026, 0, n + 1)).toISOString().slice(0, 10),
++	questions: [
++		{ prompt: `prompt ${n}`, answer: `answer ${n}` },
++		{ prompt: `prompt ${n + 1}`, answer: `answer ${n + 1}` },
++	],
+ });
+ export const quizInput = quizInputNth(1);
+ export const quizInputOther = quizInputNth(2);
+ 
+ // The same input as the page's form posts it.
+ export const quizInputForm = (
+ 	input: QuizCreateInput,
+ ): Record<string, string> => ({
+ 	title: input.title,
+ 	dueOn: input.dueOn,
+ });

@@ -16,6 +16,11 @@ import {
 	filesWrite,
 	templateFilesRender,
 } from "../apps/app/scripts/template-render-tree.ts";
+import {
+	docBlocksFormatDrop,
+	docBlocksPatchedRead,
+	docBlocksRead,
+} from "./doc-blocks-read.ts";
 
 // apps/app/docs/agents/acl.md quotes the render test's invoice-line context. Each ts block
 // starts with `// <path>` and must appear in that file: in the second-context fixture's files when
@@ -25,26 +30,6 @@ import {
 // trailing commas are ignored: Biome reformats both the quoted block and the generated code.
 const doc = new URL("../apps/app/docs/agents/acl.md", import.meta.url);
 const fixture = new URL("render/second-context/", import.meta.url);
-
-// The new side of each hunk wiring.patch makes to path, hunks apart.
-const patchedRead = (path: string): string[] => {
-	const patch = readFileSync(new URL("wiring.patch", fixture), "utf8");
-	const hunks: string[] = [];
-	let inFile = false;
-	for (const line of patch.split("\n")) {
-		if (line.startsWith("diff --git ")) {
-			inFile = line === `diff --git a/${path} b/${path}`;
-		} else if (inFile && line.startsWith("@@")) {
-			hunks.push("");
-		} else if (inFile && hunks.length > 0 && /^[ +]/.test(line)) {
-			hunks[hunks.length - 1] += `${line.slice(1)}\n`;
-		}
-	}
-	return hunks;
-};
-
-const formatDrop = (text: string): string =>
-	text.replaceAll(/\s+/g, "").replaceAll(/,(?=[)\]}>])/g, "");
 
 const app = fileURLToPath(new URL("../apps/app/", import.meta.url));
 // A rendered Project with a customer context to read, then the two commands, in a scratch folder.
@@ -82,22 +67,13 @@ const sourcesRead = (path: string): string[] => {
 	const added = new URL(`files/${path}`, fixture);
 	if (existsSync(added)) return [readFileSync(added, "utf8")];
 	return [
-		...patchedRead(path),
+		...docBlocksPatchedRead("wiring.patch", path),
 		...generated.filter((f) => f.path === path).map((f) => f.text),
 	];
 };
 
-const aclDocBlocksRead = (text: string) =>
-	[...text.matchAll(/^```ts\n([\s\S]*?)^```$/gm)].map(([, body = ""]) => {
-		const [first = "", ...rest] = body.split("\n");
-		return {
-			path: /^\/\/ (src\/\S+\.ts)$/.exec(first)?.[1],
-			code: rest.join("\n"),
-		};
-	});
-
 describe("docs/agents/acl.md", () => {
-	const blocks = aclDocBlocksRead(readFileSync(doc, "utf8"));
+	const blocks = docBlocksRead(readFileSync(doc, "utf8"));
 
 	it("quotes code in every ts block", () => {
 		expect(blocks.length).toBeGreaterThan(0);
@@ -111,7 +87,9 @@ describe("docs/agents/acl.md", () => {
 			const sources = sourcesRead(path ?? "");
 			expect(sources.length).toBeGreaterThan(0);
 			expect(
-				sources.some((source) => formatDrop(source).includes(formatDrop(code))),
+				sources.some((source) =>
+					docBlocksFormatDrop(source).includes(docBlocksFormatDrop(code)),
+				),
 			).toBe(true);
 		},
 	);

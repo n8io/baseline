@@ -7,7 +7,8 @@
 // --bare context per option, so each option passes app-ci alone and fills the wiring the first context
 // left empty, and vendor with every option, which then gets a second Model, vendor-contact, with
 // every option too and --shared. Then the second-context fixture: a customer_id column on invoice lines and the
-// Event handler that clears it when a customer is deleted. HEAD installs this checkout's packages/*.
+// Event handler that clears it when a customer is deleted. child-list.patch then gives quiz its questions, as
+// docs/agents/child-list.md does. HEAD installs this checkout's packages/*.
 import {
 	cpSync,
 	existsSync,
@@ -62,8 +63,8 @@ const answers = {
 	release: "",
 };
 // customer first: invoice-line reads it through an anti-corruption layer. `options` null is a model-create
-// without --bare. `context` names an existing context to add the Model to; without it,
-// context-create makes a context of the Model's name first.
+// without --bare. `context` is the context to add the Model to, the Model's name without it;
+// context-create makes it first when no earlier entry did.
 const contexts: {
 	context?: string;
 	definition: string;
@@ -127,6 +128,18 @@ const contexts: {
 		reads: [],
 		shared: true,
 	},
+	{
+		context: "school",
+		definition: "A test a class takes.",
+		fields: [
+			{ kind: "text", name: "title" },
+			{ kind: "date", name: "dueOn" },
+		],
+		kebab: "quiz",
+		options: [],
+		plural: "quizs",
+		reads: [],
+	},
 ];
 
 type ContextSpec = (typeof contexts)[number];
@@ -141,22 +154,22 @@ const contextCreate = ({
 	files: ReturnType<typeof checkoutExport>;
 	spec: ContextSpec;
 }) => {
-	const { context, definition, fields, kebab, options, plural, reads, shared } =
-		spec;
+	const { definition, fields, kebab, options, plural, reads, shared } = spec;
+	const context = spec.context ?? kebab;
 	const created: string[] = [];
-	if (context === undefined) {
-		glossaryContextMapDefine({ context: kebab, directory });
+	if (!existsSync(join(directory, "src/contexts", context))) {
+		glossaryContextMapDefine({ context, directory });
 		const refusal =
-			contextRefusal({ appDirectory: directory, context: kebab }) ??
+			contextRefusal({ appDirectory: directory, context }) ??
 			readsRefusal({
 				appDirectory: directory,
-				names: { kebab, plural: `${kebab}s` },
+				names: { kebab: context, plural: `${context}s` },
 				reads,
 			});
 		if (refusal !== undefined) throw new Error(refusal);
 		const contextFiles = contextFilesCreate({
 			appDirectory: directory,
-			context: kebab,
+			context,
 			reads,
 			templateFull: files,
 		});
@@ -164,7 +177,7 @@ const contextCreate = ({
 		created.push(...contextFiles.map((f) => f.path));
 	}
 	glossaryTermAdd({
-		context: context ?? kebab,
+		context,
 		definition,
 		directory,
 		term: glossaryTerm(kebab),
@@ -173,13 +186,13 @@ const contextCreate = ({
 	const refusal = modelRefusal({
 		model,
 		appDirectory: directory,
-		context: context ?? kebab,
+		context,
 	});
 	if (refusal !== undefined) throw new Error(refusal);
 	const modelFiles = modelFilesCreate({
 		model,
 		appDirectory: directory,
-		context: context ?? kebab,
+		context,
 		fields: fields ?? [],
 		options,
 		shared: shared ?? false,
@@ -292,13 +305,15 @@ const main = async () => {
 		return;
 	}
 	cpSync(join(fixture, "files"), directory, { recursive: true });
-	processRun({
-		command: "git",
-		args: ["apply", "--whitespace=nowarn", join(fixture, "wiring.patch")],
-		options: {
-			cwd: directory,
-		},
-	});
+	for (const patch of ["wiring.patch", "child-list.patch"]) {
+		processRun({
+			command: "git",
+			args: ["apply", "--whitespace=nowarn", join(fixture, patch)],
+			options: {
+				cwd: directory,
+			},
+		});
+	}
 	pnpmInheritRun(directory, ["exec", "biome", "check", "--write", "."]);
 	pnpmInheritRun(directory, ["codegen"]);
 	pnpmInheritRun(directory, ["schema-doc"]);

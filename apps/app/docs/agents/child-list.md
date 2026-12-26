@@ -71,19 +71,22 @@ const quizColumns = {
 
 `json_agg` returns text, numbers and booleans as they are. A date or an id in an item comes back as plain text, so convert it in `quizFromRow`.
 
-Take `questions` in `quizFromRow` (`row: typeof quiz.$inferSelect & Pick<Quiz, "questions">`), read `list` with `.select(quizColumns)`, and add these two above the object that `quizRepositoryPostgresCreate` returns:
+Take `questions` in `quizFromRow` (`row: typeof quiz.$inferSelect & Pick<Quiz, "questions">`), read `list` with `.select(quizColumns)`, and add these two above `quizRepositoryPostgresCreate`:
 
 ```ts
 // src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
-const findById = async (id: Id<"quiz">): Promise<Quiz | undefined> => {
+const quizFind = async (
+	db: QuizDatabase,
+	id: Id<"quiz">,
+): Promise<Quiz | undefined> => {
 	const [row] = await db.select(quizColumns).from(quiz).where(eq(quiz.id, id));
 	return row && quizFromRow(row);
 };
 
-const questionsInsert = async ({
-	id,
-	questions,
-}: Pick<Quiz, "id" | "questions">): Promise<void> => {
+const quizQuestionsInsert = async (
+	db: QuizDatabase,
+	{ id, questions }: Quiz,
+): Promise<void> => {
 	// Drizzle throws on an insert of no rows.
 	if (questions.length === 0) return;
 	await db.insert(quizQuestion).values(
@@ -96,10 +99,11 @@ const questionsInsert = async ({
 };
 ```
 
-`findById` in that object is now the function above, and these replace the generated three. They run in the Use case's transaction, so a quiz is never saved with half its questions:
+Then change these four of its functions. They run in the Use case's transaction, so a quiz is never saved with half its questions:
 
 ```ts
 // src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
+findById: async (id) => quizFind(db, id),
 findByIdForUpdate: async (id) => {
 	// Lock first, then read: a statement that waited on the lock still sees the questions as
 	// they were before the wait.
@@ -108,14 +112,18 @@ findByIdForUpdate: async (id) => {
 		.from(quiz)
 		.where(eq(quiz.id, id))
 		.for("update");
-	return findById(id);
+	return quizFind(db, id);
 },
 insert: async (value) => {
 	const [row] = await db.insert(quiz).values(value).returning();
 	if (!row) throw new Error(`Quiz ${value.id} was not inserted`);
-	await questionsInsert(value);
+	await quizQuestionsInsert(db, value);
 	return ok(quizFromRow({ ...row, questions: value.questions }));
 },
+```
+
+```ts
+// src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
 update: async (value) => {
 	const [row] = await db
 		.update(quiz)
@@ -125,7 +133,7 @@ update: async (value) => {
 	// Deleted since it was read.
 	if (!row) return err(new QuizNotFoundError(value.id));
 	await db.delete(quizQuestion).where(eq(quizQuestion.quizId, value.id));
-	await questionsInsert(value);
+	await quizQuestionsInsert(db, value);
 	return ok(quizFromRow({ ...row, questions: value.questions }));
 },
 ```
