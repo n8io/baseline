@@ -6,7 +6,21 @@ import type { Page } from "playwright";
 // where it checked no rule throws instead of passing with nothing.
 type Axe = { run: () => Promise<AxeResults> };
 
+// Text halfway through a fade fails contrast. An endless animation, such as a spinner, is not waited for.
+const animationsEnd = (page: Page): Promise<unknown> =>
+	page.evaluate(() =>
+		Promise.allSettled(
+			document
+				.getAnimations()
+				.filter(
+					({ effect }) => effect?.getComputedTiming().endTime !== Infinity,
+				)
+				.map(({ finished }) => finished),
+		),
+	);
+
 export const axeBlocking = async (page: Page): Promise<string[]> => {
+	await animationsEnd(page);
 	await page.evaluate(axeSource);
 	const { passes, violations } = await page.evaluate(() =>
 		(globalThis as unknown as { axe: Axe }).axe.run(),
