@@ -112,7 +112,7 @@ Error reports sent to Sentry (`@n8io/baseline-error-tracking`, `src/error-tracki
 
 It reports what is logged at error or fatal from the moment `src/connections.ts` opens it, and a crash once the entry point has its shutdown handle. A throw before that and `src/migrate.ts` report nothing. The logger decides what reaches it: `LOG_LEVEL=fatal` reports only crashes, and `silent` reports nothing.
 
-With `SENTRY_DSN` set, each page also loads Sentry's browser client after the first script and reports what breaks there: an uncaught error, an unhandled rejection, and an error a route's error boundary shows. It posts to `/error-reports` on the Server, rate limited like the API, and the Server sends it on without messages, typed values, queries or the IP address. Without the DSN there is no route and the page loads nothing. Without the `ui` piece the route stays, and nothing posts to it.
+Each page also loads Sentry's open source browser client after the first script and reports what breaks there: an uncaught error, an unhandled rejection, and an error a route's error boundary shows. It posts to `/error-reports` on the Server, rate limited like the API. The Server drops messages, typed values, queries and the IP address, logs the rest as one `warn` line under OpenTelemetry's `exception.*` names, so any log platform has it, and with `SENTRY_DSN` sends it to Sentry too. Without the `ui` piece the route stays, and nothing posts to it.
 
 `SENTRY_DSN` is optional, so a new Project deploys before it has a Sentry project; until it is set, errors are only logged. To report them, add `SENTRY_DSN=infisical()` to `.env.production` and a `SENTRY_DSN` secret to the Infisical project.
 

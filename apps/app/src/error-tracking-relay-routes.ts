@@ -1,6 +1,6 @@
-// Takes the error reports a page posts and hands them to the error tracker from the Server, so no ad
-// blocker stops them and the browser holds no address or key of its own. Open to anyone, signed in or
-// not: the sign-in page can fail too. `pnpm piece-remove error-tracking` deletes this file.
+// Takes the error reports a page posts and hands them to the relay, which logs them and sends them on
+// from the Server, so no ad blocker stops them and the browser holds no address or key of its own. Open
+// to anyone, signed in or not: the sign-in page can fail too. `pnpm piece-remove error-tracking` deletes this file.
 import { httpRouterCreate } from "@n8io/baseline-http";
 import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -23,23 +23,18 @@ export const errorTrackingRelayRoutesCreate = ({
 	return router;
 };
 
-// The page's client and the route it posts to, from errorTrackingOpenRelayGet. No client without a relay.
-export const errorTrackingRelayRoutesGet = (
-	opened: {
-		path: string;
-		relay: (request: Request) => Promise<Response>;
-	} | null,
-): BrowserClient =>
-	opened
-		? {
-				client: { path: opened.path },
-				route: {
-					path: opened.path,
-					routerCreate: ({ api }) =>
-						errorTrackingRelayRoutesCreate({
-							rateLimit: api,
-							relay: opened.relay,
-						}),
-				},
-			}
-		: { client: null };
+// The page's client and the route it posts to, from errorTrackingOpenRelayGet.
+export const errorTrackingRelayRoutesGet = ({
+	path,
+	relay,
+}: {
+	path: string;
+	relay: (request: Request) => Promise<Response>;
+}): BrowserClient => ({
+	client: { path },
+	route: {
+		path,
+		routerCreate: ({ api }) =>
+			errorTrackingRelayRoutesCreate({ rateLimit: api, relay }),
+	},
+});

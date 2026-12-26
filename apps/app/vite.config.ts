@@ -58,6 +58,23 @@ export default defineConfig({
 	// Unbundled server: every library stays in node_modules so OpenTelemetry can patch it.
 	// Vite bundles linked workspace packages; this keeps every @n8io/ import external too.
 	environments: {
+		// React and React Router in one file: every page loads both, and they change less often than the app.
+		client: {
+			build: {
+				rollupOptions: {
+					output: {
+						codeSplitting: {
+							groups: [
+								{
+									name: "react",
+									test: /\/node_modules\/(react|react-dom|react-router|scheduler)\//,
+								},
+							],
+						},
+					},
+				},
+			},
+		},
 		ssr: {
 			build: {
 				rollupOptions: {

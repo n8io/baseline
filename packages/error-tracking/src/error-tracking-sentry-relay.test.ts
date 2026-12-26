@@ -38,18 +38,22 @@ const ingestOpen = async (
 	return { close, dsn: dsn.href, sent };
 };
 
-const relayOpen = (dsn: string) => {
+const logged = "Error in a page; the page may be broken for that person";
+
+const relayOpen = (dsn: string | null) => {
+	const fields: unknown[] = [];
 	const warnings: string[] = [];
 	const relay = errorTrackingSentryRelayCreate({
 		dsn,
 		environment: "test",
 		logger: {
 			warn: (...args: unknown[]) => {
+				fields.push(args[0]);
 				warnings.push(String(args.at(-1)));
 			},
 		},
 	});
-	return { relay, warnings };
+	return { fields, relay, warnings };
 };
 
 const post = (relay: ErrorTrackingSentryRelay, body: string) =>
@@ -103,7 +107,7 @@ describe("errorTrackingSentryRelayCreate", () => {
 				settings: { infer_ip: "never" },
 			},
 		});
-		expect(warnings).toEqual([]);
+		expect(warnings).toEqual([logged]);
 	});
 
 	it("gives a report with no id one", async () => {
@@ -139,7 +143,10 @@ describe("errorTrackingSentryRelayCreate", () => {
 			"retry-after": "60",
 			"x-sentry-rate-limits": "60:error:organization",
 		});
-		expect(warnings).toEqual(["Sentry refused an error report; it is dropped"]);
+		expect(warnings).toEqual([
+			logged,
+			"Sentry refused an error report; it is dropped",
+		]);
 	});
 
 	it("answers 502 and warns when Sentry cannot be reached", async () => {
@@ -148,8 +155,28 @@ describe("errorTrackingSentryRelayCreate", () => {
 		const { relay, warnings } = relayOpen(dsn);
 		expect((await post(relay, envelope(event))).status).toBe(502);
 		expect(warnings).toEqual([
+			logged,
 			"Sentry could not be reached; the page's error report is dropped",
 		]);
+	});
+
+	it("without a DSN, logs the cleaned report and sends nothing", async () => {
+		const { fields, relay, warnings } = relayOpen(null);
+		expect((await post(relay, envelope(event))).status).toBe(200);
+		expect(warnings).toEqual([logged]);
+		expect(fields).toEqual([
+			{
+				"exception.stacktrace": "TypeError",
+				"exception.type": "TypeError",
+				"user_agent.original": "Firefox/140",
+			},
+		]);
+	});
+
+	it("logs nothing for a post that holds no error", async () => {
+		const { relay, warnings } = relayOpen(null);
+		expect((await post(relay, "not an envelope")).status).toBe(400);
+		expect(warnings).toEqual([]);
 	});
 
 	it("refuses a DSN that is none", () => {
