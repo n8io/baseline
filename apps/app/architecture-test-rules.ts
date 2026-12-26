@@ -930,8 +930,20 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 		}),
 	],
 
+	// Only for an Event its own context publishes: a Model that is never deleted needs no handler.
 	A14: (files) => {
 		const contexts = contextsOf(files);
+		const deletedPublished = (other: string): boolean =>
+			files.some((f) => {
+				const owner = contextOf(f.path);
+				return (
+					owner !== undefined &&
+					["domain", "application"].includes(layerOf(f.path) ?? "") &&
+					!testIs(f.path) &&
+					(owner === other || modelsOf(files, owner).includes(other)) &&
+					new RegExp(`["'\`]${other}\\.deleted["'\`]`).test(f.source)
+				);
+			});
 		return files
 			.filter((f) => tableIs(f.path))
 			.flatMap((f) => {
@@ -952,7 +964,7 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 				const source = [f.source, ...imported].join("\n");
 				// Another context's id, or an id of one of its Models, is a column built with that id's
 				// prefix, whatever it is named (proposer_team_id); a plain uuid("proposer_team_id") or a
-				// column named <other>_id counts too. An id of the context's own Model needs no handler.
+				// column named <other>_id counts too, with any suffix (member_id_lo). An id of the context's own Model needs no handler.
 				// The context's own names count while picking the longest match, so its order-item id
 				// is not read as another context's item id, then drop out: they need no handler.
 				const own = new Set([context, ...modelsOf(files, context)]);
@@ -966,7 +978,7 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 						const capital = `${camelOther.charAt(0).toUpperCase()}${camelOther.slice(1)}`;
 						return new RegExp(
 							// biome-ignore lint/plugin: this template is a regular expression source (`)?${` is an optional group before a name), not a URL.
-							`postgresIdColumnCreate(?:<[^>]*>)?\\(\\s*["'\`](?:${other}|${snake(other)}|${camelOther})["'\`]\\s*,?\\s*\\)|["'\`](?:[a-z0-9_]*_)?${snake(other)}_id["'\`]|(?:\\b${camelOther}|[a-z0-9]${capital})Id\\s*:`,
+							`postgresIdColumnCreate(?:<[^>]*>)?\\(\\s*["'\`](?:${other}|${snake(other)}|${camelOther})["'\`]\\s*,?\\s*\\)|["'\`](?:[a-z0-9_]*_)?${snake(other)}_id(?:_[a-z0-9_]+)?["'\`]|(?:\\b${camelOther}|[a-z0-9]${capital})Id(?:[A-Z][A-Za-z0-9]*)?\\s*:`,
 						).test(source);
 					})
 					// work-order's column also reads as an order id: only the longest name counts.
@@ -974,7 +986,7 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 						(other, _i, matched) =>
 							!matched.some((longer) => longer.endsWith(`-${other}`)),
 					)
-					.filter((other) => !own.has(other));
+					.filter((other) => !own.has(other) && deletedPublished(other));
 				return held
 					.filter(
 						(other) =>

@@ -9,3 +9,5 @@ export const bar = barSchema.table("bar", { bazId: text("baz_id").notNull() });
 export const barBazCreatedConsumer = "baz.created";
 // @file src/contexts/baz/index.ts
 export const bazScopes = [];
+// @file src/contexts/baz/domain/baz.ts
+export const bazEvents = { "baz.deleted": {} };

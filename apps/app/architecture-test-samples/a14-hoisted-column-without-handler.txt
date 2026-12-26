@@ -12,3 +12,5 @@ export const tradeSchema = pgSchema("trade");
 export const trade = tradeSchema.table("trade", { owner: teamIdColumn(), status: text() });
 // @file src/contexts/team/index.ts
 export const teamScopes = [];
+// @file src/contexts/team/domain/team.ts
+export const teamEvents = { "team.deleted": {} };
