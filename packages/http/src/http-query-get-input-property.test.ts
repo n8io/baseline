@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { httpQueryGetInputCreate } from "./http-query-get-input.ts";
@@ -42,8 +42,8 @@ const queryRead = (input: Record<string, unknown>) => {
 };
 
 describe("httpQueryGetInputCreate properties", () => {
-	it("reads from a query string exactly the input a JSON body would carry", () => {
-		fc.assert(
+	it("reads from a query string exactly the input a JSON body would carry", async () => {
+		await fc.assert(
 			fc.property(inputArbitrary, (input) => {
 				// toEqual: fast-check builds records without a prototype.
 				expect(read?.(queryRead(input))).toEqual(input);
@@ -51,8 +51,8 @@ describe("httpQueryGetInputCreate properties", () => {
 		);
 	});
 
-	it("never throws, whatever keys and text a query string holds", () => {
-		fc.assert(
+	it("never throws, whatever keys and text a query string holds", async () => {
+		await fc.assert(
 			fc.property(
 				fc.dictionary(
 					fc.string(),

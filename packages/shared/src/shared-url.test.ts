@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
 	sharedUrlIsLoopback,
@@ -69,8 +69,8 @@ describe("sharedUrlPathCreate", () => {
 		},
 	);
 
-	it("reads back every query pair, on the path it was given, never leaving the origin", () => {
-		fc.assert(
+	it("reads back every query pair, on the path it was given, never leaving the origin", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(fc.tuple(fc.string(), fc.string())),
 				fc
@@ -155,8 +155,8 @@ describe("sharedUrlQueryRedact", () => {
 		);
 	});
 
-	it("never leaves a sensitive value, whatever the input", () => {
-		fc.assert(
+	it("never leaves a sensitive value, whatever the input", async () => {
+		await fc.assert(
 			fc.property(fc.string(), fc.string(), (value, other) => {
 				const query = [
 					"token=",

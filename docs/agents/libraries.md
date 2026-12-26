@@ -15,7 +15,7 @@ Every runtime dependency of the Template has a row, except a companion or small 
 | @react-router/node            | ^8.5.5     | https://reactrouter.com/start/framework/installation           |
 | @tailwindcss/vite             | ^4.3.5     | https://tailwindcss.com/docs                                   |
 | drizzle-orm                   | 1.0.0-rc.6 | https://orm.drizzle.team/llms.txt                              |
-| fast-check                    | ^4.11.0    | https://fast-check.dev/llms.txt                                |
+| fast-check                    | ^5.0.1     | https://fast-check.dev/llms.txt                                |
 | hono                          | ^5.0.1     | https://hono.dev/llms.txt                                      |
 | node                          | 26         | https://nodejs.org/llms.txt                                    |
 | orval                         | 8.53.0     | https://orval.dev/llms.txt                                     |
