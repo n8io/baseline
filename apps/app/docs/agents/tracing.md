@@ -11,7 +11,7 @@ One client request is one trace, with no app code. The telemetry preload (`src/p
 - **Schedules.** Each tick starts its own trace; Events it publishes carry that one on.
 - **Logs.** Every `logger` line inside a request, job or Event handler has `trace_id` and `span_id`. Search logs by `trace_id` to see one request across the Server and the Worker.
 - **Back to the caller.** Every problem+json body has `traceId`, the same id. A caller reports it; you search by it.
-- **Error reports.** Every `logger.error` or `logger.fatal` with an `err` is also an Error report in Sentry when the Project has `SENTRY_DSN`, tagged with the same `trace_id`. So log only the unexpected there: an err a Use case returns is expected and is not logged at error.
+- **Error reports.** Every `logger.error` or `logger.fatal` with an `err` is also an Error report in Sentry when the Project has `SENTRY_DSN`, tagged with the same `trace_id`. So log only the unexpected there: an err a Use case returns is expected and is not logged at error. An error in a page is a `warn` line with `exception.type` and `exception.stacktrace`, and an Error report too.
 
 What a log line may hold, its levels and how to write one are in [logging.md](logging.md).
 

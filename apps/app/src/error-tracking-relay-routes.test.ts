@@ -60,8 +60,4 @@ describe("errorTrackingRelayRoutesGet", () => {
 		const response = await router?.request("/", { method: "POST" });
 		expect(response?.status).toBe(429);
 	});
-
-	it("gives no client and no route without a relay", () => {
-		expect(errorTrackingRelayRoutesGet(null)).toEqual({ client: null });
-	});
 });

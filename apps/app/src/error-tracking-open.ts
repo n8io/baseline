@@ -1,5 +1,5 @@
 // Error reports for an entry point: with a DSN, every error the logger logs at error or fatal
-// goes to Sentry, and so do the errors in people's browsers; without one, errors are only logged. The
+// goes to Sentry, and so do the errors in people's browsers; without one, both are only logged. The
 // browser's side is src/error-tracking-browser-open.ts. `pnpm piece-remove error-tracking` deletes this file.
 import {
 	type ErrorTrackingSentryRelay,
@@ -44,19 +44,16 @@ export const errorTrackingOpen = ({
 	});
 };
 
-// Where the Server takes the browser's reports, and what hands them on. Null without a DSN: the route is
-// then not mounted and no page reports. The DSN itself never reaches the browser.
+// Where the Server takes the browser's reports, and what logs each one and, with a DSN, hands it on. The
+// DSN itself never reaches the browser.
 export const errorTrackingOpenRelayGet = ({
 	env,
 }: {
 	env: ErrorTrackingEnv;
-}): { path: string; relay: ErrorTrackingSentryRelay } | null =>
-	env.SENTRY_DSN
-		? {
-				path: "/error-reports",
-				relay: errorTrackingSentryRelayCreate({
-					dsn: env.SENTRY_DSN,
-					environment: env.APP_ENV,
-				}),
-			}
-		: null;
+}): { path: string; relay: ErrorTrackingSentryRelay } => ({
+	path: "/error-reports",
+	relay: errorTrackingSentryRelayCreate({
+		dsn: env.SENTRY_DSN ?? null,
+		environment: env.APP_ENV,
+	}),
+});

@@ -97,28 +97,26 @@ describe("errorTrackingOpen", () => {
 });
 
 describe("errorTrackingOpenRelayGet", () => {
-	it("is null without a DSN, so no page reports", () => {
-		expect(errorTrackingOpenRelayGet({ env: { APP_ENV: "test" } })).toBeNull();
-		expect(
-			errorTrackingOpenRelayGet({ env: { APP_ENV: "test", SENTRY_DSN: "" } }),
-		).toBeNull();
-	});
-
-	it("hands a page's report on to the DSN, under this deployment's name", async () => {
-		const { bodies, dsn } = await ingestOpen();
-		const opened = errorTrackingOpenRelayGet({
+	const report = { exception: { values: [{ type: "RangeError" }] } };
+	const post = (dsn: string) => {
+		const { path, relay } = errorTrackingOpenRelayGet({
 			env: { APP_ENV: "test", SENTRY_DSN: dsn },
 		});
-		const report = { exception: { values: [{ type: "RangeError" }] } };
-		if (!opened) throw new Error("expected a relay");
-		const response = await opened.relay(
-			new Request("http://localhost/error-reports", {
+		return relay(
+			new Request(new URL(path, "http://localhost"), {
 				body: ["{}", '{"type":"event"}', JSON.stringify(report)].join("\n"),
 				method: "POST",
 			}),
 		);
-		expect(opened.path).toBe("/error-reports");
-		expect(response.status).toBe(200);
+	};
+
+	it("takes a page's report without a DSN", async () => {
+		expect((await post("")).status).toBe(200);
+	});
+
+	it("hands a page's report on to the DSN, under this deployment's name", async () => {
+		const { bodies, dsn } = await ingestOpen();
+		expect((await post(dsn)).status).toBe(200);
 		expect(bodies).toHaveLength(1);
 		expect(bodies[0]).toContain('"RangeError"');
 		expect(bodies[0]).toContain('"environment":"test"');
