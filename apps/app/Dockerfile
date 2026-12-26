@@ -27,8 +27,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 	pnpm fetch --store-dir /pnpm/store
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-	pnpm install --frozen-lockfile --offline --store-dir /pnpm/store \
-	&& pnpm run build
+	pnpm install --frozen-lockfile --offline --store-dir /pnpm/store
+# BUILD_ENV is optional: the variables only the build needs, such as an upload's token, as .env lines.
+RUN --mount=type=secret,id=BUILD_ENV,env=BUILD_ENV \
+	pnpm run build
 # Production dependencies only, without build-only peers (autoInstallPeers: false in pnpm-workspace.yaml),
 # and without source maps and type declarations: Node reads neither (no --enable-source-maps).
 # --prefer-offline, not --offline: this is the only step that reads pnpm's store index (fetch already linked

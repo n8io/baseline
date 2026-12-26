@@ -2,6 +2,7 @@ import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { reactRouterHonoServer } from "react-router-hono-server/dev";
 import { defineConfig, type Plugin } from "vite";
+import { errorTrackingSourceMapsOpen } from "./src/error-tracking-source-maps-open.ts";
 
 // One URL per dev instance (the Project, or a linked worktree of it): PORT, failing loudly when it
 // is taken, on <instance>.localhost so no two instances share a cookie.
@@ -50,6 +51,9 @@ export default defineConfig({
 		reactRouterHonoServer({ serverEntryPoint: "src/server.ts" }),
 		reactRouter(),
 		tailwindcss(),
+		// piece-start: error-tracking
+		errorTrackingSourceMapsOpen({ buildEnv: process.env["BUILD_ENV"] }),
+		// piece-end: error-tracking
 	],
 	// Unbundled server: every library stays in node_modules so OpenTelemetry can patch it.
 	// Vite bundles linked workspace packages; this keeps every @n8io/ import external too.
