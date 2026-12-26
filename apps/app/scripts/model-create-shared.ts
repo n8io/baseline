@@ -6,7 +6,7 @@ import type { TemplateFile } from "./template-render-types.ts";
 const sharedEdits: Record<string, { from: string; to: string }[]> = {
 	"src/contexts/foo/adapters/outbound/foo-table.ts": [
 		{
-			from: `		// One owner's foos, which a list for an Actor without a foo scope reads.
+			from: `		// One owner's foos, which fooList reads for an Actor that holds no scope.
 		index("foo_created_by_idx").on(t.createdBy),
 `,
 			to: "",
