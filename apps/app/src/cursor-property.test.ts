@@ -50,8 +50,8 @@ const cursorArbitrary: fc.Arbitrary<Cursor<"item">> = fc
 	);
 
 describe("cursor properties", () => {
-	it("cursorDecode returns what cursorEncode wrote, for every kind", () => {
-		fc.assert(
+	it("cursorDecode returns what cursorEncode wrote, for every kind", async () => {
+		await fc.assert(
 			fc.property(cursorArbitrary, (cursor) => {
 				expect(
 					cursorDecode({
@@ -64,8 +64,8 @@ describe("cursor properties", () => {
 		);
 	});
 
-	it("cursorDecode reads a cursor of other kinds as none", () => {
-		fc.assert(
+	it("cursorDecode reads a cursor of other kinds as none", async () => {
+		await fc.assert(
 			fc.property(
 				cursorArbitrary,
 				fc.array(kindArbitrary, { maxLength: 3, minLength: 1 }),
@@ -82,8 +82,8 @@ describe("cursor properties", () => {
 		);
 	});
 
-	it("cursorDecode never throws on any string", () => {
-		fc.assert(
+	it("cursorDecode never throws on any string", async () => {
+		await fc.assert(
 			fc.property(fc.string(), (cursor) => {
 				expect(() =>
 					cursorDecode({ cursor, kinds: ["text"], prefix: "item" }),
@@ -92,8 +92,8 @@ describe("cursor properties", () => {
 		);
 	});
 
-	it("cursorDecode never throws on any JSON the cursor could hold", () => {
-		fc.assert(
+	it("cursorDecode never throws on any JSON the cursor could hold", async () => {
+		await fc.assert(
 			fc.property(fc.json(), (json) => {
 				expect(() =>
 					cursorDecode({
@@ -106,7 +106,7 @@ describe("cursor properties", () => {
 		);
 	});
 
-	it("paging through items returns each once, in sort order, whatever the page size", () => {
+	it("paging through items returns each once, in sort order, whatever the page size", async () => {
 		const items = fc.uniqueArray(
 			fc.record({
 				id: idArbitrary,
@@ -116,7 +116,7 @@ describe("cursor properties", () => {
 			{ selector: (item) => item.id },
 		);
 
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				items,
 				fc.integer({ max: 7, min: 1 }),

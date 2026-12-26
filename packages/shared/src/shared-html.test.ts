@@ -17,8 +17,8 @@ describe("sharedHtmlEscape", () => {
 		expect(sharedHtmlEscape("Ada Lovelace")).toBe("Ada Lovelace");
 	});
 
-	it("never leaves a raw markup character", () => {
-		fc.assert(
+	it("never leaves a raw markup character", async () => {
+		await fc.assert(
 			fc.property(fc.string(), (text) => {
 				expect(sharedHtmlEscape(text)).not.toMatch(/[<>"']/);
 			}),
@@ -43,8 +43,8 @@ describe("sharedHtmlJsonEscape", () => {
 		expect(JSON.parse(json)).toEqual({ x: "a>b&c\u2028d\u2029e" });
 	});
 
-	it("round-trips any JSON value and never emits a raw dangerous character", () => {
-		fc.assert(
+	it("round-trips any JSON value and never emits a raw dangerous character", async () => {
+		await fc.assert(
 			fc.property(fc.jsonValue(), fc.string(), (value, text) => {
 				const json = sharedHtmlJsonEscape({ text, value });
 				expect(json).not.toMatch(/[<>&\u2028\u2029]/);
