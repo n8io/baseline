@@ -53,16 +53,22 @@ const httpTraceIdActive = (): string | undefined => {
 
 /**
  * The problem body for `status` with `code`, carrying the active trace id when there is one, for an
- * answer that is not a business error (validation, CSRF, not found). For this Package's own modules
- * only: the Package entry does not export it.
+ * answer that is not a business error (validation, CSRF, not found). `extensions` adds a Project's
+ * own members (RFC 9457 3.2); a standard member always wins over one of the same name. For this
+ * Package's own modules only: the Package entry does not export it.
  */
 // It takes `(status, code)`; `httpErrorBodyCreate` takes `(error, status)`.
 export const httpProblemCreate = (
 	status: number,
 	code: string,
+	{
+		extensions,
+	}: { extensions?: Readonly<Record<string, unknown>> | null } = {},
 ): HttpProblem => {
 	const traceId = httpTraceIdActive();
 	return {
+		// RFC 9457 3.2: a Project's extension members come first, so none replaces a standard member.
+		...extensions,
 		type: httpProblemType(status, code),
 		status,
 		title: STATUS_CODES[status] ?? "Unknown",
