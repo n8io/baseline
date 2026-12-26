@@ -12,6 +12,8 @@ They are two different things. A secret link works for whoever holds it. A short
 | May appear in a log or a span | never                     | yes             |
 | Example                       | an invite, a shared album | `/r/k7m2qx9d4t` |
 
+A secret the app must read back, such as another service's password, is neither: [sealed-values.md](sealed-values.md).
+
 A Model's own id is never a secret, though it is hard to guess: ids are in API answers, logs and spans.
 
 ## A secret link
