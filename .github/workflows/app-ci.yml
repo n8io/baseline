@@ -392,11 +392,18 @@ jobs:
           if [ "$status" -eq 124 ]; then echo "::error::pnpm test went over its 2 min budget (AGENTS.md ## Verify). Make it faster or set a new budget deliberately."; fi
           exit "$status"
 
-  integration:
+  # Two halves of the parallel integration tests, one per runner. `pnpm test:integration --shard` appends to its last
+  # command, so each half runs the serial file too (one 110 ms test). `integration` below is the required check.
+  integration-shard:
+    name: integration (shard ${{ matrix.shard }})
     needs: changes
     if: ${{ !cancelled() && !inputs.skip && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     services:
       postgres:
         image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
@@ -452,9 +459,25 @@ jobs:
           INTEGRATION_DATABASE_URL: postgres://baseline:baseline@localhost:5432/baseline
         run: |
           status=0
-          timeout 4m pnpm test:integration || status=$?
+          timeout 4m pnpm test:integration --shard=${{ matrix.shard }}/2 || status=$?
           if [ "$status" -eq 124 ]; then echo "::error::pnpm test:integration went over its 4 min budget (AGENTS.md ## Verify). Make it faster or set a new budget deliberately."; fi
           exit "$status"
+
+  # The one integration check: passes when both halves passed or were skipped (a Markdown-only diff),
+  # and fails on a failed, cancelled or unexpectedly skipped half, as `pieces` does for the piece jobs.
+  integration:
+    needs: integration-shard
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.integration-shard.result }}
+        run: |
+          case "$RESULT" in
+            success|skipped) ;;
+            *) echo "::error::An integration half ended $RESULT. Look at the failed integration (shard N) check."; exit 1 ;;
+          esac
 
   # Each installed piece is removed on a throwaway worktree; check and unit tests must pass without it.
   # A Project that keeps a piece lists it in .template.json `piecesKept`. One job per piece, so the
@@ -476,10 +499,9 @@ jobs:
           - error-tracking
           - feature-flags
           - live
-          - queue
+          - queue sdk
           - redis
           - cli
-          - sdk
           - ui
           - mcp
     steps:
@@ -489,7 +511,11 @@ jobs:
       - *pnpm
       - *node
       - *install
-      - run: pnpm piece-check --skip-tree ${{ matrix.piece }}
+      # A matrix entry may name two Pieces (`queue sdk`): both are checked, and the job fails if either fails.
+      - run: |
+          status=0
+          for piece in ${{ matrix.piece }}; do pnpm piece-check --skip-tree "$piece" || status=1; done
+          exit "$status"
 
   # The one required check for the pieces, as before: it passes when every piece job passed or
   # was skipped (a Markdown-only diff, `skip`), so the ruleset never names a piece.
@@ -600,6 +626,7 @@ jobs:
         browser,
         unit,
         integration,
+        integration-shard,
         piece,
         pieces,
         image,
