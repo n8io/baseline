@@ -10,9 +10,11 @@
 // - all twelve removed, then invoice-line added with context-create and model-create, pass check, unit tests and build
 //   and the built server serves the API with its security guards.
 // With no case, one render serves every check. CI runs one render per case so they run side by side:
-// alone-1 (ui, live, cache, then queue after them), alone-2 (analytics, error-tracking, feature-flags, api-reference, mcp, cli then sdk) and
-// all (the refusals, every piece together, then the revert check) and all-serve (every piece together, then the served API). `pnpm piece-check` is not one of them:
-// render-and-test's `pieces` job runs it on the render that job checks.
+// alone-1 (ui, live, cache, mcp, then queue after live and cache), alone-2 (analytics, error-tracking, feature-flags,
+// api-reference, cli then sdk), all (the refusals, every piece together, then the revert check) and all-serve (every
+// piece together, then the served API). all and all-serve share the checks of the removals made together: all checks
+// them up to the last three, all-serve those three. `pnpm piece-check` is not one of the cases: render-and-test's
+// `pieces` job runs it on the render that job checks.
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, rmSync } from "node:fs";
@@ -314,15 +316,16 @@ const pieceRemove = ({
 	scripts: string[];
 }) => {
 	console.log(`pnpm piece-remove ${piece}`);
-	// Unchecked, the removal leaves the check to the case's one check after all of them.
+	// Unchecked, the removal leaves its check and tests to another case, or to the case's one check after
+	// all of them.
 	pnpmInheritRun(directory, [
 		"piece-remove",
 		piece,
 		...(checked ? [] : ["--skip-check"]),
 	]);
 	// The unit tests this removal reaches, as CI runs them on a pull request (`pnpm test --changed`).
-	// Unchecked, the case's one full test run after all the removals covers them: a lockfile change
-	// reruns every test file, so each removal's --changed run costs about as much as the full suite.
+	// A lockfile change reruns every test file, so each removal's --changed run costs about as much as
+	// the full suite.
 	if (checked) pnpmInheritRun(directory, ["test", "--changed"]);
 	for (const script of scripts) pnpmInheritRun(directory, [script]);
 	gitCommitAll(directory, `Remove ${piece}`);
@@ -384,14 +387,13 @@ const aloneEachRun = ({
 	run: CaseRun;
 }) => {
 	const alone = [
-		...(run("alone-1") ? (["ui", "live", "cache"] as const) : []),
+		...(run("alone-1") ? (["ui", "live", "cache", "mcp"] as const) : []),
 		...(run("alone-2")
 			? ([
 					"analytics",
 					"error-tracking",
 					"feature-flags",
 					"api-reference",
-					"mcp",
 				] as const)
 			: []),
 	];
@@ -481,6 +483,10 @@ const allPieces: Piece[] = [
 	"sdk",
 ];
 
+// The removals of allPieces that all-serve checks, the last ones, so neither case's job runs long.
+// all checks the others.
+const serveChecked: Piece[] = ["mcp", "cli", "sdk"];
+
 // Every Piece removed in turn; for the all case, reverted and checked.
 const allRemoveRun = ({
 	directory,
@@ -492,13 +498,15 @@ const allRemoveRun = ({
 	const before = head(directory);
 	// piece-remove already runs `pnpm check` on the tree it leaves, so a removal here adds no script:
 	// a second check on that same tree would prove nothing new.
-	// all checks every removal; all-serve checks the tree once, after all of them.
+	// Each removal is checked by one case: all, or all-serve for serveChecked. all-serve also checks the
+	// tree once, after all of them.
 	// API_ONLY_LOOP limits each removal's Biome check to the files it changed. The loop starts from a
 	// clean tree, so a file the removal did not touch was already clean; the case's own check after the
 	// revert still runs Biome on the whole tree.
 	process.env["API_ONLY_LOOP"] = "1";
 	for (const piece of allPieces) {
-		pieceRemove({ checked: run("all"), directory, piece, scripts: [] });
+		const checked = run(serveChecked.includes(piece) ? "all-serve" : "all");
+		pieceRemove({ checked, directory, piece, scripts: [] });
 	}
 	delete process.env["API_ONLY_LOOP"];
 	const removed = head(directory);
