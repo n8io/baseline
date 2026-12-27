@@ -10,7 +10,7 @@
 // - all twelve removed, then invoice-line added with context-create and model-create, pass check, unit tests and build
 //   and the built server serves the API with its security guards.
 // With no case, one render serves every check. CI runs one render per case so they run side by side:
-// alone-1 (ui, live, cache, mcp, then queue after live and cache), alone-2 (analytics, error-tracking, feature-flags,
+// alone-1 (ui, cache, mcp, then live, cache and queue in a chain), alone-2 (analytics, error-tracking, feature-flags,
 // api-reference, cli then sdk), all (the refusals, every piece together, then the revert check) and all-serve (every
 // piece together, then the served API). all and all-serve share the checks of the removals made together: all checks
 // them up to the last three, all-serve those three. `pnpm piece-check` is not one of the cases: render-and-test's
@@ -387,7 +387,7 @@ const aloneEachRun = ({
 	run: CaseRun;
 }) => {
 	const alone = [
-		...(run("alone-1") ? (["ui", "live", "cache", "mcp"] as const) : []),
+		...(run("alone-1") ? (["ui", "cache", "mcp"] as const) : []),
 		...(run("alone-2")
 			? ([
 					"analytics",
@@ -428,7 +428,8 @@ const aloneChainRun = ({
 const aloneRun = ({ directory, run }: { directory: string; run: CaseRun }) => {
 	aloneEachRun({ directory, run });
 	if (run("alone-1")) {
-		// The cache and live updates follow each change through its Events: queue after both.
+		// live alone is the chain's first removal from the same tree, so the chain checks it. The cache and live updates
+		// follow each change through its Events: queue after both.
 		aloneChainRun({
 			directory,
 			pieces: ["live", "cache", "queue"],
