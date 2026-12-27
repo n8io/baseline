@@ -15,11 +15,10 @@ describe("app-ci.yml pieces", () => {
 				workflow,
 			);
 		expect(matrix).not.toBeNull();
-		// An entry may name two Pieces (`queue sdk`), which one job checks in turn.
-		const listed = [...(matrix?.[1] ?? "").matchAll(/- (.+)\n/g)].flatMap((m) =>
-			(m[1] ?? "").split(" "),
+		const listed = [...(matrix?.[1] ?? "").matchAll(/- (\S+)/g)].map(
+			(m) => m[1],
 		);
-		expect([...listed].sort()).toEqual([...pieceNames].sort());
+		expect(listed).toEqual([...pieceNames]);
 	});
 
 	it("skips the piece jobs on a pull request that cannot change a piece removal", () => {
