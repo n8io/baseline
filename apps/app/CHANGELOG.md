@@ -4,7 +4,7 @@
 
 ### Patch Changes
 
-- 9e18feb: CI: integration runs in two shards, and the sdk and queue Pieces share one piece job. Projects change nothing.
+- 9e18feb: Nothing changed for Projects. This release was meant to split integration into two shards, but #1318 reverted that before the release, so `app-ci.yml` still runs integration whole.
 
 ## 30.9.0
 
