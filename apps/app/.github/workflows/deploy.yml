@@ -1,4 +1,5 @@
-# Deploys main: builds the image once (as image-publish.yml does), runs the migrate entry from that new image on the deploy host,
+# Deploys main (on a push, or dispatched by ci.yml after a Dependabot merge, which starts no push workflow):
+# builds the image once (as image-publish.yml does), runs the migrate entry from that new image on the deploy host,
 # and only when it succeeds rolls the Server and the Worker out to the same image. Migrate is its own
 # step with no container health check, so a long migration cannot time out a start, and a failed one
 # deploys nothing. Optional: it runs only when the DEPLOY_HOST variable is set (docs/agents/deploy.md).
@@ -9,9 +10,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# One deploy at a time, in order; a newer push waits rather than cancelling one mid-migration.
+# The running deploy is never cancelled; only the newest waiting one is kept. Re-running an old run deploys that
+# old commit over a newer schema, so do it only to roll back on purpose. The group is per ref, so a dispatch
+# from another branch (whose jobs skip) never replaces a waiting main deploy.
 concurrency:
-  group: deploy
+  group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
