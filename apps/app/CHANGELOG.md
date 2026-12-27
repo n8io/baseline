@@ -1,5 +1,11 @@
 # app
 
+## 30.9.1
+
+### Patch Changes
+
+- 9e18feb: CI: integration runs in two shards, and the sdk and queue Pieces share one piece job. Projects change nothing.
+
 ## 30.9.0
 
 ### Minor Changes
