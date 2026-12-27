@@ -28,3 +28,21 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+
+  # A merge made with the workflow's own token starts no push workflow, so deploy.yml is dispatched here.
+  deploy-after-automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && vars.DEPLOY_HOST != ''
+    needs: automerge
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          merged=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq .merged)
+          if [ "$merged" = true ]; then gh workflow run deploy.yml --ref main; fi

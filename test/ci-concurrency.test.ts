@@ -75,6 +75,20 @@ describe("ci.yml runs", () => {
 		);
 	});
 
+	it("the Template dispatches its deploy after a Dependabot merge, which a push cannot", () => {
+		const ci = read("apps/app/.github/workflows/ci.yml");
+		const job = ci.slice(ci.indexOf("\n  deploy-after-automerge:\n"));
+		expect(job).toContain(
+			"\n    if: github.event.pull_request.user.login == 'dependabot[bot]' && vars.DEPLOY_HOST != ''\n    needs: automerge\n",
+		);
+		expect(job).toContain(
+			"\n    permissions:\n      actions: write\n      pull-requests: read\n",
+		);
+		expect(job).toContain(
+			'if [ "$merged" = true ]; then gh workflow run deploy.yml --ref main; fi\n',
+		);
+	});
+
 	it("dependabot-automerge.yml asks Projects for no new permission", () => {
 		const automerge = read(".github/workflows/dependabot-automerge.yml");
 		expect(automerge).toContain("\non:\n  workflow_call:\n\n");
