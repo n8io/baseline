@@ -626,6 +626,7 @@ jobs:
         browser,
         unit,
         integration,
+        integration-shard,
         piece,
         pieces,
         image,
