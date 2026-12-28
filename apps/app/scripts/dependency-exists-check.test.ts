@@ -150,4 +150,18 @@ describe("dependency-exists", () => {
 		).toBeNull();
 		expect(urls).toEqual(["https://registry.npmjs.org/@a%2Fb"]);
 	});
+
+	it("fetches a name once per cache", async () => {
+		let calls = 0;
+		const fetcher = async () => {
+			calls += 1;
+			return new Response("{}");
+		};
+		const cache = new Map();
+		await Promise.all([
+			dependencyExistsRegistry({ cache, fetcher, name: "left-pad" }),
+			dependencyExistsRegistry({ cache, fetcher, name: "left-pad" }),
+		]);
+		expect(calls).toBe(1);
+	});
 });

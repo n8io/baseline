@@ -22,10 +22,12 @@ const excluded = (name: string, patterns: string[]): boolean =>
 	);
 
 const problemFind = async ({
+	cache,
 	name,
 	policy,
 	spec,
 }: DependencyExistsAdded & {
+	cache: NonNullable<Parameters<typeof dependencyExistsRegistry>[0]["cache"]>;
 	policy: ReturnType<typeof dependencyExistsPolicy>;
 }): Promise<string | null> => {
 	const target = dependencyExistsAddedTarget({ name, spec });
@@ -34,7 +36,7 @@ const problemFind = async ({
 		minutes: policy.minutes,
 		name: target.name,
 		now: Date.now(),
-		packument: await dependencyExistsRegistry({ name: target.name }),
+		packument: await dependencyExistsRegistry({ cache, name: target.name }),
 		skipAge: excluded(target.name, policy.exclude),
 		spec: target.spec,
 	});
@@ -54,10 +56,11 @@ if (import.meta.main) {
 			}),
 		);
 		const added = dependencyExistsChanged(args.values.base);
+		const cache: Parameters<typeof problemFind>[0]["cache"] = new Map();
 		const problems = (
 			await Promise.all(
 				added.map(async ({ name, path, spec }) => {
-					const problem = await problemFind({ name, policy, spec });
+					const problem = await problemFind({ cache, name, policy, spec });
 					return problem === null ? null : `${path}: ${problem}`;
 				}),
 			)

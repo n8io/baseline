@@ -5,11 +5,11 @@ export type DependencyExistsPackument = {
 	versions?: Record<string, unknown>;
 };
 
-export const dependencyExistsRegistry = async ({
-	fetcher = fetch,
+const packumentFetch = async ({
+	fetcher,
 	name,
 }: {
-	fetcher?: typeof fetch;
+	fetcher: typeof fetch;
 	name: string;
 }): Promise<DependencyExistsPackument | null> => {
 	// A scoped name is one path segment: @scope%2Fname.
@@ -22,4 +22,19 @@ export const dependencyExistsRegistry = async ({
 	if (!response.ok)
 		throw new Error(`registry answered ${response.status} for ${name}`);
 	return (await response.json()) as DependencyExistsPackument;
+};
+
+// With a cache, each name is fetched once, however many dependencies resolve to it.
+export const dependencyExistsRegistry = ({
+	cache,
+	fetcher = fetch,
+	name,
+}: {
+	cache?: Map<string, Promise<DependencyExistsPackument | null>> | null;
+	fetcher?: typeof fetch;
+	name: string;
+}): Promise<DependencyExistsPackument | null> => {
+	const packument = cache?.get(name) ?? packumentFetch({ fetcher, name });
+	cache?.set(name, packument);
+	return packument;
 };
