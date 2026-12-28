@@ -22,6 +22,9 @@ const rateLimitExceeded = (c: Context): Response =>
 export type RateLimits = {
 	api: MiddlewareHandler;
 	auth: MiddlewareHandler;
+	// Counts only the 401 and 403 answers, per IP, so a flood of forged tokens is limited before the
+	// bearer check runs. Answers that succeed are not counted.
+	refused: MiddlewareHandler;
 };
 
 // `proxies` is TRUSTED_PROXY_COUNT and `proxyHeader` TRUSTED_PROXY_HEADER. `storeCreate(prefix)` gives one limiter's store, or null for the
@@ -67,6 +70,14 @@ export const rateLimitOpen = ({
 			keyGenerator: ip,
 			limit: authPerMinute,
 			...store("rl:auth:"),
+		}),
+		refused: rateLimiter({
+			...common,
+			keyGenerator: ip,
+			limit: apiPerMinute,
+			requestWasSuccessful: (c) => c.res.status !== 401 && c.res.status !== 403,
+			skipSuccessfulRequests: true,
+			...store("rl:refused:"),
 		}),
 	};
 };

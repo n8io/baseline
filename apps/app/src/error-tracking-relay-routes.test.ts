@@ -56,6 +56,7 @@ describe("errorTrackingRelayRoutesGet", () => {
 		const router = route?.routerCreate({
 			api: async (c) => c.body(null, 429),
 			auth: rateLimitNone,
+			refused: rateLimitNone,
 		});
 		const response = await router?.request("/", { method: "POST" });
 		expect(response?.status).toBe(429);

@@ -223,7 +223,7 @@ describe("rateLimitOpen refused", () => {
 		const app = new Hono();
 		app.onError(httpErrorHandle);
 		app.use("/api/v1/*", rateLimits.refused);
-		app.use("/api/v1/*", (c) => c.json({ ok: true }));
+		app.use("/api/v1/*", async (c) => c.json({ ok: true }));
 
 		const statuses: number[] = [];
 		for (let i = 0; i < 4; i++) {

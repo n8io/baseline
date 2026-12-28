@@ -105,6 +105,8 @@ const appCreate = ({
 			authnServerMiddlewareCreate(authn, { source: "cookie" }),
 		),
 	);
+	// Before the bearer check, so a forged token counts against its IP and gets a 429 like any flood.
+	app.use("/api/v1/*", rateLimits.refused);
 	app.use(
 		"/api/v1/*",
 		authnServerMiddlewareCreate(authn, { source: "bearer" }),
@@ -276,6 +278,7 @@ const serverCreate = async () => {
 			name: packageJson.name,
 			origin: ENV.APP_URL,
 			rateLimit: rateLimits.api,
+			refusedRateLimit: rateLimits.refused,
 			readOnly: mcpWrites.length === 0,
 			resultBytes: mcpResultBytes,
 			rules: mcpRules,
