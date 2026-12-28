@@ -28,10 +28,10 @@ describe("httpForwardedParse", () => {
 		).toStrictEqual([{ for: "1.1.1.1" }]);
 	});
 
-	it("reads an unterminated quote's rest as one value, still quoted, without throwing", () => {
-		expect(
-			httpForwardedParse('for="1.1.1.1;proto=https, for=2.2.2.2'),
-		).toStrictEqual([{ for: '"1.1.1.1;proto=https, for=2.2.2.2' }]);
+	it("treats a header with an unterminated quote as malformed, so a proxy's element cannot be swallowed", () => {
+		expect(httpForwardedParse('for="1.1.1.1;proto=https, for=2.2.2.2')).toStrictEqual([]);
+		expect(httpForwardedParse('for=9.9.9.9;by=", for=203.0.113.7')).toStrictEqual([]);
+		expect(httpForwardedParse('host="x\\", for=203.0.113.7')).toStrictEqual([]);
 	});
 
 	it("unescapes backslashes in a quoted value and keeps an escaped quote inside it", () => {
