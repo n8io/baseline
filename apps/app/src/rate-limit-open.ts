@@ -1,5 +1,6 @@
 // The rate limits for the Server: per client IP on /auth/*, per Actor on /api/* (per IP while
-// anonymous). The counts live in the store `storeCreate` gives, else in this process.
+// anonymous), and per IP on /api/v1 and /mcp for refused bearer tokens, sharing the API's budget.
+// The counts live in the store `storeCreate` gives, else in this process.
 import { httpErrorBodyCreate, httpProblemHeaders } from "@n8io/baseline-http";
 import type { Context, MiddlewareHandler } from "hono";
 import { rateLimiter, type Store } from "hono-rate-limiter";
