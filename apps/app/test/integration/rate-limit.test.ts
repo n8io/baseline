@@ -85,6 +85,8 @@ describe("the rate limits", () => {
 		expect(statuses).toEqual([401, 401, 429]);
 	});
 	it("counts a request with an invalid bearer token against its IP, so forged tokens get a 429", async () => {
+		// A fresh address each run: the shared Redis keeps a count for a minute.
+		const client = `198.51.100.${randomInt(1, 255)}`;
 		const statuses: number[] = [];
 		for (let i = 0; i < 3; i++) {
 			const res = await fetch(
@@ -92,7 +94,7 @@ describe("the rate limits", () => {
 				{
 					headers: {
 						authorization: "Bearer forged-token",
-						"x-forwarded-for": "203.0.113.90",
+						"x-forwarded-for": client,
 					},
 				},
 			);
