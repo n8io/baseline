@@ -1,9 +1,16 @@
 // Template script: part of the agent workflow every Project starts with.
-// Fails when a pull request adds a dependency that is not on npm or was first published less than
-// minimumReleaseAge ago: a hallucinated or typo-squatted name. Usage: node scripts/dependency-exists-run.ts [--base origin/main]
-// Exit code 0: every added dependency is on npm and old enough, 1: one is not. Needs git history and registry.npmjs.org.
+// Fails when a pull request adds a dependency that is not on npm, was first published less than
+// minimumReleaseAge ago (a hallucinated or typo-squatted name), aliases another name or comes from git or a URL
+// without dependencies-allowed.json saying so. Usage: node scripts/dependency-exists-run.ts [--base origin/main]
+// Exit code 0: every added dependency passes, 1: one does not. Needs git history and registry.npmjs.org.
 import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { argsParse } from "./args.ts";
+import {
+	type DependencyExistsAdded,
+	dependencyExistsAddedTarget,
+} from "./dependency-exists-added.ts";
 import { dependencyExistsChanged } from "./dependency-exists-changed.ts";
 import { dependencyExistsCheck } from "./dependency-exists-check.ts";
 import { dependencyExistsPolicy } from "./dependency-exists-policy.ts";
@@ -15,6 +22,50 @@ const excluded = (name: string, patterns: string[]): boolean =>
 			? name.startsWith(pattern.slice(0, -1))
 			: name === pattern,
 	);
+
+// The reason the nearest dependencies-allowed.json at or above a manifest gives a dependency.
+const allowedReason = (manifestPath: string, name: string): string | null => {
+	let folder = dirname(manifestPath);
+	while (
+		folder !== "." &&
+		!existsSync(join(folder, "dependencies-allowed.json"))
+	)
+		folder = dirname(folder);
+	const path = join(folder, "dependencies-allowed.json");
+	if (!existsSync(path)) return null;
+	const allowed = JSON.parse(readFileSync(path, "utf8")) as Record<
+		string,
+		string
+	>;
+	return allowed[name] ?? null;
+};
+
+const problemFind = async ({
+	name,
+	path,
+	policy,
+	spec,
+}: DependencyExistsAdded & {
+	path: string;
+	policy: ReturnType<typeof dependencyExistsPolicy>;
+}): Promise<string | null> => {
+	const target = dependencyExistsAddedTarget({
+		name,
+		reason: allowedReason(path, name),
+		spec,
+	});
+	if (target.problem !== null) return target.problem;
+	// A listed git or URL source has nothing to ask the registry.
+	if (target.spec.includes(":") || target.spec.includes("/")) return null;
+	return dependencyExistsCheck({
+		minutes: policy.minutes,
+		name: target.name,
+		now: Date.now(),
+		packument: await dependencyExistsRegistry({ name: target.name }),
+		skipAge: excluded(target.name, policy.exclude),
+		spec: target.spec,
+	});
+};
 
 if (import.meta.main) {
 	const args = argsParse({
@@ -33,14 +84,7 @@ if (import.meta.main) {
 		const problems = (
 			await Promise.all(
 				added.map(async ({ name, path, spec }) => {
-					const problem = dependencyExistsCheck({
-						minutes: policy.minutes,
-						name,
-						now: Date.now(),
-						packument: await dependencyExistsRegistry({ name }),
-						skipAge: excluded(name, policy.exclude),
-						spec,
-					});
+					const problem = await problemFind({ name, path, policy, spec });
 					return problem === null ? null : `${path}: ${problem}`;
 				}),
 			)
