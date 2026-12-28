@@ -8,6 +8,7 @@ import {
 	type FooForbiddenError,
 	FooNotFoundError,
 } from "../domain/errors.ts";
+import { fooCanRead } from "../domain/foo.ts";
 import type { FooPorts } from "./ports.ts";
 
 export const barCreate =
@@ -29,7 +30,9 @@ export const barCreate =
 			const foo = await transaction.fooRepository.findByIdForUpdate(
 				input.fooId,
 			);
-			if (!foo) return err(new FooNotFoundError(input.fooId));
+			if (!foo || !fooCanRead(foo, actor)) {
+				return err(new FooNotFoundError(input.fooId));
+			}
 			const bar = barNew({
 				actor,
 				barCount: await transaction.barRepository.countByFooId(foo.id),
