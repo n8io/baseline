@@ -15,9 +15,7 @@ import {
 } from "./agent-hook-review-state.ts";
 
 const reviewSkillOf = (name: string): AgentHookReviewSkill | null =>
-	(agentHookReviewStateSkills as readonly string[]).includes(name)
-		? (name as AgentHookReviewSkill)
-		: null;
+	agentHookReviewStateSkills.find((skill) => skill === name) ?? null;
 
 export const agentHookReviewRecord = (
 	root: string,
