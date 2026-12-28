@@ -23,8 +23,9 @@ const rateLimitExceeded = (c: Context): Response =>
 export type RateLimits = {
 	api: MiddlewareHandler;
 	auth: MiddlewareHandler;
-	// Counts only the 401 and 403 answers, per IP, so a flood of forged tokens is limited before the
-	// bearer check runs. Answers that succeed are not counted.
+	// Counts only the 401 answers, per IP, so a flood of forged or missing tokens is limited before the
+	// bearer check runs. A 403 means a valid token lacks a scope, so it is not counted: one caller
+	// cannot use it to lock out others behind the same address.
 	refused: MiddlewareHandler;
 };
 
@@ -76,7 +77,7 @@ export const rateLimitOpen = ({
 			...common,
 			keyGenerator: ip,
 			limit: apiPerMinute,
-			requestWasSuccessful: (c) => c.res.status !== 401 && c.res.status !== 403,
+			requestWasSuccessful: (c) => c.res.status !== 401,
 			skipSuccessfulRequests: true,
 			...store("rl:refused:"),
 		}),

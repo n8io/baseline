@@ -201,7 +201,7 @@ const refusedAppCreate = (check: MiddlewareHandler) => {
 };
 
 describe("rateLimitOpen refused", () => {
-	it("counts a 401 or 403 from the bearer check against the IP, before the check runs", async () => {
+	it("counts a 401 from the bearer check against the IP, before the check runs", async () => {
 		const app = refusedAppCreate(async (c) =>
 			c.req.header("authorization") === "Bearer good"
 				? c.json({ ok: true })
@@ -213,6 +213,18 @@ describe("rateLimitOpen refused", () => {
 				headers: { authorization: "Bearer forged" },
 			}),
 		).toEqual([401, 401, 429]);
+	});
+
+	it("does not count a 403 for a valid token that lacks a scope against the refused limit", async () => {
+		const app = refusedAppCreate(async (c) =>
+			c.json({ code: "Forbidden" }, 403),
+		);
+
+		expect(
+			await statuses(app, "/api/v1/anything", 4, {
+				headers: { authorization: "Bearer scopeless" },
+			}),
+		).toEqual([403, 403, 403, 403]);
 	});
 
 	it("does not count a valid request against the refused limit", async () => {
