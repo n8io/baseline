@@ -2,4 +2,4 @@
 "app": major
 ---
 
-The dependency guard now checks the real package name of an npm alias (`npm:<name>@<range>`) and refuses git, GitHub, URL and jsr specs in `dependencies`, `devDependencies` and `optionalDependencies` outright, with no allow path. Catalog entries and `overrides` in `pnpm-workspace.yaml` and `package.json` are not checked yet (follow-up #1359). A Project with a refused spec must switch to a registry version.
+The dependency guard now checks an npm alias (`npm:<name>@<range>`) by its real name, and refuses git, GitHub, URL and jsr specs unless the dependency's `dependencies-allowed.json` reason quotes the spec in backticks. Catalog entries and `overrides` are not checked yet (#1359).
