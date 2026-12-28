@@ -63,17 +63,14 @@ describe("dependency-exists", () => {
 		).toEqual({ name: "a", problem: null, spec: "1.0.0" });
 	});
 
-	it("fails an alias to another name unless the allow line quotes it", () => {
-		const alias = { name: "lodash", spec: "npm:lodahs@1" };
+	it("fails an alias to another name", () => {
 		expect(
-			dependencyExistsAddedTarget({ ...alias, reason: "utilities" }).problem,
-		).toContain("lodash installs lodahs");
-		expect(
-			dependencyExistsAddedTarget({
-				...alias,
-				reason: "a `npm:lodahs@1` fork",
-			}),
-		).toEqual({ name: "lodahs", problem: null, spec: "1" });
+			dependencyExistsAddedTarget({ name: "lodash", spec: "npm:lodahs@1" }),
+		).toEqual({
+			name: "lodahs",
+			problem: "lodash installs lodahs: use the real package name",
+			spec: "1",
+		});
 	});
 
 	it.each([
@@ -86,15 +83,15 @@ describe("dependency-exists", () => {
 		"a/b#semver:^1",
 		"a/b",
 		"jsr:@a/b@1",
-	])("fails %s unless the allow line quotes it", (spec) => {
-		expect(
-			dependencyExistsAddedTarget({ name: "b", reason: "a tool", spec })
-				.problem,
-		).toContain("not from npm");
-		expect(
-			dependencyExistsAddedTarget({ name: "b", reason: `\`${spec}\``, spec })
-				.problem,
-		).toBeNull();
+	])("refuses %s", (spec) => {
+		expect(dependencyExistsAddedTarget({ name: "b", spec }).problem).toBe(
+			`b installs from ${spec}: git, GitHub, URL and jsr dependencies are refused`,
+		);
+	});
+
+	it("refuses a git spec even when a reason quotes it in backticks", () => {
+		const quoted = { name: "b", reason: "`github:a/b`", spec: "github:a/b" };
+		expect(dependencyExistsAddedTarget(quoted).problem).toContain("refused");
 	});
 
 	it("passes registry ranges and local specs", () => {
