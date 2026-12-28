@@ -56,7 +56,7 @@ describe("agentHookPush", () => {
 		expect(agentHookPush(gitRepoMake(), "git status")).toBe("");
 	});
 
-	it("blocks a push until the three reviews cover HEAD, in order", () => {
+	it("blocks a push until the three reviews cover HEAD", () => {
 		const dir = gitRepoMake();
 		expect(agentHookPush(dir, "git push -u origin work")).toContain(
 			"Missing or stale: /simplify, /code-review, /security-review.",
