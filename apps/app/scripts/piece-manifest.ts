@@ -282,6 +282,7 @@ export const pieceManifest = {
 			"test/integration/mcp-budget.test.ts",
 			"test/integration/mcp-telemetry.test.ts",
 			"test/integration/mcp.test.ts",
+			"test/integration/rate-limit-mcp.test.ts",
 		],
 	},
 	// pnpm piece-add inserts new entries above this line.

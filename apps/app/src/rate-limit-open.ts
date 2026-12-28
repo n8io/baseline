@@ -1,5 +1,5 @@
 // The rate limits for the Server: per client IP on /auth/*, per Actor on /api/* (per IP while
-// anonymous), and per IP on /api/v1 and /mcp for refused bearer tokens, sharing the API's budget.
+// anonymous), and per IP on /api/v1 and /mcp for missing or invalid bearer tokens, with its own count at the API's limit.
 // The counts live in the store `storeCreate` gives, else in this process.
 import { httpErrorBodyCreate, httpProblemHeaders } from "@n8io/baseline-http";
 import type { Context, MiddlewareHandler } from "hono";
