@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	dependencyExistsAdded,
+	dependencyExistsAddedListed,
 	dependencyExistsAddedTarget,
 } from "./dependency-exists-added.ts";
 import { dependencyExistsCheck } from "./dependency-exists-check.ts";
@@ -63,17 +64,13 @@ describe("dependency-exists", () => {
 		).toEqual({ name: "a", problem: null, spec: "1.0.0" });
 	});
 
-	it("fails an alias to another name", () => {
+	it("leaves an alias to another name for the registry checks on the real name", () => {
 		expect(
 			dependencyExistsAddedTarget({ name: "lodash", spec: "npm:lodahs@1" }),
-		).toEqual({
-			name: "lodahs",
-			problem: "lodash installs lodahs: use the real package name",
-			spec: "1",
-		});
+		).toEqual({ name: "lodahs", problem: null, spec: "1" });
 	});
 
-	it.each([
+	const direct = [
 		"git:github.com/a/b",
 		"git+ssh://git@github.com/a/b.git",
 		"git@github.com:a/b.git",
@@ -83,15 +80,39 @@ describe("dependency-exists", () => {
 		"a/b#semver:^1",
 		"a/b",
 		"jsr:@a/b@1",
-	])("refuses %s", (spec) => {
-		expect(dependencyExistsAddedTarget({ name: "b", spec }).problem).toBe(
-			`b installs from ${spec}: git, GitHub, URL and jsr dependencies are refused`,
-		);
+		"npm:c@github:a/b",
+	];
+
+	it.each(direct)("refuses %s unless the reason quotes it", (spec) => {
+		for (const reason of [null, spec, "`github:other/repo`"])
+			expect(
+				dependencyExistsAddedTarget({ name: "b", reason, spec }).problem,
+			).toBe(
+				`b installs from ${spec}: git, GitHub, URL and jsr dependencies are refused unless its dependencies-allowed.json reason quotes \`${spec}\``,
+			);
 	});
 
-	it("refuses a git spec even when a reason quotes it in backticks", () => {
-		const quoted = { name: "b", reason: "`github:a/b`", spec: "github:a/b" };
-		expect(dependencyExistsAddedTarget(quoted).problem).toContain("refused");
+	it.each(direct)("passes %s when the reason quotes it", (spec) => {
+		const reason = `a fork with the fix, \`${spec}\``;
+		expect(
+			dependencyExistsAddedTarget({ name: "b", reason, spec }).problem,
+		).toBeNull();
+	});
+
+	it("lets a list entry name a quoted git spec, never a registry spec", () => {
+		const listed = (spec: string) =>
+			dependencyExistsAddedListed({ name: "b", reason: `\`${spec}\``, spec });
+		expect(listed("github:a/b")).toBe(true);
+		expect(listed("^1.0.0")).toBe(false);
+		expect(listed("npm:c@1")).toBe(false);
+		expect(listed("workspace:*")).toBe(false);
+		expect(
+			dependencyExistsAddedListed({
+				name: "b",
+				reason: "a fork",
+				spec: "github:a/b",
+			}),
+		).toBe(false);
 	});
 
 	it("passes registry ranges and local specs", () => {
