@@ -1023,6 +1023,36 @@ describe.runIf(template)(
 			expect(shared.paths).not.toContain(test);
 		});
 
+		it("expects 403 of a stranger's write on a --shared Model, which the stranger may read", () => {
+			using project = projectBuild({ models: [] }).folder;
+			const created = modelFilesCreate({
+				appDirectory: project.path,
+				context: "billing",
+				model: names,
+				shared: true,
+				templateFull: filesRead(appRoot.pathname),
+			});
+
+			for (const path of [
+				"application/invoice-line-update.test.ts",
+				"application/invoice-line-delete.test.ts",
+				"adapters/inbound/invoice-line-routes.test.ts",
+			].map((file) => `src/contexts/billing/${file}`)) {
+				expect(textOf(created, path)).toMatch(
+					/stranger[^\n]*Forbidden|Forbidden[^\n]*stranger/,
+				);
+				expect(textOf(created, path)).not.toMatch(
+					/stranger InvoiceLineNotFound|stranger as for a missing/,
+				);
+			}
+			const detail = textOf(
+				created,
+				"src/ui/routes/invoice-line-detail.test.ts",
+			);
+			expect(detail).toContain("throws 403 for a stranger");
+			expect(detail).not.toContain("throws 404 for a stranger");
+		});
+
 		it("refuses --shared when foo's read rule has changed shape", () => {
 			expect(() =>
 				modelSharedApply([
