@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { type Actor, authnCreate } from "@n8io/baseline-authn";
 import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
 import { httpRouterCreate } from "@n8io/baseline-http";
+import type { MiddlewareHandler } from "hono";
 import { describe, expect, it } from "vitest";
 import {
 	mcpOpenAuthnOptionsCreate,
@@ -57,10 +58,12 @@ const about = {
 const setup = async ({
 	aboutGiven,
 	readOnly,
+	refusedRateLimit,
 	writes,
 }: {
 	aboutGiven?: boolean;
 	readOnly?: boolean;
+	refusedRateLimit?: MiddlewareHandler;
 	writes?: string[];
 } = {}) => {
 	const authn = await authnFor(rules.audience);
@@ -77,6 +80,7 @@ const setup = async ({
 		name: "app",
 		origin: env.APP_URL,
 		readOnly: readOnly ?? null,
+		refusedRateLimit: refusedRateLimit ?? null,
 		rules,
 		version: "1.0.0",
 		writes: writes ?? null,
@@ -120,6 +124,19 @@ const call = (name: string, args: unknown) => ({
 	jsonrpc: "2.0",
 	method: "tools/call",
 	params: { arguments: args, name },
+});
+
+describe("mcpOpenRoutesCreate refused tokens", () => {
+	it("answers 429 before the token is checked when the refused limit is spent", async () => {
+		const { rpc } = await setup({
+			refusedRateLimit: (c) => c.json({ code: "RateLimited" }, 429),
+		});
+		const res = await rpc({
+			message: { id: 1, jsonrpc: "2.0", method: "tools/list" },
+			token: "forged",
+		});
+		expect(res.status).toBe(429);
+	});
 });
 
 describe("mcpOpenRulesCreate", () => {
