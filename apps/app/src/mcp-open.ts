@@ -166,6 +166,7 @@ export type McpOpenOptions = {
 	origin: string;
 	/** Counts each request per Actor; the Server's API limit fits. */
 	rateLimit?: MiddlewareHandler | null;
+	refusedRateLimit?: MiddlewareHandler | null;
 	/** Runs every tool as an Actor with no scopes: the token's write scopes never act through a MCP that exposes no write. */
 	readOnly?: boolean | null;
 	/** The most bytes of a tool's result text, per tool name; `mcpBudget.resultBytes` for a tool not listed. */
@@ -191,6 +192,7 @@ export const mcpOpenRoutesCreate = ({
 	name,
 	origin,
 	rateLimit,
+	refusedRateLimit,
 	readOnly,
 	resultBytes,
 	rules,
@@ -223,6 +225,8 @@ export const mcpOpenRoutesCreate = ({
 	const endpoint = httpRouterCreate();
 	endpoint.use("*", originGuardCreate(origin));
 	endpoint.use("*", bodyLimit({ maxSize: 1024 * 1024 }));
+	// Forged bearer tokens count against the IP before the token is checked.
+	if (refusedRateLimit) endpoint.use("*", refusedRateLimit);
 	endpoint.use("*", mcpAuthMiddlewareCreate({ authn, rules }));
 	// The limiter keys on `actor`, which the API's own sign-in sets; here the MCP's does.
 	endpoint.use("*", async (c, next) => {

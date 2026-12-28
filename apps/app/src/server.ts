@@ -105,12 +105,14 @@ const appCreate = ({
 			authnServerMiddlewareCreate(authn, { source: "cookie" }),
 		),
 	);
+	// Before the bearer check, so a forged token counts against its IP and gets a 429 like any flood.
+	app.use("/api/v1/*", rateLimits.refused);
 	app.use(
 		"/api/v1/*",
 		authnServerMiddlewareCreate(authn, { source: "bearer" }),
 	);
-	// The API's limit is per Actor, so it comes after the Actor is known; an anonymous caller is counted
-	// by IP, and still gets its 401 below.
+	// The API's limit is per Actor, so it comes after the Actor is known. A refused bearer check is also
+	// counted by `refused` above.
 	app.use("/api/*", rateLimits.api);
 	// No Actor, no API: an anonymous request gets 401 before any route validates its input.
 	app.use(
@@ -276,6 +278,7 @@ const serverCreate = async () => {
 			name: packageJson.name,
 			origin: ENV.APP_URL,
 			rateLimit: rateLimits.api,
+			refusedRateLimit: rateLimits.refused,
 			readOnly: mcpWrites.length === 0,
 			resultBytes: mcpResultBytes,
 			rules: mcpRules,
