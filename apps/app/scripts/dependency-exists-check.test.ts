@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { dependencyExistsAdded } from "./dependency-exists-added.ts";
+import {
+	dependencyExistsAdded,
+	dependencyExistsAddedTarget,
+} from "./dependency-exists-added.ts";
 import { dependencyExistsCheck } from "./dependency-exists-check.ts";
 import { dependencyExistsPolicy } from "./dependency-exists-policy.ts";
 import { dependencyExistsRegistry } from "./dependency-exists-registry.ts";
@@ -21,7 +24,7 @@ const check = (over: Partial<Parameters<typeof dependencyExistsCheck>[0]>) =>
 	});
 
 describe("dependency-exists", () => {
-	it("lists new and changed registry dependencies only", () => {
+	it("lists new and changed dependencies, leaving local specs out", () => {
 		expect(
 			dependencyExistsAdded({
 				base: { dependencies: { a: "^1.0.0", b: "^1.0.0" } },
@@ -38,6 +41,7 @@ describe("dependency-exists", () => {
 		).toEqual([
 			{ name: "b", spec: "^2.0.0" },
 			{ name: "c", spec: "^1.0.0" },
+			{ name: "e", spec: "npm:f@1" },
 		]);
 	});
 
@@ -48,6 +52,62 @@ describe("dependency-exists", () => {
 				head: { devDependencies: { a: "1.0.0" } },
 			}),
 		).toEqual([{ name: "a", spec: "1.0.0" }]);
+	});
+
+	it("resolves an alias to the real name and range", () => {
+		expect(
+			dependencyExistsAddedTarget({ name: "a", spec: "npm:@b/a@^1" }),
+		).toMatchObject({ name: "@b/a", spec: "^1" });
+		expect(
+			dependencyExistsAddedTarget({ name: "a", spec: "npm:a@1.0.0" }),
+		).toEqual({ name: "a", problem: null, spec: "1.0.0" });
+	});
+
+	it("fails an alias to another name unless the allow line quotes it", () => {
+		const alias = { name: "lodash", spec: "npm:lodahs@1" };
+		expect(
+			dependencyExistsAddedTarget({ ...alias, reason: "utilities" }).problem,
+		).toContain("lodash installs lodahs");
+		expect(
+			dependencyExistsAddedTarget({
+				...alias,
+				reason: "a `npm:lodahs@1` fork",
+			}),
+		).toEqual({ name: "lodahs", problem: null, spec: "1" });
+	});
+
+	it.each([
+		"git:github.com/a/b",
+		"git+ssh://git@github.com/a/b.git",
+		"git@github.com:a/b.git",
+		"github:a/b",
+		"gitlab:a/b",
+		"https://example.com/b.tgz",
+		"a/b#semver:^1",
+		"a/b",
+		"jsr:@a/b@1",
+	])("fails %s unless the allow line quotes it", (spec) => {
+		expect(
+			dependencyExistsAddedTarget({ name: "b", reason: "a tool", spec })
+				.problem,
+		).toContain("not from npm");
+		expect(
+			dependencyExistsAddedTarget({ name: "b", reason: `\`${spec}\``, spec })
+				.problem,
+		).toBeNull();
+	});
+
+	it("passes registry ranges and local specs", () => {
+		for (const spec of [
+			"^1.0.0",
+			">=1 <2",
+			"latest",
+			"workspace:*",
+			"file:../a",
+		])
+			expect(
+				dependencyExistsAddedTarget({ name: "a", spec }).problem,
+			).toBeNull();
 	});
 
 	it("fails a package that is not on npm", () => {

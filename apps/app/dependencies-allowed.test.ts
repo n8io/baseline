@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { dependencyExistsAddedTarget } from "./scripts/dependency-exists-added.ts";
 
 import.meta.glob(["./dependencies-allowed.json", "./package.json"], {
 	query: "?raw",
@@ -28,7 +29,37 @@ const runtime = new Set(
 	}).filter((name) => !name.startsWith("@n8io/baseline-")),
 );
 
+const sourceProblems = (
+	dependencies: Record<string, string>,
+	reasons: Record<string, unknown>,
+): string[] =>
+	Object.entries(dependencies).flatMap(([name, spec]) => {
+		const reason = reasons[name];
+		const { problem } = dependencyExistsAddedTarget({
+			name,
+			reason: typeof reason === "string" ? reason : null,
+			spec,
+		});
+		return problem === null ? [] : [problem];
+	});
+
 describe("dependencies-allowed.json", () => {
+	it("installs each runtime dependency from npm under its own name", () => {
+		expect(
+			sourceProblems(
+				{
+					...manifest.dependencies,
+					...manifest.optionalDependencies,
+					...manifest.peerDependencies,
+				},
+				allowed,
+			),
+		).toEqual([]);
+		expect(
+			sourceProblems({ lodash: "npm:lodahs@1" }, { lodash: "utilities" }),
+		).toHaveLength(1);
+	});
+
 	it("lists every runtime dependency", () => {
 		const unlisted = [...runtime].filter(
 			(name) => !Object.hasOwn(allowed, name),
