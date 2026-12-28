@@ -1,4 +1,7 @@
-import type { Actor } from "@n8io/baseline-authn";
+import { randomBytes } from "node:crypto";
+import { type Actor, authnCreate } from "@n8io/baseline-authn";
+import { authnTestTokenCreate } from "@n8io/baseline-authn/testing";
+import { authnServerMiddlewareCreate } from "@n8io/baseline-authn-server";
 import { httpErrorHandle } from "@n8io/baseline-http";
 import { Hono, type MiddlewareHandler } from "hono";
 import { describe, expect, it } from "vitest";
@@ -234,5 +237,47 @@ describe("rateLimitOpen refused", () => {
 				headers: { authorization: "Bearer good" },
 			}),
 		).toEqual([200, 200, 200, 200]);
+	});
+});
+
+// The real bearer middleware with an Actor lookup that refuses the person: the 403 has no Actor, so it counts.
+describe("rateLimitOpen refused with a real bearer check", () => {
+	it("counts a 403 the Actor lookup gives, then blocks that IP", async () => {
+		const audience = "http://app.localhost/api";
+		const authn = await authnCreate({
+			actorFromClaims: (claims) => ({
+				id: String(claims["sub"]),
+				kind: "user",
+				scopes: [],
+			}),
+			actorLookup: async () => ({ refused: "no-account" }),
+			audience,
+			clientId: "test",
+			clientSecret: "test",
+			issuerUrl: "memory://",
+			memoryIssuerAllowed: true,
+			origin: "http://app.localhost",
+			secret: randomBytes(32).toString("base64url"),
+		});
+		const token = await authnTestTokenCreate({ actor: alice, authn });
+		const rateLimits = rateLimitOpen({
+			apiPerMinute: 1,
+			authPerMinute: 1000,
+			proxies: 0,
+		});
+		const app = new Hono();
+		app.onError(httpErrorHandle);
+		app.use("/api/v1/*", rateLimits.refused);
+		app.use(
+			"/api/v1/*",
+			authnServerMiddlewareCreate(authn, { source: "bearer" }),
+		);
+		app.get("/api/v1/anything", (c) => c.json({ ok: true }));
+
+		expect(
+			await statuses(app, "/api/v1/anything", 2, {
+				headers: { authorization: `Bearer ${token}` },
+			}),
+		).toEqual([403, 429]);
 	});
 });

@@ -11,14 +11,19 @@ import {
 	mcpOpenRulesCreate,
 	mcpOpenScopesCreate,
 } from "./mcp-open.ts";
+import { rateLimitRefusedCreate } from "./rate-limit-refused.ts";
 
 const secret = randomBytes(32).toString("base64url");
 const env = { APP_URL: "http://app.localhost", AUTHN_ISSUER_URL: "memory://" };
 const rules = mcpOpenRulesCreate({ env, scopes: ["thing:read"] });
 const reader: Actor = { id: "u1", kind: "user", scopes: ["thing:read"] };
 
-const authnFor = (audience: string) =>
+const authnFor = (
+	audience: string,
+	actorLookup: Parameters<typeof authnCreate>[0]["actorLookup"] = null,
+) =>
 	authnCreate({
+		actorLookup,
 		actorFromClaims: (claims) => ({
 			id: String(claims["sub"]),
 			kind: "user",
@@ -56,17 +61,19 @@ const about = {
 };
 
 const setup = async ({
+	actorLookup,
 	aboutGiven,
 	readOnly,
 	refusedRateLimit,
 	writes,
 }: {
+	actorLookup?: Parameters<typeof authnCreate>[0]["actorLookup"];
 	aboutGiven?: boolean;
 	readOnly?: boolean;
 	refusedRateLimit?: MiddlewareHandler;
 	writes?: string[];
 } = {}) => {
-	const authn = await authnFor(rules.audience);
+	const authn = await authnFor(rules.audience, actorLookup ?? null);
 	const other = await authnFor("http://app.localhost/api");
 	let documentReads = 0;
 	const app = mcpOpenRoutesCreate({
@@ -136,6 +143,29 @@ describe("mcpOpenRoutesCreate refused tokens", () => {
 			token: "forged",
 		});
 		expect(res.status).toBe(429);
+	});
+});
+
+describe("mcpOpenRoutesCreate refused actor", () => {
+	it("counts a 403 for a person the app's lookup turned away, then blocks that IP", async () => {
+		const refusedRateLimit = rateLimitRefusedCreate({
+			keyGenerator: () => "ip:test",
+			limit: 1,
+			maxBlocked: 10,
+			onLimited: (c) => c.json({ code: "RateLimited" }, 429),
+			windowMs: 60_000,
+		});
+		const { mcpToken, rpc } = await setup({
+			actorLookup: async () => ({ refused: "no-account" }),
+			refusedRateLimit,
+		});
+		const message = { id: 1, jsonrpc: "2.0", method: "tools/list" };
+		const token = await mcpToken();
+
+		const first = await rpc({ message, token });
+		const second = await rpc({ message, token });
+
+		expect([first.status, second.status]).toEqual([403, 429]);
 	});
 });
 
