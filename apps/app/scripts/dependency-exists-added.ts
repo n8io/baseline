@@ -19,24 +19,25 @@ const direct = /[:/]/;
 // An alias whose range comes from the registry too.
 const alias = /^npm:(@?[^@:]+)(?:@([^:/]*))?$/;
 
-const specsRead = (manifest: Manifest | null): Record<string, string> =>
-	Object.assign(
-		{},
-		...sections.map((section) => manifest?.[section] ?? {}),
-	) as Record<string, string>;
+const specsRead = (
+	manifest: Manifest | null,
+	section: (typeof sections)[number],
+) => (manifest?.[section] ?? {}) as Record<string, string>;
 
+// Each section is compared on its own: merged, a name in a later section would hide the spec pnpm installs.
 export const dependencyExistsAdded = ({
 	base,
 	head,
 }: {
 	base: Manifest | null;
 	head: Manifest;
-}): DependencyExistsAdded[] => {
-	const before = specsRead(base);
-	return Object.entries(specsRead(head))
-		.filter(([name, spec]) => before[name] !== spec && !local.test(spec))
-		.map(([name, spec]) => ({ name, spec }));
-};
+}): DependencyExistsAdded[] =>
+	sections.flatMap((section) => {
+		const before = specsRead(base, section);
+		return Object.entries(specsRead(head, section))
+			.filter(([name, spec]) => before[name] !== spec && !local.test(spec))
+			.map(([name, spec]) => ({ name, spec }));
+	});
 
 // The registry name and range a spec installs. An alias resolves to its real name. A source that is not npm is a
 // problem unless the dependency's dependencies-allowed.json reason quotes the spec in backticks.
