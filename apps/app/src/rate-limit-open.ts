@@ -7,6 +7,7 @@ import {
 	type RateLimitProxyHeader,
 	rateLimitClientIp,
 } from "./rate-limit-client-ip.ts";
+import { rateLimitKeyAddress } from "./rate-limit-key-address.ts";
 
 const windowMs = 60_000;
 
@@ -39,7 +40,7 @@ export const rateLimitOpen = ({
 	storeCreate?: ((prefix: string) => Store | null) | null;
 }): RateLimits => {
 	const ip = (c: Context) =>
-		`ip:${rateLimitClientIp(c, { header: proxyHeader ?? null, proxies })}`;
+		`ip:${rateLimitKeyAddress(rateLimitClientIp(c, { header: proxyHeader ?? null, proxies }))}`;
 	const common = {
 		handler: rateLimitExceeded,
 		// draft-7 sends `RateLimit` and `RateLimit-Policy`; the limiter adds `Retry-After` on a refusal.
