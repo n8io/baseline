@@ -207,7 +207,10 @@ describe("agent settings", () => {
 			"agent-hook-review-record.ts",
 		);
 		expect(
-			scriptOf(UserPromptExpansion, "security-review").join("\n"),
+			scriptOf(
+				UserPromptExpansion,
+				"simplify|code-review|security-review",
+			).join("\n"),
 		).toContain("agent-hook-review-record.ts");
 		for (const script of [
 			"agent-hook-push.ts",
@@ -216,13 +219,17 @@ describe("agent settings", () => {
 			expect(existsSync(join(root, "scripts", script))).toBe(true);
 		}
 		expect(
-			denies(settings.permissions.deny, "Edit", ".git/claude-security-review"),
+			denies(
+				settings.permissions.deny,
+				"Edit",
+				".git/claude-review-security-review",
+			),
 		).toBe(true);
 		expect(
 			denies(
 				settings.permissions.deny,
 				"Bash",
-				"echo x > .git/claude-security-review",
+				"echo x > .git/claude-review-security-review",
 			),
 		).toBe(true);
 	});

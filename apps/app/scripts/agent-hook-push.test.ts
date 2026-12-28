@@ -44,29 +44,42 @@ const gitRepoMake = (): string => {
 
 const review = { commandName: null, skill: "security-review" };
 
+// Runs the three reviews in their order on the code now in HEAD.
+const reviewAll = (dir: string): void => {
+	for (const skill of ["simplify", "code-review", "security-review"]) {
+		agentHookReviewRecord(dir, { commandName: null, skill });
+	}
+};
+
 describe("agentHookPush", () => {
 	it("lets commands other than a push through", () => {
 		expect(agentHookPush(gitRepoMake(), "git status")).toBe("");
 	});
 
-	it("blocks a push until /security-review loads on the code in HEAD", () => {
+	it("blocks a push until the three reviews cover HEAD, in order", () => {
 		const dir = gitRepoMake();
 		expect(agentHookPush(dir, "git push -u origin work")).toContain(
-			"Push blocked",
+			"Missing or stale: /simplify, /code-review, /security-review.",
 		);
 		expect(
 			agentHookReviewRecord(dir, { commandName: null, skill: "simplify" }),
-		).toBeNull();
-		expect(agentHookPush(dir, "git push")).toContain("Push blocked");
+		).toMatch(/^[0-9a-f]{40}$/);
+		expect(agentHookPush(dir, "git push")).toContain(
+			"Missing or stale: /code-review, /security-review.",
+		);
+		agentHookReviewRecord(dir, { commandName: null, skill: "code-review" });
 		expect(agentHookReviewRecord(dir, review)).toMatch(/^[0-9a-f]{40}$/);
 		expect(agentHookPush(dir, "git push -u origin work")).toBe("");
 	});
 
 	it("blocks again once the code changes after the review", () => {
 		const dir = gitRepoMake();
-		agentHookReviewRecord(dir, review);
+		reviewAll(dir);
 		commit(dir, "fix");
-		expect(agentHookPush(dir, "git push")).toContain("Push blocked");
+		// A one-line change keeps the quality reviews valid; only the exact-code review is stale.
+		expect(agentHookPush(dir, "git push")).toContain(
+			"Missing or stale: /security-review.",
+		);
 		agentHookReviewRecord(dir, {
 			commandName: "/security-review",
 			skill: null,
@@ -74,9 +87,23 @@ describe("agentHookPush", () => {
 		expect(agentHookPush(dir, "git push")).toBe("");
 	});
 
-	it("keeps a review across a reworded commit", () => {
+	it("asks for /simplify and /code-review again once the change passes 50 lines", () => {
 		const dir = gitRepoMake();
-		agentHookReviewRecord(dir, review);
+		reviewAll(dir);
+		writeFileSync(
+			join(dir, "a.txt"),
+			Array.from({ length: 60 }, (_, index) => `line ${index}`).join("\n"),
+		);
+		git(dir, "add", "a.txt");
+		git(dir, "commit", "-q", "-m", "big");
+		expect(agentHookPush(dir, "git push")).toContain(
+			"Missing or stale: /simplify, /code-review, /security-review.",
+		);
+	});
+
+	it("keeps the reviews across a reworded commit", () => {
+		const dir = gitRepoMake();
+		reviewAll(dir);
 		git(dir, "commit", "-q", "--amend", "-m", "reworded");
 		expect(agentHookPush(dir, "git push")).toBe("");
 	});

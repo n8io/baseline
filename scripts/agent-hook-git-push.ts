@@ -10,7 +10,7 @@ const message = agentHookGitPushIsSkipped(process.env)
 	: agentHookPush(resolve(import.meta.dirname, ".."), "git push");
 if (message !== "") {
 	console.error(
-		`${message}\nSession started outside this repository? Right after a real /security-review, run \`pnpm security-review-record\`, then push.`,
+		`${message}\nSession started outside this repository? Right after each real review, run \`pnpm review-record <skill>\` (simplify, code-review or security-review), then push.`,
 	);
 	process.exit(1);
 }
