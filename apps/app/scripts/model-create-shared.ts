@@ -60,58 +60,31 @@ const sharedEdits: Record<string, ModelEdit[]> = {
 	],
 	"src/contexts/foo/adapters/inbound/foo-routes.test.ts": [
 		{
-			all: true,
 			from: "answers a stranger as for a missing foo, and keeps it",
 			to: "answers 403 FooForbidden to a stranger, and keeps it",
 		},
-		// Only the stranger tests go back to the owner after their 404.
+		// Only the stranger test checks the kept foo after a 404.
 		{
-			all: true,
 			from: `expect(res.status).toBe(404);
 		expect(await res.json()).toStrictEqual(
 			problem({ status: 404, title: "Not Found", code: "FooNotFound" }),
 		);
-		as(owner);`,
+		expect(kept)`,
 			to: `expect(res.status).toBe(403);
 		expect(await res.json()).toStrictEqual(
 			problem({ status: 403, title: "Forbidden", code: "FooForbidden" }),
 		);
-		as(owner);`,
+		expect(kept)`,
 		},
 	],
 	"src/ui/routes/foo-detail.test.ts": [
 		{
-			all: true,
-			from: "throws 404 for a stranger",
-			to: "throws 403 for a stranger",
+			from: '{ actor: stranger, status: 404, type: "FooNotFound" },',
+			to: '{ actor: stranger, status: 403, type: "FooForbidden" },',
 		},
 		{
-			from: `form: { intent: "update", ...fooInputForm(fooInputOther) },
-				}),
-			),
-		);
-		expect(error).toMatchObject({
-			data: { type: "FooNotFound" },
-			init: { status: 404 },`,
-			to: `form: { intent: "update", ...fooInputForm(fooInputOther) },
-				}),
-			),
-		);
-		expect(error).toMatchObject({
-			data: { type: "FooForbidden" },
-			init: { status: 403 },`,
-		},
-		{
-			from: `form: { intent: "delete" } })),
-		);
-		expect(error).toMatchObject({
-			data: { type: "FooNotFound" },
-			init: { status: 404 },`,
-			to: `form: { intent: "delete" } })),
-		);
-		expect(error).toMatchObject({
-			data: { type: "FooForbidden" },
-			init: { status: 403 },`,
+			from: '"throws $status $type, and keeps the foo"',
+			to: '"throws 403 for a stranger ($status $type), and keeps the foo"',
 		},
 	],
 };
