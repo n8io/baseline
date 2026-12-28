@@ -92,6 +92,8 @@ const redesign = await flags.get("checkoutRedesign"); // boolean
 
 Build the handle per request and drop it; never keep a context between requests or users. The server's `get` is asynchronous. `vendor` passes LaunchDarkly's own SDK options (`baseUri`, `proxyOptions`) through, and `readyTimeoutMs` (default 2000) bounds `ready`. `onFallback` replaces the default warn log.
 
+A context with no kinds reaches LaunchDarkly as one anonymous user (`anonymous: true`, key `"anonymous"`), since LaunchDarkly rejects a multi-kind context that has none.
+
 </details>
 
 <details><summary><b>Flipt</b></summary>
