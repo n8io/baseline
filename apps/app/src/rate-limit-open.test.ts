@@ -203,9 +203,7 @@ const refusedAppCreate = (check: MiddlewareHandler) => {
 describe("rateLimitOpen refused", () => {
 	it("counts a 401 from the bearer check against the IP, before the check runs", async () => {
 		const app = refusedAppCreate(async (c) =>
-			c.req.header("authorization") === "Bearer good"
-				? c.json({ ok: true })
-				: c.json({ code: "Unauthorized" }, 401),
+			c.json({ code: "Unauthorized" }, 401),
 		);
 
 		expect(

@@ -111,8 +111,8 @@ const appCreate = ({
 		"/api/v1/*",
 		authnServerMiddlewareCreate(authn, { source: "bearer" }),
 	);
-	// The API's limit is per Actor, so it comes after the Actor is known. A request with no token is counted
-	// by IP here and gets its 401 below; a request with a bad token is counted by `refused` above, so it never reaches this.
+	// The API's limit is per Actor, so it comes after the Actor is known. A bad or missing token is also
+	// counted by `refused` above, and gets its 401 below.
 	app.use("/api/*", rateLimits.api);
 	// No Actor, no API: an anonymous request gets 401 before any route validates its input.
 	app.use(
