@@ -13,6 +13,7 @@ import { postgresLoggerDefault } from "./postgres-logger-default.ts";
 // A pool whose one client records its queries, for the paths a live server can't force.
 const fakePoolCreate = (
 	failing: string[] = [],
+	commitCommand = "COMMIT",
 ): {
 	pgClient: PostgresTransactionRunConnection & EventEmitter;
 	pgPool: PostgresTransactionRunPool;
@@ -30,7 +31,8 @@ const fakePoolCreate = (
 			if (failing.includes(text)) {
 				throw new Error(`${text} failed`);
 			}
-			return { rowCount: 0, rows: [] };
+			const command = text === "COMMIT" ? commitCommand : text;
+			return { command, rowCount: 0, rows: [] };
 		},
 		release: (discard?: unknown) => {
 			releases.push(discard);
@@ -67,6 +69,19 @@ describe("postgresTransactionRun client handling", () => {
 		expect(result).toEqual(err("nope"));
 		expect(queries.at(-1)).toBe("ROLLBACK");
 		expect(queries).not.toContain("COMMIT");
+	});
+
+	it("throws when COMMIT reports ROLLBACK, and returns the client to the pool", async () => {
+		const { pgPool, releases } = fakePoolCreate([], "ROLLBACK");
+
+		await expect(
+			postgresTransactionRun({ pgPool, work: async () => ok(undefined) }),
+		).rejects.toThrow(
+			new Error(
+				"postgresTransactionRun: Postgres rolled the transaction back at COMMIT; a query in work failed and its error was caught",
+			),
+		);
+		expect(releases).toEqual([undefined]);
 	});
 
 	it("runs the callback's queries on the client, and refuses any use after the transaction", async () => {
