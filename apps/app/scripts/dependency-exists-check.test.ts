@@ -55,6 +55,33 @@ describe("dependency-exists", () => {
 		).toEqual([{ name: "a", spec: "1.0.0" }]);
 	});
 
+	it("keeps a spec that a same-named entry in a later section would hide", () => {
+		expect(
+			dependencyExistsAdded({
+				base: null,
+				head: {
+					dependencies: { x: "github:attacker/x" },
+					devDependencies: { x: "^1.0.0" },
+				},
+			}),
+		).toEqual([
+			{ name: "x", spec: "github:attacker/x" },
+			{ name: "x", spec: "^1.0.0" },
+		]);
+	});
+
+	it("compares each section against the same section at base", () => {
+		expect(
+			dependencyExistsAdded({
+				base: { devDependencies: { x: "github:a/x" } },
+				head: {
+					dependencies: { x: "github:a/x" },
+					devDependencies: { x: "github:a/x" },
+				},
+			}),
+		).toEqual([{ name: "x", spec: "github:a/x" }]);
+	});
+
 	it("resolves an alias to the real name and range", () => {
 		expect(
 			dependencyExistsAddedTarget({ name: "a", spec: "npm:@b/a@^1" }),
