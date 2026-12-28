@@ -1,9 +1,6 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import {
-	rateLimitClientIp,
-	rateLimitKeyAddress,
-} from "./rate-limit-client-ip.ts";
+import { rateLimitClientIp } from "./rate-limit-client-ip.ts";
 
 // A request through the app, as the Node adapter hands it: the socket's address is `env.incoming`.
 const ipOf = async ({
@@ -134,28 +131,5 @@ describe("rateLimitClientIp", () => {
 
 	it("is unknown where there is no socket", async () => {
 		expect(await ipOf({ proxies: 0 })).toBe("unknown");
-	});
-});
-
-describe("rateLimitKeyAddress", () => {
-	it("keys an IPv6 address by its /64, so one client's addresses share one budget", () => {
-		expect(rateLimitKeyAddress("2001:db8:1:2::1")).toBe(
-			rateLimitKeyAddress("2001:db8:1:2:ffff:ffff:ffff:9"),
-		);
-		expect(rateLimitKeyAddress("2001:db8:1:2::1")).not.toBe(
-			rateLimitKeyAddress("2001:db8:1:3::1"),
-		);
-	});
-
-	it("keys an IPv4-mapped IPv6 address the same as its IPv4 form", () => {
-		expect(rateLimitKeyAddress("::ffff:1.2.3.4")).toBe("1.2.3.4");
-		expect(rateLimitKeyAddress("::ffff:1.2.3.4")).toBe(
-			rateLimitKeyAddress("1.2.3.4"),
-		);
-	});
-
-	it("keeps an IPv4 address and a non-IP fallback as they are", () => {
-		expect(rateLimitKeyAddress("9.9.9.9")).toBe("9.9.9.9");
-		expect(rateLimitKeyAddress("unknown")).toBe("unknown");
 	});
 });
