@@ -1,9 +1,10 @@
+import { type ModelEdit, modelEditsApply } from "./model-create-edits.ts";
 import type { TemplateFile } from "./template-render-types.ts";
 
 // `model-create --shared`: every signed-in Actor reads every row. Foo's files hold the owner-only
 // form, so a shared Model is that form with its one read rule opened, without the index and the test
-// that only an owner's reads need.
-const sharedEdits: Record<string, { from: string; to: string }[]> = {
+// that only an owner's reads need. A stranger may then read the row, so its refused writes answer 403.
+const sharedEdits: Record<string, ModelEdit[]> = {
 	"src/contexts/foo/adapters/outbound/foo-table.ts": [
 		{
 			from: `		// One owner's foos, which fooList reads for an Actor that holds no scope.
@@ -29,6 +30,90 @@ const sharedEdits: Record<string, { from: string; to: string }[]> = {
 `,
 		},
 	],
+	"src/contexts/foo/application/foo-update.test.ts": [
+		{
+			from: "answers a stranger FooNotFoundError",
+			to: "answers a stranger FooForbiddenError",
+		},
+		{
+			from: `fooId: foo.id,
+				...fooInputOther,
+			}),
+		).toEqual(err(new FooNotFoundError(foo.id)));`,
+			to: `fooId: foo.id,
+				...fooInputOther,
+			}),
+		).toEqual(err(expect.any(FooForbiddenError)));`,
+		},
+	],
+	"src/contexts/foo/application/foo-delete.test.ts": [
+		{
+			from: "answers a stranger FooNotFoundError",
+			to: "answers a stranger FooForbiddenError",
+		},
+		{
+			from: `fooDelete(stranger, { fooId: foo.id })).toEqual(
+			err(new FooNotFoundError(foo.id)),`,
+			to: `fooDelete(stranger, { fooId: foo.id })).toEqual(
+			err(expect.any(FooForbiddenError)),`,
+		},
+	],
+	"src/contexts/foo/adapters/inbound/foo-routes.test.ts": [
+		{
+			all: true,
+			from: "answers a stranger as for a missing foo, and keeps it",
+			to: "answers 403 FooForbidden to a stranger, and keeps it",
+		},
+		// Only the stranger tests go back to the owner after their 404.
+		{
+			all: true,
+			from: `expect(res.status).toBe(404);
+		expect(await res.json()).toStrictEqual(
+			problem({ status: 404, title: "Not Found", code: "FooNotFound" }),
+		);
+		as(owner);`,
+			to: `expect(res.status).toBe(403);
+		expect(await res.json()).toStrictEqual(
+			problem({ status: 403, title: "Forbidden", code: "FooForbidden" }),
+		);
+		as(owner);`,
+		},
+	],
+	"src/ui/routes/foo-detail.test.ts": [
+		{
+			all: true,
+			from: "throws 404 for a stranger",
+			to: "throws 403 for a stranger",
+		},
+		{
+			from: `form: { intent: "update", ...fooInputForm(fooInputOther) },
+				}),
+			),
+		);
+		expect(error).toMatchObject({
+			data: { type: "FooNotFound" },
+			init: { status: 404 },`,
+			to: `form: { intent: "update", ...fooInputForm(fooInputOther) },
+				}),
+			),
+		);
+		expect(error).toMatchObject({
+			data: { type: "FooForbidden" },
+			init: { status: 403 },`,
+		},
+		{
+			from: `form: { intent: "delete" } })),
+		);
+		expect(error).toMatchObject({
+			data: { type: "FooNotFound" },
+			init: { status: 404 },`,
+			to: `form: { intent: "delete" } })),
+		);
+		expect(error).toMatchObject({
+			data: { type: "FooForbidden" },
+			init: { status: 403 },`,
+		},
+	],
 };
 
 const ownerReadsTestPath =
@@ -37,12 +122,9 @@ const ownerReadsTestPath =
 export const modelSharedApply = (files: TemplateFile[]): TemplateFile[] =>
 	files
 		.filter(({ path }) => path !== ownerReadsTestPath)
-		.map(({ path, text }) => ({
-			path,
-			text: (sharedEdits[path] ?? []).reduce((edited, { from, to }) => {
-				if (!edited.includes(from)) {
-					throw new Error(`${path}: --shared cannot find ${from.trim()}`);
-				}
-				return edited.replace(from, to);
-			}, text),
-		}));
+		.map((file) =>
+			modelEditsApply(file, {
+				edits: sharedEdits[file.path] ?? [],
+				option: "--shared",
+			}),
+		);
