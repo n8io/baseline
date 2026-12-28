@@ -7,7 +7,7 @@
 # Create the Secret `flipt-config` from deploy/flipt/default.yml, with the dev tokens replaced by
 # random ones, and put the same tokens in app-env as FLIPT_TOKEN and FLIPT_BROWSER_TOKEN (Infisical secrets):
 #   kubectl create secret generic flipt-config --from-file=default.yml=deploy/flipt/default.yml
-# The Server's NetworkPolicy (deploy/kubernetes.yaml) also needs an egress rule to port 8080.
+# The `app` NetworkPolicy (deploy/kubernetes.yaml) also needs an egress rule to port 8080.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
