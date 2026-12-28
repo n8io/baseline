@@ -38,29 +38,26 @@ export const dependencyExistsAdded = ({
 };
 
 // The registry name and range a spec installs. An alias to another name, or a source that is not npm, is a
-// problem unless the dependency's dependencies-allowed.json reason quotes the spec in backticks.
+// problem.
 export const dependencyExistsAddedTarget = ({
 	name,
-	reason,
 	spec,
-}: DependencyExistsAdded & {
-	reason?: string | null;
-}): DependencyExistsAdded & {
+}: DependencyExistsAdded): DependencyExistsAdded & {
 	problem: string | null;
 } => {
-	const listed = reason?.includes(`\`${spec}\``) ?? false;
-	const allow = `quote \`${spec}\` in its dependencies-allowed.json reason to allow it`;
 	const [, real, range = ""] = alias.exec(spec) ?? [];
 	if (real !== undefined)
 		return {
 			name: real,
 			problem:
-				real === name || listed ? null : `${name} installs ${real}: ${allow}`,
+				real === name
+					? null
+					: `${name} installs ${real}: use the real package name`,
 			spec: range,
 		};
 	const problem =
-		local.test(spec) || !direct.test(spec) || listed
+		local.test(spec) || !direct.test(spec)
 			? null
-			: `${name}@${spec} is not from npm: ${allow}`;
+			: `${name} installs from ${spec}: git, GitHub, URL and jsr dependencies are refused`;
 	return { name, problem, spec };
 };

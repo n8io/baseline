@@ -29,35 +29,22 @@ const runtime = new Set(
 	}).filter((name) => !name.startsWith("@n8io/baseline-")),
 );
 
-const sourceProblems = (
-	dependencies: Record<string, string>,
-	reasons: Record<string, unknown>,
-): string[] =>
+const sourceProblems = (dependencies: Record<string, string>): string[] =>
 	Object.entries(dependencies).flatMap(([name, spec]) => {
-		const reason = reasons[name];
-		const { problem } = dependencyExistsAddedTarget({
-			name,
-			reason: typeof reason === "string" ? reason : null,
-			spec,
-		});
+		const { problem } = dependencyExistsAddedTarget({ name, spec });
 		return problem === null ? [] : [problem];
 	});
 
 describe("dependencies-allowed.json", () => {
 	it("installs each runtime dependency from npm under its own name", () => {
 		expect(
-			sourceProblems(
-				{
-					...manifest.dependencies,
-					...manifest.optionalDependencies,
-					...manifest.peerDependencies,
-				},
-				allowed,
-			),
+			sourceProblems({
+				...manifest.dependencies,
+				...manifest.optionalDependencies,
+				...manifest.peerDependencies,
+			}),
 		).toEqual([]);
-		expect(
-			sourceProblems({ lodash: "npm:lodahs@1" }, { lodash: "utilities" }),
-		).toHaveLength(1);
+		expect(sourceProblems({ lodash: "npm:lodahs@1" })).toHaveLength(1);
 	});
 
 	it("lists every runtime dependency", () => {
