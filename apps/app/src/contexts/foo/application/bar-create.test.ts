@@ -59,14 +59,25 @@ describe("barCreate", () => {
 		expect(result.ok).toBe(true);
 	});
 
-	it("forbids a stranger and adds nothing", async () => {
+	it.each([
+		{
+			error: FooNotFoundError,
+			title: "hides the foo from a stranger",
+			actor: stranger,
+		},
+		{
+			error: FooForbiddenError,
+			title: "forbids a reader without write",
+			actor: { ...stranger, scopes: ["foo:read"] },
+		},
+	])("$title and adds nothing", async ({ actor, error }) => {
 		const { foo, useCases } = await setup();
-		const result = await useCases.barCreate(stranger, {
+		const result = await useCases.barCreate(actor, {
 			fooId: foo.id,
 			text: "first",
 		});
 
-		expect(result).toEqual(err(expect.any(FooForbiddenError)));
+		expect(result).toEqual(err(expect.any(error)));
 		expect(await useCases.barList(owner, { fooId: foo.id, limit: 50 })).toEqual(
 			ok({ items: [], nextCursor: null }),
 		);

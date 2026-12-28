@@ -59,9 +59,16 @@ describe("POST /{fooId}/bars", () => {
 		});
 	});
 
-	it("answers 403 to a stranger", async () => {
+	it("answers 404 to a stranger", async () => {
 		const { as, fooId, send } = await setup();
 		as(stranger);
+
+		expect((await send(`/${fooId}/bars`, { text: "first" })).status).toBe(404);
+	});
+
+	it("answers 403 to a reader without write", async () => {
+		const { as, fooId, send } = await setup();
+		as({ ...stranger, scopes: ["foo:read"] });
 
 		expect((await send(`/${fooId}/bars`, { text: "first" })).status).toBe(403);
 	});
