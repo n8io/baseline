@@ -78,7 +78,7 @@ spec:
   ports:
     - { port: 8080, targetPort: http }
 ---
-# Only the Server reaches Flipt; the browser goes through the Server's /flags route.
+# Only the Server and the Worker reach Flipt; the browser goes through the Server's /flags route.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -91,5 +91,7 @@ spec:
     - from:
         - podSelector:
             matchLabels: { app: app-server }
+        - podSelector:
+            matchLabels: { app: app-worker }
       ports:
         - { port: 8080, protocol: TCP }
