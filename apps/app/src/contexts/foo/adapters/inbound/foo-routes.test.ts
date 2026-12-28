@@ -565,42 +565,6 @@ describe("PATCH /{fooId}", () => {
 			problem({ status: 409, title: "Conflict", code: "FooNameTaken" }),
 		);
 	});
-
-	it("answers a stranger as for a missing foo, and keeps it", async () => {
-		const { as, create, send } = setup();
-		const { id } = await create();
-		as(stranger);
-		const res = await send({
-			path: `/${id}`,
-			method: "PATCH",
-			body: fooInputOther,
-		});
-
-		expect(res.status).toBe(404);
-		expect(await res.json()).toStrictEqual(
-			problem({ status: 404, title: "Not Found", code: "FooNotFound" }),
-		);
-		as(owner);
-		expect(await (await send({ path: `/${id}` })).json()).toMatchObject(
-			fooInput,
-		);
-	});
-
-	it("answers 403 FooForbidden to a reader who may not change it", async () => {
-		const { as, create, send } = setup();
-		const { id } = await create();
-		as(reader);
-		const res = await send({
-			path: `/${id}`,
-			method: "PATCH",
-			body: fooInputOther,
-		});
-
-		expect(res.status).toBe(403);
-		expect(await res.json()).toStrictEqual(
-			problem({ status: 403, title: "Forbidden", code: "FooForbidden" }),
-		);
-	});
 });
 
 describe("DELETE /{fooId}", () => {
@@ -652,32 +616,39 @@ describe("DELETE /{fooId}", () => {
 			problem({ status: 404, title: "Not Found", code: "FooNotFound" }),
 		);
 	});
+});
 
-	it("answers a stranger as for a missing foo, and keeps it", async () => {
+describe.each([
+	{ body: fooInputOther, method: "PATCH" },
+	{ body: undefined, method: "DELETE" },
+])("$method /{fooId} by someone else", ({ body, method }) => {
+	const writeAs = async (next: Actor) => {
 		const { as, create, send } = setup();
 		const { id } = await create();
-		as(stranger);
-		const res = await send({ path: `/${id}`, method: "DELETE" });
+		as(next);
+		const res = await send({ path: `/${id}`, method, body });
+		as(owner);
+		const kept = await (await send({ path: `/${id}` })).json();
+		return { kept, res };
+	};
+
+	it("answers a stranger as for a missing foo, and keeps it", async () => {
+		const { kept, res } = await writeAs(stranger);
 
 		expect(res.status).toBe(404);
 		expect(await res.json()).toStrictEqual(
 			problem({ status: 404, title: "Not Found", code: "FooNotFound" }),
 		);
-		as(owner);
-		expect(await (await send({ path: `/${id}` })).json()).toMatchObject(
-			fooInput,
-		);
+		expect(kept).toMatchObject(fooInput);
 	});
 
-	it("answers 403 FooForbidden to a reader who may not delete it", async () => {
-		const { as, create, send } = setup();
-		const { id } = await create();
-		as(reader);
-		const res = await send({ path: `/${id}`, method: "DELETE" });
+	it("answers 403 FooForbidden to a reader who may not write it", async () => {
+		const { kept, res } = await writeAs(reader);
 
 		expect(res.status).toBe(403);
 		expect(await res.json()).toStrictEqual(
 			problem({ status: 403, title: "Forbidden", code: "FooForbidden" }),
 		);
+		expect(kept).toMatchObject(fooInput);
 	});
 });
