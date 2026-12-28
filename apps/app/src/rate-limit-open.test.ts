@@ -200,21 +200,6 @@ const refusedAppCreate = (check: MiddlewareHandler) => {
 	return app;
 };
 
-const refusedStatusesOf = async (
-	app: Hono,
-	authorization: string,
-	count: number,
-): Promise<number[]> => {
-	const statuses: number[] = [];
-	for (let i = 0; i < count; i++) {
-		const res = await app.request("/api/v1/anything", {
-			headers: { authorization },
-		});
-		statuses.push(res.status);
-	}
-	return statuses;
-};
-
 describe("rateLimitOpen refused", () => {
 	it("counts a 401 or 403 from the bearer check against the IP, before the check runs", async () => {
 		const app = refusedAppCreate(async (c) =>
@@ -223,16 +208,20 @@ describe("rateLimitOpen refused", () => {
 				: c.json({ code: "Unauthorized" }, 401),
 		);
 
-		expect(await refusedStatusesOf(app, "Bearer forged", 3)).toEqual([
-			401, 401, 429,
-		]);
+		expect(
+			await statuses(app, "/api/v1/anything", 3, {
+				headers: { authorization: "Bearer forged" },
+			}),
+		).toEqual([401, 401, 429]);
 	});
 
 	it("does not count a valid request against the refused limit", async () => {
 		const app = refusedAppCreate(async (c) => c.json({ ok: true }));
 
-		expect(await refusedStatusesOf(app, "Bearer good", 4)).toEqual([
-			200, 200, 200, 200,
-		]);
+		expect(
+			await statuses(app, "/api/v1/anything", 4, {
+				headers: { authorization: "Bearer good" },
+			}),
+		).toEqual([200, 200, 200, 200]);
 	});
 });
