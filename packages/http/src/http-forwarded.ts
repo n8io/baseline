@@ -38,6 +38,22 @@ const httpForwardedSplit = (text: string, sep: string): string[] => {
 	return parts;
 };
 
+// True when a quote is still open at the end, so the header is malformed as a whole.
+const httpForwardedQuoteOpen = (text: string): boolean => {
+	let quoted = false;
+	let escaped = false;
+	for (const char of text) {
+		if (escaped) {
+			escaped = false;
+		} else if (quoted && char === "\\") {
+			escaped = true;
+		} else if (char === '"') {
+			quoted = !quoted;
+		}
+	}
+	return quoted;
+};
+
 const httpForwardedUnquote = (value: string): string =>
 	value.startsWith('"') && value.endsWith('"') && value.length >= 2
 		? value.slice(1, -1).replaceAll(/\\(.)/g, "$1")
@@ -48,14 +64,18 @@ const httpForwardedUnquote = (value: string): string =>
  * lists them (the nearest to the client first; each proxy appends). Keys are case-insensitive and
  * read as lower case; only `by`, `for`, `host` and `proto` are kept, and a repeated key within an
  * element keeps its first value. A malformed pair is skipped, never thrown on, and an empty element
- * is dropped. `for` and `by` are returned as written (an IPv6 address keeps its brackets, a port
- * stays): use `httpForwardedNodeAddress` for the address alone.
+ * is dropped. A header with an unterminated quote is malformed as a whole and gives no elements,
+ * because a quote left open would swallow the separators a proxy appended after it. `for` and `by`
+ * are returned as written (an IPv6 address keeps its brackets, a port stays): use
+ * `httpForwardedNodeAddress` for the address alone.
  */
 export const httpForwardedParse = (
 	header: string | null | undefined,
 ): readonly HttpForwardedElement[] => {
+	const text = header ?? "";
+	if (httpForwardedQuoteOpen(text)) return [];
 	const elements: HttpForwardedElement[] = [];
-	for (const raw of httpForwardedSplit(header ?? "", ",")) {
+	for (const raw of httpForwardedSplit(text, ",")) {
 		const element: HttpForwardedElement = {};
 		for (const pair of httpForwardedSplit(raw, ";")) {
 			const at = pair.indexOf("=");
