@@ -141,7 +141,7 @@ describe("foo detail action update", () => {
 	});
 
 	it("returns 400 for an empty name", async () => {
-		const { context, foo } = await setup();
+		const { context, foo, useCases } = await setup();
 		const result = await action(
 			postArgs({
 				context,
@@ -153,6 +153,8 @@ describe("foo detail action update", () => {
 			data: { values: { name: "" } },
 			init: { status: 400 },
 		});
+		const got = await useCases.fooGet(owner, { fooId: foo.id });
+		expect(got).toMatchObject({ ok: true, value: fooInput });
 	});
 
 	it("returns 409 for a taken name", async () => {
