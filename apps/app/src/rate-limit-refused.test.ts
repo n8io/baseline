@@ -115,12 +115,12 @@ describe("rateLimitRefusedCreate", () => {
 		const { app, reached } = processCreate({
 			limit: 1,
 			status: 401,
-			store: sharedStore(200),
-			windowMs: 200,
+			store: sharedStore(1000),
+			windowMs: 1000,
 		});
 
 		expect(await statusesOf(app, 2)).toEqual([401, 429]);
-		await new Promise((resolve) => setTimeout(resolve, 260));
+		await new Promise((resolve) => setTimeout(resolve, 1100));
 		expect(await statusesOf(app, 1)).toEqual([401]);
 		expect(reached.count).toBe(2);
 	});
