@@ -1049,8 +1049,10 @@ describe.runIf(template)(
 				created,
 				"src/ui/routes/invoice-line-detail.test.ts",
 			);
-			expect(detail).toContain("throws 403 for a stranger");
-			expect(detail).not.toContain("throws 404 for a stranger");
+			expect(detail).toContain(
+				'{ actor: stranger, status: 403, type: "InvoiceLineForbidden" },',
+			);
+			expect(detail).not.toContain("actor: stranger, status: 404");
 		});
 
 		it("refuses --shared when foo's read rule has changed shape", () => {

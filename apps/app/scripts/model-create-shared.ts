@@ -82,10 +82,6 @@ const sharedEdits: Record<string, ModelEdit[]> = {
 			from: '{ actor: stranger, status: 404, type: "FooNotFound" },',
 			to: '{ actor: stranger, status: 403, type: "FooForbidden" },',
 		},
-		{
-			from: '"throws $status $type, and keeps the foo"',
-			to: '"throws 403 for a stranger ($status $type), and keeps the foo"',
-		},
 	],
 };
 
