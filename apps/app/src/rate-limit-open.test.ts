@@ -213,10 +213,11 @@ describe("rateLimitOpen refused", () => {
 		).toEqual([401, 401, 429]);
 	});
 
-	it("does not count a 403 for a valid token that lacks a scope against the refused limit", async () => {
-		const app = refusedAppCreate(async (c) =>
-			c.json({ code: "Forbidden" }, 403),
-		);
+	it("does not count a 403 for a known Actor that lacks a scope against the refused limit", async () => {
+		const app = refusedAppCreate(async (c) => {
+			c.set("actor", alice);
+			return c.json({ code: "Forbidden" }, 403);
+		});
 
 		expect(
 			await statuses(app, "/api/v1/anything", 4, {

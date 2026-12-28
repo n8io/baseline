@@ -1,5 +1,5 @@
 // The rate limits for the Server: per client IP on /auth/*, per Actor on /api/* (per IP while
-// anonymous), and per IP on /api/v1 and /mcp for missing or invalid bearer tokens, with its own count at the API's limit.
+// anonymous), and per IP on /api/v1 and /mcp for refused bearer checks, with its own count at the API's limit.
 // The counts live in the store `storeCreate` gives, else in this process.
 import { httpErrorBodyCreate, httpProblemHeaders } from "@n8io/baseline-http";
 import type { Context, MiddlewareHandler } from "hono";
@@ -9,8 +9,11 @@ import {
 	rateLimitClientIp,
 } from "./rate-limit-client-ip.ts";
 import { rateLimitKeyAddress } from "./rate-limit-key-address.ts";
+import { rateLimitRefusedCreate } from "./rate-limit-refused.ts";
 
 const windowMs = 60_000;
+// The most keys one process blocks at once; past it the oldest block is dropped early.
+const refusedMaxBlocked = 10_000;
 
 // The limiter's own RateLimit and Retry-After headers stay on this problem answer.
 const rateLimitExceeded = (c: Context): Response =>
@@ -23,9 +26,7 @@ const rateLimitExceeded = (c: Context): Response =>
 export type RateLimits = {
 	api: MiddlewareHandler;
 	auth: MiddlewareHandler;
-	// Counts only the 401 answers, per IP, so a flood of forged or missing tokens is limited before the
-	// bearer check runs. A 403 means a valid token lacks a scope, so it is not counted: one caller
-	// cannot use it to lock out others behind the same address.
+	// Refusals per IP (a 401, or a 403 with no Actor), counted before the bearer check. See rate-limit-refused.ts.
 	refused: MiddlewareHandler;
 };
 
@@ -73,13 +74,13 @@ export const rateLimitOpen = ({
 			limit: authPerMinute,
 			...store("rl:auth:"),
 		}),
-		refused: rateLimiter({
-			...common,
+		refused: rateLimitRefusedCreate({
 			keyGenerator: ip,
 			limit: apiPerMinute,
-			requestWasSuccessful: (c) => c.res.status !== 401,
-			skipSuccessfulRequests: true,
-			...store("rl:refused:"),
+			maxBlocked: refusedMaxBlocked,
+			onLimited: rateLimitExceeded,
+			store: storeCreate?.("rl:refused:") ?? null,
+			windowMs,
 		}),
 	};
 };
