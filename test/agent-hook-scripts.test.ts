@@ -167,14 +167,13 @@ describe("agent hook scripts", () => {
 		);
 		expect(
 			agentHookReviewRecord(dir, { commandName: null, skill: "simplify" }),
-		).toBeNull();
-		expect(agentHookPush(dir, "git push")).toContain("Push blocked");
-		expect(
-			agentHookReviewRecord(dir, {
-				commandName: null,
-				skill: "security-review",
-			}),
 		).toMatch(/^[0-9a-f]{40}$/);
+		expect(agentHookPush(dir, "git push")).toContain(
+			"Missing or stale: /code-review, /security-review.",
+		);
+		for (const skill of ["code-review", "security-review"]) {
+			agentHookReviewRecord(dir, { commandName: null, skill });
+		}
 		expect(agentHookPush(dir, "git push -u origin work")).toBe("");
 		writeFileSync(join(dir, "b.txt"), "fixed");
 		execFileSync("git", ["add", "b.txt"], { cwd: dir });
@@ -192,7 +191,10 @@ describe("agent hook scripts", () => {
 			],
 			{ cwd: dir },
 		);
-		expect(agentHookPush(dir, "git push")).toContain("Push blocked");
+		// The one-line fix keeps both quality reviews valid, so only the exact-code review is stale.
+		expect(agentHookPush(dir, "git push")).toContain(
+			"Missing or stale: /security-review.",
+		);
 		expect(
 			agentHookReviewRecord(dir, {
 				commandName: "security-review",

@@ -122,7 +122,7 @@ Other hard rules: no `any`; every Biome and Semgrep suppression states a reason 
 - A scheduled Use case handles everything due as of now, not a fixed batch: one run covers any number of missed ticks, and a repeat changes nothing.
 - Make cut-off work safe to redo (delivery is at least once).
 - Reuse a shadcn component; add one only with `pnpm exec shadcn add <name>`.
-- Run /security-review on the committed code before every push; a code change needs a new run.
+- Before a push, run /simplify, /code-review, then /security-review last. The push hook checks all three.
 
 ## Env and secrets
 
