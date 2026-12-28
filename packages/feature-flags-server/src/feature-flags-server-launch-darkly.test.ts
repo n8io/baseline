@@ -91,6 +91,21 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 		await featureFlags.close();
 	});
 
+	it("serves a flag read with an empty context without falling back", async () => {
+		const fallbacks: unknown[] = [];
+		const testData = testDataCreate({ "item-limit": 7 });
+		await using featureFlags = featureFlagsServerLaunchDarklyCreate({
+			flags: featureFlagsTestDefs,
+			kinds: featureFlagsTestKinds,
+			onFallback: (fallback) => fallbacks.push(fallback),
+			sdkKey: "sdk-test",
+			vendor: vendorOf(testData),
+		});
+		await featureFlags.ready;
+		expect(await featureFlags.context({}).get("itemLimit")).toBe(7);
+		expect(fallbacks).toEqual([]);
+	});
+
 	it("settles ready as timeout when LaunchDarkly does not answer, and reads fall back", async () => {
 		const fallbacks: unknown[] = [];
 		const featureFlags = featureFlagsServerLaunchDarklyCreate({
