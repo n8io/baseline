@@ -1,6 +1,6 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { httpErrorHandle } from "@n8io/baseline-http";
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { describe, expect, it } from "vitest";
 import { rateLimitOpen } from "./rate-limit-open.ts";
 
@@ -186,53 +186,53 @@ describe("API limiter counts arrivals", () => {
 	});
 });
 
+// The refused limiter in front of an app, so each case sets its own bearer check.
+const refusedAppCreate = (check: MiddlewareHandler) => {
+	const rateLimits = rateLimitOpen({
+		apiPerMinute: 2,
+		authPerMinute: 1000,
+		proxies: 0,
+	});
+	const app = new Hono();
+	app.onError(httpErrorHandle);
+	app.use("/api/v1/*", rateLimits.refused);
+	app.use("/api/v1/*", check);
+	return app;
+};
+
+const refusedStatusesOf = async (
+	app: Hono,
+	authorization: string,
+	count: number,
+): Promise<number[]> => {
+	const statuses: number[] = [];
+	for (let i = 0; i < count; i++) {
+		const res = await app.request("/api/v1/anything", {
+			headers: { authorization },
+		});
+		statuses.push(res.status);
+	}
+	return statuses;
+};
+
 describe("rateLimitOpen refused", () => {
 	it("counts a 401 or 403 from the bearer check against the IP, before the check runs", async () => {
-		const rateLimits = rateLimitOpen({
-			apiPerMinute: 2,
-			authPerMinute: 1000,
-			proxies: 0,
-		});
-		const app = new Hono();
-		app.onError(httpErrorHandle);
-		app.use("/api/v1/*", rateLimits.refused);
-		app.use("/api/v1/*", async (c) => {
-			if (c.req.header("authorization") !== "Bearer good") {
-				return c.json({ code: "Unauthorized" }, 401);
-			}
-			return c.json({ ok: true });
-		});
+		const app = refusedAppCreate(async (c) =>
+			c.req.header("authorization") === "Bearer good"
+				? c.json({ ok: true })
+				: c.json({ code: "Unauthorized" }, 401),
+		);
 
-		const statuses: number[] = [];
-		for (let i = 0; i < 3; i++) {
-			const res = await app.request("/api/v1/anything", {
-				headers: { authorization: "Bearer forged" },
-			});
-			statuses.push(res.status);
-		}
-
-		expect(statuses).toEqual([401, 401, 429]);
+		expect(await refusedStatusesOf(app, "Bearer forged", 3)).toEqual([
+			401, 401, 429,
+		]);
 	});
 
 	it("does not count a valid request against the refused limit", async () => {
-		const rateLimits = rateLimitOpen({
-			apiPerMinute: 2,
-			authPerMinute: 1000,
-			proxies: 0,
-		});
-		const app = new Hono();
-		app.onError(httpErrorHandle);
-		app.use("/api/v1/*", rateLimits.refused);
-		app.use("/api/v1/*", async (c) => c.json({ ok: true }));
+		const app = refusedAppCreate(async (c) => c.json({ ok: true }));
 
-		const statuses: number[] = [];
-		for (let i = 0; i < 4; i++) {
-			const res = await app.request("/api/v1/anything", {
-				headers: { authorization: "Bearer good" },
-			});
-			statuses.push(res.status);
-		}
-
-		expect(statuses).toEqual([200, 200, 200, 200]);
+		expect(await refusedStatusesOf(app, "Bearer good", 4)).toEqual([
+			200, 200, 200, 200,
+		]);
 	});
 });
