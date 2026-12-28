@@ -10,14 +10,23 @@ const keysSecretExact = new Set([
 	"cookie",
 	"databaseurl",
 	"dsn",
+	"jwt",
 	"setcookie",
 ]);
 const keysSecretSuffix = [
+	"accesskey",
 	"apikey",
 	"authorization",
+	"credential",
+	"credentials",
 	"password",
 	"passwd",
+	"privatekey",
 	"secret",
+	"sessionid",
+	"sessionkey",
+	"signature",
+	"signingkey",
 	"token",
 ];
 
