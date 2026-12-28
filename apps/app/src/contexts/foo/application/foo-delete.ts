@@ -10,6 +10,7 @@ import {
 	type FooDeleteInput,
 	type FooPreconditionInput,
 	fooCanDelete,
+	fooCanRead,
 } from "../domain/foo.ts";
 import type { FooPorts } from "./ports.ts";
 
@@ -34,7 +35,10 @@ export const fooDelete =
 			const foo = await transaction.fooRepository.findByIdForUpdate(
 				input.fooId,
 			);
-			if (!foo) return err(new FooNotFoundError(input.fooId));
+			// As fooGet: a foo the Actor may not read answers like a missing one.
+			if (!foo || !fooCanRead(foo, actor)) {
+				return err(new FooNotFoundError(input.fooId));
+			}
 			if (!fooCanDelete(foo, actor)) {
 				return err(new FooForbiddenError(input.fooId));
 			}

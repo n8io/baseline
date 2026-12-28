@@ -16,6 +16,7 @@ import {
 
 const owner: Actor = { id: "user-1", kind: "user", scopes: [] };
 const stranger: Actor = { id: "user-2", kind: "user", scopes: [] };
+const reader: Actor = { ...stranger, scopes: ["foo:read"] };
 const connections = await connectionsOpen({ role: "publisher" });
 
 // The context's routes mounted where the Server mounts them; a test's path is relative to /api/v1/foos.
@@ -565,10 +566,30 @@ describe("PATCH /{fooId}", () => {
 		);
 	});
 
-	it("answers 403 FooForbidden for a stranger", async () => {
+	it("answers a stranger as for a missing foo, and keeps it", async () => {
 		const { as, create, send } = setup();
 		const { id } = await create();
 		as(stranger);
+		const res = await send({
+			path: `/${id}`,
+			method: "PATCH",
+			body: fooInputOther,
+		});
+
+		expect(res.status).toBe(404);
+		expect(await res.json()).toStrictEqual(
+			problem({ status: 404, title: "Not Found", code: "FooNotFound" }),
+		);
+		as(owner);
+		expect(await (await send({ path: `/${id}` })).json()).toMatchObject(
+			fooInput,
+		);
+	});
+
+	it("answers 403 FooForbidden to a reader who may not change it", async () => {
+		const { as, create, send } = setup();
+		const { id } = await create();
+		as(reader);
 		const res = await send({
 			path: `/${id}`,
 			method: "PATCH",
@@ -632,10 +653,26 @@ describe("DELETE /{fooId}", () => {
 		);
 	});
 
-	it("answers 403 FooForbidden for a stranger", async () => {
+	it("answers a stranger as for a missing foo, and keeps it", async () => {
 		const { as, create, send } = setup();
 		const { id } = await create();
 		as(stranger);
+		const res = await send({ path: `/${id}`, method: "DELETE" });
+
+		expect(res.status).toBe(404);
+		expect(await res.json()).toStrictEqual(
+			problem({ status: 404, title: "Not Found", code: "FooNotFound" }),
+		);
+		as(owner);
+		expect(await (await send({ path: `/${id}` })).json()).toMatchObject(
+			fooInput,
+		);
+	});
+
+	it("answers 403 FooForbidden to a reader who may not delete it", async () => {
+		const { as, create, send } = setup();
+		const { id } = await create();
+		as(reader);
 		const res = await send({ path: `/${id}`, method: "DELETE" });
 
 		expect(res.status).toBe(403);
