@@ -7,6 +7,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import type { AuthnServerRefusedRespond } from "./authn-server-refused-respond.ts";
 import { authnServerRoutesTokensStore } from "./authn-server-routes-tokens.ts";
+import { authnServerSignInPageFailed } from "./authn-server-sign-in-page.ts";
 
 const MemorySignIn = z.object({
 	returnTo: z.string().optional(),
@@ -37,6 +38,9 @@ export const authnServerRoutesMemorySignIn = async ({
 	const stored = await authnServerRoutesTokensStore({ c, authn, tokens });
 	if (stored.status === "refused") {
 		return refusedRespond(c, { reason: stored.reason, returnTo });
+	}
+	if (stored.status === "oversized") {
+		return c.html(authnServerSignInPageFailed(returnTo), 400);
 	}
 	if (stored.status !== "valid") {
 		throw new TypeError(

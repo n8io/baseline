@@ -91,11 +91,13 @@ app.route("/auth", routes);
 Every route answers `Cache-Control: no-store`. Register `<public origin>/auth/callback` as the redirect URI and `<public origin>/` as the post-logout redirect at your provider; the public origin is the `origin` you gave `authnCreate`, never the request's Host or `x-forwarded-proto`.
 
 - `GET /auth/sign-in?returnTo=…`: starts the code flow (PKCE, `state`, `nonce`), or shows the memory issuer's sign-in page. `returnTo` keeps only a same-site path, else `/`.
-- `GET /auth/callback`: finishes the code flow, sets the cookies and redirects to `returnTo`. A refused flow shows a "sign-in failed" page (400).
+- `GET /auth/callback`: finishes the code flow, sets the cookies and redirects to `returnTo`. A refused flow shows a "sign-in failed" page (400), as does a token too large for a cookie.
 - `GET /auth/refresh?returnTo=…`: refreshes both cookies and redirects back, or to sign-in when it fails. Without `returnTo` (the client middleware) it answers `{ expiresAt }` or 401. A token another tab just refreshed needs no new grant, and a failed refresh leaves the cookies alone.
 - `POST /auth/sign-in`: the memory issuer's sign-in form (`who`, optional `returnTo`); an unknown `who` is 400.
 - `POST /auth/sign-out`: clears the cookies, revokes the refresh token where the provider supports it, and ends the provider's session where it has an end-session endpoint. Where it has none (Google, for one), that session stays open, so the next sign-in sends `prompt=select_account` and the provider asks which account to use. A provider that refuses that prompt (Clerk) is asked for a login instead (`prompt=login`), and for neither when it refuses both. Whoever picks the same account may still get in without a password: on a shared computer, sign out of the provider too. A `prompt` in `authorizeParams` replaces it.
 - `POST /auth/token`: the memory issuer's client-credentials grant. See Machine clients.
+
+A browser keeps about 4,096 bytes per cookie (name and value, sealed), so a token that makes a larger one, such as one with many claims or groups, signs no one in: the cookies are cleared, one warn is logged, sign-in shows the "sign-in failed" page (400), and `/auth/refresh` answers as a failed refresh (401, or sign-in). Ask your provider for smaller tokens.
 
 The cookies are `__Host-authn` (access, path `/`, 30 days), `__Secure-authn-refresh` (path `/auth`, 30 days), `__Secure-authn-signed-out` (path `/auth`, 30 days, only after a sign-out the provider did not take part in) and `__Secure-authn-flow` (path `/auth/callback`, 10 minutes). A page GET whose token expires within 10 s goes through `/auth/refresh` first. A form post with an expired token cannot be replayed, so it signs in again. React Router's data requests get a document redirect, since they cannot follow one across sites.
 

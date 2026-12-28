@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {
 	type AuthnTestOidcProvider,
 	authnTestIdpOrigin,
@@ -89,10 +90,10 @@ const signInStart = async (app: Hono, returnTo = "/foos") => {
 	return { authorizeUrl: res.headers.get("Location") ?? "", jar, res };
 };
 
-const signIn = async (app: Hono) => {
+const signIn = async (app: Hono, sub = "user-1") => {
 	const { authorizeUrl, jar } = await signInStart(app);
 	const state = new URL(authorizeUrl).searchParams.get("state") ?? "";
-	const code = provider.authorize(authorizeUrl);
+	const code = provider.authorize(authorizeUrl, sub);
 	const res = await app.request(
 		appUrl("/auth/callback", { code, state, iss: authnTestIdpOrigin }),
 		{ headers: { Cookie: jar.header() } },
@@ -809,4 +810,103 @@ describe("authnCreate with a provider that advertises no key set", () => {
 			"authnCreate: the issuer advertises no jwks_uri",
 		);
 	});
+});
+
+// Sealed, this is past the 4,096 bytes a browser keeps for one cookie.
+const oversized = "u".repeat(4_000);
+
+// A whole OIDC sign-in in a child process: the Package's logger writes straight to fd 1.
+const oversizedSignInScript = `
+import { authnTestIdpOrigin, authnTestOidcProviderCreate } from "@n8io/baseline-authn/testing";
+import { authnServerTestAppCreate } from "./src/authn-server-test-app.ts";
+import { authnServerTestCookieJarCreate } from "./src/authn-server-test-helpers.ts";
+
+const options = ${JSON.stringify(oidcOptions)};
+const provider = await authnTestOidcProviderCreate({ clientId: options.clientId });
+const { app } = await authnServerTestAppCreate({
+	...options,
+	actorFromClaims: (claims) => ({ id: claims.sub, kind: "user", scopes: [] }),
+	fetch: (input, init) => provider.app.fetch(new Request(input, init)),
+});
+const jar = authnServerTestCookieJarCreate();
+const start = await app.request(new URL("/auth/sign-in", options.origin).href);
+jar.store(start);
+const authorizeUrl = start.headers.get("Location");
+const url = new URL("/auth/callback", options.origin);
+url.searchParams.set("code", provider.authorize(authorizeUrl, ${JSON.stringify(oversized)}));
+url.searchParams.set("state", new URL(authorizeUrl).searchParams.get("state"));
+url.searchParams.set("iss", authnTestIdpOrigin);
+await app.request(url.href, { headers: { Cookie: jar.header() } });
+`;
+
+describe("OIDC cookies too large for a browser", () => {
+	// The refresh grant answers with `tokens` in place of the provider's own.
+	const refreshAnswers = (tokens: () => Promise<Record<string, string>>) => {
+		const { fetch } = provider.app;
+		provider.app.fetch = async (request) =>
+			new URL(request.url).pathname === "/token" &&
+			(await request.clone().text()).includes("grant_type=refresh_token")
+				? Response.json({ token_type: "Bearer", ...(await tokens()) })
+				: fetch(request);
+	};
+
+	it("answers the sign-in failed page at the callback and keeps no cookie", async () => {
+		const { app } = await authnServerTestAppCreate(oidcOptions);
+		const { jar, res } = await signIn(app, oversized);
+
+		expect(res.status).toBe(400);
+		expect(await res.text()).toContain("Sign-in failed");
+		expect(jar.header()).toBe("");
+	});
+
+	it("logs one warn at the callback", () => {
+		const child = spawnSync(
+			process.execPath,
+			["--input-type=module", "-e", oversizedSignInScript],
+			{
+				cwd: new URL("..", import.meta.url),
+				encoding: "utf8",
+				env: { ...process.env, LOG_LEVEL: "warn" },
+			},
+		);
+
+		expect(child.stderr).toBe("");
+		expect(child.status).toBe(0);
+		expect(child.stdout.trim().split("\n")).toStrictEqual([
+			expect.stringContaining(
+				"Sign-in cookie too large for a browser to keep; signing the user out",
+			),
+		]);
+	});
+
+	it.each([
+		[
+			"access token",
+			async () => ({ access_token: await provider.accessToken(oversized) }),
+		],
+		[
+			"refresh token",
+			async () => ({
+				access_token: await provider.accessToken(),
+				refresh_token: oversized + oversized,
+			}),
+		],
+	])(
+		"answers 401, or sign-in, when a refreshed %s is too large",
+		async (_, tokens) => {
+			accessNearlySpent();
+			const { app } = await authnServerTestAppCreate(oidcOptions);
+			const { jar } = await signIn(app);
+			refreshAnswers(tokens);
+			const fetched = await refreshGet({ app, jar });
+			const page = await refreshGet({ app, jar, query: "?returnTo=%2Ffoos" });
+
+			expect(fetched.status).toBe(401);
+			expect(page.headers.get("Location")).toBe(
+				"/auth/sign-in?returnTo=%2Ffoos",
+			);
+			jar.store(page);
+			expect(jar.header()).toBe("");
+		},
+	);
 });

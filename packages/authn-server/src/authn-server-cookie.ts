@@ -8,7 +8,13 @@ import {
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
-/** Encrypts `value` into the named cookie of the response. */
+// The most a browser keeps for one cookie's name and value together.
+const cookieBytesMax = 4096;
+
+/**
+ * Encrypts `value` into the named cookie of the response. `false`, setting nothing, when the
+ * result is past what a browser keeps.
+ */
 export const authnServerCookieSet = async ({
 	c,
 	key,
@@ -19,9 +25,14 @@ export const authnServerCookieSet = async ({
 	key: Uint8Array;
 	name: AuthnCookieName;
 	value: string;
-}): Promise<void> => {
+}): Promise<boolean> => {
 	const sealed = await authnCookieSeal({ key, name, value });
+	// Both parts are ASCII, so characters are bytes.
+	if (authnCookieNames[name].length + sealed.length > cookieBytesMax) {
+		return false;
+	}
 	setCookie(c, authnCookieNames[name], sealed, authnCookieSettings[name]);
+	return true;
 };
 
 /** Decrypts the named cookie of the request: `undefined` when it is absent, else what `authnCookieOpen` returns. */

@@ -86,6 +86,21 @@ describe("memory issuer sign-in", () => {
 		expect(res.headers.get("Cache-Control")).toBe("no-store");
 	});
 
+	it("answers the sign-in failed page for a user whose cookie would be too large", async () => {
+		const id = "u".repeat(4_000);
+		const { app } = await authnServerTestAppCreate({
+			...authnServerTestMemoryOptions,
+			memoryUsers: [{ id, name: "Big", scopes: [] }],
+		});
+		const res = await app.request(
+			new URL("/auth/sign-in", authnServerTestOrigin).href,
+			{ body: new URLSearchParams({ who: id }), method: "POST" },
+		);
+
+		expect(res.status).toBe(400);
+		expect(await res.text()).toContain("Sign-in failed");
+	});
+
 	it("escapes returnTo in the page", async () => {
 		const { app } = await authnServerTestAppCreate();
 		const res = await app.request(
