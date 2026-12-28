@@ -96,7 +96,7 @@ describe("featureFlagsServerLaunchDarklyCreate", () => {
 		const testData = testDataCreate({ "item-limit": 7 });
 		await using featureFlags = featureFlagsServerLaunchDarklyCreate({
 			flags: featureFlagsTestDefs,
-			kinds: featureFlagsTestKinds,
+			kinds: { actor: "optional", customer: "optional" },
 			onFallback: (fallback) => fallbacks.push(fallback),
 			sdkKey: "sdk-test",
 			vendor: vendorOf(testData),
