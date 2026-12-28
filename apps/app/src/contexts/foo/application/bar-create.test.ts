@@ -59,12 +59,25 @@ describe("barCreate", () => {
 		expect(result.ok).toBe(true);
 	});
 
-	it("forbids a stranger and adds nothing", async () => {
+	it("hides the foo from a stranger and adds nothing", async () => {
 		const { foo, useCases } = await setup();
 		const result = await useCases.barCreate(stranger, {
 			fooId: foo.id,
 			text: "first",
 		});
+
+		expect(result).toEqual(err(expect.any(FooNotFoundError)));
+		expect(await useCases.barList(owner, { fooId: foo.id, limit: 50 })).toEqual(
+			ok({ items: [], nextCursor: null }),
+		);
+	});
+
+	it("forbids a reader without write and adds nothing", async () => {
+		const { foo, useCases } = await setup();
+		const result = await useCases.barCreate(
+			{ ...stranger, scopes: ["foo:read"] },
+			{ fooId: foo.id, text: "first" },
+		);
 
 		expect(result).toEqual(err(expect.any(FooForbiddenError)));
 		expect(await useCases.barList(owner, { fooId: foo.id, limit: 50 })).toEqual(
