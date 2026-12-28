@@ -84,4 +84,21 @@ describe("the rate limits", () => {
 
 		expect(statuses).toEqual([401, 401, 429]);
 	});
+	it("counts a request with an invalid bearer token against its IP, so forged tokens get a 429", async () => {
+		const statuses: number[] = [];
+		for (let i = 0; i < 3; i++) {
+			const res = await fetch(
+				new URL("/api/v1/anything", behindProxy.url).href,
+				{
+					headers: {
+						authorization: "Bearer forged-token",
+						"x-forwarded-for": "203.0.113.90",
+					},
+				},
+			);
+			statuses.push(res.status);
+		}
+
+		expect(statuses).toEqual([401, 401, 429]);
+	});
 });
