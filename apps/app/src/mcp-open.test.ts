@@ -129,7 +129,7 @@ const call = (name: string, args: unknown) => ({
 describe("mcpOpenRoutesCreate refused tokens", () => {
 	it("answers 429 before the token is checked when the refused limit is spent", async () => {
 		const { rpc } = await setup({
-			refusedRateLimit: (c) => c.json({ code: "RateLimited" }, 429),
+			refusedRateLimit: async (c) => c.json({ code: "RateLimited" }, 429),
 		});
 		const res = await rpc({
 			message: { id: 1, jsonrpc: "2.0", method: "tools/list" },
