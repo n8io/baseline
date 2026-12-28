@@ -61,7 +61,7 @@
 						"type": "command"
 					}
 				],
-				"matcher": "security-review"
+				"matcher": "simplify|code-review|security-review"
 			}
 		]
 	},
@@ -92,8 +92,8 @@
 			"Bash(git push * *:main*)",
 			"Bash(git push * *:refs/heads/main*)",
 			"Bash(gh api *pulls/*/merge*)",
-			"Edit(**/.git/**/claude-security-review)",
-			"Bash(*claude-security-review*)"
+			"Edit(**/.git/**/claude-review-*)",
+			"Bash(*claude-review-*)"
 		]
 	},
 	"sandbox": {
@@ -116,7 +116,7 @@
 				"**/scripts/agent-hook-*",
 				"**/scripts/pr-size-*",
 				"**/scripts/tests-weakened-*",
-				"**/.git/**/claude-security-review"
+				"**/.git/**/claude-review-*"
 			]
 		},
 		"network": {
