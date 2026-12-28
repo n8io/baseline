@@ -4,16 +4,16 @@ import { telemetrySpanAttributesSet } from "@n8io/baseline-telemetry/span";
 import {
 	type FooForbiddenError,
 	type FooNameTakenError,
-	FooNotFoundError,
+	type FooNotFoundError,
 	FooPreconditionFailedError,
 } from "../domain/errors.ts";
 import {
 	type Foo,
 	type FooPreconditionInput,
 	type FooUpdateInput,
-	fooCanRead,
 	fooRename,
 } from "../domain/foo.ts";
+import { fooReadableOrNotFound } from "./foo-readable-or-not-found.ts";
 import type { FooPorts } from "./ports.ts";
 
 export const fooUpdate =
@@ -39,13 +39,12 @@ export const fooUpdate =
 			| FooPreconditionFailedError
 		>(async (transaction) => {
 			// Locks the row: a concurrent write waits until this commits instead of being undone.
-			const foo = await transaction.fooRepository.findByIdForUpdate(
-				input.fooId,
+			const found = fooReadableOrNotFound(
+				await transaction.fooRepository.findByIdForUpdate(input.fooId),
+				{ actor, fooId: input.fooId },
 			);
-			// As fooGet: a foo the Actor may not read answers like a missing one.
-			if (!foo || !fooCanRead(foo, actor)) {
-				return err(new FooNotFoundError(input.fooId));
-			}
+			if (!found.ok) return found;
+			const foo = found.value;
 			const renamed = fooRename(foo, {
 				actor,
 				name: input.name,

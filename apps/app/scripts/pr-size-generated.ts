@@ -55,6 +55,7 @@ export const prSizeGeneratedShapes = [
 	"application/{model}-list.ts",
 	"application/{model}-list.test.ts",
 	"application/{model}-live-send.ts",
+	"application/{model}-readable-or-not-found.ts",
 	"application/{model}-stale-archive.ts",
 	"application/{model}-stale-archive.test.ts",
 	"application/{model}-stale-archive.postgres.test.ts",
