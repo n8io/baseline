@@ -5,5 +5,5 @@ import { text } from "node:stream/consumers";
 export const cliStdinRead = async (): Promise<string | undefined> => {
 	const stdin = fstatSync(0);
 	if (!stdin.isFIFO() && !stdin.isFile()) return undefined;
-	return (await text(process.stdin)).trim();
+	return (await text(process.stdin)).trim() || undefined;
 };

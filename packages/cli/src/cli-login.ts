@@ -12,7 +12,7 @@ import {
 } from "@n8io/baseline-shared";
 import { cliEnvPrefix } from "./cli-env-prefix.ts";
 import { cliRecordOf } from "./cli-record.ts";
-import { cliStdinRead } from "./cli-stdin-read.ts";
+import type { cliStdinRead } from "./cli-stdin-read.ts";
 
 type CliLogin = { expiresAt: string; token: string };
 
@@ -67,16 +67,13 @@ export const cliLoginTokenRead = async ({
 
 // The client secret: `<NAME>_CLIENT_SECRET`, else stdin from a shell pipe or a file, never a
 // flag. The memory issuer needs none, so a terminal (or a parent's open socket) sends none.
-const clientSecretRead = async ({
-	name,
-	stdinRead,
-}: {
-	name: string;
-	stdinRead: typeof cliStdinRead;
-}): Promise<string | undefined> => {
+const clientSecretRead = async (
+	name: string,
+	stdinRead: typeof cliStdinRead,
+): Promise<string | undefined> => {
 	const fromEnv = process.env[`${cliEnvPrefix(name)}_CLIENT_SECRET`];
 	if (fromEnv !== undefined && fromEnv !== "") return fromEnv;
-	return (await stdinRead()) || undefined;
+	return stdinRead();
 };
 
 const errorReason = (error: unknown): string => {
@@ -188,8 +185,7 @@ export const cliLoginRun = async ({
 	clientId: string;
 	name: string;
 	scopes?: readonly string[] | null;
-	/** Reads the client secret from stdin; `cliStdinRead` when unset. */
-	stdinRead?: typeof cliStdinRead | null;
+	stdinRead: typeof cliStdinRead;
 	/** How long the token request may take; the SDK's own timeout (10 s) when unset. */
 	timeoutMs?: number | null;
 	url: string;
@@ -201,10 +197,7 @@ export const cliLoginRun = async ({
 	}
 	const tokenUrl = new URL(url);
 	tokenUrl.pathname = `${tokenUrl.pathname.replace(/\/+$/, "")}/auth/token`;
-	const secret = await clientSecretRead({
-		name,
-		stdinRead: stdinRead ?? cliStdinRead,
-	});
+	const secret = await clientSecretRead(name, stdinRead);
 	const sent = await tokenSend({ clientId, scopes, secret, timeoutMs, url });
 	if ("error" in sent) {
 		return {
