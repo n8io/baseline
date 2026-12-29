@@ -10,20 +10,24 @@ import { redisImage } from "./redis-image.ts";
 // the test in a worker.
 export const redisServicesUpProject = "baseline-services-up-test";
 
+/** The lines `docker ps --all` prints for the project's containers, in `format`. */
+export const redisServicesUpContainersRead = (...format: string[]): string[] =>
+	dockerRun(
+		"ps",
+		"--all",
+		"--filter",
+		`label=com.docker.compose.project=${redisServicesUpProject}`,
+		...format,
+	)
+		.split("\n")
+		.filter((line) => line !== "");
+
 // The Template has no service with the `integration` profile, so its own CI never starts one. This adds one the way a
 // Project does, with the Redis image the root setup has already pulled, and runs the script as CI's integration job does.
 // Started here, before any test, so the start is not inside a hook's budget; the test only checks what came up.
 export default function redisServicesUpSetup(): () => void {
 	const teardown = (): void => {
-		const ids = dockerRun(
-			"ps",
-			"--all",
-			"--filter",
-			`label=com.docker.compose.project=${redisServicesUpProject}`,
-			"--quiet",
-		)
-			.split("\n")
-			.filter((line) => line !== "");
+		const ids = redisServicesUpContainersRead("--quiet");
 		if (ids.length > 0) dockerRun("rm", "--force", "--volumes", ...ids);
 		dockerRun("network", "rm", "--force", `${redisServicesUpProject}_default`);
 	};
