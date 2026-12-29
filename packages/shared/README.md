@@ -1,6 +1,6 @@
 # @n8io/baseline-shared
 
-**The small helpers the other Baseline Packages share**, so each is written once: a timeout race, an integer option check, the server keep-alive timeouts, the Postgres connection checks, HTML escaping and the OpenAPI reader. It is for the Packages, with exceptions a Project calls too: `sharedKeepAlive`, the server keep-alive timeouts, and `sharedHtmlEscape` and `sharedHtmlJsonEscape`, the one way to put text or JSON into a page.
+**The small helpers the other Baseline Packages share**, so each is written once: a timeout race, an integer option check, the server keep-alive timeouts, the Postgres connection checks, HTML escaping and the OpenAPI reader. It is for the Packages, with exceptions a Project calls too: `sharedKeepAlive`, the server keep-alive timeouts; `sharedHtmlEscape` and `sharedHtmlJsonEscape`, the one way to put text or JSON into a page; `sharedUrlPathCreate`, for a path and its query; and `sharedOpenapiBodyIsSent`, whether a method sends a body.
 
 ```sh
 pnpm add @n8io/baseline-shared

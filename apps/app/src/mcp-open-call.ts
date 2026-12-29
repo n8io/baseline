@@ -103,13 +103,12 @@ export const mcpOpenCallRun = async ({
 	const rest = Object.entries(sized).filter(
 		([name]) => !template.includes(name),
 	);
-	const inQuery = rest.filter(
-		([name]) => !sharedOpenapiBodyIsSent(method) || query.includes(name),
-	);
+	const sendsBody = sharedOpenapiBodyIsSent(method);
+	const inQuery = rest.filter(([name]) => !sendsBody || query.includes(name));
 	const inBody = rest.filter(
 		([name]) => !inQuery.some(([key]) => key === name),
 	);
-	const hasBody = sharedOpenapiBodyIsSent(method) && bodyMedia !== null;
+	const hasBody = sendsBody && bodyMedia !== null;
 	const body = bodyWhole ? args["body"] : Object.fromEntries(inBody);
 	const response = await api({
 		actor,
