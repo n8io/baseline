@@ -6,10 +6,10 @@ import {
 	mcpTelemetryValues,
 	mcpToolListed,
 } from "@n8io/baseline-mcp";
-import type { McpOpenJson } from "./mcp-open-call.ts";
 import {
 	McpOpenCallArgumentError,
 	type McpOpenCallResult,
+	type McpOpenJson,
 } from "./mcp-open-call.ts";
 
 /** Newest first: the one `initialize` answers when the client names none of them. */
