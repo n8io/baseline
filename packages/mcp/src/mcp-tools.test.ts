@@ -669,3 +669,66 @@ describe("mcpToolsCreate budget", () => {
 		});
 	});
 });
+
+describe("mcpToolsCreate names and bodies (#1378)", () => {
+	it("refuses a path parameter and a query parameter with the same name", () => {
+		expect(() =>
+			mcpToolsCreate({
+				document: {
+					paths: {
+						"/x/{id}": {
+							get: {
+								operationId: "xGet",
+								parameters: [
+									{ in: "path", name: "id" },
+									{ in: "query", name: "id" },
+								],
+							},
+						},
+					},
+				},
+			}),
+		).toThrow(/"id" as both a path and a query parameter/);
+	});
+
+	it("exposes no body input for a body that is not JSON, and says none is sent", () => {
+		const [put] = mcpToolsCreate({
+			document: {
+				paths: {
+					"/x": {
+						put: {
+							operationId: "xPut",
+							requestBody: {
+								content: { "text/plain": { schema: { type: "string" } } },
+								required: true,
+							},
+						},
+					},
+				},
+			},
+			policy: { writes: ["xPut"] },
+		});
+
+		expect(put?.inputSchema).toStrictEqual({
+			additionalProperties: false,
+			properties: {},
+			type: "object",
+		});
+		expect(put?.operation).toMatchObject({ bodyMedia: null, bodyWhole: false });
+	});
+
+	it("exposes an OPTIONS operation as a read tool, as the CLI does", () => {
+		const [options] = mcpToolsCreate({
+			document: {
+				paths: { "/x": { options: { operationId: "xOptions" } } },
+			},
+		});
+
+		expect(options).toMatchObject({
+			access: "read",
+			annotations: { readOnlyHint: true },
+			name: "xOptions",
+			operation: { method: "OPTIONS" },
+		});
+	});
+});
