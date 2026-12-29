@@ -10,14 +10,14 @@ pnpm add @n8io/baseline-authn-server @n8io/baseline-authn
 
 ## Guarantees
 
-| You get                                 | How                                                                                                                                                                                                                          |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One Actor, pages and API alike**      | Both middlewares set `c.var.actor` and `c.var.authnExpiresAt` from the `Authn` that `@n8io/baseline-authn` makes.                                                                                                            |
-| **A bad token is never anonymous**      | No token: anonymous. An invalid one: 401 `AuthnInvalid` on the API, cleared cookies and sign-in again on a page.                                                                                                             |
-| **Sign-ins that don't lapse mid-click** | A page GET whose token expires within 10 s goes through `/auth/refresh` first; a refresh another tab just made needs no new grant.                                                                                           |
-| **An outage is not a sign-out**         | A provider or key set that fails answers 500, and a failed refresh leaves the cookies alone, unless the token is too large for a browser unless the token is too large for a browser; only the provider saying no signs out. |
-| **Traces name the Actor**               | The middleware sets `user.id` to the Actor's id on the request's span.                                                                                                                                                       |
-| **No provider code here**               | The routes speak HTTP only; the code flow, tokens and cookie encryption are `@n8io/baseline-authn`'s, so no export names a vendor.                                                                                           |
+| You get                                 | How                                                                                                                                                                              |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One Actor, pages and API alike**      | Both middlewares set `c.var.actor` and `c.var.authnExpiresAt` from the `Authn` that `@n8io/baseline-authn` makes.                                                                |
+| **A bad token is never anonymous**      | No token: anonymous. An invalid one: 401 `AuthnInvalid` on the API, cleared cookies and sign-in again on a page.                                                                 |
+| **Sign-ins that don't lapse mid-click** | A page GET whose token expires within 10 s goes through `/auth/refresh` first; a refresh another tab just made needs no new grant.                                               |
+| **An outage is not a sign-out**         | A provider or key set that fails answers 500, and a failed refresh leaves the cookies alone, unless the token is too large for a browser; only the provider saying no signs out. |
+| **Traces name the Actor**               | The middleware sets `user.id` to the Actor's id on the request's span.                                                                                                           |
+| **No provider code here**               | The routes speak HTTP only; the code flow, tokens and cookie encryption are `@n8io/baseline-authn`'s, so no export names a vendor.                                               |
 
 ## Example
 
