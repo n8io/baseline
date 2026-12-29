@@ -1,4 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { mkdtempDisposableSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { workflowRead, workflowReadBlock } from "./workflow-read.ts";
 
@@ -10,21 +13,22 @@ const script = changes
 
 // `git diff --name-only` is the script's only read of the repository, so a function stands in for git.
 const codeOf = (paths: string[]): string => {
-	const output = execFileSync(
+	using work = mkdtempDisposableSync(join(tmpdir(), "ci-changes-"));
+	const output = join(work.path, "output");
+	execFileSync(
 		"bash",
 		["-e", "-c", `git() { printf '%s\\n' "$PATHS"; }\n${script}`],
 		{
-			encoding: "utf8",
 			env: {
 				...process.env,
 				BASE: "base",
-				GITHUB_OUTPUT: "/dev/stdout",
+				GITHUB_OUTPUT: output,
 				HEAD_REF: "feature",
 				PATHS: paths.join("\n"),
 			},
 		},
 	);
-	return /^code=(.*)$/m.exec(output)?.[1] ?? "";
+	return /^code=(.*)$/m.exec(readFileSync(output, "utf8"))?.[1] ?? "";
 };
 
 describe("ci.yml skips the jobs that build the app", () => {
