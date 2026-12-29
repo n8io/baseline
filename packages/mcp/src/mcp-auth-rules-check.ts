@@ -14,7 +14,8 @@ const urlIsSecure = (value: string): boolean => {
 /**
  * Throws a `TypeError` when `rules` could not serve a client: an empty audience, a `resource` or
  * issuer that is neither an https URL nor http on a loopback host, no issuer, or a `resource` with
- * a query or fragment (RFC 9728 section 2). `caller` names the function that asked, so the message starts with it.
+ * a query or fragment (RFC 9728 section 2). `caller` names the function that asked, so the message
+ * starts with it.
  */
 export const mcpAuthRulesCheck = (
 	caller: string,
