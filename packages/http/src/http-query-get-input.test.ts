@@ -76,6 +76,21 @@ describe("httpQueryGetInputCreate", () => {
 		});
 	});
 
+	it("reads a nullable or optional list as a list of its element type", () => {
+		const reader = httpQueryGetInputCreate(
+			z.strictObject({
+				both: z.array(z.string()).nullable().optional(),
+				ids: z.array(z.number()).nullable(),
+				on: z.array(z.boolean().nullable()).nullable().default(null),
+				tag: z.array(z.string()).optional(),
+			}),
+		);
+
+		expect(
+			reader?.({ both: "a", ids: "7", on: "true", tag: ["a", "b"] }),
+		).toStrictEqual({ both: ["a"], ids: [7], on: [true], tag: ["a", "b"] });
+	});
+
 	it.each([
 		["limit", "", "empty text"],
 		["limit", "abc", "words"],
@@ -120,6 +135,16 @@ describe("httpQueryGetInputCreate", () => {
 		["an object", z.object({ filter: z.object({ status: z.string() }) })],
 		["a list of objects", z.object({ filter: z.array(z.object({})) })],
 		["a list of lists", z.object({ filter: z.array(z.array(z.string())) })],
+		[
+			"a nullable list of objects",
+			z.object({ filter: z.array(z.object({})).nullable() }),
+		],
+		[
+			"one list or another",
+			z.object({
+				filter: z.union([z.array(z.string()), z.array(z.number())]),
+			}),
+		],
 		[
 			"text or a number",
 			z.object({ filter: z.union([z.string(), z.number()]) }),
