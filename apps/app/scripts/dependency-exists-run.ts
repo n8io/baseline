@@ -11,6 +11,7 @@ import { argsParse } from "./args.ts";
 import { dependencyExistsChanged } from "./dependency-exists-changed.ts";
 import { dependencyExistsPolicy } from "./dependency-exists-policy.ts";
 import { dependencyExistsProblem } from "./dependency-exists-problem.ts";
+import { dependencyExistsWorkspaceAdded } from "./dependency-exists-workspace.ts";
 
 // The reason the nearest dependencies-allowed.json at or above a manifest gives a dependency.
 const allowedReason = (manifestPath: string, name: string): string | null => {
@@ -34,12 +35,19 @@ if (import.meta.main) {
 	});
 	if (args !== undefined) {
 		// The policy comes from the base ref, so a pull request cannot loosen the age it is checked against.
-		const policy = dependencyExistsPolicy(
-			execFileSync("git", ["show", `${args.values.base}:pnpm-workspace.yaml`], {
-				encoding: "utf8",
-			}),
+		const workspaceBase = execFileSync(
+			"git",
+			["show", `${args.values.base}:pnpm-workspace.yaml`],
+			{ encoding: "utf8" },
 		);
-		const added = dependencyExistsChanged(args.values.base);
+		const policy = dependencyExistsPolicy(workspaceBase);
+		const added = [
+			...dependencyExistsChanged(args.values.base),
+			...dependencyExistsWorkspaceAdded({
+				base: workspaceBase,
+				head: readFileSync("pnpm-workspace.yaml", "utf8"),
+			}).map((entry) => ({ ...entry, path: "pnpm-workspace.yaml" })),
+		];
 		const cache: Parameters<typeof dependencyExistsProblem>[0]["cache"] =
 			new Map();
 		const problems = (

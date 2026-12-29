@@ -278,15 +278,29 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        env:
+          BASE: ${{ format('origin/{0}', github.base_ref) }}
+        run: |
+          # The base worktree sits inside the workspace, so the pinned actions can read its pnpm and Node versions from it.
+          git worktree add --detach "$GITHUB_WORKSPACE/.guard-base" "$BASE"
+          # An empty value would fall back to the runner's defaults, so the base must pin pnpm and Node.
+          [ -n "$(sed -n 's/.*"packageManager": *"pnpm@\([^"+]*\)[^"]*".*/\1/p' "$GITHUB_WORKSPACE/.guard-base/package.json")" ] || { echo "::error::The base branch must pin pnpm in packageManager" >&2; exit 1; }
+          [ -s "$GITHUB_WORKSPACE/.guard-base/.node-version" ] || { echo "::error::The base branch must pin Node in .node-version" >&2; exit 1; }
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: .guard-base/package.json
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
+          node-version-file: .guard-base/.node-version
       - if: github.event_name == 'pull_request' && inputs.artifact == ''
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
         run: |
-          guard="$RUNNER_TEMP/guard"
-          git worktree add --detach "$guard" "$BASE"
+          # The guard's own packages come from the base branch's locked list, with install scripts off: nothing from this pull request is installed.
+          (cd .guard-base && pnpm install --frozen-lockfile --ignore-scripts)
+          guard="$GITHUB_WORKSPACE/.guard-base"
           # The check runs from the base branch's copy, so this pull request cannot relax it on itself.
           # A pull request that adds the script has no base copy yet and uses its own, once.
           [ -f "$guard/scripts/dependency-exists-run.ts" ] || guard="$PWD"
