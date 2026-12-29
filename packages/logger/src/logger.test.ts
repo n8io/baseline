@@ -167,6 +167,7 @@ describe("logger", () => {
 		"x-signature",
 		"jwt",
 		"secretKey",
+		"sdkKey",
 	])("redacts %s at the top level, nested, and in Headers and Map", (key) => {
 		const { lines, logger } = loggerCapture();
 		logger.info({
