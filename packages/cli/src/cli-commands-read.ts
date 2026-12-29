@@ -262,7 +262,8 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 			if (
 				tags.length !== 1 ||
 				tag === "" ||
-				!new RegExp(`^${tag}[A-Z]`).test(operationId)
+				!operationId.startsWith(tag) ||
+				!/^[A-Z]/.test(operationId.slice(tag.length))
 			) {
 				throw new TypeError(
 					`cliCreate: document ${where} needs one tag and an operationId that starts with it (tag foo, operationId fooCreate), not tags ${JSON.stringify(tags)} and operationId "${operationId}"`,
@@ -284,6 +285,12 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 			if (clash !== undefined) {
 				throw new TypeError(
 					`cliCreate: document ${operationId} has two fields that are both --${clash}, or one that the CLI keeps for itself (--data, --env, --help, --token, --url); rename one`,
+				);
+			}
+			const negation = flags.find((flag) => flag.startsWith("no-"));
+			if (negation !== undefined) {
+				throw new TypeError(
+					`cliCreate: document ${operationId} has a field that is --${negation}, but the CLI keeps --no- flags to turn a boolean off; rename it`,
 				);
 			}
 			const summary = textRead(operation["summary"]);
