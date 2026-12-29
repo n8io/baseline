@@ -141,7 +141,7 @@ describe("foo detail action update", () => {
 	});
 
 	it("returns 400 for an empty name", async () => {
-		const { context, foo } = await setup();
+		const { context, foo, useCases } = await setup();
 		const result = await action(
 			postArgs({
 				context,
@@ -153,6 +153,8 @@ describe("foo detail action update", () => {
 			data: { values: { name: "" } },
 			init: { status: 400 },
 		});
+		const got = await useCases.fooGet(owner, { fooId: foo.id });
+		expect(got).toMatchObject({ ok: true, value: fooInput });
 	});
 
 	it("returns 409 for a taken name", async () => {
@@ -170,23 +172,6 @@ describe("foo detail action update", () => {
 			init: { status: 409 },
 		});
 	});
-
-	it("throws 403 for a stranger", async () => {
-		const { context, foo } = await setup(stranger);
-		const error = await thrown(() =>
-			action(
-				postArgs({
-					context,
-					fooId: foo.id,
-					form: { intent: "update", ...fooInputForm(fooInputOther) },
-				}),
-			),
-		);
-		expect(error).toMatchObject({
-			data: { type: "FooForbidden" },
-			init: { status: 403 },
-		});
-	});
 });
 
 describe("foo detail action delete", () => {
@@ -201,19 +186,6 @@ describe("foo detail action delete", () => {
 		expect(got.ok).toBe(false);
 	});
 
-	it("throws 403 for a stranger", async () => {
-		const { context, foo, useCases } = await setup(stranger);
-		const error = await thrown(() =>
-			action(postArgs({ context, fooId: foo.id, form: { intent: "delete" } })),
-		);
-		expect(error).toMatchObject({
-			data: { type: "FooForbidden" },
-			init: { status: 403 },
-		});
-		const got = await useCases.fooGet(owner, { fooId: foo.id });
-		expect(got.ok).toBe(true);
-	});
-
 	it("throws 404 for an unknown foo", async () => {
 		const { context } = await setup();
 		const error = await thrown(() =>
@@ -226,6 +198,31 @@ describe("foo detail action delete", () => {
 			),
 		);
 		expect(error).toMatchObject({ init: { status: 404 } });
+	});
+});
+
+describe.each([
+	{ form: { intent: "update", ...fooInputForm(fooInputOther) } },
+	{ form: { intent: "delete" } },
+])("foo detail action $form.intent by someone else", ({ form }) => {
+	it.each([
+		{ actor: stranger, status: 404, type: "FooNotFound" },
+		{
+			actor: { ...stranger, scopes: ["foo:read"] },
+			status: 403,
+			type: "FooForbidden",
+		},
+	])("throws $status $type, and keeps the foo", async (expected) => {
+		const { context, foo, useCases } = await setup(expected.actor);
+		const error = await thrown(() =>
+			action(postArgs({ context, fooId: foo.id, form })),
+		);
+		expect(error).toMatchObject({
+			data: { type: expected.type },
+			init: { status: expected.status },
+		});
+		const got = await useCases.fooGet(owner, { fooId: foo.id });
+		expect(got).toMatchObject({ ok: true, value: fooInput });
 	});
 });
 

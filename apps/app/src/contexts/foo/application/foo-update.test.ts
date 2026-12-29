@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Actor } from "@n8io/baseline-authn";
 import { idCreate } from "@n8io/baseline-id";
-import { err } from "@n8io/baseline-result";
+import { err, ok } from "@n8io/baseline-result";
 import { describe, expect, it } from "vitest";
 import { clockMemoryCreate } from "../../../clock.ts";
 import { connectionsOpen } from "../../../connections.ts";
@@ -76,21 +76,29 @@ describe("fooUpdate", () => {
 		expect(updated).toEqual(err(new FooNotFoundError(foo.id)));
 	});
 
-	it("forbids a stranger and a holder of foo:delete, and changes nothing", async () => {
+	it("answers a stranger FooNotFoundError, and changes nothing", async () => {
 		const { foo, useCases } = await setup();
 
-		for (const actor of [stranger, { ...stranger, scopes: ["foo:delete"] }]) {
-			expect(
-				await useCases.fooUpdate(actor, {
-					fooId: foo.id,
-					...fooInputOther,
-				}),
-			).toEqual(err(expect.any(FooForbiddenError)));
-		}
-		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual({
-			ok: true,
-			value: foo,
-		});
+		expect(
+			await useCases.fooUpdate(stranger, {
+				fooId: foo.id,
+				...fooInputOther,
+			}),
+		).toEqual(err(new FooNotFoundError(foo.id)));
+		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual(ok(foo));
+	});
+
+	it("forbids a holder of foo:delete, and changes nothing", async () => {
+		const { foo, useCases } = await setup();
+		const reader = { ...stranger, scopes: ["foo:delete"] };
+
+		expect(
+			await useCases.fooUpdate(reader, {
+				fooId: foo.id,
+				...fooInputOther,
+			}),
+		).toEqual(err(expect.any(FooForbiddenError)));
+		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual(ok(foo));
 	});
 
 	it("lets a holder of foo:update change it", async () => {

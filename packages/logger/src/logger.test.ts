@@ -156,6 +156,51 @@ describe("logger", () => {
 		expect(JSON.stringify(lines)).not.toContain(canary);
 	});
 
+	it.each([
+		"accessKey",
+		"private_key",
+		"signingKey",
+		"session-key",
+		"credential",
+		"awsCredentials",
+		"sessionId",
+		"x-signature",
+		"jwt",
+		"secretKey",
+		"sdkKey",
+	])("redacts %s at the top level, nested, and in Headers and Map", (key) => {
+		const { lines, logger } = loggerCapture();
+		logger.info({
+			[key]: canary,
+			nested: { deeper: { [key]: canary } },
+			headers: new Headers({ [key]: canary }),
+			map: new Map([[key, canary]]),
+		});
+
+		expect(lines[0]).toMatchObject({
+			[key]: "[Redacted]",
+			nested: { deeper: { [key]: "[Redacted]" } },
+			headers: { [key.toLowerCase()]: "[Redacted]" },
+			map: { [key]: "[Redacted]" },
+		});
+		expect(JSON.stringify(lines)).not.toContain(canary);
+	});
+
+	it("still logs code, key, state, auth, session and a key that only holds jwt", () => {
+		const kept = {
+			code: "ECONNRESET",
+			key: "foo:1",
+			state: "open",
+			auth: "bearer",
+			session: "active",
+			jwtIssuer: "https://example.com",
+		};
+		const { lines, logger } = loggerCapture();
+		logger.info({ ...kept, nested: kept, map: new Map(Object.entries(kept)) });
+
+		expect(lines[0]).toMatchObject({ ...kept, nested: kept, map: kept });
+	});
+
 	it("keeps a message the caller gives", () => {
 		const { lines, logger } = loggerCapture();
 		logger.error({ err: new Error(canary) }, "request failed");

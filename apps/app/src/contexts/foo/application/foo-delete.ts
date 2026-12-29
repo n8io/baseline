@@ -3,7 +3,7 @@ import { err, ok, type Result } from "@n8io/baseline-result";
 import { telemetrySpanAttributesSet } from "@n8io/baseline-telemetry/span";
 import {
 	FooForbiddenError,
-	FooNotFoundError,
+	type FooNotFoundError,
 	FooPreconditionFailedError,
 } from "../domain/errors.ts";
 import {
@@ -11,6 +11,7 @@ import {
 	type FooPreconditionInput,
 	fooCanDelete,
 } from "../domain/foo.ts";
+import { fooReadableOrNotFound } from "./foo-readable-or-not-found.ts";
 import type { FooPorts } from "./ports.ts";
 
 export const fooDelete =
@@ -31,10 +32,12 @@ export const fooDelete =
 			FooNotFoundError | FooForbiddenError | FooPreconditionFailedError
 		>(async (transaction) => {
 			// Locks the row, so a concurrent delete waits and then finds nothing.
-			const foo = await transaction.fooRepository.findByIdForUpdate(
-				input.fooId,
+			const found = fooReadableOrNotFound(
+				await transaction.fooRepository.findByIdForUpdate(input.fooId),
+				{ actor, fooId: input.fooId },
 			);
-			if (!foo) return err(new FooNotFoundError(input.fooId));
+			if (!found.ok) return found;
+			const foo = found.value;
 			if (!fooCanDelete(foo, actor)) {
 				return err(new FooForbiddenError(input.fooId));
 			}

@@ -1,13 +1,14 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { idCreate } from "@n8io/baseline-id";
-import { err, type Result } from "@n8io/baseline-result";
+import type { Result } from "@n8io/baseline-result";
 import { telemetrySpanAttributesSet } from "@n8io/baseline-telemetry/span";
 import { type Bar, type BarCreateInput, barNew } from "../domain/bar.ts";
-import {
-	type BarCapError,
-	type FooForbiddenError,
+import type {
+	BarCapError,
+	FooForbiddenError,
 	FooNotFoundError,
 } from "../domain/errors.ts";
+import { fooReadableOrNotFound } from "./foo-readable-or-not-found.ts";
 import type { FooPorts } from "./ports.ts";
 
 export const barCreate =
@@ -26,10 +27,12 @@ export const barCreate =
 			Bar,
 			FooNotFoundError | FooForbiddenError | BarCapError
 		>(async (transaction) => {
-			const foo = await transaction.fooRepository.findByIdForUpdate(
-				input.fooId,
+			const found = fooReadableOrNotFound(
+				await transaction.fooRepository.findByIdForUpdate(input.fooId),
+				{ actor, fooId: input.fooId },
 			);
-			if (!foo) return err(new FooNotFoundError(input.fooId));
+			if (!found.ok) return found;
+			const foo = found.value;
 			const bar = barNew({
 				actor,
 				barCount: await transaction.barRepository.countByFooId(foo.id),
