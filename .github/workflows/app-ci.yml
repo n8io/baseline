@@ -40,7 +40,7 @@ on:
       unit-minutes:
         description: >-
           The budget of `pnpm test`, in minutes. A Project whose unit tests pass but are too many for
-          2 minutes sets its own, up to 25, on purpose.
+          2 minutes sets its own, up to 25, on purpose. A piece's check keeps its own 5 minute limit.
         default: 2
         type: number
 
