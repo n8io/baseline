@@ -245,6 +245,9 @@ describe("cliCommandsRead", () => {
 		expect(() =>
 			cliCommandsRead(operationDocument(body({ data_: { type: "string" } }))),
 		).toThrow("can read as a single flag");
+		expect(() =>
+			cliCommandsRead(operationDocument(body({ _id: { type: "string" } }))),
+		).toThrow("can read as a single flag");
 	});
 });
 
