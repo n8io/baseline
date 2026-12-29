@@ -20,11 +20,12 @@ concurrency:
 permissions:
   contents: read
 
-# A pull request that changes only Markdown outside apps/app skips integration, render, render-and-test and api-only:
-# a skipped job satisfies a required check. packages still runs; Turborepo picks the affected tasks.
+# A pull request whose paths cannot reach the app (the `changes` job lists them) skips e2e, integration, render,
+# render-and-test and api-only: a skipped job satisfies a required check. packages still runs; Turborepo's cache
+# replays the tasks whose inputs did not change.
 # So does the Version packages PR when it only moves Package versions, changelogs and changesets.
 jobs:
-  # Whether the pull request changes anything but Markdown. If this job fails, the jobs run anyway.
+  # Whether the pull request changes anything that can reach the app. If this job fails, the jobs run anyway.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -50,8 +51,11 @@ jobs:
             files=$(git diff --name-only --no-renames "$BASE...HEAD")
             # The site is generated from these, so only a change to one of them can change it.
             if ! grep -qE '^(README\.md$|docs/|packages/[^/]+/README\.md$|site/|apps/app/package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|\.github/workflows/ci\.yml$)' <<< "$files"; then site=false; fi
-            # The Template's Markdown ships to Projects, whose tests read it, so it counts as code here.
-            if ! grep -qv '\.md$' <<< "$files" && ! grep -q '^apps/app/' <<< "$files"; then code=false; fi
+            # Markdown, the site, the quality floors and the tests of this repository and its Packages are no part of
+            # the app; a path not listed here runs everything. The Template ships to Projects, whose tests read even
+            # its Markdown, so all of apps/app counts as code.
+            unreachable='\.md$|^quality-ratchet\.json$|^site/|^test/[^/]+\.test\.ts$|^packages/.+\.test\.ts$'
+            if ! grep -qvE "$unreachable" <<< "$files" && ! grep -q '^apps/app/' <<< "$files"; then code=false; fi
             # The Version packages PR only moves versions and changelogs of Packages, which the render and
             # piece jobs install from npmjs, never from this checkout. Every other diff there runs everything.
             if [ "$HEAD_REF" = changeset-release/main ] && ! grep -qvE '\.md$|^\.changeset/|^packages/[^/]+/package\.json$' <<< "$files"; then
@@ -94,14 +98,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       # Unused files, exports and dependencies; knip.jsonc says how to settle a finding.
       - run: pnpm knip
-      # main runs every task from the restored cache, so its cache holds them all; the nightly run ignores it.
+      # Every run names every task, and the restored cache skips those whose inputs did not change; main saves a cache
+      # that holds them all, and the nightly run ignores it. Not --affected: it would skip the root tests, which read
+      # apps/app, site and the Packages, on a diff only inside those.
       # Every run caps Turborepo at 2 tasks at once: at its default of 10, the root tests and every Package's compete for
       # the runner's CPUs, and timing-bound ones (queue-ordered's 5 s, redis-services-up's 10 s hook) time out.
-      - run: pnpm turbo run check test build --concurrency=2 ${{ github.ref != 'refs/heads/main' && '--affected' || ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--force' || '') }}
-      # --affected skips the root tests on a diff only inside packages/, such as a new optional peer
-      # that leaves the lockfile alone; this one reads every Package's package.json.
-      - if: github.ref != 'refs/heads/main'
-        run: pnpm exec vitest run test/dependencies-allowed.test.ts
+      - run: pnpm turbo run check test build --concurrency=2 ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--force' || '' }}
       # Blocking: fails on glossary aliases in this PR's added lines, for the root CONTEXT.md and for
       # the Template's apps/app glossaries. Runs here, not in app-ci's artifact path, because this job
       # has the real checkout and so a real base. On main there are no added lines to read.
@@ -421,7 +423,7 @@ jobs:
   # The template as is, foo included: render drops foo's integration tests, so only this runs them.
   # integration.yml holds the job and its Postgres and Redis services. This caller always runs, so the
   # reusable job always reports `integration / integration`: it is skipped (which satisfies the check)
-  # on a Markdown-only diff. A skipped caller reports no nested check at all, so the gate lives inside.
+  # when the diff cannot reach the app. A skipped caller reports no nested check at all, so the gate lives inside.
   integration:
     needs: changes
     if: ${{ !cancelled() }}
@@ -530,7 +532,7 @@ jobs:
           if [ "$status" -eq 124 ]; then echo "::error::pnpm test:e2e went over its 6 min budget on the all-pieces-removed render."; fi
           exit "$status"
 
-  # The required check. Skipped cases (a Markdown-only diff) report skipped, and so does the gate's work.
+  # The required check. Skipped cases (a diff that cannot reach the app) report skipped, and so does the gate's work.
   api-only:
     needs: api-only-case
     if: ${{ !cancelled() }}
@@ -577,7 +579,7 @@ jobs:
       pull-requests: write
 
   # The one required check for the pipeline: the ruleset names only this job. A job gates a merge by
-  # joining `needs` here. It passes when every job passed or was skipped on purpose (a Markdown-only diff).
+  # joining `needs` here. It passes when every job passed or was skipped on purpose (a diff that cannot reach the app).
   ci:
     if: ${{ always() }}
     needs:
@@ -605,7 +607,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # A skip passes only when changes found no code (docs-only PRs skip the code jobs on purpose).
+      # A skip passes only when changes found no code (those PRs skip the code jobs on purpose).
       # Any other skip, or a failure or cancel, fails the gate.
       # A rerun never turns the gate green (no retry-to-green): push a fix, or find the flake's root cause.
       - env:
