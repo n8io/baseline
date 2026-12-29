@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { repoRoot } from "./repo-root.ts";
-import { workflowRead } from "./workflow-read.ts";
+import { workflowRead, workflowReadBlock } from "./workflow-read.ts";
 
 // GitHub Actions cannot share a `services:` block or a job container across files, and app-ci.yml
 // (called by Projects) cannot call back into ci.yml or a sibling file by a relative path. ci.yml calls
@@ -10,23 +10,6 @@ import { workflowRead } from "./workflow-read.ts";
 // copies of the same blocks, and these tests fail when those copies drift.
 
 const read = workflowRead;
-
-// The lines from `<key>:` to the next line indented the same or less, minus comment lines.
-const blockRead = (workflow: string, key: string): string => {
-	const lines = workflow.split("\n");
-	const start = lines.findIndex((line) => line.trim() === `${key}:`);
-	expect(start, `${key}: in the workflow`).toBeGreaterThanOrEqual(0);
-	const indent = (lines[start] ?? "").search(/\S/);
-	const end = lines.findIndex(
-		(line, index) =>
-			index > start && line.trim() !== "" && line.search(/\S/) <= indent,
-	);
-
-	return lines
-		.slice(start, end === -1 ? undefined : end)
-		.filter((line) => !line.trim().startsWith("#"))
-		.join("\n");
-};
 
 const semgrepImageRead = (workflow: string) =>
 	/^\s*container: (semgrep\/semgrep:\S+@sha256:[0-9a-f]{64})$/m.exec(
@@ -47,8 +30,8 @@ describe("blocks that ci.yml's reusable workflows and app-ci.yml both carry", ()
 	});
 
 	it("the integration jobs use the same Postgres and Redis services", () => {
-		expect(blockRead(read("integration.yml"), "services")).toBe(
-			blockRead(read("app-ci.yml"), "services"),
+		expect(workflowReadBlock(read("integration.yml"), "services")).toBe(
+			workflowReadBlock(read("app-ci.yml"), "services"),
 		);
 	});
 
