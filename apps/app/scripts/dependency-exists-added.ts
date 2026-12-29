@@ -60,7 +60,7 @@ export const dependencyExistsAddedTarget = ({
 };
 
 // Whether a dependencies-allowed.json entry is there to allow a source that is not npm.
-export const dependencyExistsAddedListed = ({
+export const dependencyExistsAddedIsListed = ({
 	name,
 	reason = null,
 	spec,

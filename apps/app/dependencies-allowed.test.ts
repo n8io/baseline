@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-	dependencyExistsAddedListed,
+	dependencyExistsAddedIsListed,
 	dependencyExistsAddedTarget,
 } from "./scripts/dependency-exists-added.ts";
 
@@ -51,11 +51,11 @@ const sourceProblems = (dependencies: Record<string, string>): string[] =>
 describe("dependencies-allowed.json", () => {
 	it("installs each runtime dependency from npm, or quotes its spec", () => {
 		expect(
-			sourceProblems({
-				...manifest.dependencies,
-				...manifest.optionalDependencies,
-				...manifest.peerDependencies,
-			}),
+			[
+				manifest.dependencies,
+				manifest.optionalDependencies,
+				manifest.peerDependencies,
+			].flatMap((section) => sourceProblems(section ?? {})),
 		).toEqual([]);
 	});
 
@@ -77,7 +77,7 @@ describe("dependencies-allowed.json", () => {
 				? []
 				: [`${name}: give it a one-line reason`]),
 			...(runtime.has(name) ||
-			dependencyExistsAddedListed({
+			dependencyExistsAddedIsListed({
 				name,
 				reason: reasonRead(name),
 				spec: manifest.devDependencies?.[name] ?? "",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	dependencyExistsAdded,
-	dependencyExistsAddedListed,
+	dependencyExistsAddedIsListed,
 	dependencyExistsAddedTarget,
 } from "./dependency-exists-added.ts";
 import { dependencyExistsCheck } from "./dependency-exists-check.ts";
@@ -128,13 +128,13 @@ describe("dependency-exists", () => {
 
 	it("lets a list entry name a quoted git spec, never a registry spec", () => {
 		const listed = (spec: string) =>
-			dependencyExistsAddedListed({ name: "b", reason: `\`${spec}\``, spec });
+			dependencyExistsAddedIsListed({ name: "b", reason: `\`${spec}\``, spec });
 		expect(listed("github:a/b")).toBe(true);
 		expect(listed("^1.0.0")).toBe(false);
 		expect(listed("npm:c@1")).toBe(false);
 		expect(listed("workspace:*")).toBe(false);
 		expect(
-			dependencyExistsAddedListed({
+			dependencyExistsAddedIsListed({
 				name: "b",
 				reason: "a fork",
 				spec: "github:a/b",

@@ -35,6 +35,7 @@ export const dependencyExistsRegistry = ({
 	name: string;
 }): Promise<DependencyExistsPackument | null> => {
 	const packument = cache?.get(name) ?? packumentFetch({ fetcher, name });
+	// mutates: the cache is the point, so a second lookup of the same name finds this promise.
 	cache?.set(name, packument);
 	return packument;
 };
