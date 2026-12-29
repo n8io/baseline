@@ -7,7 +7,7 @@ on:
   workflow_call:
     inputs:
       code:
-        description: "false on a Markdown-only pull request, which skips the job and still reports it."
+        description: "false when the diff cannot reach the app, which skips the job and still reports it."
         default: "true"
         type: string
 
