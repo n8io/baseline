@@ -145,10 +145,13 @@ const inputSchemaOf = (
 			sources.set(name, source);
 			continue;
 		}
+		if (first === "body" || source === "body") {
+			throw new TypeError(
+				`mcpToolsCreate: ${operation.id} has "${name}" as both a parameter and a body field`,
+			);
+		}
 		throw new TypeError(
-			first === "body" || source === "body"
-				? `mcpToolsCreate: ${operation.id} has "${name}" as both a parameter and a body field`
-				: `mcpToolsCreate: ${operation.id} has "${name}" as both a path and a query parameter`,
+			`mcpToolsCreate: ${operation.id} has "${name}" as both a path and a query parameter`,
 		);
 	}
 	const bodyRequired =
