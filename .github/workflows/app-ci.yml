@@ -25,12 +25,24 @@ on:
           30 s sets its own, on purpose.
         default: 30
         type: number
+      integration-minutes:
+        description: >-
+          The budget of `pnpm test:integration`, in minutes. A Project whose integration tests pass but
+          are too many for 4 minutes sets its own, up to 25, on purpose.
+        default: 4
+        type: number
       skip:
         description: >-
           true skips every job, and a skipped job satisfies a required check. baseline's own CI
           passes it when its render did not run; Projects leave it false.
         default: false
         type: boolean
+      unit-minutes:
+        description: >-
+          The budget of `pnpm test`, in minutes. A Project whose unit tests pass but are too many for
+          2 minutes sets its own, up to 25, on purpose.
+        default: 2
+        type: number
 
 # On a pull request, unit runs only the tests its diff reaches (`pnpm test --changed`), and a diff of
 # Markdown alone skips integration, pieces and image, and a diff with no manifest, piece tooling or piece
@@ -371,7 +383,8 @@ jobs:
   unit:
     if: ${{ !inputs.skip }}
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    # A Project's own budget gets the longer backstop: an expression cannot add minutes to it.
+    timeout-minutes: ${{ inputs.unit-minutes > 2 && 30 || 4 }}
     steps:
       - *checkout
       - *download
@@ -385,18 +398,20 @@ jobs:
       # through a glob, so a pull request that deletes one runs them all.
       - env:
           BASE: ${{ github.event_name == 'pull_request' && inputs.artifact == '' && format('origin/{0}', github.base_ref) || '' }}
+          UNIT_MINUTES: ${{ inputs.unit-minutes }}
         run: |
           if [ -n "$BASE" ] && [ -n "$(git diff --name-only --diff-filter=D "$BASE...HEAD")" ]; then BASE=; fi
           status=0
-          timeout 2m pnpm test ${BASE:+--changed "$BASE"} || status=$?
-          if [ "$status" -eq 124 ]; then echo "::error::pnpm test went over its 2 min budget (AGENTS.md ## Verify). Make it faster or set a new budget deliberately."; fi
+          timeout "${UNIT_MINUTES}m" pnpm test ${BASE:+--changed "$BASE"} || status=$?
+          if [ "$status" -eq 124 ]; then echo "::error::pnpm test went over its $UNIT_MINUTES min budget (AGENTS.md ## Verify). Make it faster, or set a new budget on purpose: unit-minutes, under with: in the ci job of .github/workflows/ci.yml."; fi
           exit "$status"
 
   integration:
     needs: changes
     if: ${{ !cancelled() && !inputs.skip && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    # A Project's own budget gets the longer backstop: an expression cannot add minutes to it.
+    timeout-minutes: ${{ inputs.integration-minutes > 4 && 30 || 6 }}
     services:
       postgres:
         image: postgres:18@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
@@ -450,10 +465,11 @@ jobs:
       - env:
           INTEGRATION_CACHE_URL: redis://localhost:6379
           INTEGRATION_DATABASE_URL: postgres://baseline:baseline@localhost:5432/baseline
+          INTEGRATION_MINUTES: ${{ inputs.integration-minutes }}
         run: |
           status=0
-          timeout 4m pnpm test:integration || status=$?
-          if [ "$status" -eq 124 ]; then echo "::error::pnpm test:integration went over its 4 min budget (AGENTS.md ## Verify). Make it faster or set a new budget deliberately."; fi
+          timeout "${INTEGRATION_MINUTES}m" pnpm test:integration || status=$?
+          if [ "$status" -eq 124 ]; then echo "::error::pnpm test:integration went over its $INTEGRATION_MINUTES min budget (AGENTS.md ## Verify). Make it faster, or set a new budget on purpose: integration-minutes, under with: in the ci job of .github/workflows/ci.yml."; fi
           exit "$status"
 
   # Each installed piece is removed on a throwaway worktree; check and unit tests must pass without it.
