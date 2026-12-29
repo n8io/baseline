@@ -31,7 +31,10 @@ const kindRead = (schema: unknown): Kind | undefined => {
 	const types = [
 		...(Array.isArray(schema["type"]) ? schema["type"] : [schema["type"]]),
 		...(Array.isArray(schema["anyOf"])
-			? schema["anyOf"].map((member) => (nodeIs(member) ? member["type"] : ""))
+			? // A member with no `type` (a date, a `oneOf`, a nested `anyOf`) makes the field unreadable.
+				schema["anyOf"].map((member) =>
+					nodeIs(member) ? (member["type"] ?? "") : "",
+				)
 			: []),
 	].filter((type) => type !== undefined && type !== "null");
 	const [type, ...others] = [...new Set(types)];
