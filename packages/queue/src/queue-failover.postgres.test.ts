@@ -163,6 +163,7 @@ describe("a Postgres failover longer than the liveness window", () => {
 		// No poll has completed for longer than the window, and polls are still failing.
 		const end = base + 65_000;
 		expect(end - stamps("lastFetchedOn")).toBeGreaterThan(60_000);
+		expect(stamps("lastErrorOn")).toBeGreaterThanOrEqual(end);
 		expect([...alive]).toEqual([true]);
 		expect(queue.isAlive()).toBe(true);
 		clockAt = undefined;
