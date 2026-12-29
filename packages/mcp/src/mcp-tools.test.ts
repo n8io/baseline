@@ -529,10 +529,7 @@ describe("mcpToolsCreate", () => {
 		it("lists each required name once", () => {
 			const tool = toolOf(
 				{
-					parameters: [
-						{ in: "path", name: "id" },
-						{ in: "query", name: "id", required: true },
-					],
+					parameters: [{ in: "query", name: "id", required: true }],
 					requestBody: jsonBody({
 						properties: { a: {} },
 						required: ["a", "a"],

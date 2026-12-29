@@ -26,7 +26,7 @@ export class McpOpenCallArgumentError extends TypeError {}
 const objectOf = (value: unknown): Record<string, unknown> =>
 	typeof value === "object" && value !== null ? { ...value } : {};
 
-const noBody = new Set(["DELETE", "GET", "HEAD"]);
+const noBody = new Set(["DELETE", "GET", "HEAD", "OPTIONS"]);
 
 const isPrimitive = (value: unknown): value is boolean | number | string =>
 	["boolean", "number", "string"].includes(typeof value);
