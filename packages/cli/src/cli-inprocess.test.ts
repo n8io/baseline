@@ -93,14 +93,14 @@ describe("cliCreate in process: arguments", () => {
 	it("passes path fields in path order, then the body, then the query, then the request", async () => {
 		const assign = await cliRun(
 			[
+				"--url",
+				Object.assign(new URL(url), { pathname: "///" }).href,
 				"invoice-line",
 				"customer-assign",
 				"--customer-id",
 				"c",
 				"--invoice-line-id",
 				"i",
-				"--url",
-				Object.assign(new URL(url), { pathname: "///" }).href,
 			],
 			{},
 		);
@@ -504,7 +504,7 @@ describe("cliCreate in process: the response", () => {
 
 describe("cliCreate in process: the base URL", () => {
 	const baseUrlOf = async (args: string[], env: Record<string, string>) =>
-		requestOf(await cliRun(["foo", "get", "--id", "1", ...args], { env }))[
+		requestOf(await cliRun([...args, "foo", "get", "--id", "1"], { env }))[
 			"baseUrl"
 		];
 	const production = "https://api.acme.example";
@@ -556,7 +556,7 @@ describe("cliCreate in process: the base URL", () => {
 				"Pick an environment with --env or ACME_APP_ENV (development, production), or set a URL with --url or ACME_APP_URL.\n",
 			stdout: "",
 		});
-		const unknown = await cliRun(["foo", "get", "--id", "1", "--env", "dev"], {
+		const unknown = await cliRun(["--env", "dev", "foo", "get", "--id", "1"], {
 			env: { ACME_APP_URL: url },
 		});
 		expect(unknown).toEqual({
@@ -590,10 +590,10 @@ describe("cliCreate in process: the base URL", () => {
 	it("exits 1 for an empty --env or --url, rather than falling through to the env vars", async () => {
 		const env = { ACME_APP_ENV: "production", ACME_APP_URL: url };
 		expect(
-			await cliRun(["foo", "get", "--id", "1", "--env", ""], { env }),
+			await cliRun(["--env", "", "foo", "get", "--id", "1"], { env }),
 		).toEqual({ code: 1, stderr: "--env needs a value.\n", stdout: "" });
 		expect(
-			await cliRun(["foo", "get", "--id", "1", "--url", ""], { env }),
+			await cliRun(["--url", "", "foo", "get", "--id", "1"], { env }),
 		).toEqual({ code: 1, stderr: "--url needs a value.\n", stdout: "" });
 	});
 
@@ -764,7 +764,7 @@ describe("cliCreate in process: --help", () => {
 
 describe("cliCreate in process: the token", () => {
 	it("sends --token, else ACME_APP_TOKEN, and no token when neither is set", async () => {
-		const flag = await cliRun(["foo", "get", "--id", "1", "--token", "f"], {
+		const flag = await cliRun(["--token", "f", "foo", "get", "--id", "1"], {
 			env: { ACME_APP_TOKEN: "env", ACME_APP_URL: url },
 		});
 		expect(argsOf(flag)).toEqual(["1", { baseUrl: url, token: "f" }]);
@@ -776,14 +776,14 @@ describe("cliCreate in process: the token", () => {
 			env: { ACME_APP_TOKEN: "", ACME_APP_URL: url },
 		});
 		expect(argsOf(none)).toEqual(["1", { baseUrl: url }]);
-		const emptyFlag = await cliRun(["foo", "get", "--id", "1", "--token", ""], {
+		const emptyFlag = await cliRun(["--token", "", "foo", "get", "--id", "1"], {
 			env: { ACME_APP_TOKEN: "env", ACME_APP_URL: url },
 		});
 		expect(argsOf(emptyFlag)).toEqual(["1", { baseUrl: url, token: "" }]);
 	});
 
 	it("warns on stderr when --token is used and points to the env var and login, and only then", async () => {
-		const flag = await cliRun(["foo", "get", "--id", "1", "--token", "f"], {
+		const flag = await cliRun(["--token", "f", "foo", "get", "--id", "1"], {
 			env: { ACME_APP_TOKEN: "", ACME_APP_URL: url },
 		});
 		expect(flag.stderr).toBe(
@@ -918,7 +918,7 @@ describe("login in process", () => {
 		expect(JSON.parse(old.stdout).args[1]).toEqual({ baseUrl: url });
 		for (const name of ["development", "staging"]) {
 			const login = await cliRun(
-				["login", "--env", name, "--client-id", "ci"],
+				["--env", name, "login", "--client-id", "ci"],
 				{ document, env },
 			);
 			expect(login.code).toBe(0);
@@ -928,7 +928,7 @@ describe("login in process", () => {
 			Object.keys(JSON.parse(await readFile(file, "utf8"))).sort(),
 		).toEqual([base, local]);
 		const staging = await cliRun(
-			["foo", "get", "--id", "1", "--env", "staging"],
+			["--env", "staging", "foo", "get", "--id", "1"],
 			{ document, env },
 		);
 		expect(JSON.parse(staging.stdout).args[1]).toEqual({
@@ -988,7 +988,7 @@ describe("login in process", () => {
 			env: { ACME_APP_URL: url, XDG_CONFIG_HOME: dir },
 		});
 		expect(argsOf(elsewhere)).toEqual(["1", { baseUrl: url }]);
-		const flag = await cliRun(["foo", "get", "--id", "1", "--token", "f"], {
+		const flag = await cliRun(["--token", "f", "foo", "get", "--id", "1"], {
 			env: { ACME_APP_TOKEN: "env", ACME_APP_URL: base, XDG_CONFIG_HOME: dir },
 		});
 		expect(argsOf(flag)).toEqual(["1", { baseUrl: base, token: "f" }]);
@@ -1192,7 +1192,7 @@ describe("login in process", () => {
 			servers: [{ description: "development", url: `${base}/` }],
 		};
 		const run = await cliRun(
-			["login", "--env", "development", "--client-id", "ci"],
+			["--env", "development", "login", "--client-id", "ci"],
 			{ document, env: { XDG_CONFIG_HOME: dir } },
 		);
 		expect(run.code).toBe(0);
@@ -1200,7 +1200,7 @@ describe("login in process", () => {
 			Object.keys(JSON.parse(await readFile(fileOf(dir), "utf8"))),
 		).toEqual([base]);
 		const unknown = await cliRun(
-			["login", "--env", "mars", "--client-id", "ci"],
+			["--env", "mars", "login", "--client-id", "ci"],
 			{
 				document,
 				env: { XDG_CONFIG_HOME: dir },
