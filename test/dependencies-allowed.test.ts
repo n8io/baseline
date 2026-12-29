@@ -1,12 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { dependencyExistsAddedIsListed } from "../apps/app/scripts/dependency-exists-added.ts";
 
 // Every runtime dependency of a Package is an established choice someone gave a reason for, so a
 // new library (a retry helper, a Result type, a second schema library) shows up in review as one
-// line. The Template's own list and test are apps/app/dependencies-allowed.*.
+// line. A devDependency, of the root or a Package, is listed only to quote its git, URL or jsr spec.
+// The Template's own list and test are apps/app/dependencies-allowed.*.
 type Manifest = Partial<
 	Record<
-		"dependencies" | "optionalDependencies" | "peerDependencies",
+		| "dependencies"
+		| "devDependencies"
+		| "optionalDependencies"
+		| "peerDependencies",
 		Record<string, string>
 	>
 > & { name: string };
@@ -19,6 +24,7 @@ const jsonRead = <T>(path: string): T => {
 };
 
 const allowed = jsonRead<Record<string, unknown>>("dependencies-allowed.json");
+const root = jsonRead<Manifest>("package.json");
 const manifests = readdirSync(new URL("../packages/", import.meta.url)).map(
 	(dir) => jsonRead<Manifest>(`packages/${dir}/package.json`),
 );
@@ -33,6 +39,34 @@ const runtimeOf = (manifest: Manifest): string[] =>
 // docs/agents/packages.md, "Ranges": a caret range, or an exact version with its reason.
 const rangeIsFree = (range: string): boolean =>
 	/^(?:\^|workspace:|catalog:)/.test(range);
+const entryProblems = ({
+	allowed,
+	packages,
+	root,
+}: {
+	allowed: Record<string, unknown>;
+	packages: Manifest[];
+	root: Manifest;
+}): string[] => {
+	const used = new Set(packages.flatMap(runtimeOf));
+	return Object.entries(allowed).flatMap(([name, reason]) => [
+		...(typeof reason === "string" && reason.trim() !== ""
+			? []
+			: [`${name}: give it a one-line reason`]),
+		...(used.has(name) ||
+		[root, ...packages].some((manifest) =>
+			dependencyExistsAddedIsListed({
+				name,
+				reason: typeof reason === "string" ? reason : null,
+				spec: manifest.devDependencies?.[name] ?? "",
+			}),
+		)
+			? []
+			: [
+					`${name} is no Package's runtime dependency: remove it from the list`,
+				]),
+	]);
+};
 
 describe("dependencies-allowed.json", () => {
 	it("lists every runtime dependency of every Package", () => {
@@ -47,19 +81,38 @@ describe("dependencies-allowed.json", () => {
 		expect(unlisted).toEqual([]);
 	});
 
-	it("gives each entry a reason and lists only dependencies a Package has", () => {
-		const used = new Set(manifests.flatMap(runtimeOf));
-		const wrong = Object.entries(allowed).flatMap(([name, reason]) => [
-			...(typeof reason === "string" && reason.trim() !== ""
-				? []
-				: [`${name}: give it a one-line reason`]),
-			...(used.has(name)
-				? []
-				: [
-						`${name} is no Package's runtime dependency: remove it from the list`,
-					]),
+	it("gives each entry a reason and lists only dependencies a Package or the root has", () => {
+		expect(entryProblems({ allowed, packages: manifests, root })).toEqual([]);
+	});
+
+	it("lists a devDependency only to quote its git, URL or jsr spec", () => {
+		const git = "github:owner/tool#v1.0.0";
+		const url = "https://example.com/tool.tgz";
+		const jsr = "jsr:^1.0.0";
+		expect(
+			entryProblems({
+				allowed: {
+					fromGit: `pinned build, \`${git}\``,
+					fromJsr: `only on jsr, \`${jsr}\``,
+					fromNpm: "quoting `^1.0.0` does not list it",
+					fromUrl: `no release yet, \`${url}\``,
+					unquoted: "a reason without the spec",
+				},
+				packages: [
+					{
+						devDependencies: { fromJsr: jsr, unquoted: git },
+						name: "@n8io/baseline-fixture",
+					},
+				],
+				root: {
+					devDependencies: { fromGit: git, fromNpm: "^1.0.0", fromUrl: url },
+					name: "root",
+				},
+			}),
+		).toEqual([
+			"fromNpm is no Package's runtime dependency: remove it from the list",
+			"unquoted is no Package's runtime dependency: remove it from the list",
 		]);
-		expect(wrong).toEqual([]);
 	});
 
 	it("says why each exact version is pinned", () => {

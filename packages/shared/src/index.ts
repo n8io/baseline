@@ -12,6 +12,11 @@ export { sharedHtmlEscape, sharedHtmlJsonEscape } from "./shared-html.ts";
 export { sharedIntegerAssert } from "./shared-integer-assert.ts";
 export { sharedKeepAlive } from "./shared-keep-alive.ts";
 export { sharedLazy } from "./shared-lazy.ts";
+export {
+	sharedOpenapiInputRead,
+	sharedOpenapiOperationsRead,
+	sharedOpenapiRefFollow,
+} from "./shared-openapi.ts";
 export { sharedPromiseIgnoreFailure } from "./shared-promise.ts";
 export {
 	type SharedTimeTimer,

@@ -1,3 +1,7 @@
+import {
+	sharedOpenapiInputRead,
+	sharedOpenapiOperationsRead,
+} from "@n8io/baseline-shared";
 import { mcpBudget } from "./mcp-budget.ts";
 import { mcpSchemaCompact } from "./mcp-schema-compact.ts";
 import {
@@ -29,6 +33,17 @@ type Operation = {
 	readonly pathItem: McpJsonObject;
 };
 
+type Input = {
+	readonly body: {
+		/** The body's named fields; `null` when it is not an object of them. */
+		readonly fields: McpJsonObject | null;
+		readonly media: string | null;
+		readonly required: boolean;
+		readonly schema: unknown;
+	};
+	readonly parameters: readonly McpJsonObject[];
+};
+
 const readMethods: readonly string[] = ["get", "head", "query"];
 const writeMethods: readonly string[] = ["delete", "patch", "post", "put"];
 
@@ -41,25 +56,6 @@ const listOf = (value: unknown): readonly unknown[] =>
 const stringsOf = (value: unknown): readonly string[] =>
 	listOf(value).filter((item): item is string => typeof item === "string");
 
-const operationOf = ({
-	method,
-	path,
-	pathItem,
-}: {
-	readonly method: string;
-	readonly path: string;
-	readonly pathItem: McpJsonObject;
-}): Operation => {
-	const node = objectOf(pathItem[method]);
-	const id = node["operationId"];
-	if (typeof id !== "string") {
-		throw new TypeError(
-			`mcpToolsCreate: ${path} has an operation with no operationId`,
-		);
-	}
-	return { id, method, node, path, pathItem };
-};
-
 const operationsOf = (document: McpJsonObject): readonly Operation[] => {
 	const paths = document["paths"];
 	if (!mcpSchemaIsObject(paths)) {
@@ -67,23 +63,41 @@ const operationsOf = (document: McpJsonObject): readonly Operation[] => {
 			`mcpToolsCreate: document.paths must be an object, found ${JSON.stringify(paths)}`,
 		);
 	}
-	return Object.entries(paths).flatMap(([path, item]) =>
-		Object.keys(objectOf(item))
-			.filter((method) => [...readMethods, ...writeMethods].includes(method))
-			.map((method) => operationOf({ method, path, pathItem: objectOf(item) })),
-	);
+	return sharedOpenapiOperationsRead({ caller: "mcpToolsCreate", document })
+		.filter(({ method }) => [...readMethods, ...writeMethods].includes(method))
+		.map(({ method, operation, path, pathItem }) => {
+			const id = operation["operationId"];
+			if (typeof id !== "string") {
+				throw new TypeError(
+					`mcpToolsCreate: ${path} has an operation with no operationId`,
+				);
+			}
+			return { id, method, node: operation, path, pathItem };
+		});
 };
 
-const parametersOf = (
-	document: McpJsonObject,
-	operation: Operation,
-): readonly McpJsonObject[] =>
-	[
-		...listOf(operation.pathItem["parameters"]),
-		...listOf(operation.node["parameters"]),
-	]
-		.map((parameter) => mcpSchemaResolve(document, parameter))
-		.filter(mcpSchemaIsObject);
+// The operation's parameters and body, with every `$ref` of the parts a tool uses inlined.
+const inputOf = (document: McpJsonObject, operation: Operation): Input => {
+	const { body, parameters } = sharedOpenapiInputRead({
+		caller: "mcpToolsCreate",
+		document,
+		operation: operation.node,
+		pathItem: operation.pathItem,
+	});
+	const schema = mcpSchemaResolve(document, body.schema);
+	const properties = objectOf(schema)["properties"];
+	return {
+		body: {
+			fields: mcpSchemaIsObject(properties) ? properties : null,
+			media: body.media,
+			required: body.required,
+			schema,
+		},
+		parameters: parameters
+			.map((parameter) => mcpSchemaResolve(document, parameter))
+			.filter(mcpSchemaIsObject),
+	};
+};
 
 const parameterSchemaOf = (parameter: McpJsonObject): McpJsonObject => ({
 	...objectOf(parameter["schema"]),
@@ -92,38 +106,17 @@ const parameterSchemaOf = (parameter: McpJsonObject): McpJsonObject => ({
 		: {}),
 });
 
-const bodyOf = (
-	document: McpJsonObject,
-	operation: Operation,
-): { readonly required: boolean; readonly schema: unknown } => {
-	const requestBody = objectOf(
-		mcpSchemaResolve(document, operation.node["requestBody"]),
-	);
-	const media = Object.values(objectOf(requestBody["content"])).find(
-		mcpSchemaIsObject,
-	);
-	return {
-		required: requestBody["required"] === true,
-		schema: mcpSchemaResolve(document, objectOf(media)["schema"]),
-	};
-};
-
 const inputSchemaOf = (
-	document: McpJsonObject,
 	operation: Operation,
+	{ body, parameters }: Input,
 ): McpToolInputSchema => {
-	const parameters = parametersOf(document, operation);
 	const parameterProperties = Object.fromEntries(
 		parameters.map((parameter) => [
 			String(parameter["name"]),
 			parameterSchemaOf(parameter),
 		]),
 	);
-	const body = bodyOf(document, operation);
-	const bodyNode = objectOf(body.schema);
-	const fields = mcpSchemaIsObject(bodyNode["properties"])
-		? bodyNode["properties"]
-		: null;
+	const { fields } = body;
 	const clash = Object.keys(parameterProperties).find(
 		(key) => fields !== null && key in fields,
 	);
@@ -139,7 +132,7 @@ const inputSchemaOf = (
 			? body.required && body.schema !== undefined
 				? ["body"]
 				: []
-			: stringsOf(bodyNode["required"]);
+			: stringsOf(objectOf(body.schema)["required"]);
 	const required = [
 		...parameters
 			.filter(
@@ -241,18 +234,25 @@ export const mcpToolsCreate = ({
 			(operation) =>
 				readMethods.includes(operation.method) || writes.includes(operation.id),
 		)
-		.map(
-			(operation): McpTool => ({
+		.map((operation): McpTool => {
+			const input = inputOf(document, operation);
+			return {
 				access: readMethods.includes(operation.method) ? "read" : "write",
 				annotations: annotationsOf(operation),
 				description: descriptionOf(operation),
-				inputSchema: inputSchemaOf(document, operation),
+				inputSchema: inputSchemaOf(operation, input),
 				name: operation.id,
 				operation: {
+					bodyMedia: input.body.media,
+					bodyWhole:
+						input.body.fields === null && input.body.schema !== undefined,
 					method: operation.method.toUpperCase(),
 					path: operation.path,
+					query: input.parameters
+						.filter((parameter) => parameter["in"] === "query")
+						.map((parameter) => String(parameter["name"])),
 				},
-			}),
-		)
+			};
+		})
 		.toSorted((a, b) => a.name.localeCompare(b.name));
 };

@@ -9,8 +9,8 @@ import {
 import {
 	McpOpenCallArgumentError,
 	type McpOpenCallResult,
+	type McpOpenJson,
 } from "./mcp-open-call.ts";
-import type { McpOpenJson } from "./mcp-open-operation.ts";
 
 /** Newest first: the one `initialize` answers when the client names none of them. */
 export const mcpOpenRpcProtocolVersions = [

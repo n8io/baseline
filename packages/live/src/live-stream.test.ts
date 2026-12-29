@@ -463,6 +463,43 @@ describe("liveStreamCreate", () => {
 		await liveHub.close();
 	});
 
+	it("logs failed subscribes once per 30 s, with how many went unlogged", async () => {
+		using error = loggerTestRecord({
+			logger: liveLoggerDefault(),
+			method: "error",
+		});
+		const clock = { at: 0 };
+		await using liveHub = liveHubCreate(
+			{
+				close: async () => {},
+				publish: async () => {},
+				subscribe: async () => {
+					throw new Error("subscribe failed");
+				},
+			},
+			{ now: () => clock.at },
+		);
+		const app = liveTestAppCreate(liveHub);
+		const fail = async () => {
+			const sse = liveTestSseRead({
+				response: await app.request("/live/foo/foo_1"),
+			});
+			await sse.end();
+		};
+
+		for (let i = 0; i < 3; i += 1) await fail();
+		expect(error.calls).toHaveLength(1);
+
+		clock.at = 30_000;
+		await fail();
+
+		expect(error.calls).toHaveLength(2);
+		expect(error.calls[1]?.[0]).toEqual({
+			err: new Error("subscribe failed"),
+			unlogged: 2,
+		});
+	});
+
 	it("leaves no timer, abort listener or tracked end behind once it ends", async () => {
 		let lost = (): void => {};
 		const liveHub = liveHubCreate({

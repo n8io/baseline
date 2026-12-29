@@ -1,21 +1,24 @@
 // Template script: part of the agent workflow every Project starts with.
 // The dependencies each changed package.json gains against a base ref.
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
 	type DependencyExistsAdded,
 	dependencyExistsAdded,
 } from "./dependency-exists-added.ts";
+import { gitRun } from "./process-run.ts";
 
-const git = (args: string[]): string =>
-	execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
-
-const baseRead = (
-	base: string,
-	path: string,
-): Record<string, unknown> | null => {
+const baseRead = ({
+	base,
+	directory,
+	path,
+}: {
+	base: string;
+	directory: string;
+	path: string;
+}): Record<string, unknown> | null => {
 	try {
-		return JSON.parse(git(["show", `${base}:${path}`]));
+		return JSON.parse(gitRun(directory, ["show", `${base}:${path}`]));
 	} catch {
 		// The manifest is new on this branch.
 		return null;
@@ -24,19 +27,21 @@ const baseRead = (
 
 export const dependencyExistsChanged = (
 	base: string,
+	directory = ".",
 ): (DependencyExistsAdded & { path: string })[] =>
-	git([
+	gitRun(directory, [
 		"diff",
+		"-z",
 		"--name-only",
 		"--no-renames",
 		"--diff-filter=AM",
 		`${base}...HEAD`,
 	])
-		.split("\n")
+		.split("\0")
 		.filter((path) => path === "package.json" || path.endsWith("/package.json"))
 		.flatMap((path) =>
 			dependencyExistsAdded({
-				base: baseRead(base, path),
-				head: JSON.parse(readFileSync(path, "utf8")),
+				base: baseRead({ base, directory, path }),
+				head: JSON.parse(readFileSync(join(directory, path), "utf8")),
 			}).map((added) => ({ ...added, path })),
 		);

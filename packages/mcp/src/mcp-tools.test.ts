@@ -91,7 +91,47 @@ describe("mcpToolsCreate", () => {
 
 	it("names the wrapped operation", () => {
 		const tool = mcpToolsCreate({ document }).find((t) => t.name === "fooList");
-		expect(tool?.operation).toEqual({ method: "QUERY", path: "/foos" });
+		expect(tool?.operation).toEqual({
+			bodyMedia: "application/json",
+			bodyWhole: false,
+			method: "QUERY",
+			path: "/foos",
+			query: [],
+		});
+	});
+
+	it("says where each argument of an operation goes", () => {
+		const [put] = mcpToolsCreate({
+			document: {
+				paths: {
+					"/x/{id}": {
+						put: {
+							operationId: "xPut",
+							parameters: [
+								{ in: "path", name: "id" },
+								{ in: "query", name: "dry" },
+							],
+							requestBody: {
+								content: {
+									"application/merge-patch+json": {
+										schema: { type: "array" },
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			policy: { writes: ["xPut"] },
+		});
+
+		expect(put?.operation).toStrictEqual({
+			bodyMedia: "application/merge-patch+json",
+			bodyWhole: true,
+			method: "PUT",
+			path: "/x/{id}",
+			query: ["dry"],
+		});
 	});
 
 	it("merges parameters and inlines refs into one input schema", () => {

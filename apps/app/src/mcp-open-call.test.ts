@@ -8,29 +8,11 @@ import {
 } from "./mcp-open-call.ts";
 
 const actor: Actor = { id: "u1", kind: "user", scopes: [] };
-const document = {
-	paths: {
-		"/api/v1/things": {
-			post: {
-				requestBody: {
-					content: {
-						"application/json": {
-							schema: { properties: { name: {} }, type: "object" },
-						},
-					},
-				},
-			},
-			query: {
-				requestBody: {
-					content: { "application/json": { schema: { type: "object" } } },
-				},
-			},
-		},
-		"/api/v1/things/{thingId}": {
-			delete: {},
-			get: { parameters: [{ in: "query", name: "expand", schema: {} }] },
-		},
-	},
+// How each operation these tests call places its arguments.
+const placements: Record<string, Partial<McpTool["operation"]>> = {
+	"GET /api/v1/things/{thingId}": { query: ["expand"] },
+	"POST /api/v1/things": { bodyMedia: "application/json" },
+	"QUERY /api/v1/things": { bodyMedia: "application/json" },
 };
 const tool = (method: string, path: string): McpTool => ({
 	access: "read",
@@ -43,7 +25,14 @@ const tool = (method: string, path: string): McpTool => ({
 	description: "",
 	inputSchema: {},
 	name: "t",
-	operation: { method, path },
+	operation: {
+		bodyMedia: null,
+		bodyWhole: false,
+		method,
+		path,
+		query: [],
+		...placements[`${method} ${path}`],
+	},
 });
 
 const run = async ({
@@ -66,7 +55,6 @@ const run = async ({
 		actor,
 		api,
 		args,
-		document,
 		tool: tool(method, path),
 	});
 	return { call: calls[0], result };
@@ -118,6 +106,35 @@ describe("mcpOpenCallRun", () => {
 		expect(query.call?.init.body).toBe('{"tag":"a"}');
 	});
 
+	it("sends a body that is not an object whole, in its own media type", async () => {
+		const inits: RequestInit[] = [];
+		const api: McpOpenApi = (call) => {
+			inits.push(call.init);
+			return new Response("{}");
+		};
+		const put = tool("PUT", "/api/v1/things");
+
+		await mcpOpenCallRun({
+			actor,
+			api,
+			args: { body: ["a"] },
+			tool: {
+				...put,
+				operation: {
+					...put.operation,
+					bodyMedia: "application/merge-patch+json",
+					bodyWhole: true,
+				},
+			},
+		});
+
+		expect(inits[0]?.body).toBe('["a"]');
+		expect(inits[0]?.headers).toEqual({
+			accept: "application/json",
+			"content-type": "application/merge-patch+json",
+		});
+	});
+
 	it("reports a failed operation as an error result with its text", async () => {
 		const { result } = await run({
 			args: { thingId: "1" },
@@ -163,7 +180,7 @@ describe("mcpOpenCallRun", () => {
 			return new Response("{}");
 		};
 		for (const args of [{ thingId: "a" }, { limit: 3, thingId: "a" }]) {
-			await mcpOpenCallRun({ actor, api, args, document, tool: withLimit });
+			await mcpOpenCallRun({ actor, api, args, tool: withLimit });
 		}
 		expect(paths).toEqual([
 			"/api/v1/things/a?limit=20",
@@ -181,7 +198,6 @@ describe("mcpOpenCallRun", () => {
 				actor,
 				api: bigApi,
 				args: { thingId: "a" },
-				document,
 				resultBytes: 40,
 				tool: getTool,
 			});
@@ -196,7 +212,6 @@ describe("mcpOpenCallRun", () => {
 				actor,
 				api: bigApi,
 				args: { thingId: "a" },
-				document,
 				resultBytes: 40,
 				tool: {
 					...getTool,
@@ -212,7 +227,6 @@ describe("mcpOpenCallRun", () => {
 				actor,
 				api: bigApi,
 				args: { thingId: "a" },
-				document,
 				resultBytes: 40,
 				tool: getTool,
 			});
@@ -220,7 +234,6 @@ describe("mcpOpenCallRun", () => {
 				actor,
 				api: bigApi,
 				args: { thingId: "a" },
-				document,
 				resultBytes: 1000,
 				tool: getTool,
 			});
@@ -235,7 +248,6 @@ describe("mcpOpenCallRun", () => {
 			actor,
 			api: () => new Response('{"a":null,"b":1}'),
 			args: { thingId: "a" },
-			document,
 			tool: tool("GET", "/api/v1/things/{thingId}"),
 		});
 		expect(result.text).toBe('{"b":1}');

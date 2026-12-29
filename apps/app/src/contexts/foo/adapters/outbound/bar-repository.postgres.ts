@@ -7,11 +7,8 @@ import { cursorDecode, cursorEncode } from "../../../../cursor.ts";
 import type { BarRepository } from "../../domain/repositories.ts";
 import { bar } from "./bar-table.ts";
 
-// A nested Drizzle transaction is a compile error: fooTransaction owns the transaction.
-type BarDatabase = Omit<PostgresDatabase, "transaction">;
-
 export const barRepositoryPostgresCreate = (
-	db: BarDatabase,
+	db: PostgresDatabase,
 ): BarRepository => ({
 	countByFooId: async (fooId) => {
 		const [counted] = await db

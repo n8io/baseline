@@ -1,6 +1,6 @@
 # @n8io/baseline-shared
 
-**The small helpers the other Baseline Packages share**, so each is written once: a timeout race, an integer option check, the server keep-alive timeouts, the Postgres connection checks and HTML escaping. It is for the Packages, with exceptions a Project calls too: `sharedKeepAlive`, the server keep-alive timeouts, and `sharedHtmlEscape` and `sharedHtmlJsonEscape`, the one way to put text or JSON into a page.
+**The small helpers the other Baseline Packages share**, so each is written once: a timeout race, an integer option check, the server keep-alive timeouts, the Postgres connection checks, HTML escaping and the OpenAPI reader. It is for the Packages, with exceptions a Project calls too: `sharedKeepAlive`, the server keep-alive timeouts, and `sharedHtmlEscape` and `sharedHtmlJsonEscape`, the one way to put text or JSON into a page.
 
 ```sh
 pnpm add @n8io/baseline-shared
@@ -47,6 +47,9 @@ await sharedTimeLimit({
 | `sharedBreakerCreate({ coolDownMs?, failureThreshold?, now? })`, `SharedBreaker`, `SharedBreakerState` | Returns `{ run, state }`: after 5 failures in a row (default) `run` skips the work for 5 s and rejects with a `BreakerOpenError`, then lets one probe through. `state()` is `closed`, `open` or `half-open`.                              |
 | `sharedHtmlEscape(text)`, `sharedHtmlJsonEscape(value)`                                                | Escapes text for HTML (`&`, `<`, `>`, `"`, `'`), and serializes JSON for a `<script>` block with `<`, `>`, `&`, U+2028 and U+2029 as `\uXXXX`.                                                                                            |
 | `sharedLazy(create)`                                                                                   | Returns a function that runs `create` on its first call and returns that value ever after.                                                                                                                                                |
+| `sharedOpenapiInputRead({ caller, document, operation, pathItem })`                                    | Returns an operation's `parameters` (path item and operation merged, the operation's winning on `in` and name) and `body`: the JSON type, else the first, with its schema. Throws a `TypeError` on a remote, dangling or cyclic `$ref`.   |
+| `sharedOpenapiOperationsRead({ caller, document })`                                                    | Returns every operation as `{ method, path, operation, pathItem }`, following a path item's `$ref`. Throws a `TypeError` on a remote, dangling or cyclic `$ref`.                                                                          |
+| `sharedOpenapiRefFollow({ caller, document, node, seen? })`                                            | Follows a local `$ref` chain to `{ node, seen }`; throws a `TypeError` on a remote, dangling or cyclic reference.                                                                                                                         |
 | `sharedPromiseIgnoreFailure({ promise, reason })`                                                      | Returns a promise that never rejects: the value, or `undefined` when `promise` failed. `reason` is required and says why ignoring is safe; an empty one throws a `TypeError`.                                                             |
 | `sharedUrlIsLoopback(url)`                                                                             | Returns true when the URL's host is `localhost`, an address in `127.0.0.0/8` or `::1`; false for any other host or a URL that does not parse.                                                                                             |
 | `sharedUrlPathCreate({ path, query? })`                                                                | Returns `path` with `query` (anything `URLSearchParams` takes) as one relative URL (`/foos?cursor=a%2Fb`), built with the URL API, never by joining strings. Throws a `TypeError` for a `path` that names another host (`//x`).           |
@@ -58,7 +61,7 @@ await sharedTimeLimit({
 
 <details><summary><b>Mutation score</b></summary>
 
-`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/shared-*.ts` with the Package's tests and fails below a **floor of 90%**. The score today is 100% (88 killed, 3 timed out, 0 survived of 91 mutants; one more mutant did not compile and is not scored). Raise the floor as tests allow; never lower it to pass. CI runs it for every Package.
+`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io) over `src/shared-*.ts` with the Package's tests and fails below a **floor of 90%**. The score today is 92.86%, above the floor. `shared-openapi.ts` (94.44%) and `shared-url.ts` (88.68%) have the most survivors. Raise the floor as tests allow; never lower it to pass. CI runs it for every Package.
 
 </details>
 
