@@ -1,5 +1,5 @@
 ---
-"@n8io/baseline-mcp": major
+"@n8io/baseline-mcp": patch
 ---
 
-A GET, HEAD or DELETE tool gets no request-body input, even when its operation has a JSON `requestBody`. Its arguments are the query fields. The tool's input schema loses those body fields, so a client that sent a body with one of those tools must move the fields to the query.
+The tools read the rule for which methods send a body from `@n8io/baseline-shared`, so they match the CLI. Their inputs do not change.

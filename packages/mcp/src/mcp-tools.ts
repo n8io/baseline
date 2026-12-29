@@ -46,8 +46,6 @@ type Input = {
 
 const readMethods: readonly string[] = ["get", "head", "options", "query"];
 const writeMethods: readonly string[] = ["delete", "patch", "post", "put"];
-// The methods that send a JSON body; the others send their arguments in the query.
-const bodyMethods: readonly string[] = ["patch", "post", "put", "query"];
 
 const objectOf = (value: unknown): McpJsonObject =>
 	mcpSchemaIsObject(value) ? value : {};
@@ -88,16 +86,15 @@ const inputOf = (document: McpJsonObject, operation: Operation): Input => {
 		pathItem: operation.pathItem,
 	});
 	// A body the tool cannot send as JSON, or a method that sends none, gives the tool no body input.
-	const sendsBody = body.json && bodyMethods.includes(operation.method);
-	const schema = sendsBody
+	const schema = body.json
 		? mcpSchemaResolve(document, body.schema)
 		: undefined;
 	const properties = objectOf(schema)["properties"];
 	return {
 		body: {
 			fields: mcpSchemaIsObject(properties) ? properties : null,
-			media: sendsBody ? body.media : null,
-			required: sendsBody && body.required,
+			media: body.json ? body.media : null,
+			required: body.json && body.required,
 			schema,
 		},
 		parameters: parameters

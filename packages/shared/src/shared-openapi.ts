@@ -154,13 +154,9 @@ export const sharedOpenapiInputRead = ({
 			}),
 		).values(),
 	];
-	if (!sharedOpenapiBodyIsSent(method)) {
-		return {
-			body: { json: false, media: null, required: false, schema: undefined },
-			parameters,
-		};
-	}
-	const requestBody = follow(operation["requestBody"]);
+	const requestBody = follow(
+		sharedOpenapiBodyIsSent(method) ? operation["requestBody"] : undefined,
+	);
 	const content = follow(requestBody["content"]);
 	const types = Object.keys(content);
 	const jsonType = types.find(
