@@ -760,6 +760,13 @@ describe("cliCreate in process: --help", () => {
 		expect(run.stderr).toContain("unknown option '--url=http://127.0.0.1:1'");
 		expect(run.stdout).toBe("");
 	});
+
+	it("keeps a --url= given as a field's value as that value, and the base URL stays the configured one", async () => {
+		const run = await cliRun(["foo", "get", "--id", "--url=http://127.0.0.1:1"], {
+			env: { ACME_APP_URL: url },
+		});
+		expect(argsOf(run)).toEqual(["--url=http://127.0.0.1:1", { baseUrl: url }]);
+	});
 });
 
 describe("cliCreate in process: the token", () => {
