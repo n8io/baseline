@@ -41,11 +41,22 @@ const kindRead = (schema: unknown): Kind | undefined => {
 	return undefined;
 };
 
+// A nullable list is `anyOf` of the list and `null`, which a query string has no text for.
+const nullUnwrap = (schema: unknown): unknown => {
+	const members = nodeIs(schema) ? schema["anyOf"] : undefined;
+	if (!Array.isArray(members)) return schema;
+	const [member, ...others] = members.filter(
+		(item) => !nodeIs(item) || item["type"] !== "null",
+	);
+	return others.length === 0 ? member : schema;
+};
+
 const fieldRead = (schema: unknown): Field | undefined => {
 	const kind = kindRead(schema);
 	if (kind !== undefined) return { kind, list: false };
 	// Only a list has `items`; anything else reads as no field.
-	const items = kindRead(nodeIs(schema) ? schema["items"] : undefined);
+	const list = nullUnwrap(schema);
+	const items = kindRead(nodeIs(list) ? list["items"] : undefined);
 	return items === undefined ? undefined : { kind: items, list: true };
 };
 
@@ -62,6 +73,10 @@ const fieldsRead = (
 		([name, property]) => [name, fieldRead(property)] as const,
 	);
 };
+
+/** Whether `schema` is an object with named fields, not a union, a record or a list. */
+export const httpQueryGetInputIsObject = (schema: z.ZodType): boolean =>
+	fieldsRead(schema) !== undefined;
 
 /** The first field of `schema`'s object a query string cannot carry, if there is one. */
 export const httpQueryGetInputUnreadableName = (
