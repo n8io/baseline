@@ -1,6 +1,7 @@
 // Reads an OpenAPI document into the commands the CLI offers: one per operation, grouped by its tag.
 
 import {
+	sharedOpenapiBodyIsSent,
 	sharedOpenapiInputRead,
 	sharedOpenapiOperationsRead,
 	sharedOpenapiRefFollow,
@@ -52,7 +53,10 @@ export type CliField = {
 
 /** One command, read from one operation. */
 export type CliCommand = {
+	/** Whether the CLI sends a body (and offers --data and body flags). */
 	body: boolean;
+	/** Whether the generated SDK function has a body argument, sent or not: any operation with a requestBody. */
+	bodySlot: boolean;
 	description: string;
 	fields: readonly CliField[];
 	group: string;
@@ -178,11 +182,13 @@ const schemaRead = (
 // Path fields come first, in the order the path names them: the SDK's argument order.
 const fieldsRead = ({
 	document,
+	method,
 	operation,
 	path,
 	pathItem,
 }: {
 	document: CliDocument;
+	method: string;
 	operation: Node;
 	path: string;
 	pathItem: Node;
@@ -190,6 +196,7 @@ const fieldsRead = ({
 	const { body, parameters } = sharedOpenapiInputRead({
 		caller: "cliCreate: document",
 		document,
+		method,
 		operation,
 		pathItem,
 	});
@@ -319,11 +326,19 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 					`cliCreate: document ${operationId} would be the command "${group} ${name}", but the CLI keeps login and help for itself; rename its tag or operationId`,
 				);
 			}
-			const fields = fieldsRead({ document, operation, path, pathItem });
+			const fields = fieldsRead({
+				document,
+				method,
+				operation,
+				path,
+				pathItem,
+			});
 			fieldFlagsCheck({ fields, operationId });
 			const summary = textRead(operation["summary"]);
+			const bodySlot = operation["requestBody"] !== undefined;
 			return {
-				body: operation["requestBody"] !== undefined,
+				body: bodySlot && sharedOpenapiBodyIsSent(method),
+				bodySlot,
 				description: textRead(operation["description"]) || summary,
 				fields,
 				group,

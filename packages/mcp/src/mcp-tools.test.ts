@@ -634,6 +634,31 @@ describe("mcpToolsCreate", () => {
 				"write",
 			]);
 		});
+
+		it("gives a get, head or delete no body input, though its operation has a JSON requestBody", () => {
+			const requestBody = {
+				content: {
+					"application/json": {
+						schema: {
+							properties: { name: { type: "string" } },
+							type: "object",
+						},
+					},
+				},
+				required: true,
+			};
+			const fieldsOf = (method: string) =>
+				Object.keys(
+					toolOf({ requestBody }, { method })?.inputSchema["properties"] ?? {},
+				);
+
+			expect(["get", "head", "delete"].map(fieldsOf)).toStrictEqual([
+				[],
+				[],
+				[],
+			]);
+			expect(fieldsOf("post")).toStrictEqual(["name"]);
+		});
 	});
 });
 

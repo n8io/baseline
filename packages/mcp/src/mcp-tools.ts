@@ -46,8 +46,6 @@ type Input = {
 
 const readMethods: readonly string[] = ["get", "head", "options", "query"];
 const writeMethods: readonly string[] = ["delete", "patch", "post", "put"];
-// The methods that send a JSON body; the others send their arguments in the query.
-const bodyMethods: readonly string[] = ["patch", "post", "put", "query"];
 
 const objectOf = (value: unknown): McpJsonObject =>
 	mcpSchemaIsObject(value) ? value : {};
@@ -83,20 +81,20 @@ const inputOf = (document: McpJsonObject, operation: Operation): Input => {
 	const { body, parameters } = sharedOpenapiInputRead({
 		caller: "mcpToolsCreate",
 		document,
+		method: operation.method,
 		operation: operation.node,
 		pathItem: operation.pathItem,
 	});
 	// A body the tool cannot send as JSON, or a method that sends none, gives the tool no body input.
-	const sendsBody = body.json && bodyMethods.includes(operation.method);
-	const schema = sendsBody
+	const schema = body.json
 		? mcpSchemaResolve(document, body.schema)
 		: undefined;
 	const properties = objectOf(schema)["properties"];
 	return {
 		body: {
 			fields: mcpSchemaIsObject(properties) ? properties : null,
-			media: sendsBody ? body.media : null,
-			required: sendsBody && body.required,
+			media: body.json ? body.media : null,
+			required: body.json && body.required,
 			schema,
 		},
 		parameters: parameters
@@ -243,8 +241,8 @@ const checkOperations = (
  * (`get`, `head`, `options`, `query`) becomes a tool; `delete`, `patch`, `post` and `put` become tools
  * only when their `operationId` is in `policy.writes`. A tool's `name` is the `operationId`,
  * its `description` the operation's `summary` (then `description`), and its `inputSchema` one
- * object holding the path and query parameters and the body's fields, with every `$ref`
- * inlined. Header and cookie parameters are not tool inputs, even required ones such as
+ * object holding the path and query parameters and, for a method that sends one, the body's
+ * fields, with every `$ref` inlined. Header and cookie parameters are not tool inputs, even required ones such as
  * `If-Match`. A body that is not an object goes under `body`. Each tool also carries MCP
  * `annotations` (`McpToolAnnotations`).
  *

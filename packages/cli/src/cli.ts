@@ -27,7 +27,8 @@ export type CliRequest = {
 
 /**
  * An SDK function. The CLI calls it with the path fields in path order, then the body if the
- * operation has one, then the query object if it has query fields, then a `CliRequest`.
+ * operation has a requestBody (`undefined` for a method that sends no body), then the query object if it has
+ * query fields, then a `CliRequest`.
  */
 export type CliOperation = (...args: readonly never[]) => unknown;
 
@@ -307,7 +308,8 @@ export type CliOptions = {
  * A command line client for an API: one command per operation in `document`, grouped by tag
  * (`fooCreate` under the tag `foo` is `<name> foo create`), each calling the SDK function in
  * `operations` with the same operationId. Body, path and query fields are kebab-case flags;
- * `--data` sends a body from JSON or `@file.json`. `--env` or `<NAME>_ENV` picks an environment
+ * `--data` sends a body from JSON or `@file.json`. GET, HEAD, OPTIONS and DELETE get neither
+ * `--data` nor body flags. `--env` or `<NAME>_ENV` picks an environment
  * from the document's `servers` (by `description`); `--url` or `<NAME>_URL` overrides it. The
  * token is `--token`, else `<NAME>_TOKEN`, else the one `<name> login` stored. A response
  * prints its JSON to stdout; a Problem prints its title and code to stderr and exits 1.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	sharedOpenapiBodyIsSent,
 	sharedOpenapiInputRead,
 	sharedOpenapiOperationsRead,
 	sharedOpenapiRefFollow,
@@ -101,15 +102,18 @@ describe("sharedOpenapiOperationsRead", () => {
 });
 
 const inputRead = ({
+	method = "post",
 	operation,
 	pathItem,
 }: {
+	method?: string;
 	operation: Record<string, unknown>;
 	pathItem?: Record<string, unknown>;
 }) =>
 	sharedOpenapiInputRead({
 		caller: "read",
 		document,
+		method,
 		operation,
 		pathItem: pathItem ?? {},
 	});
@@ -171,6 +175,37 @@ describe("sharedOpenapiInputRead", () => {
 			json: false,
 			media: null,
 			required: false,
+		});
+	});
+});
+
+describe("sharedOpenapiBodyIsSent", () => {
+	it("sends a body for every method but get, head, options and delete", () => {
+		expect(
+			["delete", "get", "head", "options", "patch", "post", "put", "query"].map(
+				(method) => sharedOpenapiBodyIsSent(method),
+			),
+		).toEqual([false, false, false, false, true, true, true, true]);
+		expect(sharedOpenapiBodyIsSent("GET")).toBe(false);
+	});
+
+	it("reads a get's JSON requestBody as no body", () => {
+		const body = sharedOpenapiInputRead({
+			caller: "read",
+			document: {},
+			method: "get",
+			operation: {
+				requestBody: {
+					content: { "application/json": { schema: { type: "object" } } },
+				},
+			},
+			pathItem: {},
+		}).body;
+		expect(body).toEqual({
+			json: false,
+			media: null,
+			required: false,
+			schema: undefined,
 		});
 	});
 });

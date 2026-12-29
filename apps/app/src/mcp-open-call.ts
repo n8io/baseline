@@ -2,7 +2,10 @@
 // client's token is never read here and never sent on. Part of the `mcp` Piece.
 import type { Actor } from "@n8io/baseline-authn";
 import { type McpTool, mcpBudget, mcpResultCompact } from "@n8io/baseline-mcp";
-import { sharedUrlPathCreate } from "@n8io/baseline-shared";
+import {
+	sharedOpenapiBodyIsSent,
+	sharedUrlPathCreate,
+} from "@n8io/baseline-shared";
 
 /** A JSON object, such as a tool's arguments or the OpenAPI document. */
 export type McpOpenJson = { readonly [key: string]: unknown };
@@ -25,8 +28,6 @@ export class McpOpenCallArgumentError extends TypeError {}
 
 const objectOf = (value: unknown): Record<string, unknown> =>
 	typeof value === "object" && value !== null ? { ...value } : {};
-
-const noBody = new Set(["DELETE", "GET", "HEAD", "OPTIONS"]);
 
 const isPrimitive = (value: unknown): value is boolean | number | string =>
 	["boolean", "number", "string"].includes(typeof value);
@@ -102,13 +103,12 @@ export const mcpOpenCallRun = async ({
 	const rest = Object.entries(sized).filter(
 		([name]) => !template.includes(name),
 	);
-	const inQuery = rest.filter(
-		([name]) => noBody.has(method) || query.includes(name),
-	);
+	const sendsBody = sharedOpenapiBodyIsSent(method);
+	const inQuery = rest.filter(([name]) => !sendsBody || query.includes(name));
 	const inBody = rest.filter(
 		([name]) => !inQuery.some(([key]) => key === name),
 	);
-	const hasBody = !noBody.has(method) && bodyMedia !== null;
+	const hasBody = sendsBody && bodyMedia !== null;
 	const body = bodyWhole ? args["body"] : Object.fromEntries(inBody);
 	const response = await api({
 		actor,
