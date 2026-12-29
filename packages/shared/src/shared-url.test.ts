@@ -13,6 +13,8 @@ describe("sharedUrlIsLoopback", () => {
 		"http://127.12.0.9:8080/x",
 		"http://[::1]:3000",
 		"https://localhost",
+		"http://app.localhost/mcp",
+		"http://a.b.LOCALHOST:3000",
 	])("accepts %s", (url) => {
 		expect(sharedUrlIsLoopback(url)).toBe(true);
 	});
@@ -20,6 +22,8 @@ describe("sharedUrlIsLoopback", () => {
 	it.each([
 		"http://example.com",
 		"http://localhost.example.com",
+		"http://app.localhost.example.com",
+		"http://applocalhost",
 		"http://127.0.0.1.example.com",
 		"http://128.0.0.1",
 		"http://127.0.0.256",

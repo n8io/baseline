@@ -45,7 +45,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 
 	it("refuses a resource that is not an absolute URL", () => {
 		expect(() => mcpAuthMetadataCreate({ ...rules, resource: "/mcp" })).toThrow(
-			'mcpAuthMetadataCreate: resource must be an absolute http(s) URL, found "/mcp"',
+			'mcpAuthMetadataCreate: resource must be an https URL, or http on a loopback host, found "/mcp"',
 		);
 	});
 
@@ -83,7 +83,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(() =>
 			mcpAuthMetadataCreate({ ...rules, resource: "ftp://app.localhost/mcp" }),
 		).toThrow(
-			'mcpAuthMetadataCreate: resource must be an absolute http(s) URL, found "ftp://app.localhost/mcp"',
+			'mcpAuthMetadataCreate: resource must be an https URL, or http on a loopback host, found "ftp://app.localhost/mcp"',
 		);
 	});
 
@@ -103,7 +103,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 			expect(() =>
 				mcpAuthMetadataCreate({ ...rules, authorizationServers: [server] }),
 			).toThrow(
-				`mcpAuthMetadataCreate: authorizationServers must be absolute http(s) URLs, found "${server}"`,
+				`mcpAuthMetadataCreate: authorizationServers must be https URLs, or http on a loopback host, found "${server}"`,
 			);
 		}
 	});

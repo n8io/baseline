@@ -1,18 +1,21 @@
+import { sharedUrlIsLoopback } from "@n8io/baseline-shared";
 import type { McpAuthRules } from "./mcp-auth.ts";
 
-const urlIsAbsolute = (value: string): boolean => {
-	try {
-		const url = new URL(value);
-		return url.protocol === "https:" || url.protocol === "http:";
-	} catch {
-		return false;
-	}
+// Plain http is for loopback only (RFC 8252, RFC 6761): elsewhere a token would travel in the clear.
+const urlIsSecure = (value: string): boolean => {
+	if (!URL.canParse(value)) return false;
+	const { protocol } = new URL(value);
+	return (
+		protocol === "https:" ||
+		(protocol === "http:" && sharedUrlIsLoopback(value))
+	);
 };
 
 /**
  * Throws a `TypeError` when `rules` could not serve a client: an empty audience, a `resource` or
- * issuer that is not an absolute http(s) URL, no issuer, or a `resource` with a query or fragment
- * (RFC 9728 section 2). `caller` names the function that asked, so the message starts with it.
+ * issuer that is neither an https URL nor http on a loopback host, no issuer, or a `resource` with
+ * a query or fragment (RFC 9728 section 2). `caller` names the function that asked, so the message
+ * starts with it.
  */
 export const mcpAuthRulesCheck = (
 	caller: string,
@@ -21,9 +24,9 @@ export const mcpAuthRulesCheck = (
 	if (rules.audience.trim() === "") {
 		throw new TypeError(`${caller}: audience must not be empty`);
 	}
-	if (!urlIsAbsolute(rules.resource)) {
+	if (!urlIsSecure(rules.resource)) {
 		throw new TypeError(
-			`${caller}: resource must be an absolute http(s) URL, found "${rules.resource}"`,
+			`${caller}: resource must be an https URL, or http on a loopback host, found "${rules.resource}"`,
 		);
 	}
 	const resource = new URL(rules.resource);
@@ -38,9 +41,9 @@ export const mcpAuthRulesCheck = (
 		);
 	}
 	for (const server of rules.authorizationServers) {
-		if (!urlIsAbsolute(server)) {
+		if (!urlIsSecure(server)) {
 			throw new TypeError(
-				`${caller}: authorizationServers must be absolute http(s) URLs, found "${server}"`,
+				`${caller}: authorizationServers must be https URLs, or http on a loopback host, found "${server}"`,
 			);
 		}
 	}
