@@ -89,7 +89,7 @@ const hasMergeKey = (value: unknown): boolean =>
 		([key, child]) => key === "<<" || hasMergeKey(child),
 	);
 
-const workspaceRead = (text: string): unknown => {
+const workspaceRead = (text: string): Record<string, unknown> => {
 	let workspace: unknown;
 	try {
 		workspace = parse(text);
@@ -98,9 +98,14 @@ const workspaceRead = (text: string): unknown => {
 			`dependencyExistsWorkspaceAdded: pnpm-workspace.yaml does not parse: ${String(error)}`,
 		);
 	}
-	if (hasMergeKey(workspace) || "include" in objectOf(workspace))
+	if (workspace === null || workspace === undefined) return {};
+	if (typeof workspace !== "object" || Array.isArray(workspace))
+		throw new TypeError(
+			"dependencyExistsWorkspaceAdded: pnpm-workspace.yaml root must be a mapping",
+		);
+	if (hasMergeKey(workspace) || "include" in workspace)
 		throw new TypeError(
 			"dependencyExistsWorkspaceAdded: pnpm-workspace.yaml uses a YAML merge key or an include, which the guard does not follow",
 		);
-	return workspace;
+	return workspace as Record<string, unknown>;
 };
