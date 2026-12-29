@@ -97,14 +97,16 @@ describe("agent-hook-pr-create", () => {
 		mkdirSync(join(dir, "scripts"));
 		writeFileSync(
 			join(dir, "scripts/pre-pr.ts"),
-			'if (process.argv.at(-1)?.endsWith("bad.md")) { console.log("fail: no evidence"); process.exitCode = 1; }',
+			'if (process.argv.at(-1)?.endsWith("bad.md")) { console.log("fail:", ...process.argv.slice(2)); process.exitCode = 1; }',
 		);
 		const create = (body: string) =>
 			agentHookPrCreate(
 				dir,
 				`gh pr create --title "✨ x" --body-file ${join(dir, body)}`,
 			);
-		expect(create("bad.md")).toContain("fail: no evidence");
+		expect(create("bad.md")).toContain(
+			`fail: --title ✨ x --body-file ${join(dir, "bad.md")}`,
+		);
 		expect(create("good.md")).toBe("");
 	});
 });
