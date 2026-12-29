@@ -232,6 +232,11 @@ describe("cliCommandsRead", () => {
 				),
 			),
 		).toThrow("both store under address1");
+		expect(() =>
+			cliCommandsRead(
+				operationDocument(body({ "a.b": { type: "string" }, "a-.b": {} })),
+			),
+		).toThrow("both store under a.b");
 	});
 });
 
