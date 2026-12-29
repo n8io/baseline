@@ -1,20 +1,30 @@
 // Template script: part of the agent workflow every Project starts with.
-// Fails when a pull request adds a dependency that is not on npm or was first published less than
-// minimumReleaseAge ago: a hallucinated or typo-squatted name. Usage: node scripts/dependency-exists-run.ts [--base origin/main]
-// Exit code 0: every added dependency is on npm and old enough, 1: one is not. Needs git history and registry.npmjs.org.
+// Fails when a pull request adds a dependency that is not on npm, was first published less than
+// minimumReleaseAge ago (a hallucinated or typo-squatted name; an alias is checked by its real name) or comes
+// from git, a URL or jsr without dependencies-allowed.json quoting the spec.
+// Usage: node scripts/dependency-exists-run.ts [--base origin/main]
+// Exit code 0: every added dependency passes, 1: one does not. Needs git history and registry.npmjs.org.
 import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { argsParse } from "./args.ts";
 import { dependencyExistsChanged } from "./dependency-exists-changed.ts";
-import { dependencyExistsCheck } from "./dependency-exists-check.ts";
 import { dependencyExistsPolicy } from "./dependency-exists-policy.ts";
-import { dependencyExistsRegistry } from "./dependency-exists-registry.ts";
+import { dependencyExistsProblem } from "./dependency-exists-problem.ts";
 
-const excluded = (name: string, patterns: string[]): boolean =>
-	patterns.some((pattern) =>
-		pattern.endsWith("*")
-			? name.startsWith(pattern.slice(0, -1))
-			: name === pattern,
-	);
+// The reason the nearest dependencies-allowed.json at or above a manifest gives a dependency.
+const allowedReason = (manifestPath: string, name: string): string | null => {
+	for (let folder = dirname(manifestPath); ; folder = dirname(folder)) {
+		const path = join(folder, "dependencies-allowed.json");
+		if (existsSync(path))
+			return (
+				(JSON.parse(readFileSync(path, "utf8")) as Record<string, string>)[
+					name
+				] ?? null
+			);
+		if (folder === ".") return null;
+	}
+};
 
 if (import.meta.main) {
 	const args = argsParse({
@@ -30,15 +40,16 @@ if (import.meta.main) {
 			}),
 		);
 		const added = dependencyExistsChanged(args.values.base);
+		const cache: Parameters<typeof dependencyExistsProblem>[0]["cache"] =
+			new Map();
 		const problems = (
 			await Promise.all(
 				added.map(async ({ name, path, spec }) => {
-					const problem = dependencyExistsCheck({
-						minutes: policy.minutes,
+					const problem = await dependencyExistsProblem({
+						cache,
 						name,
-						now: Date.now(),
-						packument: await dependencyExistsRegistry({ name }),
-						skipAge: excluded(name, policy.exclude),
+						policy,
+						reason: allowedReason(path, name),
 						spec,
 					});
 					return problem === null ? null : `${path}: ${problem}`;
