@@ -41,6 +41,20 @@ const sealedOf = (line: string): string =>
 	line.slice(line.indexOf("=") + 1, line.indexOf(";"));
 
 describe("authn cookies on a Hono response", () => {
+	it("sets nothing, and says so, when a browser would drop the cookie", async () => {
+		const app = new Hono();
+		app.get("/set", async (c) => {
+			const value = "v".repeat(4_000);
+			return c.json(
+				await authnServerCookieSet({ c, key, name: "access", value }),
+			);
+		});
+		const res = await app.request("/set");
+
+		expect(await res.json()).toBe(false);
+		expect(res.headers.getSetCookie()).toStrictEqual([]);
+	});
+
 	it("round-trips a value under its own name", async () => {
 		const app = appCreate();
 		const sealed = sealedOf(await flowLine(app));
