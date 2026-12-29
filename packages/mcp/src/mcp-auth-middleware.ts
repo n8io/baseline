@@ -34,9 +34,10 @@ const bearerFrom = (header: string | undefined): string | undefined =>
  * with `error="insufficient_scope"`; a person the app's `actorLookup` turned away gets 403
  * `access_denied` with no challenge. A valid token sets `c.var.mcpActor`. The token is read once
  * and never stored, logged or sent anywhere: a tool runs its Use case in process as that Actor. A
- * sign-in provider outage is not a bad token and rejects. Throws a `TypeError` unless `resource`
- * and each `authorizationServers` issuer are https, or http only on a loopback host (`localhost`,
- * a `.localhost` name, `127.0.0.0/8` or `::1`).
+ * sign-in provider outage is not a bad token and rejects. Throws a `TypeError` for a blank
+ * `audience`, no `authorizationServers` issuer, a `resource` with a query or fragment, a `resource`
+ * or issuer that is neither https nor http on a loopback host (`localhost`, a `.localhost` name,
+ * `127.0.0.0/8` or `::1`), or an `authn` whose audience is not `rules.audience`.
  */
 export const mcpAuthMiddlewareCreate = ({
 	authn,
