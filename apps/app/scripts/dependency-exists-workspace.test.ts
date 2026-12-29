@@ -13,7 +13,10 @@ describe("dependencyExistsWorkspaceAdded", () => {
 `;
 
 		expect(
-			dependencyExistsWorkspaceAdded({ base, head: head.replace("3.0.0", "4.0.0") }),
+			dependencyExistsWorkspaceAdded({
+				base,
+				head: base.replace("3.0.0", "4.0.0"),
+			}),
 		).toEqual([{ name: "zod", spec: "4.0.0" }]);
 		expect(dependencyExistsWorkspaceAdded({ base, head })).toEqual([
 			{ name: "evil", spec: "git+https://example.com/evil.git" },
