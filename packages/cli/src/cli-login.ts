@@ -65,8 +65,7 @@ export const cliLoginTokenRead = async ({
 	return typeof token === "string" ? token : undefined;
 };
 
-// The client secret: `<NAME>_CLIENT_SECRET`, else stdin from a shell pipe or a file, never a
-// flag. The memory issuer needs none, so a terminal (or a parent's open socket) sends none.
+// The client secret: `<NAME>_CLIENT_SECRET`, else stdin, never a flag. The memory issuer needs none.
 const clientSecretRead = async (
 	name: string,
 	stdinRead: typeof cliStdinRead,
