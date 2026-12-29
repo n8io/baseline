@@ -9,6 +9,7 @@ const sections = [
 	"dependencies",
 	"devDependencies",
 	"optionalDependencies",
+	"peerDependencies",
 ] as const;
 
 const local = /^((workspace|catalog|file|link|portal|patch):|\.{0,2}\/)/;

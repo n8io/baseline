@@ -14,19 +14,16 @@ import { dependencyExistsProblem } from "./dependency-exists-problem.ts";
 
 // The reason the nearest dependencies-allowed.json at or above a manifest gives a dependency.
 const allowedReason = (manifestPath: string, name: string): string | null => {
-	let folder = dirname(manifestPath);
-	while (
-		folder !== "." &&
-		!existsSync(join(folder, "dependencies-allowed.json"))
-	)
-		folder = dirname(folder);
-	const path = join(folder, "dependencies-allowed.json");
-	if (!existsSync(path)) return null;
-	const allowed = JSON.parse(readFileSync(path, "utf8")) as Record<
-		string,
-		string
-	>;
-	return allowed[name] ?? null;
+	for (let folder = dirname(manifestPath); ; folder = dirname(folder)) {
+		const path = join(folder, "dependencies-allowed.json");
+		if (existsSync(path))
+			return (
+				(JSON.parse(readFileSync(path, "utf8")) as Record<string, string>)[
+					name
+				] ?? null
+			);
+		if (folder === ".") return null;
+	}
 };
 
 if (import.meta.main) {

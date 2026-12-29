@@ -55,6 +55,15 @@ describe("dependency-exists", () => {
 		).toEqual([{ name: "a", spec: "1.0.0" }]);
 	});
 
+	it("checks a peer dependency's source too", () => {
+		expect(
+			dependencyExistsAdded({
+				base: null,
+				head: { peerDependencies: { x: "github:a/x" } },
+			}),
+		).toEqual([{ name: "x", spec: "github:a/x" }]);
+	});
+
 	it("keeps a spec that a same-named entry in a later section would hide", () => {
 		expect(
 			dependencyExistsAdded({
