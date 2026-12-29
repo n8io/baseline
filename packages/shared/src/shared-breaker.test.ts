@@ -60,11 +60,11 @@ describe("sharedBreakerCreate", () => {
 		const before = calls.count;
 		advance(4999);
 
-		const error = await breaker.run(ok).catch((caught: unknown) => caught);
+		const error = await breaker.run(ok).catch((caught: Error) => caught);
 
 		expect(error).toBeInstanceOf(Error);
-		expect((error as Error).constructor.name).toBe("BreakerOpenError");
-		expect((error as Error).name).toBe("BreakerOpenError");
+		expect(error.constructor.name).toBe("BreakerOpenError");
+		expect(error.name).toBe("BreakerOpenError");
 
 		expect(calls.count).toBe(before);
 		expect(breaker.state()).toBe("open");
