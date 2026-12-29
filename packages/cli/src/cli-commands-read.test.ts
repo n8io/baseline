@@ -237,6 +237,14 @@ describe("cliCommandsRead", () => {
 				operationDocument(body({ "a.b": { type: "string" }, "a-.b": {} })),
 			),
 		).toThrow("both store under a.b");
+		expect(() =>
+			cliCommandsRead(
+				operationDocument(body({ "token x": { type: "string" } })),
+			),
+		).toThrow("can read as a single flag");
+		expect(() =>
+			cliCommandsRead(operationDocument(body({ data_: { type: "string" } }))),
+		).toThrow("can read as a single flag");
 	});
 });
 
