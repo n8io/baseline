@@ -762,9 +762,12 @@ describe("cliCreate in process: --help", () => {
 	});
 
 	it("keeps a --url= given as a field's value as that value, and the base URL stays the configured one", async () => {
-		const run = await cliRun(["foo", "get", "--id", "--url=http://127.0.0.1:1"], {
-			env: { ACME_APP_URL: url },
-		});
+		const run = await cliRun(
+			["foo", "get", "--id", "--url=http://127.0.0.1:1"],
+			{
+				env: { ACME_APP_URL: url },
+			},
+		);
 		expect(argsOf(run)).toEqual(["--url=http://127.0.0.1:1", { baseUrl: url }]);
 	});
 });
