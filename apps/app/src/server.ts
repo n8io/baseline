@@ -279,7 +279,6 @@ const serverCreate = async () => {
 			origin: ENV.APP_URL,
 			rateLimit: rateLimits.api,
 			refusedRateLimit: rateLimits.refused,
-			readOnly: mcpWrites.length === 0,
 			resultBytes: mcpResultBytes,
 			rules: mcpRules,
 			// The API's own version, as its OpenAPI document states it.

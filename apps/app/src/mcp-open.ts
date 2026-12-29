@@ -170,12 +170,10 @@ export type McpOpenOptions = {
 	/** Counts each request per Actor; the Server's API limit fits. */
 	rateLimit?: MiddlewareHandler | null;
 	refusedRateLimit?: MiddlewareHandler | null;
-	/** Runs every tool as an Actor with no scopes: the token's write scopes never act through a MCP that exposes no write. */
-	readOnly?: boolean | null;
 	/** The most bytes of a tool's result text, per tool name; `mcpBudget.resultBytes` for a tool not listed. */
 	resultBytes?: Readonly<Record<string, number>> | null;
 	rules: McpAuthRules;
-	/** The `operationId`s of the writes to expose; none by default, so a new write is never exposed by accident. */
+	/** The `operationId`s of the writes to expose; none by default, so a new write is never exposed by accident. With none, every tool runs as an Actor with no scopes, so the token's write scopes never act. */
 	writes?: readonly string[] | null;
 	name: string;
 	version: string;
@@ -196,13 +194,13 @@ export const mcpOpenRoutesCreate = ({
 	origin,
 	rateLimit,
 	refusedRateLimit,
-	readOnly,
 	resultBytes,
 	rules,
 	version,
 	writes,
 }: McpOpenOptions) => {
 	const api = apiCreate(mounts);
+	const exposedWrites = writes ?? [];
 	let loaded: Promise<readonly McpTool[]> | null = null;
 	// The tools are built once, from the API's document, on the first request: the Server's own
 	// router is complete by then. A failed read is not kept.
@@ -211,7 +209,7 @@ export const mcpOpenRoutesCreate = ({
 			.then((document) =>
 				mcpToolsCreate({
 					document,
-					policy: { writes: [...(writes ?? [])] },
+					policy: { writes: exposedWrites },
 				}),
 			)
 			.catch((error: unknown) => {
@@ -253,7 +251,7 @@ export const mcpOpenRoutesCreate = ({
 							call: async ({ args, tool }) =>
 								mcpOpenCallRun({
 									actor:
-										readOnly === true
+										exposedWrites.length === 0
 											? { ...c.var.mcpActor, scopes: [] }
 											: c.var.mcpActor,
 									api,
