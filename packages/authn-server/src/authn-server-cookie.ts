@@ -59,3 +59,8 @@ export const authnServerCookieClear = (
 	const { maxAge: _maxAge, ...settings } = authnCookieSettings[name];
 	deleteCookie(c, authnCookieNames[name], settings);
 };
+
+export const authnServerCookieClearSession = (c: Context): void => {
+	authnServerCookieClear(c, "access");
+	authnServerCookieClear(c, "refresh");
+};

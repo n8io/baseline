@@ -6,17 +6,13 @@ import type {
 import type { Context } from "hono";
 import {
 	authnServerCookieClear,
+	authnServerCookieClearSession,
 	authnServerCookieSet,
 } from "./authn-server-cookie.ts";
 import { authnServerLoggerDefault as logger } from "./authn-server-logger-default.ts";
 
-const sessionCookiesClear = (c: Context): void => {
-	authnServerCookieClear(c, "access");
-	authnServerCookieClear(c, "refresh");
-};
-
 const oversizedEnd = (c: Context): { status: "oversized" } => {
-	sessionCookiesClear(c);
+	authnServerCookieClearSession(c);
 	logger().warn(
 		"Sign-in cookie too large for a browser to keep; signing the user out",
 	);
@@ -52,7 +48,7 @@ export const authnServerRoutesTokensStore = async ({
 		return oversizedEnd(c);
 	}
 	const verified = await authn.verify(tokens.accessToken);
-	if (verified.status === "refused") sessionCookiesClear(c);
+	if (verified.status === "refused") authnServerCookieClearSession(c);
 	if (verified.status !== "valid") return verified;
 	const stored = await authnServerCookieSet({
 		c,

@@ -4,7 +4,7 @@ import {
 } from "@n8io/baseline-authn/adapter";
 import type { Context } from "hono";
 import {
-	authnServerCookieClear,
+	authnServerCookieClearSession,
 	authnServerCookieGet,
 	authnServerCookieSet,
 } from "./authn-server-cookie.ts";
@@ -19,8 +19,7 @@ export const authnServerRoutesSignOut = async (
 		key: authn.cookieKey,
 		name: "refresh",
 	});
-	authnServerCookieClear(c, "access");
-	authnServerCookieClear(c, "refresh");
+	authnServerCookieClearSession(c);
 	const { issuer } = authn;
 	if (issuer.kind === "memory") return c.redirect("/", 302);
 	if (refreshToken !== undefined && refreshToken !== "invalid") {

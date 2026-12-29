@@ -13,6 +13,7 @@ import { trace } from "@opentelemetry/api";
 import type { Context, MiddlewareHandler } from "hono";
 import {
 	authnServerCookieClear,
+	authnServerCookieClearSession,
 	authnServerCookieGet,
 } from "./authn-server-cookie.ts";
 
@@ -105,8 +106,7 @@ const cookieMiddleware =
 				: await authn.verify(token);
 		// A refused person signs in again, and the end of that sign-in tells them why.
 		if (verified.status === "invalid" || verified.status === "refused") {
-			authnServerCookieClear(c, "access");
-			authnServerCookieClear(c, "refresh");
+			authnServerCookieClearSession(c);
 			return authnPageRedirect(c, "/auth/sign-in");
 		}
 		if (verified.status === "expired" || authnNearExpiry(verified.expiresAt)) {
