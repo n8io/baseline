@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { integrationLimitsRead } from "./integration-limits.ts";
+import { productionServerBootMs } from "./production-server.ts";
 
 // Reads and runs no file of the app.
 
 const defaults = { cpus: 8 };
 
 describe("integrationLimitsRead", () => {
-	it("keeps vitest's timeouts and one worker per CPU when nothing is set", () => {
+	it("gives a hook a whole server boot, a test vitest's timeout, and one worker per CPU when nothing is set", () => {
 		expect(integrationLimitsRead({ ...defaults, env: {} })).toEqual({
-			hookTimeout: 10_000,
+			hookTimeout: productionServerBootMs,
 			maxWorkers: 8,
 			testTimeout: 5_000,
 		});
@@ -47,6 +48,10 @@ describe("integrationLimitsRead", () => {
 					INTEGRATION_TEST_TIMEOUT_MS: "-5",
 				},
 			}),
-		).toEqual({ hookTimeout: 10_000, maxWorkers: 8, testTimeout: 5_000 });
+		).toEqual({
+			hookTimeout: productionServerBootMs,
+			maxWorkers: 8,
+			testTimeout: 5_000,
+		});
 	});
 });
