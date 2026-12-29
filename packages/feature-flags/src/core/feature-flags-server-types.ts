@@ -61,8 +61,9 @@ export type FeatureFlagsServerOptions<
 		| ((evaluation: FeatureFlagEvaluation) => unknown)
 		| null;
 	/**
-	 * Called with each fallback a read returns, to log it. A missing flag, a bad value and a flag service
-	 * outage are each called once, not on every read, until the flag reads well again. A throw is ignored.
+	 * Called with each fallback a read returns, to log it. A missing flag and a flag service outage are each
+	 * called once, not on every read; a bad value is called once per flag until it reads well again or fails
+	 * for another of its three reasons. A throw is ignored.
 	 */
 	readonly onFallback?: FeatureFlagsOnFallback | null;
 	/** Called once when reads succeed again after an outage was reported. A throw is ignored. */

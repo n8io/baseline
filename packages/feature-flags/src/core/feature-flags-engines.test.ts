@@ -166,7 +166,7 @@ describe("featureFlagsServerCreate outage logging and evaluations", () => {
 		expect(events).toEqual(["vendorError", "recovered", "vendorError"]);
 	});
 
-	it("reports a bad value again after a good read of that flag, or for another of its reasons", async () => {
+	it("reports a bad value again after a good read of that flag", async () => {
 		const events: string[] = [];
 		const bad: FeatureFlagRead = { found: true, value: "ten" };
 		const featureFlags = featureFlagsServerCreate({
