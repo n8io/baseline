@@ -20,6 +20,7 @@ describe("agentHookCommandIsPush", () => {
 		"git commit -m 'push it'",
 		"echo git pushed",
 		"pnpm push",
+		"gh api repos/acme/app/pulls",
 	])("finds no push in %s", (command) => {
 		expect(agentHookCommandIsPush(command)).toBe(false);
 	});

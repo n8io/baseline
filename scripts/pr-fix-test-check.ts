@@ -2,9 +2,10 @@
 // A bug fix (a pull request titled 🐛 or 🚑) starts with a committed failing test: its first commit changes test
 // files only, and no later commit changes a test file that commit touched, unless the body names that path under
 // `## Failing test changed` with the reason. A bug no test can reproduce gives its reason under `## No failing test`. Each failure says how to fix it.
+
+import { testsWeakenedFilePattern } from "../apps/app/scripts/tests-weakened-file-pattern.ts";
 import { prFixTestTitleIsFix } from "./pr-fix-test-title-is-fix.ts";
 import { prSectionRead } from "./pr-section-read.ts";
-import { testsWeakenedFilePattern } from "./tests-weakened-file-pattern.ts";
 
 export type PrFixTestCommit = { files: readonly string[]; sha: string };
 

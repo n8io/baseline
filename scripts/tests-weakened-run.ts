@@ -6,7 +6,7 @@
 // Exit code 0: nothing weakened, 1: a test was removed or weakened without the section.
 import { argsParse } from "../apps/app/scripts/args.ts";
 
-import { testsWeakenedProblemsRead } from "./tests-weakened-problems-read.ts";
+import { testsWeakenedProblemsRead } from "../apps/app/scripts/tests-weakened-problems-read.ts";
 
 if (import.meta.main) {
 	const args = argsParse({

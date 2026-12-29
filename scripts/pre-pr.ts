@@ -4,6 +4,7 @@
 // body fails here, not after the push. Usage: node scripts/pre-pr.ts [--base origin/main] [--body-file body.md --title <title>]
 // Exit code 0: nothing failed (read the lines for warnings), 1: a check failed.
 import { readFileSync } from "node:fs";
+import { testsWeakenedProblemsRead } from "../apps/app/scripts/tests-weakened-problems-read.ts";
 import { prEvidenceCheck } from "./pr-evidence-check.ts";
 import { prFixTestCheck } from "./pr-fix-test-check.ts";
 import { prFixTestCommitsRead } from "./pr-fix-test-commits-read.ts";
@@ -12,7 +13,6 @@ import { type PrPreLine, prPreCheck } from "./pr-pre-check.ts";
 import { prSizeFilesRead } from "./pr-size-files-read.ts";
 import { prTierCheck } from "./pr-tier-check.ts";
 import { prTodoCheck } from "./pr-todo-check.ts";
-import { testsWeakenedProblemsRead } from "./tests-weakened-problems-read.ts";
 
 if (import.meta.main) {
 	const args = prPreArgsRead(process.argv.slice(2));

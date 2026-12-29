@@ -2,7 +2,7 @@
 // The files a branch changes against a base, with their added and deleted lines. Renames count only
 // the lines that changed in the file, as GitHub's diff does.
 import { execFileSync } from "node:child_process";
-import type { PrSizeFile } from "./pr-size-count.ts";
+import type { PrSizeFile } from "../apps/app/scripts/pr-size-count.ts";
 
 export const prSizeFilesRead = (base: string): PrSizeFile[] =>
 	execFileSync(

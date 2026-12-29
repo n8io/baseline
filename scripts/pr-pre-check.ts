@@ -1,5 +1,6 @@
-import { prSizeCount } from "./pr-size-count.ts";
-import { prSizeLimit } from "./pr-size-limit.ts";
+import { prSizeCount } from "../apps/app/scripts/pr-size-count.ts";
+import { prSizeLimit } from "../apps/app/scripts/pr-size-limit.ts";
+import { prSizeExcluded } from "./pr-size-excluded.ts";
 import { prTierOf, prTierOfPath } from "./pr-tier-of.ts";
 
 export type PrPreFile = { added: number; deleted: number; path: string };
@@ -15,7 +16,7 @@ const publishes = (path: string) =>
 
 export const prPreCheck = (files: PrPreFile[]): PrPreLine[] => {
 	const lines: PrPreLine[] = [];
-	const changed = prSizeCount(files);
+	const changed = prSizeCount(files, prSizeExcluded);
 	lines.push(
 		changed > prSizeLimit
 			? {

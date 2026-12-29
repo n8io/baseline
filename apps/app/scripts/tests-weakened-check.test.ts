@@ -83,4 +83,13 @@ describe("tests-weakened", () => {
 			true,
 		);
 	});
+
+	it("needs the whole path, not a piece of a longer one", () => {
+		expect(
+			testsWeakenedCheck({
+				body: "## Removed tests\nsrc/data/a.test.ts: gone",
+				files: [gone],
+			}),
+		).toHaveLength(1);
+	});
 });

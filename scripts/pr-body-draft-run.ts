@@ -2,9 +2,9 @@
 // Prints a pull request body for the branch with every section CI will ask for, to start from.
 // Usage: pnpm pr-body-draft [--base origin/main] [--title <title>] > body.md
 import { argsParse } from "../apps/app/scripts/args.ts";
+import { testsWeakenedProblemsRead } from "../apps/app/scripts/tests-weakened-problems-read.ts";
 import { prBodyDraft } from "./pr-body-draft.ts";
 import { prSizeFilesRead } from "./pr-size-files-read.ts";
-import { testsWeakenedProblemsRead } from "./tests-weakened-problems-read.ts";
 
 if (import.meta.main) {
 	const args = argsParse({

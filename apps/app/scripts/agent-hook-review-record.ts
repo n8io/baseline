@@ -32,8 +32,7 @@ export const agentHookReviewRecord = (
 	return tree;
 };
 
-if (import.meta.main) {
-	const root = resolve(import.meta.dirname, "..");
+export const agentHookReviewRecordMain = (root: string): void => {
 	// `pnpm review-record <skill>`: for a session started outside this repository, where the hook
 	// above never loads. Run it right after a real review of that skill, never instead of one.
 	const afterReview =
@@ -53,4 +52,8 @@ if (import.meta.main) {
 	} else {
 		agentHookReviewRecord(root, agentHookInputRead());
 	}
+};
+
+if (import.meta.main) {
+	agentHookReviewRecordMain(resolve(import.meta.dirname, ".."));
 }

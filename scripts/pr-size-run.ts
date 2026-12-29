@@ -3,9 +3,10 @@
 // can read it. Usage: node scripts/pr-size-run.ts [--base origin/main] [--limit 1500]
 // Exit code 0: within the limit, 1: over it. Needs git history only, no network.
 import { argsParse } from "../apps/app/scripts/args.ts";
-import { prSizeCount } from "./pr-size-count.ts";
+import { prSizeCount } from "../apps/app/scripts/pr-size-count.ts";
+import { prSizeLimit } from "../apps/app/scripts/pr-size-limit.ts";
+import { prSizeExcluded } from "./pr-size-excluded.ts";
 import { prSizeFilesRead } from "./pr-size-files-read.ts";
-import { prSizeLimit } from "./pr-size-limit.ts";
 
 if (import.meta.main) {
 	const args = argsParse({
@@ -20,7 +21,10 @@ if (import.meta.main) {
 	if (args !== undefined) {
 		const limit = Number(args.values.limit);
 		if (!Number.isFinite(limit)) throw new Error("--limit must be a number");
-		const changed = prSizeCount(prSizeFilesRead(args.values.base));
+		const changed = prSizeCount(
+			prSizeFilesRead(args.values.base),
+			prSizeExcluded,
+		);
 		const over = changed > limit;
 		console.log(
 			over

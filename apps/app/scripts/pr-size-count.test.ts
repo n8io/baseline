@@ -26,6 +26,7 @@ describe("pr-size", () => {
 			prSizeCount([
 				file("pnpm-lock.yaml", 9000),
 				file("CHANGELOG.md", 800),
+				file("packages/queue/CHANGELOG.md", 800),
 				file(".changeset/quiet-owls-sing.md", 40),
 				file("clients/sdk/openapi.json", 2000),
 				file("src/env.d.ts", 100),

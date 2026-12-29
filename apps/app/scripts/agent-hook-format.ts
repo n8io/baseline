@@ -38,16 +38,20 @@ export const agentHookFormat = (input: {
 		: `Biome found problems in ${filePath} that it could not fix. Fix them, then edit again:\n${result.stdout}${result.stderr}`;
 };
 
-if (import.meta.main) {
+export const agentHookFormatMain = (root: string): void => {
 	const { filePath } = agentHookInputRead();
 	if (filePath !== null) {
 		const message = agentHookFormat({
 			filePath,
-			root: resolve(import.meta.dirname, ".."),
+			root,
 		});
 		if (message !== "") {
 			console.error(message);
 			process.exit(2);
 		}
 	}
+};
+
+if (import.meta.main) {
+	agentHookFormatMain(resolve(import.meta.dirname, ".."));
 }

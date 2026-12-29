@@ -2,7 +2,7 @@
 // The risk tier of each kind of path, in one table; docs/agents/review.md says what each tier needs before merge.
 // The first rule that matches a path decides its tier, so a rule sits above the ones it must win over: a test of a
 // guard script is Low, the guard script itself High. A path no rule matches is Medium (Package, Template or script code).
-import { testsWeakenedFilePattern } from "./tests-weakened-file-pattern.ts";
+import { testsWeakenedFilePattern } from "../apps/app/scripts/tests-weakened-file-pattern.ts";
 
 export type PrTier = "High" | "Low" | "Medium";
 
