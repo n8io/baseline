@@ -2,6 +2,7 @@ import { type RouteConfig, z } from "@hono/zod-openapi";
 import {
 	httpQueryGetInputCreate,
 	httpQueryGetInputIsText,
+	httpQueryGetInputUnreadableName,
 } from "./http-query-get-input.ts";
 
 const bodySchemaRead = (route: RouteConfig): z.ZodType | undefined => {
@@ -15,8 +16,11 @@ const bodySchemaRead = (route: RouteConfig): z.ZodType | undefined => {
  * string and checked by the body's own schema, and left out of the OpenAPI document, where the
  * QUERY is the one documented way. `undefined` unless `route` is a QUERY that sets
  * `"x-query-get": true` (opt-in, since input in a URL lands in proxy logs and history), and
- * `undefined` when it declares a query schema of its own or takes input a query string cannot
- * carry (anything nested).
+ * `undefined` when it declares a query schema of its own or has no JSON body with a Zod schema.
+ *
+ * Throws a `TypeError` naming the route when a route that opts in has a body that is not an object
+ * schema (a union, a record, a list), and naming the route and the field when it has a field a query
+ * string cannot carry (nested, a mixed union, a `z.date()`), so it fails at boot and not as a 404 on GET.
  */
 export const httpQueryGetRouteCreate = (
 	route: RouteConfig,
@@ -31,7 +35,17 @@ export const httpQueryGetRouteCreate = (
 	const schema = bodySchemaRead(route);
 	if (schema === undefined) return undefined;
 	const read = httpQueryGetInputCreate(schema);
-	if (read === undefined) return undefined;
+	if (read === undefined) {
+		const unreadable = httpQueryGetInputUnreadableName(schema);
+		if (unreadable === undefined) {
+			throw new TypeError(
+				`httpRouterCreate: QUERY ${route.path} sets "x-query-get": true, but its body is not an object schema, so a query string cannot carry it: make the body an object, or remove the flag`,
+			);
+		}
+		throw new TypeError(
+			`httpRouterCreate: QUERY ${route.path} sets "x-query-get": true, but a query string cannot carry its body field "${unreadable}": make the field text, a number, a boolean or a list of those, or remove the flag`,
+		);
+	}
 	const { body: _, ...request } = route.request ?? {};
 	return {
 		...route,
