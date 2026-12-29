@@ -71,6 +71,7 @@ export const sharedOpenapiRefFollow = ({
 /**
  * Every operation of an OpenAPI document, path by path, each path's methods in alphabetical order.
  * A path item behind a `$ref` is followed.
+ * Throws `TypeError` on a remote, dangling or cyclic `$ref`.
  */
 export const sharedOpenapiOperationsRead = ({
 	caller,
@@ -104,6 +105,7 @@ export const sharedOpenapiOperationsRead = ({
  * `body.media` is the request body's JSON type (`application/json` or `+json`), else its first type,
  * else `null`; `body.json` says which of the first two it was. `body.schema` is as written, so it
  * may still be a `$ref`.
+ * Throws `TypeError` on a remote, dangling or cyclic `$ref`.
  */
 export const sharedOpenapiInputRead = ({
 	caller,
