@@ -4,6 +4,8 @@ import { createServer } from "vite";
 import { describe, expect, it } from "vitest";
 import config from "./vite.config.ts";
 
+// Reads and runs no file of the app, only the installed react-router-hono-server.
+
 const honoServerDist = join(
 	import.meta.dirname,
 	"node_modules/react-router-hono-server/dist",
