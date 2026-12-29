@@ -1,7 +1,6 @@
 import { type RouteConfig, z } from "@hono/zod-openapi";
 import {
 	httpQueryGetInputCreate,
-	httpQueryGetInputIsObject,
 	httpQueryGetInputIsText,
 	httpQueryGetInputUnreadableName,
 } from "./http-query-get-input.ts";
@@ -35,19 +34,15 @@ export const httpQueryGetRouteCreate = (
 	}
 	const schema = bodySchemaRead(route);
 	if (schema === undefined) return undefined;
-	if (!httpQueryGetInputIsObject(schema)) {
-		throw new TypeError(
-			`httpRouterCreate: QUERY ${route.path} sets "x-query-get": true, but its body is not an object schema, so a query string cannot carry it: make the body an object, or remove the flag`,
-		);
-	}
-	const unreadable = httpQueryGetInputUnreadableName(schema);
-	if (unreadable !== undefined) {
-		throw new TypeError(
-			`httpRouterCreate: QUERY ${route.path} sets "x-query-get": true, but a query string cannot carry its body field "${unreadable}": make the field text, a number, a boolean or a list of those, or remove the flag`,
-		);
-	}
 	const read = httpQueryGetInputCreate(schema);
-	if (read === undefined) return undefined;
+	if (read === undefined) {
+		const unreadable = httpQueryGetInputUnreadableName(schema);
+		throw new TypeError(
+			unreadable === undefined
+				? `httpRouterCreate: QUERY ${route.path} sets "x-query-get": true, but its body is not an object schema, so a query string cannot carry it: make the body an object, or remove the flag`
+				: `httpRouterCreate: QUERY ${route.path} sets "x-query-get": true, but a query string cannot carry its body field "${unreadable}": make the field text, a number, a boolean or a list of those, or remove the flag`,
+		);
+	}
 	const { body: _, ...request } = route.request ?? {};
 	return {
 		...route,

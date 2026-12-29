@@ -79,10 +79,6 @@ const fieldsRead = (
 	);
 };
 
-/** Whether `schema` is an object with named fields, not a union, a record or a list. */
-export const httpQueryGetInputIsObject = (schema: z.ZodType): boolean =>
-	fieldsRead(schema) !== undefined;
-
 /** The first field of `schema`'s object a query string cannot carry, if there is one. */
 export const httpQueryGetInputUnreadableName = (
 	schema: z.ZodType,
