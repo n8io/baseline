@@ -11,5 +11,4 @@ await events.publish({
 	data: { name: "a" },
 	key: "foo_1",
 });
-await events.committed();
 // published: [{ name: "foo.created", data: { name: "a" }, key: "foo_1" }]

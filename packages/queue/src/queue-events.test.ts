@@ -16,7 +16,6 @@ describe("queueEventsPublisherMemoryCreate", () => {
 			published,
 		});
 		await work(publisher);
-		await publisher.committed();
 		return published;
 	});
 

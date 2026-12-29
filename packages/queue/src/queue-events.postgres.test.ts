@@ -8,7 +8,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test-database.ts";
 import {
-	type EventsPublisher,
 	type Queue,
 	queueConsumerCreate,
 	queueCreate,
@@ -168,16 +167,13 @@ describe("queueEventsCreate", () => {
 describe("queueEventsCreate publisher", () => {
 	queueEventsPublisherContract(async (work) => {
 		const events = queueEventsCreate(queue);
-		let publisher: EventsPublisher<FooEvents> | undefined;
 		await postgresTransactionRun({
 			pgPool,
 			work: async (pgClient) => {
-				publisher = events.publisherCreate<FooEvents>(pgClient);
-				await work(publisher);
+				await work(events.publisherCreate<FooEvents>(pgClient));
 				return ok(undefined);
 			},
 		});
-		await publisher?.committed();
 		// One subscribed queue stands for all three: each gets the same jobs.
 		const { rows } = await pgPool.query<{ data: unknown; key: string }>(
 			"SELECT data, singleton_key AS key FROM queue.job WHERE name = 'bar.foo-created.ordered' ORDER BY created_on",
