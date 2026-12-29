@@ -22,7 +22,7 @@ const contentTypeRequire: MiddlewareHandler = async (c, next) => {
  * the OpenAPI document. Without the flag a route is QUERY only, since input in a URL lands in
  * proxy logs and history; it is QUERY only too when it declares its own `request.query`. A route
  * that sets the flag over a body that is not an object schema, or over a field a query string
- * cannot carry (nested, a mixed union, a date), throws a `TypeError` naming the route (and the
+ * cannot carry (nested, a mixed union, a `z.date()`), throws a `TypeError` naming the route (and the
  * field) when `openapi` registers it, so at boot.
  * A QUERY or a PATCH must name its body's media type: without a `Content-Type` it answers
  * 400, and with one that is not JSON it answers 415, after the middleware registered before the

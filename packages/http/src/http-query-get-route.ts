@@ -21,7 +21,7 @@ const bodySchemaRead = (route: RouteConfig): z.ZodType | undefined => {
  *
  * Throws a `TypeError` naming the route when a route that opts in has a body that is not an object
  * schema (a union, a record, a list), and naming the route and the field when it has a field a query
- * string cannot carry (nested, a mixed union, a date), so it fails at boot and not as a 404 on GET.
+ * string cannot carry (nested, a mixed union, a `z.date()`), so it fails at boot and not as a 404 on GET.
  */
 export const httpQueryGetRouteCreate = (
 	route: RouteConfig,

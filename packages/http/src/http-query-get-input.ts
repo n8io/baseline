@@ -103,7 +103,7 @@ const textRead = (kind: Kind, text: string): unknown => {
  * through as text, and so does text that is not its field's type: `schema` then refuses both.
  *
  * Returns `undefined` when `schema` is not an object of text, numbers, booleans and lists of
- * those: a query string has no standard way to carry anything nested, so that input stays a body.
+ * those: a query string has no standard way to carry anything nested.
  */
 export const httpQueryGetInputCreate = (
 	schema: z.ZodType,
