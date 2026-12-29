@@ -21,6 +21,11 @@ import type {
 } from "./feature-flags-server-types.ts";
 
 const silentReasons: ReadonlySet<string> = new Set(["closed", "notReady"]);
+const valueReasons: ReadonlySet<string> = new Set([
+	"notInValues",
+	"schemaFailed",
+	"wrongType",
+]);
 
 /**
  * Builds the server's flags from an adapter's source: the type checks, fallbacks, logging and
@@ -43,6 +48,7 @@ export const featureFlagsServerCreate = <
 	let epoch = 0;
 	let closing: Promise<void> | undefined;
 	const notFoundReported = new Set<string>();
+	const valueReported = new Map<string, FeatureFlagFallback["reason"]>();
 	const ready = source.ready.then(
 		(status) => {
 			settled = true;
@@ -62,6 +68,12 @@ export const featureFlagsServerCreate = <
 				return;
 			}
 			notFoundReported.add(fallback.flag);
+		}
+		if (valueReasons.has(fallback.reason)) {
+			if (valueReported.get(fallback.flag) === fallback.reason) {
+				return;
+			}
+			valueReported.set(fallback.flag, fallback.reason);
 		}
 		featureFlagsFallbackReport({ fallback, onFallback });
 	};
@@ -151,9 +163,11 @@ export const featureFlagsServerCreate = <
 			featureFlagsRecoveredReport(onRecovered);
 		}
 		const resolved = featureFlagsResolve({ definition, read });
-		return resolved.reason === null
-			? evaluated({ fallbackReason: null, read, value: resolved.value })
-			: fallbackFor(resolved.reason, { read, startEpoch });
+		if (resolved.reason !== null) {
+			return fallbackFor(resolved.reason, { read, startEpoch });
+		}
+		valueReported.delete(flag);
+		return evaluated({ fallbackReason: null, read, value: resolved.value });
 	};
 	const close = (): Promise<void> => {
 		closing ??= sharedPromiseIgnoreFailure({

@@ -166,6 +166,29 @@ describe("featureFlagsServerCreate outage logging and evaluations", () => {
 		expect(events).toEqual(["vendorError", "recovered", "vendorError"]);
 	});
 
+	it("reports a bad value again after a good read of that flag", async () => {
+		const events: string[] = [];
+		const bad: FeatureFlagRead = { found: true, value: "ten" };
+		const featureFlags = featureFlagsServerCreate({
+			flags: featureFlagsTestDefs,
+			onFallback: ({ reason }) => events.push(reason),
+			source: sourceOf([
+				bad,
+				bad,
+				{ found: true, value: 4 },
+				bad,
+				{ found: false, reason: "notFound" },
+				bad,
+			]),
+		});
+		await featureFlags.ready;
+		const handle = featureFlags.context({});
+		for (let index = 0; index < 6; index++) {
+			await handle.get("itemLimit");
+		}
+		expect(events).toEqual(["wrongType", "wrongType", "notFound"]);
+	});
+
 	it("tells onEvaluation about every read, with the service's reason and variant, never the context", async () => {
 		const evaluations: FeatureFlagEvaluation[] = [];
 		const featureFlags = evaluationsServerCreate(evaluations, [
