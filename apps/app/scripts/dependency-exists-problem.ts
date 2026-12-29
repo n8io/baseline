@@ -18,14 +18,14 @@ const excluded = (name: string, patterns: string[]): boolean =>
 
 export const dependencyExistsProblem = async ({
 	cache = null,
-	fetcher = fetch,
+	fetcher = null,
 	name,
 	policy,
 	reason = null,
 	spec,
 }: DependencyExistsAdded & {
 	cache?: Parameters<typeof dependencyExistsRegistry>[0]["cache"];
-	fetcher?: typeof fetch;
+	fetcher?: typeof fetch | null;
 	policy: DependencyExistsPolicy;
 	reason?: string | null;
 }): Promise<string | null> => {
@@ -38,7 +38,7 @@ export const dependencyExistsProblem = async ({
 		now: Date.now(),
 		packument: await dependencyExistsRegistry({
 			cache,
-			fetcher,
+			fetcher: fetcher ?? fetch,
 			name: target.name,
 		}),
 		skipAge: excluded(target.name, policy.exclude),

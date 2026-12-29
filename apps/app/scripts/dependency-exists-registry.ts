@@ -27,14 +27,15 @@ const packumentFetch = async ({
 // With a cache, each name is fetched once, however many dependencies resolve to it.
 export const dependencyExistsRegistry = ({
 	cache,
-	fetcher = fetch,
+	fetcher = null,
 	name,
 }: {
 	cache?: Map<string, Promise<DependencyExistsPackument | null>> | null;
-	fetcher?: typeof fetch;
+	fetcher?: typeof fetch | null;
 	name: string;
 }): Promise<DependencyExistsPackument | null> => {
-	const packument = cache?.get(name) ?? packumentFetch({ fetcher, name });
+	const packument =
+		cache?.get(name) ?? packumentFetch({ fetcher: fetcher ?? fetch, name });
 	// mutates: the cache is the point, so a second lookup of the same name finds this promise.
 	cache?.set(name, packument);
 	return packument;
