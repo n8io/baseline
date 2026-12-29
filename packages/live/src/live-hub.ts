@@ -57,7 +57,7 @@ export type LiveTransport = {
 	resyncListen?(resync: () => void): void;
 };
 
-export const liveWarnIntervalMs = 30_000;
+export const liveHubWarnIntervalMs = 30_000;
 
 // Taken on first use, after the telemetry preload has registered the meter provider.
 const liveSendsFailedCounter = sharedLazy(
@@ -116,12 +116,12 @@ export const liveHubCreate = (
 	const owned = new Map<string, number>();
 	let closed = false;
 	const warnThrottled = sharedWarnThrottle({
-		intervalMs: liveWarnIntervalMs,
+		intervalMs: liveHubWarnIntervalMs,
 		now,
 	});
 
 	const errorThrottled = sharedWarnThrottle({
-		intervalMs: liveWarnIntervalMs,
+		intervalMs: liveHubWarnIntervalMs,
 		now,
 	});
 

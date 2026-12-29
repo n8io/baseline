@@ -4,7 +4,7 @@ import {
 	sharedTimeLimit,
 	sharedWarnThrottle,
 } from "@n8io/baseline-shared";
-import { type LiveHub, liveHubCreate, liveWarnIntervalMs } from "./live-hub.ts";
+import { type LiveHub, liveHubCreate, liveHubWarnIntervalMs } from "./live-hub.ts";
 import { liveLoggerDefault as logger } from "./live-logger-default.ts";
 
 // The part of a connected node-redis client the hub uses.
@@ -56,7 +56,7 @@ export const liveHubRedisCreate = ({
 	const clock = now ?? Date.now;
 	const publishBreaker = sharedBreakerCreate({ now: clock });
 	const errorThrottled = sharedWarnThrottle({
-		intervalMs: liveWarnIntervalMs,
+		intervalMs: liveHubWarnIntervalMs,
 		now: clock,
 	});
 
