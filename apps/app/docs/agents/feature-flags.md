@@ -39,7 +39,7 @@ LaunchDarkly's browser client reaches LaunchDarkly itself, so the CSP's `connect
 
 ## Flipt's route
 
-The browser's event stream cannot send an authorization header, so a Flipt that requires a token cannot be reached from the page. `src/feature-flags-proxy-routes.ts` mounts `/flags` on the Server: a signed-in Actor's GET under Flipt's `/client/v2/` (the stream) or `/internal/v1/evaluation/snapshot/` (the browser client's first snapshot) is forwarded to `FLIPT_URL` with `FLIPT_BROWSER_TOKEN` as its bearer token, the answer comes back as it arrives (the stream stays open and ends with the browser's), and any other path or method is a 404. `src/feature-flags-open.flipt.test.ts` runs it against the Flipt in `compose.yaml`.
+The browser's event stream cannot send an authorization header, so a Flipt that requires a token cannot be reached from the page. `src/feature-flags-proxy-routes.ts` mounts `/flags` on the Server: a signed-in Actor's GET under Flipt's `/client/v2/` (the stream) or `/internal/v1/evaluation/snapshot/` (the browser client's first snapshot) is forwarded to `FLIPT_URL` with `FLIPT_BROWSER_TOKEN` as its bearer token, the answer comes back as it arrives (the stream stays open and ends with the browser's), and any other path or method is a 404. The route is under the API's rate limit (per Actor, per IP while anonymous), shared with `/api`: each snapshot and each stream opened counts once, and past it the answer is a 429 `RateLimited`. `src/feature-flags-open.flipt.test.ts` runs it against the Flipt in `compose.yaml`.
 
 ## Telemetry
 

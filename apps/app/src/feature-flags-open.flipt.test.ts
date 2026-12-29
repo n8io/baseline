@@ -60,7 +60,15 @@ const appCreate = () => {
 		c.set("actor", actor);
 		await next();
 	});
-	if (proxy) app.route(proxy.path, featureFlagsProxyRoutesCreate(proxy));
+	if (proxy) {
+		app.route(
+			proxy.path,
+			featureFlagsProxyRoutesCreate({
+				...proxy,
+				rateLimit: (_, next) => next(),
+			}),
+		);
+	}
 	return app;
 };
 
