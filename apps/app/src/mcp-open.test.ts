@@ -63,13 +63,11 @@ const about = {
 const setup = async ({
 	actorLookup,
 	aboutGiven,
-	readOnly,
 	refusedRateLimit,
 	writes,
 }: {
 	actorLookup?: Parameters<typeof authnCreate>[0]["actorLookup"];
 	aboutGiven?: boolean;
-	readOnly?: boolean;
 	refusedRateLimit?: MiddlewareHandler;
 	writes?: string[];
 } = {}) => {
@@ -86,7 +84,6 @@ const setup = async ({
 		mounts: [{ path: "/api/v1/things", router: things }],
 		name: "app",
 		origin: env.APP_URL,
-		readOnly: readOnly ?? null,
 		refusedRateLimit: refusedRateLimit ?? null,
 		rules,
 		version: "1.0.0",
@@ -431,7 +428,7 @@ describe("mcpOpenRoutesCreate", () => {
 	});
 
 	// What `thingGet` answers for f1 through the MCP: whether it failed, and the Actor it ran as.
-	const thingGetAs = async (options: { readOnly?: boolean }) => {
+	const thingGetAs = async (options: { writes?: string[] }) => {
 		const { mcpToken, rpc } = await setup(options);
 		const res = await rpc({
 			message: call("thingGet", { thingId: "f1" }),
@@ -446,21 +443,24 @@ describe("mcpOpenRoutesCreate", () => {
 		};
 	};
 
-	it("runs a tool in process as the Actor the token names, without the token", async () => {
-		const { isError, seen } = await thingGetAs({});
+	it("runs a tool in process as the Actor the token names, without the token, once a write is exposed", async () => {
+		const { isError, seen } = await thingGetAs({ writes: ["thingReset"] });
 
 		expect(isError).toBe(false);
 		expect(seen).toEqual({ actor: reader, thingId: "f1" });
 	});
 
-	it("runs a tool of a read-only MCP as an Actor with no scopes, keeping its id", async () => {
-		const { seen } = await thingGetAs({ readOnly: true });
+	it.each([{}, { writes: [] }])(
+		"runs a tool of an MCP that exposes no write as an Actor with no scopes, keeping its id: %o",
+		async (options) => {
+			const { seen } = await thingGetAs(options);
 
-		expect(seen).toEqual({
-			actor: { ...reader, scopes: [] },
-			thingId: "f1",
-		});
-	});
+			expect(seen).toEqual({
+				actor: { ...reader, scopes: [] },
+				thingId: "f1",
+			});
+		},
+	);
 
 	it("answers a notification with 202 and a body that is not JSON with 400", async () => {
 		const { app, mcpToken, rpc } = await setup();
