@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { repoRoot } from "./repo-root.ts";
-import { workflowBlockRead, workflowRead } from "./workflow-read.ts";
+import { workflowRead, workflowReadBlock } from "./workflow-read.ts";
 
 // GitHub Actions cannot share a `services:` block or a job container across files, and app-ci.yml
 // (called by Projects) cannot call back into ci.yml or a sibling file by a relative path. ci.yml calls
@@ -30,8 +30,8 @@ describe("blocks that ci.yml's reusable workflows and app-ci.yml both carry", ()
 	});
 
 	it("the integration jobs use the same Postgres and Redis services", () => {
-		expect(workflowBlockRead(read("integration.yml"), "services")).toBe(
-			workflowBlockRead(read("app-ci.yml"), "services"),
+		expect(workflowReadBlock(read("integration.yml"), "services")).toBe(
+			workflowReadBlock(read("app-ci.yml"), "services"),
 		);
 	});
 

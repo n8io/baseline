@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { workflowBlockRead, workflowRead } from "./workflow-read.ts";
+import { workflowRead, workflowReadBlock } from "./workflow-read.ts";
 
 describe("app-ci.yml test budgets", () => {
 	const workflow = workflowRead("app-ci.yml");
@@ -17,8 +17,8 @@ describe("app-ci.yml test budgets", () => {
 		({ backstop, command, job, minutes }) => {
 			const input = `${job}-minutes`;
 			const variable = `${job.toUpperCase()}_MINUTES`;
-			const declared = workflowBlockRead(workflow, input);
-			const steps = workflowBlockRead(workflow, job);
+			const declared = workflowReadBlock(workflow, input);
+			const steps = workflowReadBlock(workflow, job);
 
 			expect(declared).toMatch(new RegExp(`default: ${minutes}$`, "m"));
 			expect(declared).toMatch(/type: number$/m);
