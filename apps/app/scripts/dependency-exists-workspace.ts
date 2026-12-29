@@ -22,20 +22,30 @@ const packageNameOf = (selector: string): string => {
 // Sections pnpm installs from that the guard does not read, so a change to one is refused.
 const unreadSections = ["configDependencies", "packageExtensions"];
 
+// A section that is present but not a mapping is refused, so the guard never reads it as empty.
+const sectionRead = (name: string, value: unknown): Record<string, unknown> => {
+	if (value === undefined || value === null) return {};
+	if (typeof value !== "object" || Array.isArray(value))
+		throw new TypeError(
+			`dependencyExistsWorkspaceAdded: pnpm-workspace.yaml ${name} must be a mapping`,
+		);
+	return value as Record<string, unknown>;
+};
+
 const entriesOf = (workspace: unknown): WorkspaceEntry[] => {
 	const root = objectOf(workspace);
-	const sections: [string, unknown][] = [
-		["catalog", root["catalog"]],
-		...Object.entries(objectOf(root["catalogs"])).map(
-			([catalog, entries]): [string, unknown] => [
+	const sections: [string, Record<string, unknown>][] = [
+		["catalog", sectionRead("catalog", root["catalog"])],
+		...Object.entries(sectionRead("catalogs", root["catalogs"])).map(
+			([catalog, entries]): [string, Record<string, unknown>] => [
 				`catalogs ${catalog}`,
-				entries,
+				sectionRead(`catalogs ${catalog}`, entries),
 			],
 		),
-		["overrides", root["overrides"]],
+		["overrides", sectionRead("overrides", root["overrides"])],
 	];
 	return sections.flatMap(([section, entries]) =>
-		Object.entries(objectOf(entries)).map(([selector, spec]) => {
+		Object.entries(entries).map(([selector, spec]) => {
 			if (typeof spec !== "string")
 				throw new TypeError(
 					`dependencyExistsWorkspaceAdded: ${section} ${selector} must be a string spec, found ${JSON.stringify(spec)}`,
@@ -49,7 +59,6 @@ const entriesOf = (workspace: unknown): WorkspaceEntry[] => {
 	);
 };
 
-// The entries `head` has that `base` lacks or spells differently.
 export const dependencyExistsWorkspaceAdded = ({
 	base,
 	head,
