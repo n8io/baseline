@@ -12,12 +12,10 @@ const objectOf = (value: unknown): Record<string, unknown> =>
 		? (value as Record<string, unknown>)
 		: {};
 
-// The package name in an override selector: `lodash@<4`, `@scope/tool`, or `parent>lodash@^1`.
-const packageNameOf = (selector: string): string => {
-	const last = selector.split(">").pop() ?? selector;
-	const at = last.lastIndexOf("@");
-	return at > 0 ? last.slice(0, at) : last;
-};
+// The package name in an override selector: `lodash@<4`, `@scope/tool`, or `parent>lodash@^1`. A parent
+// ends at a `>` before any `@`, so the `>` in a range such as `css-what@>=2.0.0` is not one.
+const packageNameOf = (selector: string): string =>
+	/^(?:[^@]*>)?(@?[^@>]+)/.exec(selector)?.[1] ?? selector;
 
 const entriesOf = (workspace: unknown): WorkspaceEntry[] => {
 	const root = objectOf(workspace);
@@ -32,15 +30,17 @@ const entriesOf = (workspace: unknown): WorkspaceEntry[] => {
 		["overrides", root["overrides"]],
 	];
 	return sections.flatMap(([section, entries]) =>
-		Object.entries(objectOf(entries))
-			.filter(
-				(entry): entry is [string, string] => typeof entry[1] === "string",
-			)
-			.map(([selector, spec]) => ({
+		Object.entries(objectOf(entries)).map(([selector, spec]) => {
+			if (typeof spec !== "string")
+				throw new TypeError(
+					`dependencyExistsWorkspaceAdded: ${section} ${selector} must be a string spec, found ${JSON.stringify(spec)}`,
+				);
+			return {
 				key: `${section} ${selector}`,
 				name: packageNameOf(selector),
 				spec,
-			})),
+			};
+		}),
 	);
 };
 
