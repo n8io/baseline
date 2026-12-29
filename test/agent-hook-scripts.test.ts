@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -94,10 +94,17 @@ describe("agent-hook-pr-create", () => {
 
 	it("blocks a body that fails the checks and lets a passing one through", () => {
 		const dir = mkdtempSync(join(tmpdir(), "agent-hook-pr-"));
-		const bad = join(dir, "bad.md");
-		writeFileSync(bad, "## Risk tier\n\nLow\n");
-		expect(
-			agentHookPrCreate(root, `gh pr create --title "✨ x" --body-file ${bad}`),
-		).toContain("## Evidence");
+		mkdirSync(join(dir, "scripts"));
+		writeFileSync(
+			join(dir, "scripts/pre-pr.ts"),
+			'if (process.argv.at(-1)?.endsWith("bad.md")) { console.log("fail: no evidence"); process.exitCode = 1; }',
+		);
+		const create = (body: string) =>
+			agentHookPrCreate(
+				dir,
+				`gh pr create --title "✨ x" --body-file ${join(dir, body)}`,
+			);
+		expect(create("bad.md")).toContain("fail: no evidence");
+		expect(create("good.md")).toBe("");
 	});
 });

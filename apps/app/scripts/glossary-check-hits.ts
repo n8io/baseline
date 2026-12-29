@@ -75,7 +75,7 @@ const generatedFileIs = ({
 	file: string;
 	textRead: (file: string) => string;
 }): boolean => {
-	if (prSizeExcluded.test(file)) return true;
+	if (prSizeExcluded.test(file.replace(/^apps\/app\//, ""))) return true;
 	if (!created.has(file)) return false;
 	const [, folder = "", name = ""] =
 		/^(.*src\/contexts\/[^/]+)\/(?:.+\/)?([^/]+)$/.exec(file) ?? [];
