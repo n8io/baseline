@@ -13,7 +13,7 @@ export type QueueScheduleOptions = {
 	cron: string;
 	/** `<context>.<use-case-words>` (foo.stale-archive). */
 	name: string;
-	/** What one tick runs; an err Result completes the job like ok, so it is not retried; a throw is. */
+	/** What one tick runs; an err Result completes the job like ok, so only a throw is retried. */
 	run: () => Promise<Result<unknown, { type: string }>>;
 };
 
