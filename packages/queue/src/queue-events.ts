@@ -154,6 +154,9 @@ const queueKeyLock = async ({
  * transactions never hold jobs of one key at once, and the one that publishes first commits first.
  * Publish after the write the Event is about: a transaction that publishes before it writes can
  * deadlock with one that writes first, and Postgres then ends one of them.
+ *
+ * `publish` rejects with an Error, writing no job, if pg-boss's insert no longer holds the text it
+ * rewrites to stamp a job's time.
  */
 export const queueEventsCreate = (queue: Queue): Events => {
 	const boss = queueBossGet(queue, "queueEventsCreate");

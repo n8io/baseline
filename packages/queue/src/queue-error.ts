@@ -36,9 +36,11 @@ export const queueErrorWrap = (error: unknown): Error => {
 // fails, every 2 s; the first failure says so and the rest add nothing.
 const queueErrorLogEveryMs = 30_000;
 
-// Logs what pg-boss reports in the background. A worker whose queue is gone (queueMigrate removed
-// it under a process that still works it) stops polling it and says so once, instead of failing
-// the same poll until the process restarts.
+/**
+ * Logs what pg-boss reports in the background. A worker whose queue is gone (queueMigrate removed
+ * it under a process that still works it) stops polling it and says so once, instead of failing
+ * the same poll until the process restarts.
+ */
 export const queueErrorHandleCreate = ({
 	boss,
 	now,

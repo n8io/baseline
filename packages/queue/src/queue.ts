@@ -169,7 +169,11 @@ export type QueueOptions = {
 	 * the pool's size.
 	 */
 	concurrency?: number | null;
-	/** The clock `isAlive`, the error-log limit and pg-boss's timers read, in ms. Default `Date.now`. */
+	/**
+	 * The clock `isAlive`, the error-log limit and pg-boss's timers read, in ms. Default `Date.now`.
+	 * It must advance: a stopped clock stops pg-boss's maintenance and cron, and Postgres keeps its
+	 * own time.
+	 */
 	now?: (() => number) | null;
 	/** The pool every query of the queue runs on; the entry point closes it after the queue. */
 	pgPool: QueuePool;

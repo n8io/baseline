@@ -2,7 +2,7 @@ import { createServer, connect as netConnect, type Socket } from "node:net";
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { type PostgresPool, postgresPoolCreate } from "@n8io/baseline-postgres";
 import { ok } from "@n8io/baseline-result";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test-database.ts";
 import {
@@ -94,6 +94,10 @@ beforeAll(async () => {
 		pgPool,
 		role: "worker",
 	});
+});
+
+afterEach(() => {
+	clockAt = undefined;
 });
 
 afterAll(async () => {
