@@ -39,6 +39,7 @@
 	},
 	"dependencies": {
 		"@n8io/baseline-authn": "workspace:^",
+		"@n8io/baseline-shared": "workspace:^",
 		"@n8io/baseline-telemetry": "workspace:^"
 	},
 	"devDependencies": {

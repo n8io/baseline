@@ -11,11 +11,11 @@ import type { McpAuthRules } from "./index.ts";
 import { mcpAuthMiddlewareCreate } from "./index.ts";
 
 const secret = randomBytes(32).toString("base64url");
-const origin = "http://app.localhost";
+const origin = "https://app.localhost";
 const rules: McpAuthRules = {
-	audience: "http://app.localhost/mcp",
+	audience: "https://app.localhost/mcp",
 	authorizationServers: ["https://issuer.example"],
-	resource: "http://app.localhost/mcp",
+	resource: "https://app.localhost/mcp",
 	scopes: ["foo:read"],
 };
 const reader: Actor = { id: "u1", kind: "user", scopes: ["foo:read"] };
@@ -45,7 +45,7 @@ const authnFor = (
 
 const appCreate = async (scopes?: readonly string[]) => {
 	const mcp = await authnFor(rules.audience);
-	const api = await authnFor("http://app.localhost/api");
+	const api = await authnFor("https://app.localhost/api");
 	const app = new Hono();
 	app.use(
 		"/mcp",
@@ -66,7 +66,7 @@ const bearer = (token: string): RequestInit => ({
 });
 
 const challenge =
-	'resource_metadata="http://app.localhost/.well-known/oauth-protected-resource/mcp"';
+	'resource_metadata="https://app.localhost/.well-known/oauth-protected-resource/mcp"';
 
 describe("mcpAuthMiddlewareCreate", () => {
 	it("challenges a request with no token", async () => {
@@ -164,10 +164,10 @@ describe("mcpAuthMiddlewareCreate", () => {
 	});
 
 	it("throws when the Authn is for another audience", async () => {
-		const api = await authnFor("http://app.localhost/api");
+		const api = await authnFor("https://app.localhost/api");
 
 		expect(() => mcpAuthMiddlewareCreate({ authn: api, rules })).toThrow(
-			'mcpAuthMiddlewareCreate: authn audience must equal rules.audience "http://app.localhost/mcp", found "http://app.localhost/api"',
+			'mcpAuthMiddlewareCreate: authn audience must equal rules.audience "https://app.localhost/mcp", found "https://app.localhost/api"',
 		);
 	});
 

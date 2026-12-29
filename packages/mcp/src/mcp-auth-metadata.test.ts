@@ -3,9 +3,9 @@ import type { McpAuthRules } from "./index.ts";
 import { mcpAuthMetadataCreate, mcpAuthMetadataPath } from "./index.ts";
 
 const rules: McpAuthRules = {
-	audience: "http://app.localhost/mcp",
+	audience: "https://app.localhost/mcp",
 	authorizationServers: ["https://issuer.example"],
-	resource: "http://app.localhost/mcp",
+	resource: "https://app.localhost/mcp",
 	scopes: ["foo:read"],
 };
 
@@ -20,7 +20,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(mcpAuthMetadataCreate(rules)).toStrictEqual({
 			authorization_servers: ["https://issuer.example"],
 			bearer_methods_supported: ["header"],
-			resource: "http://app.localhost/mcp",
+			resource: "https://app.localhost/mcp",
 			scopes_supported: ["foo:read"],
 		});
 	});
@@ -31,7 +31,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		).toStrictEqual({
 			authorization_servers: ["https://issuer.example"],
 			bearer_methods_supported: ["header"],
-			resource: "http://app.localhost/mcp",
+			resource: "https://app.localhost/mcp",
 			resource_name: "Classroom",
 			scopes_supported: ["foo:read"],
 		});
@@ -39,13 +39,13 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 
 	it("has no suffix for a resource at the root", () => {
 		expect(
-			mcpAuthMetadataPath({ ...rules, resource: "http://app.localhost/" }),
+			mcpAuthMetadataPath({ ...rules, resource: "https://app.localhost/" }),
 		).toBe("/.well-known/oauth-protected-resource");
 	});
 
 	it("refuses a resource that is not an absolute URL", () => {
 		expect(() => mcpAuthMetadataCreate({ ...rules, resource: "/mcp" })).toThrow(
-			'mcpAuthMetadataCreate: resource must be an absolute http(s) URL, found "/mcp"',
+			'mcpAuthMetadataCreate: resource must be an https URL, or http on a loopback host, found "/mcp"',
 		);
 	});
 
@@ -53,7 +53,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(() =>
 			mcpAuthMetadataCreate({
 				...rules,
-				resource: "http://app.localhost/mcp?a=1",
+				resource: "https://app.localhost/mcp?a=1",
 			}),
 		).toThrow("resource must have no query or fragment");
 	});
@@ -68,7 +68,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(
 			mcpAuthMetadataPath({
 				...rules,
-				resource: "http://app.localhost/a/b/mcp",
+				resource: "https://app.localhost/a/b/mcp",
 			}),
 		).toBe("/.well-known/oauth-protected-resource/a/b/mcp");
 	});
@@ -83,7 +83,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(() =>
 			mcpAuthMetadataCreate({ ...rules, resource: "ftp://app.localhost/mcp" }),
 		).toThrow(
-			'mcpAuthMetadataCreate: resource must be an absolute http(s) URL, found "ftp://app.localhost/mcp"',
+			'mcpAuthMetadataCreate: resource must be an https URL, or http on a loopback host, found "ftp://app.localhost/mcp"',
 		);
 	});
 
@@ -91,10 +91,10 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(() =>
 			mcpAuthMetadataCreate({
 				...rules,
-				resource: "http://app.localhost/mcp#x",
+				resource: "https://app.localhost/mcp#x",
 			}),
 		).toThrow(
-			'mcpAuthMetadataCreate: resource must have no query or fragment, found "http://app.localhost/mcp#x"',
+			'mcpAuthMetadataCreate: resource must have no query or fragment, found "https://app.localhost/mcp#x"',
 		);
 	});
 
@@ -103,7 +103,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 			expect(() =>
 				mcpAuthMetadataCreate({ ...rules, authorizationServers: [server] }),
 			).toThrow(
-				`mcpAuthMetadataCreate: authorizationServers must be absolute http(s) URLs, found "${server}"`,
+				`mcpAuthMetadataCreate: authorizationServers must be https URLs, or http on a loopback host, found "${server}"`,
 			);
 		}
 	});
