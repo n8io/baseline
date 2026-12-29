@@ -109,6 +109,15 @@ overrides:
 		).toThrow(TypeError);
 	});
 
+	it("throws on a catalog, catalogs or overrides section that is not a mapping", () => {
+		expect(() =>
+			dependencyExistsWorkspaceAdded({
+				base,
+				head: "packages:\n  - .\ncatalog:\n  - zod\n",
+			}),
+		).toThrow(TypeError);
+	});
+
 	it("lists nothing for a file that is unchanged", () => {
 		expect(dependencyExistsWorkspaceAdded({ base, head: base })).toEqual([]);
 	});
