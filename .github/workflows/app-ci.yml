@@ -285,16 +285,17 @@ jobs:
           guard="$RUNNER_TEMP/guard"
           git worktree add --detach "$guard" "$BASE"
           # The tools come from the base branch, so a pull request cannot pick the pnpm or Node that installs and runs the guard.
-          echo "pnpm=$(sed -n 's/.*"packageManager": *"pnpm@\([^"]*\)".*/\1/p' "$guard/package.json")" >> "$GITHUB_OUTPUT"
+          echo "pnpm=$(sed -n 's/.*"packageManager": *"pnpm@\([^"+]*\)[^"]*".*/\1/p' "$guard/package.json")" >> "$GITHUB_OUTPUT"
           echo "node=$(tr -d '[:space:]' < "$guard/.node-version")" >> "$GITHUB_OUTPUT"
-      - if: github.event_name == 'pull_request' && inputs.artifact == ''
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: ${{ steps.guard-base.outputs.pnpm }}
       - if: github.event_name == 'pull_request' && inputs.artifact == ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.guard-base.outputs.node }}
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        env:
+          PNPM_VERSION: ${{ steps.guard-base.outputs.pnpm }}
+        # The base's pinned pnpm, from npm with install scripts off, so the pull request's own packageManager cannot choose it.
+        run: npm install --global --ignore-scripts "pnpm@$PNPM_VERSION"
       - if: github.event_name == 'pull_request' && inputs.artifact == ''
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
