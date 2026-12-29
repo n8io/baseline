@@ -383,34 +383,26 @@ jobs:
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
         run: |
-          guard="$RUNNER_TEMP/guard-dependency"
-          git worktree add --detach "$guard" "$BASE"
-          # The tools come from the base branch, so a pull request cannot pick the pnpm or Node that installs and runs the guard.
-          pnpm="$(sed -n 's/.*"packageManager": *"pnpm@\([^"+]*\)[^"]*".*/\1/p' "$guard/package.json")"
-          node="$(tr -d '[:space:]' < "$guard/.node-version")"
-          # An empty value would install whatever pnpm or Node the runner defaults to, so the base must pin both.
-          if [ -z "$pnpm" ] || [ -z "$node" ]; then
-            echo "::error::The base branch must pin pnpm in packageManager and Node in .node-version" >&2
-            exit 1
-          fi
-          echo "pnpm=$pnpm" >> "$GITHUB_OUTPUT"
-          echo "node=$node" >> "$GITHUB_OUTPUT"
+          # The base worktree sits inside the workspace, so the pinned actions can read its pnpm and Node versions from it.
+          git worktree add --detach "$GITHUB_WORKSPACE/.guard-base" "$BASE"
+          # An empty value would fall back to the runner's defaults, so the base must pin pnpm and Node.
+          [ -n "$(sed -n 's/.*"packageManager": *"pnpm@\([^"+]*\)[^"]*".*/\1/p' "$GITHUB_WORKSPACE/.guard-base/package.json")" ] || { echo "::error::The base branch must pin pnpm in packageManager" >&2; exit 1; }
+          [ -s "$GITHUB_WORKSPACE/.guard-base/.node-version" ] || { echo "::error::The base branch must pin Node in .node-version" >&2; exit 1; }
+      - if: github.event_name == 'pull_request'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: .guard-base/package.json
       - if: github.event_name == 'pull_request'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ steps.guard-base.outputs.node }}
-      - if: github.event_name == 'pull_request'
-        env:
-          PNPM_VERSION: ${{ steps.guard-base.outputs.pnpm }}
-        # The base's pinned pnpm, from npm with install scripts off, so the pull request's own packageManager cannot choose it.
-        run: npm install --global --ignore-scripts "pnpm@$PNPM_VERSION"
+          node-version-file: .guard-base/.node-version
       - if: github.event_name == 'pull_request'
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
         run: |
-          guard="$RUNNER_TEMP/guard-dependency"
           # The guard's own packages come from the base branch's locked list, with install scripts off: nothing from this pull request is installed.
-          (cd "$guard" && pnpm install --frozen-lockfile --ignore-scripts)
+          (cd .guard-base && pnpm install --frozen-lockfile --ignore-scripts)
+          guard="$GITHUB_WORKSPACE/.guard-base"
           # A pull request that adds the script has no base copy yet and uses its own, once.
           [ -f "$guard/apps/app/scripts/dependency-exists-run.ts" ] || guard="$PWD"
           node "$guard/apps/app/scripts/dependency-exists-run.ts" --base "$BASE"
