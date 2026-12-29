@@ -341,7 +341,13 @@ describe("featureFlagsProxyRoutesGet", () => {
 		const { route } = featureFlagsProxyRoutesGet({
 			client: null,
 			origins: [],
-			proxy: { allowed: ["/client/v2"], path: "/flags", upstream: origin },
+			proxy: {
+				allowed: ["/client/v2"],
+				headers: {},
+				path: "/flags",
+				token: null,
+				upstream: origin,
+			},
 			scriptSrc: [],
 		});
 		const router = route?.routerCreate({

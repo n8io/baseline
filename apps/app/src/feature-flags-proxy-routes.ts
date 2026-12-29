@@ -14,6 +14,7 @@ import { loggerCreate } from "@n8io/baseline-logger";
 import type { MiddlewareHandler } from "hono";
 
 import type { BrowserClient } from "./browser-clients.ts";
+import type { featureFlagsOpenSettingsGet } from "./feature-flags-open.ts";
 
 const logger = loggerCreate();
 
@@ -129,12 +130,7 @@ export const featureFlagsProxyRoutesCreate = ({
 export const featureFlagsProxyRoutesGet = ({
 	proxy,
 	...settings
-}: Omit<BrowserClient, "route"> & {
-	proxy: Omit<
-		Parameters<typeof featureFlagsProxyRoutesCreate>[0],
-		"rateLimit"
-	> | null;
-}): BrowserClient => ({
+}: ReturnType<typeof featureFlagsOpenSettingsGet>): BrowserClient => ({
 	...settings,
 	route: proxy && {
 		path: proxy.path,
