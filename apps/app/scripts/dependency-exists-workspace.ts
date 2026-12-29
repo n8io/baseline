@@ -12,10 +12,15 @@ const objectOf = (value: unknown): Record<string, unknown> =>
 		? (value as Record<string, unknown>)
 		: {};
 
-// The package name in an override selector: `lodash@<4`, `@scope/tool`, or `parent>lodash@^1`. A parent
-// ends at a `>` before any `@`, so the `>` in a range such as `css-what@>=2.0.0` is not one.
-const packageNameOf = (selector: string): string =>
-	/^(?:[^@]*>)?(@?[^@>]+)/.exec(selector)?.[1] ?? selector;
+// The package an override selector names: the child after a parent (`parent>child`), without its range. A `>`
+// that a range starts (`css-what@>=2.0.0`) is not a parent, because no package name follows it.
+const packageNameOf = (selector: string): string => {
+	const child = selector.split(/>(?=[@A-Za-z_])/).pop() ?? selector;
+	return /^(@?[^@]+)/.exec(child)?.[1] ?? child;
+};
+
+// Sections pnpm installs from that the guard does not read, so a change to one is refused.
+const unreadSections = ["configDependencies", "packageExtensions"];
 
 const entriesOf = (workspace: unknown): WorkspaceEntry[] => {
 	const root = objectOf(workspace);
@@ -52,10 +57,17 @@ export const dependencyExistsWorkspaceAdded = ({
 	base: string;
 	head: string;
 }): DependencyExistsAdded[] => {
+	const baseRoot = objectOf(workspaceRead(base));
+	const headRoot = objectOf(workspaceRead(head));
+	for (const section of unreadSections)
+		if (JSON.stringify(baseRoot[section]) !== JSON.stringify(headRoot[section]))
+			throw new TypeError(
+				`dependencyExistsWorkspaceAdded: pnpm-workspace.yaml changes ${section}, which the guard does not check`,
+			);
 	const before = new Map(
-		entriesOf(workspaceRead(base)).map(({ key, spec }) => [key, spec]),
+		entriesOf(baseRoot).map(({ key, spec }) => [key, spec]),
 	);
-	return entriesOf(workspaceRead(head))
+	return entriesOf(headRoot)
 		.filter((entry) => before.get(entry.key) !== entry.spec)
 		.map(({ name, spec }) => ({ name, spec }));
 };
