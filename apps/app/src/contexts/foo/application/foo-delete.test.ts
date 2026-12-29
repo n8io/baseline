@@ -30,14 +30,22 @@ describe("fooDelete", () => {
 		);
 	});
 
-	it("forbids a stranger and a holder of foo:update, and changes nothing", async () => {
+	it("answers a stranger FooNotFoundError, and changes nothing", async () => {
 		const { foo, useCases } = await setup();
 
-		for (const actor of [stranger, { ...stranger, scopes: ["foo:update"] }]) {
-			expect(await useCases.fooDelete(actor, { fooId: foo.id })).toEqual(
-				err(expect.any(FooForbiddenError)),
-			);
-		}
+		expect(await useCases.fooDelete(stranger, { fooId: foo.id })).toEqual(
+			err(new FooNotFoundError(foo.id)),
+		);
+		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual(ok(foo));
+	});
+
+	it("forbids a holder of foo:update, and changes nothing", async () => {
+		const { foo, useCases } = await setup();
+		const reader = { ...stranger, scopes: ["foo:update"] };
+
+		expect(await useCases.fooDelete(reader, { fooId: foo.id })).toEqual(
+			err(expect.any(FooForbiddenError)),
+		);
 		expect(await useCases.fooGet(owner, { fooId: foo.id })).toEqual(ok(foo));
 	});
 
@@ -94,7 +102,10 @@ describe("fooDelete", () => {
 			text: "stays",
 		});
 
-		await useCases.fooDelete(stranger, { fooId: foo.id });
+		await useCases.fooDelete(
+			{ ...stranger, scopes: ["foo:update"] },
+			{ fooId: foo.id },
+		);
 
 		expect(await useCases.barList(owner, { fooId: foo.id, limit: 50 })).toEqual(
 			ok({ items: [bar.ok && bar.value], nextCursor: null }),

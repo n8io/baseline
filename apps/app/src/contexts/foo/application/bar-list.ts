@@ -1,8 +1,8 @@
 import type { Actor } from "@n8io/baseline-authn";
-import { err, ok, type Result } from "@n8io/baseline-result";
+import { ok, type Result } from "@n8io/baseline-result";
 import type { BarList, BarListInput } from "../domain/bar.ts";
-import { FooNotFoundError } from "../domain/errors.ts";
-import { fooCanRead } from "../domain/foo.ts";
+import type { FooNotFoundError } from "../domain/errors.ts";
+import { fooReadableOrNotFound } from "./foo-readable-or-not-found.ts";
 import type { FooPorts } from "./ports.ts";
 
 // Whoever may read the foo may read its bars.
@@ -16,8 +16,7 @@ export const barList =
 		input: BarListInput,
 	): Promise<Result<BarList, FooNotFoundError>> => {
 		const foo = await fooReadRepository.findById(input.fooId);
-		if (!foo || !fooCanRead(foo, actor)) {
-			return err(new FooNotFoundError(input.fooId));
-		}
+		const readable = fooReadableOrNotFound(foo, { actor, fooId: input.fooId });
+		if (!readable.ok) return readable;
 		return ok(await barReadRepository.list(input));
 	};
