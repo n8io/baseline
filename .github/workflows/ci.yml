@@ -21,8 +21,7 @@ permissions:
   contents: read
 
 # A pull request whose paths cannot reach the app (the `changes` job lists them) skips e2e, integration, render,
-# render-and-test and api-only: a skipped job satisfies a required check. packages still runs; Turborepo's cache
-# replays the tasks whose inputs did not change.
+# render-and-test and api-only: a skipped job satisfies a required check. packages always runs.
 # So does the Version packages PR when it only moves Package versions, changelogs and changesets.
 jobs:
   # Whether the pull request changes anything that can reach the app. If this job fails, the jobs run anyway.

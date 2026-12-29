@@ -1,12 +1,4 @@
 import { execFileSync } from "node:child_process";
-import {
-	mkdirSync,
-	mkdtempDisposableSync,
-	readFileSync,
-	writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { workflowRead, workflowReadBlock } from "./workflow-read.ts";
 
@@ -16,36 +8,23 @@ const script = changes
 	.slice(changes.indexOf("run: |\n") + "run: |\n".length)
 	.replaceAll(/^ {10}/gm, "");
 
+// `git diff --name-only` is the script's only read of the repository, so a function stands in for git.
 const codeOf = (paths: string[]): string => {
-	using repo = mkdtempDisposableSync(join(tmpdir(), "ci-changes-"));
-	const git = (...args: string[]) =>
-		execFileSync(
-			"git",
-			["-c", "user.name=t", "-c", "user.email=t@t", ...args],
-			{
-				cwd: repo.path,
+	const output = execFileSync(
+		"bash",
+		["-e", "-c", `git() { printf '%s\\n' "$PATHS"; }\n${script}`],
+		{
+			encoding: "utf8",
+			env: {
+				...process.env,
+				BASE: "base",
+				GITHUB_OUTPUT: "/dev/stdout",
+				HEAD_REF: "feature",
+				PATHS: paths.join("\n"),
 			},
-		);
-	git("init", "--quiet");
-	git("commit", "--quiet", "--allow-empty", "--message=base");
-	git("branch", "base");
-	for (const path of paths) {
-		mkdirSync(dirname(join(repo.path, path)), { recursive: true });
-		writeFileSync(join(repo.path, path), "x\n");
-	}
-	git("add", "--all");
-	git("commit", "--quiet", "--message=head");
-	const output = join(repo.path, ".git/output");
-	execFileSync("bash", ["-e", "-c", script], {
-		cwd: repo.path,
-		env: {
-			...process.env,
-			BASE: "base",
-			GITHUB_OUTPUT: output,
-			HEAD_REF: "feature",
 		},
-	});
-	return /^code=(.*)$/m.exec(readFileSync(output, "utf8"))?.[1] ?? "";
+	);
+	return /^code=(.*)$/m.exec(output)?.[1] ?? "";
 };
 
 describe("ci.yml skips the jobs that build the app", () => {
