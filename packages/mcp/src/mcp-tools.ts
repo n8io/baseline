@@ -44,8 +44,10 @@ type Input = {
 	readonly parameters: readonly McpJsonObject[];
 };
 
-const readMethods: readonly string[] = ["get", "head", "query"];
+const readMethods: readonly string[] = ["get", "head", "options", "query"];
 const writeMethods: readonly string[] = ["delete", "patch", "post", "put"];
+// The methods that send a JSON body; the others send their arguments in the query.
+const bodyMethods: readonly string[] = ["patch", "post", "put", "query"];
 
 const objectOf = (value: unknown): McpJsonObject =>
 	mcpSchemaIsObject(value) ? value : {};
@@ -84,13 +86,17 @@ const inputOf = (document: McpJsonObject, operation: Operation): Input => {
 		operation: operation.node,
 		pathItem: operation.pathItem,
 	});
-	const schema = mcpSchemaResolve(document, body.schema);
+	// A body the tool cannot send as JSON, or a method that sends none, gives the tool no body input.
+	const sendsBody = body.json && bodyMethods.includes(operation.method);
+	const schema = sendsBody
+		? mcpSchemaResolve(document, body.schema)
+		: undefined;
 	const properties = objectOf(schema)["properties"];
 	return {
 		body: {
 			fields: mcpSchemaIsObject(properties) ? properties : null,
-			media: body.media,
-			required: body.required,
+			media: sendsBody ? body.media : null,
+			required: sendsBody && body.required,
 			schema,
 		},
 		parameters: parameters
@@ -121,32 +127,50 @@ const inputSchemaOf = (
 		]),
 	);
 	const { fields } = body;
-	const clash = Object.keys(parameterProperties).find(
-		(key) => fields !== null && Object.hasOwn(fields, key),
-	);
-	if (clash !== undefined) {
-		throw new TypeError(
-			`mcpToolsCreate: ${operation.id} has "${clash}" as both a parameter and a body field`,
-		);
-	}
 	const bodyProperties =
 		fields ?? (body.schema === undefined ? {} : { body: body.schema });
+	const sources = new Map<string, "body" | "path" | "query">();
+	for (const [name, source] of [
+		...parameters.map((parameter): [string, "path" | "query"] => [
+			String(parameter["name"]),
+			parameter["in"] === "path" ? "path" : "query",
+		]),
+		...Object.keys(bodyProperties).map((name): [string, "body"] => [
+			name,
+			"body",
+		]),
+	]) {
+		const first = sources.get(name);
+		if (first === undefined) {
+			sources.set(name, source);
+			continue;
+		}
+		if (first === "body" || source === "body") {
+			throw new TypeError(
+				`mcpToolsCreate: ${operation.id} has "${name}" as both a parameter and a body field`,
+			);
+		}
+		throw new TypeError(
+			`mcpToolsCreate: ${operation.id} has "${name}" as both a path and a query parameter`,
+		);
+	}
 	const bodyRequired =
 		fields === null
 			? body.required && body.schema !== undefined
 				? ["body"]
 				: []
 			: stringsOf(objectOf(body.schema)["required"]);
-	const requiredNames = [
-		...parameters
-			.filter(
-				(parameter) =>
-					parameter["required"] === true || parameter["in"] === "path",
-			)
-			.map((parameter) => String(parameter["name"])),
-		...bodyRequired,
+	const required = [
+		...new Set([
+			...parameters
+				.filter(
+					(parameter) =>
+						parameter["required"] === true || parameter["in"] === "path",
+				)
+				.map((parameter) => String(parameter["name"])),
+			...bodyRequired,
+		]),
 	];
-	const required = [...new Set(requiredNames)];
 	return {
 		additionalProperties: false,
 		properties: Object.fromEntries(
@@ -216,7 +240,7 @@ const checkOperations = (
 
 /**
  * Builds the tools for an API from its OpenAPI document, sorted by name. Every read
- * (`get`, `head`, `query`) becomes a tool; `delete`, `patch`, `post` and `put` become tools
+ * (`get`, `head`, `options`, `query`) becomes a tool; `delete`, `patch`, `post` and `put` become tools
  * only when their `operationId` is in `policy.writes`. A tool's `name` is the `operationId`,
  * its `description` the operation's `summary` (then `description`), and its `inputSchema` one
  * object holding the path and query parameters and the body's fields, with every `$ref`
@@ -226,7 +250,8 @@ const checkOperations = (
  *
  * Throws `TypeError` when `document.paths` is missing, an operation has no `operationId` or one that is not 1 to 128 characters of `A-Z a-z 0-9 _ - .` (the MCP spec's tool-name rule), two
  * operations share one, a `writes` entry names no write operation (a typo must not silently
- * hide a tool), a `$ref` cannot be followed, or a parameter and a body field share a name.
+ * hide a tool), a `$ref` cannot be followed, a path and a query parameter share a name, or a
+ * parameter and a body field share a name. A body that is not JSON is offered no input.
  */
 export const mcpToolsCreate = ({
 	document,
