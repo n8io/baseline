@@ -46,6 +46,8 @@ type Input = {
 
 const readMethods: readonly string[] = ["get", "head", "options", "query"];
 const writeMethods: readonly string[] = ["delete", "patch", "post", "put"];
+// The methods that send a JSON body; the others send their arguments in the query.
+const bodyMethods: readonly string[] = ["patch", "post", "put", "query"];
 
 const objectOf = (value: unknown): McpJsonObject =>
 	mcpSchemaIsObject(value) ? value : {};
@@ -84,16 +86,17 @@ const inputOf = (document: McpJsonObject, operation: Operation): Input => {
 		operation: operation.node,
 		pathItem: operation.pathItem,
 	});
-	// A body that is not JSON cannot be sent as one, so the tool offers none.
-	const schema = body.json
+	// A body the tool cannot send as JSON, or a method that sends none, gives the tool no body input.
+	const sendsBody = body.json && bodyMethods.includes(operation.method);
+	const schema = sendsBody
 		? mcpSchemaResolve(document, body.schema)
 		: undefined;
 	const properties = objectOf(schema)["properties"];
 	return {
 		body: {
 			fields: mcpSchemaIsObject(properties) ? properties : null,
-			media: body.json ? body.media : null,
-			required: body.json && body.required,
+			media: sendsBody ? body.media : null,
+			required: sendsBody && body.required,
 			schema,
 		},
 		parameters: parameters
@@ -123,46 +126,48 @@ const inputSchemaOf = (
 			parameterSchemaOf(parameter),
 		]),
 	);
-	const pathNames = parameters
-		.filter((parameter) => parameter["in"] === "path")
-		.map((parameter) => String(parameter["name"]));
-	const queryClash = parameters.find(
-		(parameter) =>
-			parameter["in"] === "query" &&
-			pathNames.includes(String(parameter["name"])),
-	);
-	if (queryClash !== undefined) {
-		throw new TypeError(
-			`mcpToolsCreate: ${operation.id} has "${String(queryClash["name"])}" as both a path and a query parameter`,
-		);
-	}
 	const { fields } = body;
-	const clash = Object.keys(parameterProperties).find(
-		(key) => fields !== null && Object.hasOwn(fields, key),
-	);
-	if (clash !== undefined) {
-		throw new TypeError(
-			`mcpToolsCreate: ${operation.id} has "${clash}" as both a parameter and a body field`,
-		);
-	}
 	const bodyProperties =
 		fields ?? (body.schema === undefined ? {} : { body: body.schema });
+	const sources = new Map<string, "body" | "path" | "query">();
+	for (const [name, source] of [
+		...parameters.map((parameter): [string, "path" | "query"] => [
+			String(parameter["name"]),
+			parameter["in"] === "path" ? "path" : "query",
+		]),
+		...Object.keys(bodyProperties).map((name): [string, "body"] => [
+			name,
+			"body",
+		]),
+	]) {
+		const first = sources.get(name);
+		if (first === undefined) {
+			sources.set(name, source);
+			continue;
+		}
+		throw new TypeError(
+			first === "body" || source === "body"
+				? `mcpToolsCreate: ${operation.id} has "${name}" as both a parameter and a body field`
+				: `mcpToolsCreate: ${operation.id} has "${name}" as both a path and a query parameter`,
+		);
+	}
 	const bodyRequired =
 		fields === null
 			? body.required && body.schema !== undefined
 				? ["body"]
 				: []
 			: stringsOf(objectOf(body.schema)["required"]);
-	const requiredNames = [
-		...parameters
-			.filter(
-				(parameter) =>
-					parameter["required"] === true || parameter["in"] === "path",
-			)
-			.map((parameter) => String(parameter["name"])),
-		...bodyRequired,
+	const required = [
+		...new Set([
+			...parameters
+				.filter(
+					(parameter) =>
+						parameter["required"] === true || parameter["in"] === "path",
+				)
+				.map((parameter) => String(parameter["name"])),
+			...bodyRequired,
+		]),
 	];
-	const required = [...new Set(requiredNames)];
 	return {
 		additionalProperties: false,
 		properties: Object.fromEntries(

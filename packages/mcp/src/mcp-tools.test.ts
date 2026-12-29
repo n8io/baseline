@@ -760,7 +760,7 @@ describe("mcpToolsCreate names and bodies (#1378)", () => {
 			},
 		});
 
-		expect(options?.inputSchema.properties).toStrictEqual({});
+		expect(options?.inputSchema["properties"]).toStrictEqual({});
 		expect(options?.operation).toMatchObject({ bodyMedia: null });
 	});
 
