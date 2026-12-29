@@ -14,6 +14,19 @@ describe("postgresDatabaseCreate", () => {
 		expect(Reflect.get(db, "$client")).toBe(pgPool);
 	});
 
+	// postgresTransactionRun is the only way to open a transaction: Drizzle's own reports success
+	// when Postgres rolls its COMMIT back.
+	it("has no transaction, in type or at runtime", async () => {
+		await using pgPool = postgresPoolCreate({
+			databaseUrl: "postgres://localhost/db",
+		});
+
+		const db = postgresDatabaseCreate(pgPool);
+
+		// @ts-expect-error PostgresDatabase has no transaction
+		expect(db.transaction).toBeUndefined();
+	});
+
 	it("refuses a client this Package did not create", async () => {
 		const pgClient = { query: async () => ({ rowCount: 0, rows: [] }) };
 
