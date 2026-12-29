@@ -32,7 +32,6 @@ export const agentHookReviewRecord = (
 	return tree;
 };
 
-// The command line and the hook both end here, so baseline's entry in its own scripts/ shares it.
 export const agentHookReviewRecordMain = (root: string): void => {
 	// `pnpm review-record <skill>`: for a session started outside this repository, where the hook
 	// above never loads. Run it right after a real review of that skill, never instead of one.

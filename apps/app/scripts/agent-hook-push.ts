@@ -81,14 +81,15 @@ export const agentHookPush = (root: string, command: string): string => {
 			].join("\n");
 };
 
-if (import.meta.main) {
+export const agentHookPushMain = (root: string): void => {
 	const { command } = agentHookInputRead();
-	const message = agentHookPush(
-		resolve(import.meta.dirname, ".."),
-		command ?? "",
-	);
+	const message = agentHookPush(root, command ?? "");
 	if (message !== "") {
 		console.error(message);
 		process.exit(2);
 	}
+};
+
+if (import.meta.main) {
+	agentHookPushMain(resolve(import.meta.dirname, ".."));
 }
