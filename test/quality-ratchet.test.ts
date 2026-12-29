@@ -17,9 +17,8 @@ const measureBudgetMs = 60_000;
 
 describe("quality-ratchet.json", () => {
 	it("is not exceeded by any scope", { timeout: measureBudgetMs }, async () => {
-		const { counts } = await qualityMeasure(root);
 		const { raised } = qualityRatchetCompare({
-			current: counts,
+			current: await qualityMeasure(root),
 			floor,
 		});
 		expect(raised).toEqual([]);

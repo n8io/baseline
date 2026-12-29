@@ -9,10 +9,11 @@ import {
 	type QualityDiagnostic,
 	qualityBiomeRun,
 } from "./quality-biome-run.ts";
-import { qualityComplexityCategory } from "./quality-complexity-category.ts";
-import { qualityDuplicationNone } from "./quality-duplication-none.ts";
 import { qualityDuplicationRun } from "./quality-duplication-run.ts";
 import type { QualityMetrics } from "./quality-metrics.ts";
+
+// Biome's category for a function over the cognitive-complexity limit.
+const complexityCategory = "lint/complexity/noExcessiveCognitiveComplexity";
 
 const scopesRead = (root: string): string[] => [
 	...readdirSync(join(root, "packages")).map((dir) => `packages/${dir}`),
@@ -27,43 +28,37 @@ const countsOf = (
 	diagnostics: QualityDiagnostic[],
 ): Omit<QualityMetrics, "duplicatedLines"> => ({
 	casts: diagnostics.filter((d) => d.category === "plugin").length,
-	complexity: diagnostics.filter(
-		(d) => d.category === qualityComplexityCategory,
-	).length,
+	complexity: diagnostics.filter((d) => d.category === complexityCategory)
+		.length,
 	warnings: diagnostics.filter(
-		(d) => d.category !== "plugin" && d.category !== qualityComplexityCategory,
+		(d) => d.category !== "plugin" && d.category !== complexityCategory,
 	).length,
 });
 
 export const qualityMeasure = async (
 	root: string,
-): Promise<{ counts: Record<string, QualityMetrics> }> => {
+): Promise<Record<string, QualityMetrics>> => {
 	const scopes = scopesRead(root);
 	const [diagnostics, duplications] = await Promise.all([
 		qualityBiomeRun(root),
 		Promise.all(
 			scopes.map((scope) =>
-				scope === "other"
-					? qualityDuplicationNone
-					: qualityDuplicationRun({ root, scope }),
+				scope === "other" ? 0 : qualityDuplicationRun({ root, scope }),
 			),
 		),
 	]);
-	return {
-		counts: Object.fromEntries(
-			scopes.map((scope, index) => [
-				scope,
-				{
-					...countsOf(diagnostics.filter((d) => d.scope === scope)),
-					duplicatedLines: duplications[index]?.duplicatedLines ?? 0,
-				},
-			]),
-		),
-	};
+	return Object.fromEntries(
+		scopes.map((scope, index) => [
+			scope,
+			{
+				...countsOf(diagnostics.filter((d) => d.scope === scope)),
+				duplicatedLines: duplications[index] ?? 0,
+			},
+		]),
+	);
 };
 
 if (import.meta.main) {
 	const root = fileURLToPath(new URL("..", import.meta.url));
-	const { counts } = await qualityMeasure(root);
-	console.log(JSON.stringify(counts, null, "\t"));
+	console.log(JSON.stringify(await qualityMeasure(root), null, "\t"));
 }

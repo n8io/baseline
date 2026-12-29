@@ -3,9 +3,6 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { qualityDuplicationNone } from "./quality-duplication-none.ts";
-
-export type QualityDuplication = { duplicatedLines: number };
 
 type JscpdReport = {
 	statistics: { total: { duplicatedLines: number } };
@@ -19,14 +16,14 @@ const ignored = [
 	"**/generated/**",
 ].join(",");
 
-// jscpd over one scope's TypeScript. Generated code and dependencies are the only exclusions.
+// Counts duplicated lines with jscpd over one scope's TypeScript. Generated code and dependencies are the only exclusions.
 export const qualityDuplicationRun = async ({
 	root,
 	scope,
 }: {
 	root: string;
 	scope: string;
-}): Promise<QualityDuplication> => {
+}): Promise<number> => {
 	const out = await mkdtemp(join(tmpdir(), "quality-jscpd-"));
 	try {
 		await promisify(execFile)(
@@ -47,11 +44,11 @@ export const qualityDuplicationRun = async ({
 			{ cwd: root, maxBuffer: 256 * 1024 * 1024 },
 		);
 		const [file] = await readdir(out);
-		if (file === undefined) return qualityDuplicationNone;
+		if (file === undefined) return 0;
 		const report: JscpdReport = JSON.parse(
 			await readFile(join(out, file), "utf8"),
 		);
-		return { duplicatedLines: report.statistics.total.duplicatedLines };
+		return report.statistics.total.duplicatedLines;
 	} finally {
 		await rm(out, { force: true, recursive: true });
 	}
