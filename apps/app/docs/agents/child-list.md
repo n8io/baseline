@@ -76,7 +76,7 @@ Take `questions` in `quizFromRow` (`row: typeof quiz.$inferSelect & Pick<Quiz, "
 ```ts
 // src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
 const quizFind = async (
-	db: QuizDatabase,
+	db: PostgresDatabase,
 	id: Id<"quiz">,
 ): Promise<Quiz | undefined> => {
 	const [row] = await db.select(quizColumns).from(quiz).where(eq(quiz.id, id));
@@ -84,7 +84,7 @@ const quizFind = async (
 };
 
 const quizQuestionsInsert = async (
-	db: QuizDatabase,
+	db: PostgresDatabase,
 	{ id, questions }: Quiz,
 ): Promise<void> => {
 	// Drizzle throws on an insert of no rows.
