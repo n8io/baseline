@@ -37,10 +37,17 @@ export type McpTool = {
 	readonly name: string;
 	/**
 	 * The API operation the tool wraps: its upper-case HTTP `method` (`QUERY` for a read with input)
-	 * and its `path` template. A path parameter in `inputSchema` fills `{name}` in `path`.
+	 * and its `path` template. A path parameter in `inputSchema` fills `{name}` in `path`; the names
+	 * in `query` go in the query string and the rest of the arguments in the body.
 	 */
 	readonly operation: {
+		/** The body's media type, such as `application/json`; `null` when the operation takes no body. */
+		readonly bodyMedia: string | null;
+		/** True when the body is not an object of named fields, so the tool takes it whole as `body`. */
+		readonly bodyWhole: boolean;
 		readonly method: string;
 		readonly path: string;
+		/** The names of the operation's query parameters. */
+		readonly query: readonly string[];
 	};
 };

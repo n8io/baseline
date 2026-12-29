@@ -21,8 +21,11 @@ import {
 import type { Handler, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { ContextMounts } from "./contexts.ts";
-import { type McpOpenApi, mcpOpenCallRun } from "./mcp-open-call.ts";
-import type { McpOpenJson } from "./mcp-open-operation.ts";
+import {
+	type McpOpenApi,
+	type McpOpenJson,
+	mcpOpenCallRun,
+} from "./mcp-open-call.ts";
 import {
 	type McpOpenAbout,
 	mcpOpenRpcAnswerCreate,
@@ -200,21 +203,17 @@ export const mcpOpenRoutesCreate = ({
 	writes,
 }: McpOpenOptions) => {
 	const api = apiCreate(mounts);
-	let loaded: Promise<{
-		document: McpOpenJson;
-		tools: readonly McpTool[];
-	}> | null = null;
+	let loaded: Promise<readonly McpTool[]> | null = null;
 	// The tools are built once, from the API's document, on the first request: the Server's own
 	// router is complete by then. A failed read is not kept.
 	const toolsLoad = () => {
 		loaded ??= mcpTelemetryApiRun({ method: "GET", work: documentGet })
-			.then((document) => ({
-				document,
-				tools: mcpToolsCreate({
+			.then((document) =>
+				mcpToolsCreate({
 					document,
 					policy: { writes: [...(writes ?? [])] },
 				}),
-			}))
+			)
 			.catch((error: unknown) => {
 				loaded = null;
 				throw error;
@@ -259,12 +258,11 @@ export const mcpOpenRoutesCreate = ({
 											: c.var.mcpActor,
 									api,
 									args,
-									document: (await toolsLoad()).document,
 									resultBytes: resultBytes?.[tool.name] ?? null,
 									tool,
 								}),
 							name,
-							tools: async () => (await toolsLoad()).tools,
+							tools: toolsLoad,
 							version,
 						},
 					});

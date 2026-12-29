@@ -381,29 +381,46 @@ describe("cliCommandsRead schemas", () => {
 		).toBe("");
 	});
 
-	it("follows an escaped $ref, and gives up after 20 hops", () => {
+	it("follows an escaped $ref through any depth, and refuses a cycle or a dangling one", () => {
 		expect(
 			parameterField(
 				{ schema: { $ref: "#/components/schemas/a~1b~0c" } },
 				{ "a/b~c": { type: "integer" } },
 			)?.kind,
 		).toBe("number");
-		// A $ref to S2 takes 20 hops to reach the type at S21, and one to S1 would take 21.
 		const chain = Object.fromEntries([
-			...Array.from({ length: 20 }, (_, hop) => [
+			...Array.from({ length: 30 }, (_, hop) => [
 				`S${hop + 1}`,
 				{ $ref: `#/components/schemas/S${hop + 2}` },
 			]),
-			["S21", { type: "integer" }],
+			["S31", { type: "integer" }],
 		]);
-		expect(
-			parameterField({ schema: { $ref: "#/components/schemas/S2" } }, chain)
-				?.kind,
-		).toBe("number");
 		expect(
 			parameterField({ schema: { $ref: "#/components/schemas/S1" } }, chain)
 				?.kind,
-		).toBe("json");
+		).toBe("number");
+		expect(() =>
+			parameterField(
+				{ schema: { $ref: "#/components/schemas/Loop" } },
+				{ Loop: { $ref: "#/components/schemas/Loop" } },
+			),
+		).toThrow('cliCreate: $ref "#/components/schemas/Loop" is a cycle');
+		expect(() => parameterField({ schema: { $ref: "#/nope" } })).toThrow(
+			'cliCreate: $ref "#/nope" points at nothing',
+		);
+	});
+
+	it("gives a body with no JSON type no flags", () => {
+		const [command] = cliCommandsRead(
+			operationDocument({
+				operationId: "fooCreate",
+				requestBody: {
+					content: { "text/plain": { schema: { properties: { a: {} } } } },
+				},
+				tags: ["foo"],
+			}),
+		);
+		expect(command).toMatchObject({ body: true, fields: [] });
 	});
 
 	it("reads a path parameter without a schema as text", () => {

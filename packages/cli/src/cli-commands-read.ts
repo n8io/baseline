@@ -1,5 +1,10 @@
 // Reads an OpenAPI document into the commands the CLI offers: one per operation, grouped by its tag.
 
+import {
+	sharedOpenapiInputRead,
+	sharedOpenapiOperationsRead,
+	sharedOpenapiRefFollow,
+} from "@n8io/baseline-shared";
 import { cliKebab } from "./cli-kebab.ts";
 
 /** The parts of an OpenAPI document the CLI reads. */
@@ -58,18 +63,6 @@ export type CliCommand = {
 
 type Node = Readonly<Record<string, unknown>>;
 
-const methods = [
-	"delete",
-	"get",
-	"head",
-	"options",
-	"patch",
-	"post",
-	"put",
-	// OpenAPI 3.2's key for the QUERY method (RFC 10008).
-	"query",
-];
-
 // Flags the CLI keeps for itself, on every command.
 const reservedFlags = new Set(["data", "env", "help", "token", "url"]);
 
@@ -79,19 +72,14 @@ const reservedCommands = new Set(["help", "login"]);
 const nodeIs = (value: unknown): value is Node =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
-// Follows a local `$ref` (`#/components/schemas/Foo`) until it reaches a node.
+// The node a `$ref` chain ends at, or an empty one for a value that is not an object.
 const refResolve = (document: CliDocument, value: unknown): Node => {
-	let node = nodeIs(value) ? value : {};
-	for (let hops = 0; typeof node["$ref"] === "string" && hops < 20; hops++) {
-		let target: unknown = document;
-		for (const part of node["$ref"].replace(/^#\//, "").split("/")) {
-			target = nodeIs(target)
-				? target[part.replaceAll("~1", "/").replaceAll("~0", "~")]
-				: undefined;
-		}
-		node = nodeIs(target) ? target : {};
-	}
-	return node;
+	const { node } = sharedOpenapiRefFollow({
+		caller: "cliCreate",
+		document,
+		node: value,
+	});
+	return nodeIs(node) ? node : {};
 };
 
 // The one non-null type a schema allows, looking through `anyOf` and `oneOf` (Zod's nullable).
@@ -198,24 +186,12 @@ const fieldsRead = ({
 	path: string;
 	pathItem: Node;
 }): CliField[] => {
-	// An operation's parameter replaces the path item's one with the same `in` and name.
-	const parameters = [
-		...new Map(
-			[
-				...(Array.isArray(pathItem["parameters"])
-					? pathItem["parameters"]
-					: []),
-				...(Array.isArray(operation["parameters"])
-					? operation["parameters"]
-					: []),
-			]
-				.map((parameter) => refResolve(document, parameter))
-				.map((parameter) => [
-					`${parameter["in"]} ${parameter["name"]}`,
-					parameter,
-				]),
-		).values(),
-	];
+	const { body, parameters } = sharedOpenapiInputRead({
+		caller: "cliCreate",
+		document,
+		operation,
+		pathItem,
+	});
 	const other = parameters.find(
 		(parameter) =>
 			parameter["in"] !== "path" &&
@@ -249,21 +225,8 @@ const fieldsRead = ({
 			}),
 		)
 		.sort((a, b) => fieldPlace(path, a) - fieldPlace(path, b));
-	const content = refResolve(
-		document,
-		refResolve(document, operation["requestBody"])["content"],
-	);
-	// A body is JSON: `application/json`, or a `+json` type such as a PATCH's `application/merge-patch+json`.
-	const jsonType = Object.keys(content).find(
-		(type) => type === "application/json" || type.endsWith("+json"),
-	);
-	const schema = refResolve(
-		document,
-		refResolve(
-			document,
-			jsonType === undefined ? undefined : content[jsonType],
-		)["schema"],
-	);
+	// The CLI sends only JSON, so a body of another type gives no flags.
+	const schema = refResolve(document, body.json ? body.schema : undefined);
 	const required = Array.isArray(schema["required"]) ? schema["required"] : [];
 	const bodyFields = Object.entries(
 		nodeIs(schema["properties"]) ? schema["properties"] : {},
@@ -290,53 +253,49 @@ const textRead = (value: unknown): string =>
  * tag `foo` is `foo create`. Throws on an operation the CLI cannot name or give flags to.
  */
 export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
-	Object.entries(document.paths ?? {}).flatMap(([path, value]) => {
-		const pathItem = refResolve(document, value);
-		return methods
-			.filter((method) => nodeIs(pathItem[method]))
-			.map((method): CliCommand => {
-				const operation = refResolve(document, pathItem[method]);
-				const operationId = textRead(operation["operationId"]);
-				const tags = Array.isArray(operation["tags"]) ? operation["tags"] : [];
-				const tag = textRead(tags[0]);
-				const where = `${method.toUpperCase()} ${path}`;
-				if (
-					tags.length !== 1 ||
-					tag === "" ||
-					!new RegExp(`^${tag}[A-Z]`).test(operationId)
-				) {
-					throw new TypeError(
-						`cliCreate: document ${where} needs one tag and an operationId that starts with it (tag foo, operationId fooCreate), not tags ${JSON.stringify(tags)} and operationId "${operationId}"`,
-					);
-				}
-				const group = cliKebab(tag);
-				const name = cliKebab(operationId.slice(tag.length));
-				if (reservedCommands.has(group) || name === "help") {
-					throw new TypeError(
-						`cliCreate: document ${operationId} would be the command "${group} ${name}", but the CLI keeps login and help for itself; rename its tag or operationId`,
-					);
-				}
-				const fields = fieldsRead({ document, operation, path, pathItem });
-				const flags = fields.map((field) => field.flag);
-				const clash = flags.find(
-					(flag, index) =>
-						reservedFlags.has(flag) || flags.indexOf(flag) !== index,
+	sharedOpenapiOperationsRead({ caller: "cliCreate", document }).map(
+		({ method, operation, path, pathItem }): CliCommand => {
+			const operationId = textRead(operation["operationId"]);
+			const tags = Array.isArray(operation["tags"]) ? operation["tags"] : [];
+			const tag = textRead(tags[0]);
+			const where = `${method.toUpperCase()} ${path}`;
+			if (
+				tags.length !== 1 ||
+				tag === "" ||
+				!new RegExp(`^${tag}[A-Z]`).test(operationId)
+			) {
+				throw new TypeError(
+					`cliCreate: document ${where} needs one tag and an operationId that starts with it (tag foo, operationId fooCreate), not tags ${JSON.stringify(tags)} and operationId "${operationId}"`,
 				);
-				if (clash !== undefined) {
-					throw new TypeError(
-						`cliCreate: document ${operationId} has two fields that are both --${clash}, or one that the CLI keeps for itself (--data, --env, --help, --token, --url); rename one`,
-					);
-				}
-				const summary = textRead(operation["summary"]);
-				return {
-					body: operation["requestBody"] !== undefined,
-					description: textRead(operation["description"]) || summary,
-					fields,
-					group,
-					name,
-					operationId,
-					query: fields.some((field) => field.in === "query"),
-					summary,
-				};
-			});
-	});
+			}
+			const group = cliKebab(tag);
+			const name = cliKebab(operationId.slice(tag.length));
+			if (reservedCommands.has(group) || name === "help") {
+				throw new TypeError(
+					`cliCreate: document ${operationId} would be the command "${group} ${name}", but the CLI keeps login and help for itself; rename its tag or operationId`,
+				);
+			}
+			const fields = fieldsRead({ document, operation, path, pathItem });
+			const flags = fields.map((field) => field.flag);
+			const clash = flags.find(
+				(flag, index) =>
+					reservedFlags.has(flag) || flags.indexOf(flag) !== index,
+			);
+			if (clash !== undefined) {
+				throw new TypeError(
+					`cliCreate: document ${operationId} has two fields that are both --${clash}, or one that the CLI keeps for itself (--data, --env, --help, --token, --url); rename one`,
+				);
+			}
+			const summary = textRead(operation["summary"]);
+			return {
+				body: operation["requestBody"] !== undefined,
+				description: textRead(operation["description"]) || summary,
+				fields,
+				group,
+				name,
+				operationId,
+				query: fields.some((field) => field.in === "query"),
+				summary,
+			};
+		},
+	);

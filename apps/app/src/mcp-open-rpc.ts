@@ -6,11 +6,11 @@ import {
 	mcpTelemetryValues,
 	mcpToolListed,
 } from "@n8io/baseline-mcp";
+import type { McpOpenJson } from "./mcp-open-call.ts";
 import {
 	McpOpenCallArgumentError,
 	type McpOpenCallResult,
 } from "./mcp-open-call.ts";
-import type { McpOpenJson } from "./mcp-open-operation.ts";
 
 /** Newest first: the one `initialize` answers when the client names none of them. */
 export const mcpOpenRpcProtocolVersions = [
