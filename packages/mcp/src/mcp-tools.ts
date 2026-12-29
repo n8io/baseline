@@ -220,8 +220,8 @@ const checkOperations = (
  * (`get`, `head`, `query`) becomes a tool; `delete`, `patch`, `post` and `put` become tools
  * only when their `operationId` is in `policy.writes`. A tool's `name` is the `operationId`,
  * its `description` the operation's `summary` (then `description`), and its `inputSchema` one
- * object holding the path and query parameters and the body's fields, with every `$ref`
- * inlined. Header and cookie parameters are not tool inputs, even required ones such as
+ * object holding the path and query parameters and, for a method that sends one, the body's
+ * fields, with every `$ref` inlined. Header and cookie parameters are not tool inputs, even required ones such as
  * `If-Match`. A body that is not an object goes under `body`. Each tool also carries MCP
  * `annotations` (`McpToolAnnotations`).
  *
