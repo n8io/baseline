@@ -375,7 +375,18 @@ describe("/auth/refresh", () => {
 	});
 
 	// The access token has lapsed; the refresh cookie still holds, so only the guard stops a rotation.
-	const lapsedRefresh = async (site: string | undefined, query = "") => {
+	const lapsedRefresh = async (
+		site: string | undefined,
+		{
+			headers = {},
+			method = "GET",
+			query = "",
+		}: {
+			headers?: Record<string, string>;
+			method?: string;
+			query?: string;
+		} = {},
+	) => {
 		const { app, jar } = await signIn("dev-admin");
 		return app.request(
 			new URL(`/auth/refresh${query}`, authnServerTestOrigin).href,
@@ -387,7 +398,9 @@ describe("/auth/refresh", () => {
 						keep: jar.header(),
 					}),
 					...(site === undefined ? {} : { "Sec-Fetch-Site": site }),
+					...headers,
 				},
+				method,
 			},
 		);
 	};
@@ -396,7 +409,9 @@ describe("/auth/refresh", () => {
 		"does not rotate the cookies on a %s request",
 		async (site) => {
 			const fetched = await lapsedRefresh(site);
-			const navigated = await lapsedRefresh(site, "?returnTo=%2Ffoos");
+			const navigated = await lapsedRefresh(site, {
+				query: "?returnTo=%2Ffoos",
+			});
 
 			expect(fetched.status).toBe(401);
 			expect(fetched.headers.get("Set-Cookie")).toBeNull();
@@ -405,6 +420,48 @@ describe("/auth/refresh", () => {
 				"/auth/sign-in?returnTo=%2Ffoos",
 			);
 			expect(navigated.headers.get("Set-Cookie")).toBeNull();
+		},
+	);
+
+	const navigation = {
+		"Sec-Fetch-Dest": "document",
+		"Sec-Fetch-Mode": "navigate",
+	};
+
+	it("rotates the cookies on a cross-site top-level GET navigation", async () => {
+		const res = await lapsedRefresh("cross-site", {
+			headers: navigation,
+			query: "?returnTo=%2Ffoos",
+		});
+
+		expect(res.status).toBe(302);
+		expect(res.headers.get("Location")).toBe("/foos");
+		expect(authnServerTestSetCookieLine(res, "__Host-authn")).toBeDefined();
+		expect(
+			authnServerTestSetCookieLine(res, "__Secure-authn-refresh"),
+		).toBeDefined();
+	});
+
+	it.each([
+		["a cross-site iframe", "cross-site", "navigate", "iframe", "GET"],
+		["a cross-site object", "cross-site", "navigate", "object", "GET"],
+		["a cross-site fetch", "cross-site", "cors", "empty", "GET"],
+		["a cross-site image", "cross-site", "no-cors", "image", "GET"],
+		["a cross-site HEAD", "cross-site", "navigate", "document", "HEAD"],
+		["a same-site navigation", "same-site", "navigate", "document", "GET"],
+	])(
+		"does not rotate the cookies on %s",
+		async (_name, site, mode, dest, method) => {
+			const res = await lapsedRefresh(site, {
+				headers: { "Sec-Fetch-Dest": dest, "Sec-Fetch-Mode": mode },
+				method,
+				query: "?returnTo=%2Ffoos",
+			});
+
+			expect(res.headers.get("Location")).toBe(
+				"/auth/sign-in?returnTo=%2Ffoos",
+			);
+			expect(res.headers.get("Set-Cookie")).toBeNull();
 		},
 	);
 
