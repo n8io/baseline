@@ -16,6 +16,7 @@ export {
 	sharedOpenapiInputRead,
 	sharedOpenapiOperationsRead,
 	sharedOpenapiRefFollow,
+	sharedOpenapiSendsBody,
 } from "./shared-openapi.ts";
 export { sharedPromiseIgnoreFailure } from "./shared-promise.ts";
 export {

@@ -4,6 +4,7 @@ import {
 	sharedOpenapiInputRead,
 	sharedOpenapiOperationsRead,
 	sharedOpenapiRefFollow,
+	sharedOpenapiSendsBody,
 } from "@n8io/baseline-shared";
 import { cliKebab } from "./cli-kebab.ts";
 
@@ -177,11 +178,13 @@ const schemaRead = (
 // Path fields come first, in the order the path names them: the SDK's argument order.
 const fieldsRead = ({
 	document,
+	method,
 	operation,
 	path,
 	pathItem,
 }: {
 	document: CliDocument;
+	method: string;
 	operation: Node;
 	path: string;
 	pathItem: Node;
@@ -189,6 +192,7 @@ const fieldsRead = ({
 	const { body, parameters } = sharedOpenapiInputRead({
 		caller: "cliCreate: document",
 		document,
+		method,
 		operation,
 		pathItem,
 	});
@@ -276,7 +280,13 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 					`cliCreate: document ${operationId} would be the command "${group} ${name}", but the CLI keeps login and help for itself; rename its tag or operationId`,
 				);
 			}
-			const fields = fieldsRead({ document, operation, path, pathItem });
+			const fields = fieldsRead({
+				document,
+				method,
+				operation,
+				path,
+				pathItem,
+			});
 			const flags = fields.map((field) => field.flag);
 			const clash = flags.find(
 				(flag, index) =>
@@ -295,7 +305,9 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 			}
 			const summary = textRead(operation["summary"]);
 			return {
-				body: operation["requestBody"] !== undefined,
+				body:
+					operation["requestBody"] !== undefined &&
+					sharedOpenapiSendsBody(method),
 				description: textRead(operation["description"]) || summary,
 				fields,
 				group,

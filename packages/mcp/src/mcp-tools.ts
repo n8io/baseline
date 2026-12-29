@@ -81,6 +81,7 @@ const inputOf = (document: McpJsonObject, operation: Operation): Input => {
 	const { body, parameters } = sharedOpenapiInputRead({
 		caller: "mcpToolsCreate",
 		document,
+		method: operation.method,
 		operation: operation.node,
 		pathItem: operation.pathItem,
 	});
