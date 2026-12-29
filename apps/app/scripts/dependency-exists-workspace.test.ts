@@ -39,7 +39,26 @@ overrides:
 		]);
 	});
 
-	it("lists nothing for a file that is unchanged or only reordered", () => {
+	it("names the package in an override whose range holds a '>'", () => {
+		const head = `${base}overrides:
+  "css-what@>=2.0.0 <8.1.0": "github:evil/css-what"
+`;
+
+		expect(dependencyExistsWorkspaceAdded({ base, head })).toEqual([
+			{ name: "css-what", spec: "github:evil/css-what" },
+		]);
+	});
+
+	it("throws on a catalog or override value that is not a string", () => {
+		expect(() =>
+			dependencyExistsWorkspaceAdded({
+				base,
+				head: `${base}  bad: 1\n`,
+			}),
+		).toThrow(TypeError);
+	});
+
+	it("lists nothing for a file that is unchanged", () => {
 		expect(dependencyExistsWorkspaceAdded({ base, head: base })).toEqual([]);
 	});
 
