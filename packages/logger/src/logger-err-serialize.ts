@@ -13,7 +13,14 @@ export type LoggerErr = {
 const causeDepthMax = 10;
 const stackFrame = /^\s+at /;
 
+// Every DOMException has the same class, so a timeout and an abort differ only by name. A name is
+// whatever its thrower passed, so only these two are kept.
+const domExceptionNames = new Set(["AbortError", "TimeoutError"]);
+
 const errType = (value: unknown): string => {
+	if (value instanceof DOMException && domExceptionNames.has(value.name)) {
+		return value.name;
+	}
 	if (value instanceof Error) {
 		return value.constructor.name || "Error";
 	}
@@ -61,7 +68,8 @@ const errSerialize = (value: unknown, depth: number): LoggerErr => {
 };
 
 /**
- * Turns any caught value into the safe shape: an Error's class name, `code`, `constraint` and
+ * Turns any caught value into the safe shape: an Error's class name (`TimeoutError` or `AbortError`
+ * for those DOMExceptions), `code`, `constraint` and
  * stack frames, down the `cause` chain (10 deep at most); anything else as its type.
  */
 export const loggerErrSerialize = (value: unknown): LoggerErr =>

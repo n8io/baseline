@@ -2,7 +2,7 @@ import { createServer, connect as netConnect, type Socket } from "node:net";
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { type PostgresPool, postgresPoolCreate } from "@n8io/baseline-postgres";
 import { ok } from "@n8io/baseline-result";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { postgresTestDatabaseCreate } from "../../../test/postgres/postgres-test-database.ts";
 import {
@@ -13,7 +13,6 @@ import {
 	queueMigrate,
 } from "./index.ts";
 import { queueBossGet } from "./queue.ts";
-import { queueDateNowPin } from "./queue-date-now-pin.ts";
 import { queueLoggerDefault } from "./queue-logger-default.ts";
 import { queueWaitFor } from "./queue-wait-for.ts";
 
@@ -75,6 +74,8 @@ const proxyStart = async (target: URL) => {
 let proxy: Awaited<ReturnType<typeof proxyStart>>;
 let pgPool: PostgresPool;
 let queue: Queue;
+// The time the queue reads, when the test has set it.
+let clockAt: number | undefined;
 
 beforeAll(async () => {
 	const databaseUrl = await postgresTestDatabaseCreate();
@@ -88,7 +89,15 @@ beforeAll(async () => {
 		max: 5,
 		queryTimeoutMs: 250,
 	});
-	queue = await queueCreate({ pgPool, role: "worker" });
+	queue = await queueCreate({
+		now: () => clockAt ?? Date.now(),
+		pgPool,
+		role: "worker",
+	});
+});
+
+afterEach(() => {
+	clockAt = undefined;
 });
 
 afterAll(async () => {
@@ -138,27 +147,26 @@ describe("a Postgres failover longer than the liveness window", () => {
 			{ interval: 100, wake: boss },
 		);
 		const alive = new Set<boolean>();
-		{
-			// The liveness window is a minute of the clock: move the clock on in steps, and let a
-			// failing poll stamp the heartbeat at each, instead of waiting a minute out.
-			using clock = queueDateNowPin(Date.now());
-			const base = Date.now();
-			for (const offset of [0, 30_000, 65_000]) {
-				clock.set(base + offset);
-				await queueWaitFor(
-					() =>
-						expect(stamps("lastErrorOn")).toBeGreaterThanOrEqual(base + offset),
-					{ interval: 100, wake: boss },
-				);
-				alive.add(queue.isAlive());
-			}
-
-			// No poll has completed for longer than the window, and polls are still failing.
-			expect(Date.now() - stamps("lastFetchedOn")).toBeGreaterThan(60_000);
-			expect(Date.now() - stamps("lastErrorOn")).toBeLessThan(20_000);
-			expect([...alive]).toEqual([true]);
-			expect(queue.isAlive()).toBe(true);
+		// The liveness window is a minute of the clock: move the clock on in steps, and let a
+		// failing poll stamp the heartbeat at each, instead of waiting a minute out.
+		const base = Date.now();
+		for (const offset of [0, 30_000, 65_000]) {
+			clockAt = base + offset;
+			await queueWaitFor(
+				() =>
+					expect(stamps("lastErrorOn")).toBeGreaterThanOrEqual(base + offset),
+				{ interval: 100, wake: boss },
+			);
+			alive.add(queue.isAlive());
 		}
+
+		// No poll has completed for longer than the window, and polls are still failing.
+		const end = base + 65_000;
+		expect(end - stamps("lastFetchedOn")).toBeGreaterThan(60_000);
+		expect(stamps("lastErrorOn")).toBeGreaterThanOrEqual(end);
+		expect([...alive]).toEqual([true]);
+		expect(queue.isAlive()).toBe(true);
+		clockAt = undefined;
 
 		proxy.unfreeze();
 		await queueWaitFor(

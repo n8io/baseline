@@ -1,6 +1,7 @@
 import { PgBoss } from "pg-boss";
-import { queueErrorWrap, queueSchema } from "./queue.ts";
+import { queueSchema } from "./queue.ts";
 import { queueConnectionAssert } from "./queue-connection-assert.ts";
+import { queueErrorWrap } from "./queue-error.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
 import type { QueueMigrateOptions } from "./queue-migrate.ts";
 import {

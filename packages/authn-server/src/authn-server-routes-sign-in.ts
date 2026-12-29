@@ -52,12 +52,15 @@ export const authnServerRoutesSignInStart = async ({
 			promptRefused: promptRefused ?? null,
 		},
 	);
-	await authnServerCookieSet({
-		c,
-		key: authn.cookieKey,
-		name: "flow",
-		value: JSON.stringify({ ...flow, returnTo }),
-	});
+	const flowStore = (flowReturnTo: string): Promise<boolean> =>
+		authnServerCookieSet({
+			c,
+			key: authn.cookieKey,
+			name: "flow",
+			value: JSON.stringify({ ...flow, returnTo: flowReturnTo }),
+		});
+	// A returnTo too long for the cookie is dropped, so sign-in still works.
+	if (!(await flowStore(returnTo))) await flowStore("/");
 	return c.redirect(url, 302);
 };
 

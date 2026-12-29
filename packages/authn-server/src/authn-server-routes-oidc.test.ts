@@ -90,8 +90,8 @@ const signInStart = async (app: Hono, returnTo = "/foos") => {
 	return { authorizeUrl: res.headers.get("Location") ?? "", jar, res };
 };
 
-const signIn = async (app: Hono, sub = "user-1") => {
-	const { authorizeUrl, jar } = await signInStart(app);
+const signIn = async (app: Hono, sub = "user-1", returnTo = "/foos") => {
+	const { authorizeUrl, jar } = await signInStart(app, returnTo);
 	const state = new URL(authorizeUrl).searchParams.get("state") ?? "";
 	const code = provider.authorize(authorizeUrl, sub);
 	const res = await app.request(
@@ -193,6 +193,14 @@ describe("OIDC sign-in", () => {
 			kind: "user",
 			scopes: ["foo:read"],
 		});
+	});
+
+	it("signs in and lands on / when returnTo is too long for the flow cookie", async () => {
+		const { app } = await authnServerTestAppCreate(oidcOptions);
+		const { res } = await signIn(app, "user-1", `/${"a".repeat(5000)}`);
+
+		expect(res.status).toBe(302);
+		expect(res.headers.get("Location")).toBe("/");
 	});
 
 	it("shows the failure page when state does not match", async () => {
