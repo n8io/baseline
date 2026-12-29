@@ -4,7 +4,7 @@
 // exits 2, which blocks the command and tells the agent in the same turn.
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { agentHookInputRead } from "./agent-hook-input-read.ts";
+import { agentHookInputRead } from "../apps/app/scripts/agent-hook-input-read.ts";
 
 const create = /(^|[\s;&|(`'"/])gh\s+pr\s+create(\s|$|["'`;&|)])/;
 const flag = (command: string, name: string): string | undefined =>

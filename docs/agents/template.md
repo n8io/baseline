@@ -83,6 +83,7 @@ A Template change that should ship needs an `app` changeset, beside one for each
 
 ## Maintainer scripts
 
+- The hook and guard scripts (`agent-hook-*`, `pr-size-*`, `tests-weakened-*`) have one copy, in `apps/app/scripts/`: baseline's `scripts/` imports it, so a change there changes baseline's own checks too. `scripts/` holds only the entry files that hooks and CI run by path, and what differs in baseline.
 - `pnpm ci:watch <pull request number>` waits on a pull request's checks and prints a status line at each poll (10 s apart at first, then up to a minute). A check that was cancelled (a job over its time limit sends no event) counts as red. Exit code 0 is green, 1 red, 2 gave up after an hour. It reads `GITHUB_TOKEN` or `gh auth token`.
 - `pnpm pre-pr` checks the branch against `origin/main` before the pull request opens: size (fails over 1,500 changed lines, lockfiles, changelogs, changesets and generated files excluded), a changeset when a Package's source changed (a warning), the risk tier the paths compute (`scripts/pr-tier-rules.ts`), and whether a model review is worth running (skipped for Markdown-only diffs). With `--body-file <path>` it also runs the `pr-tier` and `pr-evidence` checks on the pull request body.
 - `pnpm kickoff <issue> --title <title> [--context <path>] [--owns <files>]` prints the kickoff for a ticket thread with the standing model rule and gates, so none of it is retyped. It exits 1, printing nothing, when an open pull request already names the issue.

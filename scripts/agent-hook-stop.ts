@@ -5,8 +5,8 @@
 // continued once because of this hook is let through, so a failure it cannot fix never loops.
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { agentHookInputRead } from "./agent-hook-input-read.ts";
-import { agentHookStopIsChanged } from "./agent-hook-stop-is-changed.ts";
+import { agentHookInputRead } from "../apps/app/scripts/agent-hook-input-read.ts";
+import { agentHookStopIsChanged } from "../apps/app/scripts/agent-hook-stop-is-changed.ts";
 import { agentHookSummaryWrite } from "./agent-hook-summary-write.ts";
 
 export type AgentHookStopRun = (command: { args: string[]; cwd: string }) => {

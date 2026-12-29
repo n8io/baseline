@@ -32,12 +32,14 @@ export const agentHookReviewRecord = (
 	return tree;
 };
 
-if (import.meta.main) {
-	const root = resolve(import.meta.dirname, "..");
+// The command line and the hook both end here, so baseline's entry in its own scripts/ shares it.
+export const agentHookReviewRecordMain = (
+	root: string,
+	argv: readonly string[],
+): void => {
 	// `pnpm review-record <skill>`: for a session started outside this repository, where the hook
 	// above never loads. Run it right after a real review of that skill, never instead of one.
-	const afterReview =
-		process.argv[2] === "--after-review" ? process.argv[3] : undefined;
+	const afterReview = argv[0] === "--after-review" ? argv[1] : undefined;
 	if (afterReview !== undefined) {
 		const tree = agentHookReviewRecord(root, {
 			commandName: null,
@@ -53,4 +55,11 @@ if (import.meta.main) {
 	} else {
 		agentHookReviewRecord(root, agentHookInputRead());
 	}
+};
+
+if (import.meta.main) {
+	agentHookReviewRecordMain(
+		resolve(import.meta.dirname, ".."),
+		process.argv.slice(2),
+	);
 }

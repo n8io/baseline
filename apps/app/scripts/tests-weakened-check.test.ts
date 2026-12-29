@@ -84,3 +84,17 @@ describe("tests-weakened", () => {
 		);
 	});
 });
+
+describe("tests-weakened excuse", () => {
+	it("needs the whole path, not a piece of a longer one", () => {
+		const files = [
+			{ baseExpects: 1, headExpects: undefined, path: "a.test.ts" },
+		];
+		expect(
+			testsWeakenedCheck({
+				body: "## Removed tests\nsrc/data/a.test.ts: gone",
+				files,
+			}),
+		).toHaveLength(1);
+	});
+});
