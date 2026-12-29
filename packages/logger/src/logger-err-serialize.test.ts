@@ -105,6 +105,20 @@ describe("loggerErrSerialize", () => {
 		expectNoInput(shape);
 	});
 
+	it.each([
+		["TimeoutError", "TimeoutError"],
+		["AbortError", "AbortError"],
+		[input, "DOMException"],
+	])(
+		"tells a DOMException named %s apart only when the name is known",
+		(name, type) => {
+			const shape = loggerErrSerialize(new DOMException(input, name));
+
+			expect(shape.type).toBe(type);
+			expectNoInput(shape);
+		},
+	);
+
 	it("keeps a TypeError's class and frames only", () => {
 		let error: unknown;
 		try {
