@@ -318,6 +318,16 @@ describe("authnServerMiddlewareCreate with the cookie", () => {
 	});
 });
 
+/** A refresh that rotated both cookies and redirected back to `/foos`. */
+const expectRefreshRotated = (res: Response) => {
+	expect(res.status).toBe(302);
+	expect(res.headers.get("Location")).toBe("/foos");
+	expect(authnServerTestSetCookieLine(res, "__Host-authn")).toBeDefined();
+	expect(
+		authnServerTestSetCookieLine(res, "__Secure-authn-refresh"),
+	).toBeDefined();
+};
+
 describe("/auth/refresh", () => {
 	it("refreshes both cookies and redirects back to returnTo", async () => {
 		const { app, jar, page } = await signIn("dev-admin");
@@ -336,12 +346,7 @@ describe("/auth/refresh", () => {
 		);
 		jar.store(res);
 
-		expect(res.status).toBe(302);
-		expect(res.headers.get("Location")).toBe("/foos");
-		expect(authnServerTestSetCookieLine(res, "__Host-authn")).toBeDefined();
-		expect(
-			authnServerTestSetCookieLine(res, "__Secure-authn-refresh"),
-		).toBeDefined();
+		expectRefreshRotated(res);
 		const body = await authnServerTestPageBodyRead(await page("/foos"));
 		expect(body.actor?.id).toBe("dev-admin");
 		expect(body.expiresAt).toBeGreaterThan(Date.now() + 14 * 60_000);
@@ -434,12 +439,7 @@ describe("/auth/refresh", () => {
 			query: "?returnTo=%2Ffoos",
 		});
 
-		expect(res.status).toBe(302);
-		expect(res.headers.get("Location")).toBe("/foos");
-		expect(authnServerTestSetCookieLine(res, "__Host-authn")).toBeDefined();
-		expect(
-			authnServerTestSetCookieLine(res, "__Secure-authn-refresh"),
-		).toBeDefined();
+		expectRefreshRotated(res);
 	});
 
 	it.each([
