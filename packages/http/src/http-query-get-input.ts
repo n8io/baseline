@@ -63,8 +63,10 @@ const fieldRead = (schema: unknown): Field | undefined => {
 const fieldsRead = (
 	schema: z.ZodType,
 ): readonly (readonly [string, Field | undefined])[] | undefined => {
+	// An empty registry, since a schema's `.meta({ id })` would turn its field into a `$ref`.
 	const json = z.toJSONSchema(schema, {
 		io: "input",
+		metadata: z.registry(),
 		unrepresentable: "any",
 	});
 	const properties = nodeIs(json) ? json["properties"] : undefined;
