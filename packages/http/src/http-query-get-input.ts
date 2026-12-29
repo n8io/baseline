@@ -49,6 +49,26 @@ const fieldRead = (schema: unknown): Field | undefined => {
 	return items === undefined ? undefined : { kind: items, list: true };
 };
 
+const fieldsRead = (
+	schema: z.ZodType,
+): readonly (readonly [string, Field | undefined])[] | undefined => {
+	const json = z.toJSONSchema(schema, {
+		io: "input",
+		unrepresentable: "any",
+	});
+	const properties = nodeIs(json) ? json["properties"] : undefined;
+	if (!nodeIs(properties)) return undefined;
+	return Object.entries(properties).map(
+		([name, property]) => [name, fieldRead(property)] as const,
+	);
+};
+
+/** The first field of `schema`'s object a query string cannot carry, if there is one. */
+export const httpQueryGetInputUnreadableName = (
+	schema: z.ZodType,
+): string | undefined =>
+	fieldsRead(schema)?.find(([, field]) => field === undefined)?.[0];
+
 const number = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 
 // Text that is not what its field takes stays text, so the schema refuses it by name.
@@ -73,15 +93,8 @@ export const httpQueryGetInputCreate = (
 ):
 	| ((query: HttpQueryGetText) => Readonly<Record<string, unknown>>)
 	| undefined => {
-	const json = z.toJSONSchema(schema, {
-		io: "input",
-		unrepresentable: "any",
-	});
-	const properties = nodeIs(json) ? json["properties"] : undefined;
-	if (!nodeIs(properties)) return undefined;
-	const entries = Object.entries(properties).map(
-		([name, property]) => [name, fieldRead(property)] as const,
-	);
+	const entries = fieldsRead(schema);
+	if (entries === undefined) return undefined;
 	if (entries.some(([, field]) => field === undefined)) return undefined;
 	const fields = new Map(entries);
 	return (query) =>

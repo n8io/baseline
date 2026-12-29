@@ -2,6 +2,7 @@ import { type RouteConfig, z } from "@hono/zod-openapi";
 import {
 	httpQueryGetInputCreate,
 	httpQueryGetInputIsText,
+	httpQueryGetInputUnreadableName,
 } from "./http-query-get-input.ts";
 
 const bodySchemaRead = (route: RouteConfig): z.ZodType | undefined => {
@@ -15,8 +16,10 @@ const bodySchemaRead = (route: RouteConfig): z.ZodType | undefined => {
  * string and checked by the body's own schema, and left out of the OpenAPI document, where the
  * QUERY is the one documented way. `undefined` unless `route` is a QUERY that sets
  * `"x-query-get": true` (opt-in, since input in a URL lands in proxy logs and history), and
- * `undefined` when it declares a query schema of its own or takes input a query string cannot
- * carry (anything nested).
+ * `undefined` when it declares a query schema of its own or its JSON body is not an object.
+ *
+ * Throws a `TypeError` naming the route and the field when a route that opts in has a field a query
+ * string cannot carry (nested, a mixed union, a date), so it fails at boot and not as a 404 on GET.
  */
 export const httpQueryGetRouteCreate = (
 	route: RouteConfig,
@@ -30,6 +33,12 @@ export const httpQueryGetRouteCreate = (
 	}
 	const schema = bodySchemaRead(route);
 	if (schema === undefined) return undefined;
+	const unreadable = httpQueryGetInputUnreadableName(schema);
+	if (unreadable !== undefined) {
+		throw new TypeError(
+			`QUERY ${route.path} sets "x-query-get": true, but a query string cannot carry its body field "${unreadable}": make the field text, a number, a boolean or a list of those, or remove the flag`,
+		);
+	}
 	const read = httpQueryGetInputCreate(schema);
 	if (read === undefined) return undefined;
 	const { body: _, ...request } = route.request ?? {};
