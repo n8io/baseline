@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { postgresDatabaseCreate, postgresPoolCreate } from "./index.ts";
 
 // No connection is made: a pool dials on first use.
@@ -23,8 +23,8 @@ describe("postgresDatabaseCreate", () => {
 
 		const db = postgresDatabaseCreate(pgPool);
 
-		// @ts-expect-error PostgresDatabase has no transaction
-		expect(db.transaction).toBeUndefined();
+		expectTypeOf(db).not.toHaveProperty("transaction");
+		expect(Reflect.get(db, "transaction")).toBeUndefined();
 	});
 
 	it("refuses a client this Package did not create", async () => {
