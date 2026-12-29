@@ -1,19 +1,8 @@
+import { sharedOpenapiRefFollow } from "@n8io/baseline-shared";
 import {
 	type McpJsonObject,
 	mcpSchemaIsObject,
 } from "./mcp-schema-is-object.ts";
-
-const refPrefix = "#/";
-
-const refFollow = (document: McpJsonObject, ref: string): unknown =>
-	ref
-		.slice(refPrefix.length)
-		.split("/")
-		.map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"))
-		.reduce<unknown>(
-			(node, key) => (mcpSchemaIsObject(node) ? node[key] : undefined),
-			document,
-		);
 
 const nodeResolve = ({
 	document,
@@ -30,21 +19,14 @@ const nodeResolve = ({
 	if (!mcpSchemaIsObject(node)) {
 		return node;
 	}
-	const ref = node["$ref"];
-	if (typeof ref === "string") {
-		if (!ref.startsWith(refPrefix)) {
-			throw new TypeError(
-				`mcpSchemaResolve: $ref must start with "#/", found "${ref}"`,
-			);
-		}
-		if (seen.includes(ref)) {
-			throw new TypeError(`mcpSchemaResolve: $ref "${ref}" is a cycle`);
-		}
-		const target = refFollow(document, ref);
-		if (target === undefined) {
-			throw new TypeError(`mcpSchemaResolve: $ref "${ref}" points at nothing`);
-		}
-		return nodeResolve({ document, node: target, seen: [...seen, ref] });
+	if (typeof node["$ref"] === "string") {
+		const target = sharedOpenapiRefFollow({
+			caller: "mcpSchemaResolve",
+			document,
+			node,
+			seen,
+		});
+		return nodeResolve({ document, node: target.node, seen: target.seen });
 	}
 	return Object.fromEntries(
 		Object.entries(node).map(([key, value]) => [

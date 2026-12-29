@@ -18,7 +18,13 @@ const thingGet: McpTool = {
 	description: "Get a thing",
 	inputSchema: { type: "object" },
 	name: "thingGet",
-	operation: { method: "GET", path: "/api/v1/things/{thingId}" },
+	operation: {
+		bodyMedia: null,
+		bodyWhole: false,
+		method: "GET",
+		path: "/api/v1/things/{thingId}",
+		query: [],
+	},
 };
 
 const server = (call?: McpOpenServer["call"]): McpOpenServer => ({
