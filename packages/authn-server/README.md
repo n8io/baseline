@@ -10,14 +10,14 @@ pnpm add @n8io/baseline-authn-server @n8io/baseline-authn
 
 ## Guarantees
 
-| You get                                 | How                                                                                                                                 |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **One Actor, pages and API alike**      | Both middlewares set `c.var.actor` and `c.var.authnExpiresAt` from the `Authn` that `@n8io/baseline-authn` makes.                   |
-| **A bad token is never anonymous**      | No token: anonymous. An invalid one: 401 `AuthnInvalid` on the API, cleared cookies and sign-in again on a page.                    |
-| **Sign-ins that don't lapse mid-click** | A page GET whose token expires within 10 s goes through `/auth/refresh` first; a refresh another tab just made needs no new grant.  |
-| **An outage is not a sign-out**         | A provider or key set that fails answers 500, and a failed refresh leaves the cookies alone; only the provider saying no signs out. |
-| **Traces name the Actor**               | The middleware sets `user.id` to the Actor's id on the request's span.                                                              |
-| **No provider code here**               | The routes speak HTTP only; the code flow, tokens and cookie encryption are `@n8io/baseline-authn`'s, so no export names a vendor.  |
+| You get                                 | How                                                                                                                                                                              |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One Actor, pages and API alike**      | Both middlewares set `c.var.actor` and `c.var.authnExpiresAt` from the `Authn` that `@n8io/baseline-authn` makes.                                                                |
+| **A bad token is never anonymous**      | No token: anonymous. An invalid one: 401 `AuthnInvalid` on the API, cleared cookies and sign-in again on a page.                                                                 |
+| **Sign-ins that don't lapse mid-click** | A page GET whose token expires within 10 s goes through `/auth/refresh` first; a refresh another tab just made needs no new grant.                                               |
+| **An outage is not a sign-out**         | A provider or key set that fails answers 500, and a failed refresh leaves the cookies alone, unless the token is too large for a browser; only the provider saying no signs out. |
+| **Traces name the Actor**               | The middleware sets `user.id` to the Actor's id on the request's span.                                                                                                           |
+| **No provider code here**               | The routes speak HTTP only; the code flow, tokens and cookie encryption are `@n8io/baseline-authn`'s, so no export names a vendor.                                               |
 
 ## Example
 
@@ -91,11 +91,13 @@ app.route("/auth", routes);
 Every route answers `Cache-Control: no-store`. Register `<public origin>/auth/callback` as the redirect URI and `<public origin>/` as the post-logout redirect at your provider; the public origin is the `origin` you gave `authnCreate`, never the request's Host or `x-forwarded-proto`.
 
 - `GET /auth/sign-in?returnTo=…`: starts the code flow (PKCE, `state`, `nonce`), or shows the memory issuer's sign-in page. `returnTo` keeps only a same-site path, else `/`.
-- `GET /auth/callback`: finishes the code flow, sets the cookies and redirects to `returnTo`. A refused flow shows a "sign-in failed" page (400).
-- `GET /auth/refresh?returnTo=…`: refreshes both cookies and redirects back, or to sign-in when it fails. Without `returnTo` (the client middleware) it answers `{ expiresAt }` or 401. A token another tab just refreshed needs no new grant, and a failed refresh leaves the cookies alone.
+- `GET /auth/callback`: finishes the code flow, sets the cookies and redirects to `returnTo`. A refused flow shows a "sign-in failed" page (400), as does a token too large for a cookie.
+- `GET /auth/refresh?returnTo=…`: refreshes both cookies and redirects back, or to sign-in when it fails. Without `returnTo` (the client middleware) it answers `{ expiresAt }` or 401. A token another tab just refreshed needs no new grant, and a failed refresh leaves the cookies alone, unless the token is too large for a browser.
 - `POST /auth/sign-in`: the memory issuer's sign-in form (`who`, optional `returnTo`); an unknown `who` is 400.
 - `POST /auth/sign-out`: clears the cookies, revokes the refresh token where the provider supports it, and ends the provider's session where it has an end-session endpoint. Where it has none (Google, for one), that session stays open, so the next sign-in sends `prompt=select_account` and the provider asks which account to use. A provider that refuses that prompt (Clerk) is asked for a login instead (`prompt=login`), and for neither when it refuses both. Whoever picks the same account may still get in without a password: on a shared computer, sign out of the provider too. A `prompt` in `authorizeParams` replaces it.
 - `POST /auth/token`: the memory issuer's client-credentials grant. See Machine clients.
+
+A browser keeps about 4,096 bytes per cookie (name and value, sealed), so a token that makes a larger one, such as one with many claims or groups, signs no one in: the cookies are cleared, one warn is logged, sign-in shows the "sign-in failed" page (400), and `/auth/refresh` answers as a failed refresh (401, or sign-in). Ask your provider for smaller tokens.
 
 The cookies are `__Host-authn` (access, path `/`, 30 days), `__Secure-authn-refresh` (path `/auth`, 30 days), `__Secure-authn-signed-out` (path `/auth`, 30 days, only after a sign-out the provider did not take part in) and `__Secure-authn-flow` (path `/auth/callback`, 10 minutes). A page GET whose token expires within 10 s goes through `/auth/refresh` first. A form post with an expired token cannot be replayed, so it signs in again. React Router's data requests get a document redirect, since they cannot follow one across sites.
 
