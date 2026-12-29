@@ -278,20 +278,31 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - if: github.event_name == 'pull_request' && inputs.artifact == ''
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - if: github.event_name == 'pull_request' && inputs.artifact == ''
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        id: guard-base
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
         run: |
           guard="$RUNNER_TEMP/guard"
           git worktree add --detach "$guard" "$BASE"
-          # The check runs from the base branch's copy, so this pull request cannot relax it on itself.
-          # Its packages come from the base branch's locked list, with install scripts off: nothing from this pull request is installed.
+          # The tools come from the base branch, so a pull request cannot pick the pnpm or Node that installs and runs the guard.
+          echo "pnpm=$(sed -n 's/.*"packageManager": *"pnpm@\([^"]*\)".*/\1/p' "$guard/package.json")" >> "$GITHUB_OUTPUT"
+          echo "node=$(tr -d '[:space:]' < "$guard/.node-version")" >> "$GITHUB_OUTPUT"
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ steps.guard-base.outputs.pnpm }}
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.guard-base.outputs.node }}
+      - if: github.event_name == 'pull_request' && inputs.artifact == ''
+        env:
+          BASE: ${{ format('origin/{0}', github.base_ref) }}
+        run: |
+          guard="$RUNNER_TEMP/guard"
+          # The guard's own packages come from the base branch's locked list, with install scripts off: nothing from this pull request is installed.
           (cd "$guard" && pnpm install --frozen-lockfile --ignore-scripts)
+          # The check runs from the base branch's copy, so this pull request cannot relax it on itself.
           # A pull request that adds the script has no base copy yet and uses its own, once.
           [ -f "$guard/scripts/dependency-exists-run.ts" ] || guard="$PWD"
           node "$guard/scripts/dependency-exists-run.ts" --base "$BASE"
