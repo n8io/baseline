@@ -3,6 +3,7 @@ import { createServer, type Server, type Socket } from "node:net";
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { describe, expect, it } from "vitest";
 import { type RedisClient, redisClientCreate } from "./index.ts";
+import { redisClientBuild } from "./redis-client.ts";
 import { redisLoggerDefault } from "./redis-logger-default.ts";
 
 // The state node-redis keeps, which the Package's RedisClient type leaves out on purpose.
@@ -294,6 +295,39 @@ describe("redisClientCreate", () => {
 			expect(errors.calls[0]?.[0]).toEqual({ err: expect.any(Error) });
 		} finally {
 			redisClient.destroy();
+			await fake.close();
+		}
+	});
+
+	it("logs client errors once per 30 s, with how many went unlogged", async () => {
+		using errors = loggerTestRecord({
+			logger: redisLoggerDefault(),
+			method: "error",
+		});
+		const fake = await redisFake();
+		const clock = { at: 0 };
+		await using redisClient = await redisClientBuild(
+			{ url: fake.url },
+			{ now: () => clock.at },
+		);
+		const fail = () =>
+			Reflect.apply(Reflect.get(redisClient, "emit"), redisClient, [
+				"error",
+				new Error("Redis down"),
+			]);
+		try {
+			for (let i = 0; i < 5; i += 1) fail();
+			expect(errors.calls).toHaveLength(1);
+
+			clock.at = 30_000;
+			fail();
+
+			expect(errors.calls).toHaveLength(2);
+			expect(errors.calls[1]?.[0]).toEqual({
+				err: new Error("Redis down"),
+				unlogged: 4,
+			});
+		} finally {
 			await fake.close();
 		}
 	});

@@ -1,6 +1,7 @@
 import { loggerTestRecord } from "@n8io/baseline-logger/testing";
 import { describe, expect, it } from "vitest";
 import { liveHubRedisCreate } from "./index.ts";
+import { liveHubStreams } from "./live-hub.ts";
 import { liveLoggerDefault } from "./live-logger-default.ts";
 
 const update = { id: "foo_1", type: "foo.updated" };
@@ -125,6 +126,50 @@ describe("liveHubRedisCreate send cancellation", () => {
 				false,
 				true,
 			]);
+		});
+	});
+});
+
+describe("liveHubRedisCreate subscriber errors", () => {
+	it("logs them once per 30 s, with how many went unlogged", async () => {
+		using errors = loggerTestRecord({
+			logger: liveLoggerDefault(),
+			method: "error",
+		});
+		const clock = { at: 0 };
+		const { client } = fakeRedisClientCreate();
+		const listeners: ((err: unknown) => void)[] = [];
+		const subscriber = {
+			...client,
+			on: (event: string, listener: (err: unknown) => void) => {
+				if (event === "error") listeners.push(listener);
+				return subscriber;
+			},
+		};
+		await using liveHub = liveHubRedisCreate({
+			now: () => clock.at,
+			redisClient: { ...client, duplicate: () => subscriber },
+		});
+		await liveHubStreams(liveHub, "test").listen({
+			channel: "foo",
+			id: "foo_1",
+			listener: () => undefined,
+			resync: () => undefined,
+		});
+		const fail = () => {
+			for (const listener of listeners) listener(new Error("Redis down"));
+		};
+
+		for (let i = 0; i < 5; i += 1) fail();
+		expect(errors.calls).toHaveLength(1);
+
+		clock.at = 30_000;
+		fail();
+
+		expect(errors.calls).toHaveLength(2);
+		expect(errors.calls[1]?.[0]).toEqual({
+			err: new Error("Redis down"),
+			unlogged: 4,
 		});
 	});
 });
