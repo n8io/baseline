@@ -57,7 +57,7 @@ export type LiveTransport = {
 	resyncListen?(resync: () => void): void;
 };
 
-const liveWarnIntervalMs = 30_000;
+export const liveWarnIntervalMs = 30_000;
 
 // Taken on first use, after the telemetry preload has registered the meter provider.
 const liveSendsFailedCounter = sharedLazy(
