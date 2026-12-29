@@ -2,4 +2,4 @@
 "app": major
 ---
 
-`EventsPublisher` in `@n8io/baseline-queue` no longer has `committed()`. A Template upgrade does not change a Project's own contexts: in each `<context>-transaction.postgres.ts`, delete the `committed` list, the `committed.push(publisher.committed)` line and the loop that runs the list after `postgresTransactionRun`, so `eventsCreate` returns `transactionPortsGuard(events.publisherCreate<M>(pgClient), isOpen)` and the port returns the result of `postgresTransactionRun`.
+`EventsPublisher` in `@n8io/baseline-queue` no longer has `committed()`. A Template upgrade does not change a Project's own contexts: in each `<context>-transaction.postgres.ts`, delete the `committed` list, `eventsCreate` and the loop that runs the list after `postgresTransactionRun`, and pass `transactionPortsGuard(events.publisherCreate<FooEventMap>(pgClient), isOpen)` as each Events port, as `app@<version>:apps/app/src/contexts/foo/adapters/outbound/foo-transaction.postgres.ts` does.

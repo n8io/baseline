@@ -27,13 +27,13 @@ export const fooTransactionPostgresCreate = (
 	events: Events,
 	// piece-end: queue
 ): FooTransaction =>
-	(async <T, E>(
+	(<T, E>(
 		work: (ports: FooTransactionPorts) => Promise<Result<T, E>>,
 		// piece-start: queue
 		inbox?: Inbox | null,
 		// piece-end: queue
-	) => {
-		return postgresTransactionRun({
+	) =>
+		postgresTransactionRun({
 			pgPool,
 			work: async (pgClient) => {
 				let open = true;
@@ -43,9 +43,6 @@ export const fooTransactionPostgresCreate = (
 				if (inbox && !(await queueInboxInsert(pgClient, inbox))) {
 					return ok(undefined) as Result<T, E>;
 				}
-				// A Model's Events port, publishing on this transaction's connection.
-				const eventsCreate = <M extends Record<string, unknown>>() =>
-					transactionPortsGuard(events.publisherCreate<M>(pgClient), isOpen);
 				// piece-end: queue
 				try {
 					return await work({
@@ -54,7 +51,10 @@ export const fooTransactionPostgresCreate = (
 							isOpen,
 						),
 						// piece-start: queue
-						fooEvents: eventsCreate<FooEventMap>(),
+						fooEvents: transactionPortsGuard(
+							events.publisherCreate<FooEventMap>(pgClient),
+							isOpen,
+						),
 						// piece-end: queue
 						fooRepository: transactionPortsGuard(
 							fooRepositoryPostgresCreate(db),
@@ -66,5 +66,4 @@ export const fooTransactionPostgresCreate = (
 					open = false;
 				}
 			},
-		});
-	}) as FooTransaction;
+		})) as FooTransaction;
