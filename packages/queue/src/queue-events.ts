@@ -1,4 +1,3 @@
-import type { PgBoss } from "pg-boss";
 import { type Queue, queueBossGet, queueSchema } from "./queue.ts";
 import { queueBossSend } from "./queue-boss-send.ts";
 import type { Consumer } from "./queue-consumer.ts";
@@ -94,23 +93,14 @@ const queueSubscribed = async ({
 // at the publish, or just after the key's last waiting job when the clock has not moved past it
 // (a failover to a server whose clock is behind). It is written by pg-boss's own insert, in place
 // of the time that insert would write, so a send costs one statement and the job is written once.
-// `j` is that insert's row of the job and `q` its queue.
+// `j` is that insert's row of the job and `q` its queue. pg-boss is pinned to an exact version
+// because this rewrites its text; a version that writes the time another way fails the publish.
 const queueJobCreatedOn = `${queueSchema}.job_now() as created_on`;
 const queueJobCreatedOnStamped = `GREATEST(clock_timestamp(), (
 		SELECT max(o.created_on) + interval '1 microsecond' FROM ${queueSchema}.job o
 		WHERE o.name = q.name AND o.singleton_key = j."singletonKey" AND o.state = 'created'
 			AND NOT o.blocked AND o.policy = q.policy
 	)) as created_on`;
-
-// The same stamp as an update of the jobs once written, for an insert of pg-boss's that does not
-// write the time as queueJobCreatedOn expects (a pg-boss version that changed it).
-const queueJobsStamp = `
-	UPDATE queue.job j SET created_on = GREATEST(clock_timestamp(), (
-		SELECT max(o.created_on) + interval '1 microsecond' FROM queue.job o
-		WHERE o.name = j.name AND o.singleton_key = j.singleton_key AND o.state = 'created'
-			AND NOT o.blocked AND o.policy = j.policy AND o.id <> j.id
-	))
-	WHERE j.name = ANY($1::text[]) AND j.id = ANY($2::uuid[])`;
 
 // The queues an Event goes to, asked of the database once per Event in a transaction.
 const queueNamesOf = async ({
@@ -153,33 +143,6 @@ const queueKeyLock = async ({
 	locked.add(key);
 };
 
-// Sends the Event's job to each queue, one at a time (one client runs one query at a time), and
-// gives the jobs whose insert did not write the stamp.
-const queueJobsSend = async ({
-	boss,
-	data,
-	db,
-	isStamped,
-	key,
-	names,
-}: {
-	boss: PgBoss;
-	data: unknown;
-	db: Parameters<typeof queueBossSend>[0]["db"];
-	isStamped: () => boolean;
-	key: string;
-	names: string[];
-}): Promise<{ id: string | null; queueName: string }[]> => {
-	const unstamped: { id: string | null; queueName: string }[] = [];
-	for (const queueName of names) {
-		const id = await queueBossSend({ boss, data, db, key, queueName });
-		if (!isStamped()) {
-			unstamped.push({ id, queueName });
-		}
-	}
-	return unstamped;
-};
-
 /**
  * Events on the queue. Each publish writes its jobs on the transaction's client, so they commit or
  * roll back with the rows (outbox). The queue's own publish reads the subscriptions through the
@@ -200,14 +163,16 @@ export const queueEventsCreate = (queue: Queue): Events => {
 			queueConsumersSubscribe(queue, consumers),
 		isAlive: () => queue.isAlive(),
 		publisherCreate: (transaction) => {
-			// Whether the last insert through `db` wrote the stamp itself.
-			let stamped = false;
 			const db = {
 				executeSql: (text: string, values?: unknown[]) => {
 					const [before, ...after] = text.split(queueJobCreatedOn);
-					stamped = after.length === 1;
+					if (after.length !== 1) {
+						throw new Error(
+							"queueEventsCreate: pg-boss no longer writes a job's time as this Package rewrites it",
+						);
+					}
 					return transaction.query(
-						stamped ? `${before}${queueJobCreatedOnStamped}${after[0]}` : text,
+						`${before}${queueJobCreatedOnStamped}${after[0]}`,
 						values,
 					);
 				},
@@ -231,19 +196,9 @@ export const queueEventsCreate = (queue: Queue): Events => {
 						return;
 					}
 					await queueKeyLock({ key, locked, transaction });
-					const unstamped = await queueJobsSend({
-						boss,
-						data,
-						db,
-						isStamped: () => stamped,
-						key,
-						names,
-					});
-					if (unstamped.length > 0) {
-						await transaction.query(queueJobsStamp, [
-							unstamped.map((job) => job.queueName),
-							unstamped.map((job) => job.id),
-						]);
+					// One client runs one query at a time.
+					for (const queueName of names) {
+						await queueBossSend({ boss, data, db, key, queueName });
 					}
 				},
 			};

@@ -16,7 +16,7 @@ export const queueWaitFor = async <Value>(
 		wake,
 	}: { interval?: number; timeout?: number; wake?: PgBoss } = {},
 ): Promise<Value> => {
-	// The monotonic clock, so a test that pins Date.now cannot stop the deadline.
+	// The monotonic clock, so a wall-clock change cannot move the deadline.
 	const deadline = performance.now() + timeout;
 	for (;;) {
 		if (wake) {

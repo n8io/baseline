@@ -13,7 +13,6 @@ import {
 	queueMigrate,
 } from "./index.ts";
 import { queueBossGet } from "./queue.ts";
-import { queueDateNowPin } from "./queue-date-now-pin.ts";
 import { queueLoggerDefault } from "./queue-logger-default.ts";
 import type { QueueSql } from "./queue-sql.ts";
 import { queueWaitFor } from "./queue-wait-for.ts";
@@ -60,8 +59,9 @@ const poolWrap = (pgPool: pg.Pool) => {
 const start = async (
 	pgPool: QueueSql,
 	role: "publisher" | "worker",
+	now?: () => number,
 ): Promise<Queue> => {
-	const queue = await queueCreate({ pgPool, role });
+	const queue = await queueCreate({ now: now ?? null, pgPool, role });
 	queues.push(queue);
 	return queue;
 };
@@ -142,7 +142,8 @@ describe("queueCreate", () => {
 	});
 
 	it("every poll stamps the heartbeat, including empty ones", async () => {
-		const queue = await start(poolCreate(), "worker");
+		let at: number | undefined;
+		const queue = await start(poolCreate(), "worker", () => at ?? Date.now());
 		const boss = bossGet(queue);
 		const stamp = (): number =>
 			Math.max(...boss.getWipData().map((wip) => wip.lastFetchedOn ?? 0));
@@ -160,13 +161,14 @@ describe("queueCreate", () => {
 		});
 
 		expect(queue.isAlive()).toBe(true);
-		using _clock = queueDateNowPin(second + 60_000);
+		at = second + 60_000;
 		expect(queue.isAlive()).toBe(false);
 	});
 
 	it("a poll that fails still stamps the heartbeat: an outage is not a stuck loop", async () => {
 		const { sql, state } = poolWrap(poolCreate());
-		const queue = await start(sql, "worker");
+		let at: number | undefined;
+		const queue = await start(sql, "worker", () => at ?? Date.now());
 		const boss = bossGet(queue);
 		const stamp = (key: "lastErrorOn" | "lastFetchedOn"): number =>
 			Math.max(...boss.getWipData().map((wip) => wip[key] ?? 0));
@@ -195,16 +197,17 @@ describe("queueCreate", () => {
 
 		// A minute after the last poll that completed, the failing polls keep it alive.
 		expect(stamp("lastFetchedOn")).toBe(fetched);
-		using clock = queueDateNowPin(fetched + 60_000);
+		at = fetched + 60_000;
 		expect(queue.isAlive()).toBe(true);
-		clock.set(failed + 60_000);
+		at = failed + 60_000;
 		expect(queue.isAlive()).toBe(false);
 		state.mode = "ok";
 	});
 
 	it("a poll loop that hangs, with no attempt ending, is reported dead", async () => {
 		const { sql, state } = poolWrap(poolCreate());
-		const queue = await start(sql, "worker");
+		let at: number | undefined;
+		const queue = await start(sql, "worker", () => at ?? Date.now());
 		using _error = loggerTestRecord({
 			logger: queueLoggerDefault(),
 			method: "error",
@@ -236,9 +239,9 @@ describe("queueCreate", () => {
 		const last = stamp();
 		try {
 			expect(stamp()).toBe(last);
-			using clock = queueDateNowPin(last + 59_999);
+			at = last + 59_999;
 			expect(queue.isAlive()).toBe(true);
-			clock.set(last + 60_000);
+			at = last + 60_000;
 			expect(queue.isAlive()).toBe(false);
 		} finally {
 			state.mode = "ok";
@@ -283,23 +286,23 @@ describe("queueCreate", () => {
 			logger: queueLoggerDefault(),
 			method: "error",
 		});
-		const boss = bossGet(await start(poolCreate(), "worker"));
+		let at = Date.now();
+		const boss = bossGet(await start(poolCreate(), "worker", () => at));
 		const failed = (queue: string): Error =>
 			Object.assign(new Error("connect ECONNREFUSED"), { queue });
-		const now = Date.now();
-		using clock = queueDateNowPin(now);
+		const now = at;
 
 		boss.emit("error", failed("foo.stale-archive"));
 		boss.emit("error", failed("foo.stale-archive"));
 		boss.emit("error", failed("foo.report-send"));
-		clock.set(now + 29_000);
+		at = now + 29_000;
 		boss.emit("error", failed("foo.stale-archive"));
 		expect(error.calls.map((call) => call[0])).toEqual([
 			expect.objectContaining({ queue: "foo.stale-archive" }),
 			expect.objectContaining({ queue: "foo.report-send" }),
 		]);
 
-		clock.set(now + 31_000);
+		at = now + 31_000;
 		boss.emit("error", failed("foo.stale-archive"));
 		expect(error.calls).toHaveLength(3);
 	});
@@ -350,8 +353,11 @@ describe("queueCreate", () => {
 	});
 
 	it("a publisher is always alive: it has no workers to poll", async () => {
-		const queue = await start(poolCreate(), "publisher");
-		using _clock = queueDateNowPin(Date.now() + 120_000);
+		const queue = await start(
+			poolCreate(),
+			"publisher",
+			() => Date.now() + 120_000,
+		);
 
 		expect(queue.isAlive()).toBe(true);
 	});

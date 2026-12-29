@@ -8,8 +8,6 @@ import { loggerErrorEmit } from "./logger-error-emit.ts";
 const keysSecretExact = new Set([
 	"connectionstring",
 	"cookie",
-	"databaseurl",
-	"dsn",
 	"jwt",
 	"setcookie",
 ]);
@@ -17,8 +15,12 @@ const keysSecretSuffix = [
 	"accesskey",
 	"apikey",
 	"authorization",
+	"cacheurl",
 	"credential",
 	"credentials",
+	"databaseurl",
+	"dsn",
+	"migrateurl",
 	"password",
 	"passwd",
 	"privatekey",
@@ -29,6 +31,7 @@ const keysSecretSuffix = [
 	"sessionkey",
 	"signature",
 	"signingkey",
+	"sshkey",
 	"token",
 ];
 

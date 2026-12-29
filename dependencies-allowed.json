@@ -33,7 +33,7 @@
 	"ky": "fetch with timeouts and retries, in Node and browsers; pinned exactly, as sdk-fetch.ts copies how ky reads retry headers to predict its wait (sdk)",
 	"openid-client": "the OpenID Connect sign-in flow (authn)",
 	"pg": "the Postgres driver (postgres)",
-	"pg-boss": "queue on Postgres (queue)",
+	"pg-boss": "queue on Postgres (queue); pinned exactly: a publish rewrites the text of its insert",
 	"pino": "structured JSON logs (logger)",
 	"react": "client hooks for a React UI, peer (feature-flags-react) or optional peer (live)",
 	"react-router": "middleware and loaders for a React Router UI: a peer (authn-client), an optional peer (live)",
