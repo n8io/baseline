@@ -288,6 +288,13 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 					`cliCreate: document ${operationId} has two fields that are both --${clash}, or one that the CLI keeps for itself (--data, --env, --help, --token, --url); rename one`,
 				);
 			}
+			// Commander splits a flag on spaces, commas and pipes, and cannot read a dash that is doubled or last.
+			const unreadable = flags.find((flag) => /[\s,|]|--|-$/.test(flag));
+			if (unreadable !== undefined) {
+				throw new TypeError(
+					`cliCreate: document ${operationId} has a field whose flag --${unreadable} is not one the CLI can read as a single flag (no spaces, commas or pipes, no doubled or trailing dash); rename it`,
+				);
+			}
 			const attributes = fields.map(cliAttributeOf);
 			const shared = attributes.findIndex(
 				(attribute, index) => attributes.indexOf(attribute) !== index,
