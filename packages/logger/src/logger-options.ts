@@ -23,6 +23,7 @@ const keysSecretSuffix = [
 	"passwd",
 	"privatekey",
 	"secret",
+	"sdkkey",
 	"secretkey",
 	"sessionid",
 	"sessionkey",
