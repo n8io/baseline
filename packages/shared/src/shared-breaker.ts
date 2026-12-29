@@ -1,3 +1,11 @@
+class BreakerOpenError extends Error {
+	override readonly name = "BreakerOpenError";
+
+	constructor() {
+		super("Circuit breaker is open");
+	}
+}
+
 /** Whether a breaker lets calls through (`closed`), skips them (`open`) or has one probe call in flight (`half-open`). */
 export type SharedBreakerState = "closed" | "half-open" | "open";
 
@@ -76,16 +84,10 @@ export const sharedBreakerCreate = ({
 		}
 	};
 
-	const openError = (): Error => {
-		const error = new Error("Circuit breaker is open");
-		error.name = "BreakerOpenError";
-		return error;
-	};
-
 	return {
 		run: async (work) => {
 			const before = state();
-			if (before === "open" || probing) throw openError();
+			if (before === "open" || probing) throw new BreakerOpenError();
 			const attempt = { probe: before === "half-open", startedIn: epoch };
 			probing = attempt.probe;
 			try {
