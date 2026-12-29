@@ -37,13 +37,13 @@ export const httpQueryGetRouteCreate = (
 	if (schema === undefined) return undefined;
 	if (!httpQueryGetInputIsObject(schema)) {
 		throw new TypeError(
-			`QUERY ${route.path} sets "x-query-get": true, but its body is not an object schema, so a query string cannot carry it: make the body an object, or remove the flag`,
+			`httpRouterCreate: QUERY ${route.path} sets "x-query-get": true, but its body is not an object schema, so a query string cannot carry it: make the body an object, or remove the flag`,
 		);
 	}
 	const unreadable = httpQueryGetInputUnreadableName(schema);
 	if (unreadable !== undefined) {
 		throw new TypeError(
-			`QUERY ${route.path} sets "x-query-get": true, but a query string cannot carry its body field "${unreadable}": make the field text, a number, a boolean or a list of those, or remove the flag`,
+			`httpRouterCreate: QUERY ${route.path} sets "x-query-get": true, but a query string cannot carry its body field "${unreadable}": make the field text, a number, a boolean or a list of those, or remove the flag`,
 		);
 	}
 	const read = httpQueryGetInputCreate(schema);
