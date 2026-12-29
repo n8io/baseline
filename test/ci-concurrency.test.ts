@@ -48,10 +48,18 @@ describe("ci.yml runs", () => {
 		expect(ci).toMatch(/- uses: actions\/cache\/restore@/);
 		expect(ci).toContain("find .turbo/cache -type f -mtime +7 -delete");
 		expect(ci).toContain(
-			"github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--force --concurrency=2'",
+			"github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--force'",
 		);
 		expect(ci).toContain(
 			"\n  automerge:\n    if: github.event_name == 'pull_request'\n",
+		);
+	});
+
+	// At Turborepo's default of 10 tasks at once, the root tests compete with every Package's for the runner's
+	// CPUs, and redis-services-up.redis.test.ts's beforeAll runs past its 10 s budget on a pull request.
+	it("baseline caps Turborepo at 2 tasks at once on every run, not only the nightly one", () => {
+		expect(read(".github/workflows/ci.yml")).toContain(
+			"- run: pnpm turbo run check test build --concurrency=2 ${{",
 		);
 	});
 
