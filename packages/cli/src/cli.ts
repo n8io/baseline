@@ -10,6 +10,7 @@ import { cliEnvPrefix } from "./cli-env-prefix.ts";
 import { cliKebab } from "./cli-kebab.ts";
 import { cliLoginRun } from "./cli-login.ts";
 import { cliRecordOf } from "./cli-record.ts";
+import { cliStdinRead } from "./cli-stdin-read.ts";
 import { cliTokenRead } from "./cli-token-read.ts";
 
 /** What an SDK function resolves to: the HTTP status and the parsed body. */
@@ -204,6 +205,7 @@ const loginAdd = ({
 				scopes: Array.isArray(options["scope"])
 					? options["scope"].map(String)
 					: null,
+				stdinRead: cliStdinRead,
 				url: urlRead({ document, name, options }),
 			});
 			if ("error" in result) {
