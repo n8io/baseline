@@ -58,6 +58,24 @@ overrides:
 		).toThrow(TypeError);
 	});
 
+	it("refuses a YAML merge key, which pnpm expands into the catalog", () => {
+		expect(() =>
+			dependencyExistsWorkspaceAdded({
+				base,
+				head: `<<: {catalog: {evil: "git+https://example.com/evil.git"}}\n${base}`,
+			}),
+		).toThrow(TypeError);
+	});
+
+	it("refuses a file that includes other files, which the guard does not read", () => {
+		expect(() =>
+			dependencyExistsWorkspaceAdded({
+				base,
+				head: `include:\n  x.yaml: "*"\n${base}`,
+			}),
+		).toThrow(TypeError);
+	});
+
 	it("lists nothing for a file that is unchanged", () => {
 		expect(dependencyExistsWorkspaceAdded({ base, head: base })).toEqual([]);
 	});
