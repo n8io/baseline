@@ -28,8 +28,8 @@ const serverEntry = "build/server/index.js";
 const ports = integrationPortClaimerCreate();
 
 // How long a boot may take to succeed or to fail. On a 2-CPU runner with every integration worker
-// busy a boot takes 10 to 12 s, so a wait for a boot outcome allows at least this, never the 10 s
-// default. A wait that also covers a Postgres connection failing may allow longer.
+// busy a boot takes 10 to 12 s, so a wait for a boot outcome allows at least this, never 10 s. So
+// does a hook (integration-limits.ts). A wait that also covers a Postgres connection failing may allow longer.
 export const productionServerBootMs = 20_000;
 
 // Polls `check` every 50 ms until it returns true, or throws `what` after `timeoutMs`.

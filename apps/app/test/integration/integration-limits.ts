@@ -16,7 +16,8 @@ const positiveIntegerRead = (
 // with more CPUs than that would fail with "too many clients".
 const workersMax = 12;
 
-// The integration projects' limits: vitest's own timeouts and one worker per CPU up to workersMax, each overridable by a
+// The integration projects' limits: a hook may boot Servers, so it gets a whole boot (productionServerBootMs,
+// not vitest's 10 s); a test keeps vitest's own timeout. One worker per CPU up to workersMax, each overridable by a
 // variable that reaches every integration run (a flag reaches only the last vitest run of
 // `pnpm test:integration`, and the project config would override it anyway). A busy or small machine
 // sets INTEGRATION_MAX_WORKERS lower and the two timeouts higher.
@@ -27,7 +28,7 @@ export const integrationLimitsRead = ({
 	cpus: number;
 	env: Record<string, string | undefined>;
 }): IntegrationLimits => ({
-	hookTimeout: positiveIntegerRead(env["INTEGRATION_HOOK_TIMEOUT_MS"], 10_000),
+	hookTimeout: positiveIntegerRead(env["INTEGRATION_HOOK_TIMEOUT_MS"], 20_000),
 	maxWorkers: positiveIntegerRead(
 		env["INTEGRATION_MAX_WORKERS"],
 		Math.min(cpus, workersMax),
