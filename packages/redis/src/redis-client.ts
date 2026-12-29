@@ -1,6 +1,7 @@
 import {
 	sharedConnectionSchemeAssert,
 	sharedTimeLimit,
+	sharedWarnThrottle,
 } from "@n8io/baseline-shared";
 import {
 	createClient,
@@ -69,6 +70,7 @@ const redisVendorOwnedSocketKeys = {
 } as const;
 
 const redisConnectTimeoutMs = 3_000;
+const redisWarnIntervalMs = 30_000;
 
 /**
  * node-redis's own client settings, passed through as they are: `socket.ca`, `name`, `keyPrefix`
@@ -149,10 +151,15 @@ const redisVendorAssert = ({
  * front of Sentinel); Sentinel or Cluster addressed directly is not supported. Rejects with
  * `TypeError` on a `url` that is not `redis://` or `rediss://`.
  */
-export const redisClientCreate = async ({
-	url,
-	vendor,
-}: RedisClientOptions): Promise<RedisClient> => {
+export const redisClientCreate = (
+	options: RedisClientOptions,
+): Promise<RedisClient> => redisClientBuild(options);
+
+/** `redisClientCreate` with its clock handed in, for tests that cannot wait 30 s. */
+export const redisClientBuild = async (
+	{ url, vendor }: RedisClientOptions,
+	timing: { now?: () => number } = {},
+): Promise<RedisClient> => {
 	const settings = vendor ?? {};
 	redisUrlAssert(url);
 	redisVendorAssert({ url, vendor: settings });
@@ -171,13 +178,19 @@ export const redisClientCreate = async ({
 		},
 		url,
 	});
+	const errorThrottled = sharedWarnThrottle({
+		intervalMs: redisWarnIntervalMs,
+		now: timing.now ?? Date.now,
+	});
 	// node-redis exits the process on an unlistened error event. Never log the URL: it may carry
 	// a password.
 	redisClient.on("error", (err: unknown) => {
-		logger().error(
-			{ err },
-			"Redis client error; the client reconnects, and commands fail until it does",
-		);
+		errorThrottled((unlogged) => {
+			logger().error(
+				{ err, unlogged: unlogged || undefined },
+				"Redis client error; the client reconnects, and commands fail until it does",
+			);
+		});
 	});
 	// connectTimeout bounds only the TCP connect; this also bounds a server that accepts and never
 	// answers the handshake.

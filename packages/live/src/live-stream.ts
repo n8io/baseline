@@ -197,10 +197,7 @@ export const liveStreamBuild = (
 			ready();
 			await stop.promise;
 		} catch (err) {
-			logger().error(
-				{ err },
-				"Live stream failed to subscribe; its client gets no updates",
-			);
+			streams.subscribeFailed(err);
 		} finally {
 			unlisten();
 			clearTimeout(resyncTimer);
