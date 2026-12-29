@@ -2,6 +2,7 @@ import {
 	sharedBreakerCreate,
 	sharedPromiseIgnoreFailure,
 	sharedTimeLimit,
+	sharedWarnThrottle,
 } from "@n8io/baseline-shared";
 import { type LiveHub, liveHubCreate } from "./live-hub.ts";
 import { liveLoggerDefault as logger } from "./live-logger-default.ts";
@@ -28,12 +29,13 @@ type LiveRedisClient = {
 
 const liveConnectTimeoutMs = 3000;
 const liveCommandTimeoutMs = 1000;
+const liveWarnIntervalMs = 30_000;
 
 /** What `liveHubRedisCreate` takes. */
 export type LiveHubRedisOptions = {
 	/** A connected node-redis client, such as one from `redisClientCreate` in `@n8io/baseline-redis`. */
 	redisClient: LiveRedisClient;
-	/** The clock the send breaker reads. Tests pass a fake one. Default `Date.now`. */
+	/** The clock the send breaker and the log throttles read. Tests pass a fake one. Default `Date.now`. */
 	now?: () => number;
 };
 
@@ -52,16 +54,23 @@ export const liveHubRedisCreate = ({
 }: LiveHubRedisOptions): LiveHub => {
 	let subscriber: Promise<LiveRedisClient> | undefined;
 	let resync = (): void => {};
-	const publishBreaker = sharedBreakerCreate({ now: now ?? Date.now });
+	const clock = now ?? Date.now;
+	const publishBreaker = sharedBreakerCreate({ now: clock });
+	const errorThrottled = sharedWarnThrottle({
+		intervalMs: liveWarnIntervalMs,
+		now: clock,
+	});
 
 	const subscriberConnect = async (): Promise<LiveRedisClient> => {
 		const connection: LiveRedisClient = redisClient.duplicate();
 		// node-redis exits the process on an unlistened error event.
 		connection.on("error", (err: unknown) => {
-			logger().error(
-				{ err },
-				"Redis live subscriber error; the connection reconnects and streams may miss updates meanwhile",
-			);
+			errorThrottled((unlogged) => {
+				logger().error(
+					{ err, unlogged: unlogged || undefined },
+					"Redis live subscriber error; the connection reconnects and streams may miss updates meanwhile",
+				);
+			});
 		});
 		try {
 			await sharedTimeLimit({
@@ -92,53 +101,56 @@ export const liveHubRedisCreate = ({
 		return subscriber;
 	};
 
-	return liveHubCreate({
-		close: async () => {
-			const connection =
-				subscriber === undefined
-					? undefined
-					: await sharedPromiseIgnoreFailure({
-							promise: subscriber,
-							reason:
-								"a failed connect was already thrown to every stream that asked for it, so close only skips it",
-						});
-			await connection?.close();
-		},
-		resyncListen: (listener) => {
-			resync = listener;
-		},
-		publish: async (channel, message) => {
-			await publishBreaker.run(() =>
-				sharedTimeLimit({
-					message: `Redis did not answer within ${liveCommandTimeoutMs} ms`,
-					ms: liveCommandTimeoutMs,
-					work: (signal) =>
-						redisClient
-							.withAbortSignal(signal)
-							.publish(`live:${channel}`, message),
-				}),
-			);
-		},
-		subscribe: async (channel, deliver) => {
-			const connection = await subscriberGet();
-			try {
-				await sharedTimeLimit({
-					message: `Redis did not answer within ${liveCommandTimeoutMs} ms`,
-					ms: liveCommandTimeoutMs,
-					work: () => connection.subscribe(`live:${channel}`, deliver),
-				});
-			} catch (err) {
-				// A late SUBSCRIBE would deliver twice once the next stream retries.
-				connection
-					.unsubscribe(`live:${channel}`, deliver)
-					.catch((unsubscribeErr: unknown) => {
-						logger().warn(
-							{ err: unsubscribeErr },
-							"Live hub could not undo a late subscribe; the next stream may deliver an update twice",
-						);
+	return liveHubCreate(
+		{
+			close: async () => {
+				const connection =
+					subscriber === undefined
+						? undefined
+						: await sharedPromiseIgnoreFailure({
+								promise: subscriber,
+								reason:
+									"a failed connect was already thrown to every stream that asked for it, so close only skips it",
+							});
+				await connection?.close();
+			},
+			resyncListen: (listener) => {
+				resync = listener;
+			},
+			publish: async (channel, message) => {
+				await publishBreaker.run(() =>
+					sharedTimeLimit({
+						message: `Redis did not answer within ${liveCommandTimeoutMs} ms`,
+						ms: liveCommandTimeoutMs,
+						work: (signal) =>
+							redisClient
+								.withAbortSignal(signal)
+								.publish(`live:${channel}`, message),
+					}),
+				);
+			},
+			subscribe: async (channel, deliver) => {
+				const connection = await subscriberGet();
+				try {
+					await sharedTimeLimit({
+						message: `Redis did not answer within ${liveCommandTimeoutMs} ms`,
+						ms: liveCommandTimeoutMs,
+						work: () => connection.subscribe(`live:${channel}`, deliver),
 					});
-				throw err;
-			}
+				} catch (err) {
+					// A late SUBSCRIBE would deliver twice once the next stream retries.
+					connection
+						.unsubscribe(`live:${channel}`, deliver)
+						.catch((unsubscribeErr: unknown) => {
+							logger().warn(
+								{ err: unsubscribeErr },
+								"Live hub could not undo a late subscribe; the next stream may deliver an update twice",
+							);
+						});
+					throw err;
+				}
+			},
 		},
-	});
+		{ now: clock },
+	);
 };
