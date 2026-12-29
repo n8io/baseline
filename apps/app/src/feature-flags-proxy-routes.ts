@@ -11,9 +11,9 @@ import {
 	httpRouterCreate,
 } from "@n8io/baseline-http";
 import { loggerCreate } from "@n8io/baseline-logger";
+import type { MiddlewareHandler } from "hono";
 
 import type { BrowserClient } from "./browser-clients.ts";
-import type { featureFlagsOpenSettingsGet } from "./feature-flags-open.ts";
 
 const logger = loggerCreate();
 
@@ -29,6 +29,7 @@ export const featureFlagsProxyRoutesCreate = ({
 	fetcher = null,
 	headers: pinned = {},
 	path,
+	rateLimit,
 	token,
 	upstream,
 }: {
@@ -40,6 +41,7 @@ export const featureFlagsProxyRoutesCreate = ({
 	// service reads the flags of. The open file that builds the proxy settings fills them.
 	headers?: Readonly<Record<string, string>>;
 	path: string;
+	rateLimit: MiddlewareHandler;
 	token?: string | null;
 	// The flag service's private address, such as `http://flags:8080`.
 	upstream: string;
@@ -60,7 +62,7 @@ export const featureFlagsProxyRoutesCreate = ({
 			headers: httpProblemHeaders,
 			status,
 		});
-	router.get("/*", async (c) => {
+	router.get("/*", rateLimit, async (c) => {
 		authnServerActorRequire(c);
 		if (encodedSeparator.test(new URL(c.req.url).pathname)) {
 			return problem(404, "NotFound");
@@ -127,10 +129,16 @@ export const featureFlagsProxyRoutesCreate = ({
 export const featureFlagsProxyRoutesGet = ({
 	proxy,
 	...settings
-}: ReturnType<typeof featureFlagsOpenSettingsGet>): BrowserClient => ({
+}: Omit<BrowserClient, "route"> & {
+	proxy: Omit<
+		Parameters<typeof featureFlagsProxyRoutesCreate>[0],
+		"rateLimit"
+	> | null;
+}): BrowserClient => ({
 	...settings,
 	route: proxy && {
 		path: proxy.path,
-		routerCreate: () => featureFlagsProxyRoutesCreate(proxy),
+		routerCreate: ({ api }) =>
+			featureFlagsProxyRoutesCreate({ ...proxy, rateLimit: api }),
 	},
 });
