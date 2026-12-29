@@ -28,7 +28,6 @@ describe("queueEventsPublisherMemoryCreate properties", () => {
 					for (const [n, event] of events.entries()) {
 						await publisher.publish({ ...event, data: { n } });
 					}
-					await publisher.committed();
 
 					for (const key of new Set(events.map((event) => event.key))) {
 						const expected = events

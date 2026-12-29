@@ -9,9 +9,9 @@ export type QueueTestPublished = { data: unknown; key: string; name: string };
 
 /**
  * The behaviour every `EventsPublisher` has: the queue's and its memory twin. `transactionRun`
- * hands `work` a publisher in a fresh transaction, commits once `work` resolves, calls
- * `committed()`, and resolves with what the transport now holds, oldest first. A throw from
- * `work` rolls the transaction back and rejects.
+ * hands `work` a publisher in a fresh transaction, commits once `work` resolves, and resolves
+ * with what the transport now holds, oldest first. A throw from `work` rolls the transaction
+ * back and rejects.
  */
 export const queueEventsPublisherContract = (
 	transactionRun: (

@@ -19,11 +19,6 @@ export type EventsPublisher<M> = {
 		data: M[K];
 		key: string;
 	}): Promise<void>;
-	/**
-	 * Call it once the transaction has committed; on a rollback, drop the publisher instead. A
-	 * transport that cannot write in the transaction sends what publish buffered here.
-	 */
-	committed(): Promise<void>;
 };
 
 /**
@@ -223,8 +218,6 @@ export const queueEventsCreate = (queue: Queue): Events => {
 			const subscriptions = new Map<string, string[]>();
 			const locked = new Set<string>();
 			return {
-				// The jobs are already in the transaction.
-				committed: async () => undefined,
 				publish: async ({ data, key, name }) => {
 					queueEventKeyAssert(name, key);
 					const names = await queueNamesOf({
@@ -278,7 +271,6 @@ export const queueEventsPublisherMemoryCreate = <
 ): EventsPublisher<M> => {
 	const published = options.published ?? [];
 	return {
-		committed: async () => undefined,
 		publish: async ({ data, key, name }) => {
 			queueEventKeyAssert(name, key);
 			published.push({ data, key, name });
