@@ -1,6 +1,6 @@
 // Maintainer script: part of baseline's own agent workflow, never rendered into a Project.
 // Waits on a pull request's checks and says what they are doing. A check that was cancelled (a job that
-// hit its time limit sends no event) counts as red; the first time it shows up, its run is re-run once.
+// hit its time limit sends no event) counts as red.
 // Usage: pnpm ci:watch <pull request number> [--repo owner/name] [--every <seconds>]
 // Needs GITHUB_TOKEN, or `gh auth token` to work. Exit code 0: all green, 1: red, 2: gave up waiting.
 import { execFileSync } from "node:child_process";
@@ -43,11 +43,6 @@ export const ciWatchStateRead = (checks: CiWatchCheck[]): CiWatchState => {
 		: "pending";
 };
 
-export const ciWatchCancelledNames = (checks: CiWatchCheck[]): string[] =>
-	checks
-		.filter((c) => c.status === "completed" && c.conclusion === "cancelled")
-		.map((c) => c.name);
-
 export const ciWatchLineWrite = (checks: CiWatchCheck[]): string => {
 	const count = (test: (c: CiWatchCheck) => boolean) =>
 		checks.filter(test).length;
@@ -64,25 +59,20 @@ export const ciWatchLineWrite = (checks: CiWatchCheck[]): string => {
 	].join(" ");
 };
 
-type CiWatchApi = (path: string, init?: RequestInit) => Promise<unknown>;
+type CiWatchApi = (path: string) => Promise<unknown>;
 
 const ciWatchApiCreate =
 	(token: string): CiWatchApi =>
-	async (path, init) => {
+	async (path) => {
 		const response = await fetch(new URL(path, "https://api.github.com"), {
-			...init,
 			headers: {
 				accept: "application/vnd.github+json",
 				authorization: `Bearer ${token}`,
 			},
 		});
 		if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
-		return response.status === 204 || response.status === 201
-			? undefined
-			: response.json();
+		return response.json();
 	};
-
-type CheckRun = CiWatchCheck & { details_url: string | null };
 
 // A pull request's head commit, read from GitHub's answer.
 const headShaRead = (pullRequest: unknown): string => {
@@ -99,8 +89,8 @@ const headShaRead = (pullRequest: unknown): string => {
 	throw new Error("The pull request answer has no head commit");
 };
 
-// A commit's check runs, read from GitHub's answer; each run carries the fields CheckRun names.
-const checkRunsRead = (commit: unknown): CheckRun[] => {
+// A commit's check runs, read from GitHub's answer; each run carries the fields CiWatchCheck names.
+const checkRunsRead = (commit: unknown): CiWatchCheck[] => {
 	if (
 		typeof commit === "object" &&
 		commit !== null &&
@@ -124,7 +114,6 @@ export const ciWatch = async ({
 	repo: string;
 	write: (line: string) => void;
 }): Promise<0 | 1 | 2> => {
-	const rerun = new Set<string>();
 	// The waits start at 10 s and double up to `every`; an hour is the limit.
 	const result = await retryUntil<0 | 1>({
 		attempt: async () => {
@@ -133,26 +122,9 @@ export const ciWatch = async ({
 				await api(`/repos/${repo}/commits/${sha}/check-runs?per_page=100`),
 			);
 			write(ciWatchLineWrite(checks));
-			let reran = false;
-			for (const check of checks) {
-				const run = /\/actions\/runs\/(\d+)/.exec(check.details_url ?? "")?.[1];
-				if (
-					check.status === "completed" &&
-					check.conclusion === "cancelled" &&
-					run &&
-					!rerun.has(run)
-				) {
-					rerun.add(run);
-					reran = true;
-					write(`re-running run ${run} once: ${check.name} was cancelled`);
-					await api(`/repos/${repo}/actions/runs/${run}/rerun-failed-jobs`, {
-						method: "POST",
-					});
-				}
-			}
 			const state = ciWatchStateRead(checks);
-			if (!reran && state === "green") return { done: true, value: 0 };
-			if (!reran && state === "red") return { done: true, value: 1 };
+			if (state === "green") return { done: true, value: 0 };
+			if (state === "red") return { done: true, value: 1 };
 			return { done: false };
 		},
 		baseMs: Math.min(10_000, every * 1000),

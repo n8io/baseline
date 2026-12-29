@@ -51,7 +51,7 @@ describe("nightly audits", () => {
 	it("finds the scheduled workflows, bar the audit's own", () => {
 		const found = auditWorkflowsList();
 
-		expect(found).toContain("quality-nightly.yml");
+		expect(found).toContain("mutation-nightly.yml");
 		expect(found).not.toContain("audit-nightly.yml");
 	});
 

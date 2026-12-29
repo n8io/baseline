@@ -50,30 +50,17 @@ describe("ci-watch", () => {
 		).toBe("red: 1 passed, 1 running, 1 failed [c (cancelled)]");
 	});
 
-	it("re-runs a cancelled run once, then reports red if it is cancelled again", async () => {
-		const calls: string[] = [];
-		const cancelled = {
-			conclusion: "cancelled",
-			details_url: "https://github.com/o/r/actions/runs/77/job/1",
-			name: "integration",
-			status: "completed",
-		};
-		const lines: string[] = [];
+	it("exits red for a cancelled check", async () => {
 		const code = await ciWatch({
-			api: async (path, init) => {
-				calls.push(`${init?.method ?? "GET"} ${path}`);
-				if (path.includes("/pulls/")) return { head: { sha: "abc" } };
-				return { check_runs: [cancelled] };
-			},
+			api: async (path) =>
+				path.includes("/pulls/")
+					? { head: { sha: "abc" } }
+					: { check_runs: [check("integration", "completed", "cancelled")] },
 			every: 0,
 			pull: 5,
 			repo: "o/r",
-			write: (line) => lines.push(line),
+			write: () => {},
 		});
 		expect(code).toBe(1);
-		expect(calls.filter((c) => c.startsWith("POST"))).toEqual([
-			"POST /repos/o/r/actions/runs/77/rerun-failed-jobs",
-		]);
-		expect(lines.some((l) => l.includes("re-running run 77 once"))).toBe(true);
 	});
 });

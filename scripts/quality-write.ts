@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { qualityMeasure } from "./quality-measure.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const { counts } = await qualityMeasure(root);
+const counts = await qualityMeasure(root);
 writeFileSync(
 	new URL("../quality-ratchet.json", import.meta.url),
 	`${JSON.stringify(

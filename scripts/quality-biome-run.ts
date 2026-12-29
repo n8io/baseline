@@ -7,8 +7,6 @@ import { qualityScope } from "./quality-scope.ts";
 // repo has lint errors; the report is still on stdout, so a failed run is read the same way.
 export type QualityDiagnostic = {
 	category: string;
-	message: string;
-	path: string;
 	scope: string;
 };
 
@@ -16,7 +14,6 @@ type BiomeReport = {
 	diagnostics: {
 		category: string;
 		location?: { path?: string };
-		message: string;
 		severity: string;
 	}[];
 };
@@ -45,8 +42,6 @@ export const qualityBiomeRun = async (
 		.filter((d) => d.severity === "warning")
 		.map((d) => ({
 			category: d.category,
-			message: d.message,
-			path: d.location?.path ?? "",
 			scope: qualityScope(d.location?.path ?? ""),
 		}));
 };
