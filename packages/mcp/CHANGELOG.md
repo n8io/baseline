@@ -1,5 +1,29 @@
 # @n8io/baseline-mcp
 
+## 3.0.0
+
+### Major Changes
+
+- 32db5c2: **Breaking:** MCP auth rules now refuse an `http:` resource or issuer URL unless its host is loopback (`localhost`, a `.localhost` name, `127.0.0.0/8` or `::1`). Before this, plain http was accepted for any host. A Project whose `APP_URL` is http on a non-loopback host now fails to boot. Change `APP_URL`, and any http issuer URL, to https, or use a loopback host for local http.
+- c058475: `mcpToolsCreate` now throws a `TypeError` when a path parameter, a query parameter and a body field share a name, because one of the values would never be sent: a path and a query parameter with the same name, or a query parameter named `body` beside a whole body. Before, these collapsed into one property. The MCP also exposes an `options` operation as a read tool, as the CLI does. A body is offered only for `patch`, `post`, `put` and `query`, since the other methods send their arguments in the query, and a body that is not JSON cannot be sent as JSON, so the tool offers none. A Project whose OpenAPI document has a shared name must rename one of them.
+- 4361267: The CLI, the MCP and the Template now read an OpenAPI document with one reader, `sharedOpenapiOperationsRead`, `sharedOpenapiInputRead` and `sharedOpenapiRefFollow` in `@n8io/baseline-shared`, so they agree on an operation's parameters and body media. An operation's parameter replaces the path item's one with the same `in` and name, and the body's type is its JSON one, else its first.
+
+  `McpTool.operation` now also carries `bodyMedia`, `bodyWhole` and `query`, so a tool call no longer reads the document again. Code that builds an `McpTool` adds the three fields. The Template drops `src/mcp-open-operation.ts`, and `mcpOpenCallRun` no longer takes `document`.
+
+  The CLI now throws on a `$ref` that points outside the document, at nothing or in a cycle, where it used to read an empty schema, and no longer stops after 20 hops.
+
+### Patch Changes
+
+- f76b921: The tools read the rule for which methods send a body from `@n8io/baseline-shared`, so they match the CLI. Their inputs do not change.
+- 6cb1430: `mcpToolsCreate` no longer puts header or cookie parameters, such as `If-Match`, in a tool's input: a call sent them in the body or query, never as a header. It also lists each `required` name once, and no longer reports a clash for a parameter named like a built-in object key, such as `toString`.
+- Updated dependencies [8aa967e]
+- Updated dependencies [c7a9029]
+- Updated dependencies [32db5c2]
+- Updated dependencies [f76b921]
+- Updated dependencies [4361267]
+  - @n8io/baseline-shared@1.3.0
+  - @n8io/baseline-telemetry@2.2.2
+
 ## 2.1.0
 
 ### Minor Changes

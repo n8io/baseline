@@ -1,5 +1,21 @@
 # @n8io/baseline-authn-server
 
+## 2.2.2
+
+### Patch Changes
+
+- 98937eb: A link from another site, such as webmail or chat, now refreshes a lapsed sign-in instead of sending the person through sign-in again. Every other cross-site and same-site request to `/auth/refresh` is still refused.
+- c7a9029: Sign-in with a `returnTo` too long for its cookie now works and lands on `/`, instead of failing after the provider.
+- dad3fa9: A token that makes a sign-in cookie larger than the 4,096 bytes a browser keeps now shows the sign-in failed page (401 or sign-in on refresh) and logs one warn, instead of redirecting back to sign-in forever.
+- Updated dependencies [8aa967e]
+- Updated dependencies [6ddc72b]
+- Updated dependencies [c7a9029]
+- Updated dependencies [32db5c2]
+- Updated dependencies [f76b921]
+- Updated dependencies [4361267]
+  - @n8io/baseline-shared@1.3.0
+  - @n8io/baseline-logger@6.1.0
+
 ## 2.2.1
 
 ### Patch Changes

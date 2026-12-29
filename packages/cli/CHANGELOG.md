@@ -1,5 +1,29 @@
 # @n8io/baseline-cli
 
+## 2.0.0
+
+### Major Changes
+
+- ec53348: `cliCreate` now throws a `TypeError` when two fields store under one attribute, such as `address1` and `address_1`, which both store under `address1`. Before, one value silently overwrote the other, and the request carried the survivor under both field names. It also throws on a field whose flag Commander cannot read as one: a name with a space, comma or pipe (Commander read `token x` as `--token`, which could pass a value to the global `--token`), or with a dash that leads, doubles or ends the name. A Project whose OpenAPI document has such a pair, or a field with such a name, must rename it, and then regenerate the SDK.
+- 11f2336: `cliCreate` now throws a `TypeError` at once on a field whose flag starts with `no-` (such as `noCache`). Such a field was silently never sent, because the CLI reads `--no-cache` as the negation of `cache`. A Project whose OpenAPI document has one must rename the field, for example to `cacheDisabled`, and then regenerate the SDK. Tags are now matched as text, not as a pattern, and an empty number flag (`--limit ""`) exits 1 instead of sending `0`.
+- 48d3dd8: The CLI's global options `--env`, `--url` and `--token` must come before the command: `acme --env production foo get --id 1`, and `acme --env production login --client-id ci`. Commander used to read them anywhere on the line, so a `--url=` after a field's flag set the base URL, and the bearer token went with it, to another host. After the command they are now unknown options and exit 1. Move any script that puts them after the command.
+- f76b921: A GET, HEAD, OPTIONS or DELETE operation gets no `--data` and no body flags, even when its document gives it a JSON `requestBody`, so the CLI offers what the MCP offers for the same operation. Its arguments go in the query. A script that sent a body with one of those methods must send the fields as query flags the document declares, or call the API directly.
+- 4361267: The CLI, the MCP and the Template now read an OpenAPI document with one reader, `sharedOpenapiOperationsRead`, `sharedOpenapiInputRead` and `sharedOpenapiRefFollow` in `@n8io/baseline-shared`, so they agree on an operation's parameters and body media. An operation's parameter replaces the path item's one with the same `in` and name, and the body's type is its JSON one, else its first.
+
+  `McpTool.operation` now also carries `bodyMedia`, `bodyWhole` and `query`, so a tool call no longer reads the document again. Code that builds an `McpTool` adds the three fields. The Template drops `src/mcp-open-operation.ts`, and `mcpOpenCallRun` no longer takes `document`.
+
+  The CLI now throws on a `$ref` that points outside the document, at nothing or in a cycle, where it used to read an empty schema, and no longer stops after 20 hops.
+
+### Patch Changes
+
+- 32db5c2: The login URL rule now also accepts `http://` to a `.localhost` name, because `cliLoginRun` uses the shared loopback check.
+- bbc5749: Read `login`'s client secret from stdin in a file of its own. Nothing changes for a CLI's users.
+- Updated dependencies [8aa967e]
+- Updated dependencies [32db5c2]
+- Updated dependencies [f76b921]
+- Updated dependencies [4361267]
+  - @n8io/baseline-shared@1.3.0
+
 ## 1.6.1
 
 ### Patch Changes

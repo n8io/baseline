@@ -1,5 +1,16 @@
 # @n8io/baseline-feature-flags
 
+## 4.0.4
+
+### Patch Changes
+
+- 0773ab7: A server flag with a wrong type, a value outside `values` or a failing schema is reported once, not on every read. It is reported again after it reads well or fails for another of those three reasons.
+- Updated dependencies [8aa967e]
+- Updated dependencies [32db5c2]
+- Updated dependencies [f76b921]
+- Updated dependencies [4361267]
+  - @n8io/baseline-shared@1.3.0
+
 ## 4.0.3
 
 ### Patch Changes

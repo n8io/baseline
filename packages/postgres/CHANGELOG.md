@@ -1,5 +1,23 @@
 # @n8io/baseline-postgres
 
+## 10.0.0
+
+### Major Changes
+
+- d976e19: Breaking: `PostgresDatabase` has no `transaction`, in its type or at runtime. Open a transaction with `postgresTransactionRun` and build the database from the client it hands your work: `postgresDatabaseCreate(pgClient)`.
+
+### Patch Changes
+
+- b2361b2: `postgresTransactionRun` now rejects when Postgres answers COMMIT with ROLLBACK (`work` caught a failed query and returned ok), instead of returning ok with nothing written.
+- Updated dependencies [8aa967e]
+- Updated dependencies [6ddc72b]
+- Updated dependencies [c7a9029]
+- Updated dependencies [32db5c2]
+- Updated dependencies [f76b921]
+- Updated dependencies [4361267]
+  - @n8io/baseline-shared@1.3.0
+  - @n8io/baseline-logger@6.1.0
+
 ## 9.3.0
 
 ### Minor Changes
