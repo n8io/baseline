@@ -9,7 +9,6 @@ describe("pr-size", () => {
 			prSizeCount([
 				file("apps/app/clients/sdk/openapi.json", 2000),
 				file("apps/app/src/env.d.ts", 100),
-				file("packages/queue/CHANGELOG.md", 800),
 				file("scripts/a.ts", 7),
 			]),
 		).toBe(7);

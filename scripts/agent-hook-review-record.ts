@@ -4,8 +4,5 @@ import { resolve } from "node:path";
 import { agentHookReviewRecordMain } from "../apps/app/scripts/agent-hook-review-record.ts";
 
 if (import.meta.main) {
-	agentHookReviewRecordMain(
-		resolve(import.meta.dirname, ".."),
-		process.argv.slice(2),
-	);
+	agentHookReviewRecordMain(resolve(import.meta.dirname, ".."));
 }

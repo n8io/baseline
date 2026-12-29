@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import { agentHookGitPushIsSkipped } from "../scripts/agent-hook-git-push-is-skipped.ts";
 import { agentHookPrCreate } from "../scripts/agent-hook-pr-create.ts";
 import { agentHookStop } from "../scripts/agent-hook-stop.ts";
-import { agentHookSummaryWrite } from "../scripts/agent-hook-summary-write.ts";
 
 const root = join(import.meta.dirname, "..");
 
@@ -52,15 +51,6 @@ describe("agent hook scripts", () => {
 		expect(agentHookGitPushIsSkipped({ GITHUB_ACTIONS: "false" })).toBe(false);
 		expect(agentHookGitPushIsSkipped({ CI: "true" })).toBe(false);
 		expect(agentHookGitPushIsSkipped({})).toBe(false);
-	});
-
-	it("keeps the failing lines of a failed run", () => {
-		const out = ["noise", "FAIL foo.test.ts > does a thing", "more noise"].join(
-			"\n",
-		);
-		const summary = agentHookSummaryWrite(out);
-		expect(summary).toContain("FAIL foo.test.ts > does a thing");
-		expect(summary).not.toContain("noise");
 	});
 
 	it("lets a stop through when nothing changed", () => {

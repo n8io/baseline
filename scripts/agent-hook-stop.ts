@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { agentHookInputRead } from "../apps/app/scripts/agent-hook-input-read.ts";
 import { agentHookStopIsChanged } from "../apps/app/scripts/agent-hook-stop-is-changed.ts";
-import { agentHookSummaryWrite } from "./agent-hook-summary-write.ts";
+import { agentHookSummaryWrite } from "../apps/app/scripts/agent-hook-summary-write.ts";
 
 export type AgentHookStopRun = (command: { args: string[]; cwd: string }) => {
 	status: number | null;
