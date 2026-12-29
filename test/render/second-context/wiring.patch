@@ -34,7 +34,7 @@ index 5e27579..2241159 100644
  	updatedAt: row.updatedAt,
 @@ -65,6 +66,14 @@ const invoiceLineSortColumns: Record<
  export const invoiceLineRepositoryPostgresCreate = (
- 	db: InvoiceLineDatabase,
+ 	db: PostgresDatabase,
  ): InvoiceLineRepository => ({
 +	customerClear: async (customerId) => {
 +		const cleared = await db
