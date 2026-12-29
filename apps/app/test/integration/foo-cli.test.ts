@@ -26,7 +26,7 @@ const cli = async (args: string[]) => {
 	try {
 		const { stderr, stdout } = await promisify(execFile)(
 			"node",
-			["clients/cli/cli.ts", ...args, "--url", server.url],
+			["clients/cli/cli.ts", "--url", server.url, ...args],
 			{ env: cliEnv },
 		);
 		return { code: 0, stderr, stdout };
