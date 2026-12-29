@@ -11,18 +11,8 @@ import {
 } from "./quality-biome-run.ts";
 import { qualityComplexityCategory } from "./quality-complexity-category.ts";
 import { qualityDuplicationNone } from "./quality-duplication-none.ts";
-import {
-	type QualityClone,
-	qualityDuplicationRun,
-} from "./quality-duplication-run.ts";
+import { qualityDuplicationRun } from "./quality-duplication-run.ts";
 import type { QualityMetrics } from "./quality-metrics.ts";
-
-export type QualityMeasure = {
-	clones: QualityClone[];
-	counts: Record<string, QualityMetrics>;
-	diagnostics: QualityDiagnostic[];
-	duplicationPercent: Record<string, number>;
-};
 
 const scopesRead = (root: string): string[] => [
 	...readdirSync(join(root, "packages")).map((dir) => `packages/${dir}`),
@@ -45,7 +35,9 @@ const countsOf = (
 	).length,
 });
 
-export const qualityMeasure = async (root: string): Promise<QualityMeasure> => {
+export const qualityMeasure = async (
+	root: string,
+): Promise<{ counts: Record<string, QualityMetrics> }> => {
 	const scopes = scopesRead(root);
 	const [diagnostics, duplications] = await Promise.all([
 		qualityBiomeRun(root),
@@ -58,7 +50,6 @@ export const qualityMeasure = async (root: string): Promise<QualityMeasure> => {
 		),
 	]);
 	return {
-		clones: duplications.flatMap((d) => d.clones),
 		counts: Object.fromEntries(
 			scopes.map((scope, index) => [
 				scope,
@@ -66,13 +57,6 @@ export const qualityMeasure = async (root: string): Promise<QualityMeasure> => {
 					...countsOf(diagnostics.filter((d) => d.scope === scope)),
 					duplicatedLines: duplications[index]?.duplicatedLines ?? 0,
 				},
-			]),
-		),
-		diagnostics,
-		duplicationPercent: Object.fromEntries(
-			scopes.map((scope, index) => [
-				scope,
-				duplications[index]?.percentage ?? 0,
 			]),
 		),
 	};

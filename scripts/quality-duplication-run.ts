@@ -5,20 +5,10 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { qualityDuplicationNone } from "./quality-duplication-none.ts";
 
-export type QualityClone = { lines: number; one: string; other: string };
-
-export type QualityDuplication = {
-	clones: QualityClone[];
-	duplicatedLines: number;
-	percentage: number;
-};
+export type QualityDuplication = { duplicatedLines: number };
 
 type JscpdReport = {
-	duplicates: {
-		firstFile: { end: number; name: string; start: number };
-		secondFile: { name: string };
-	}[];
-	statistics: { total: { duplicatedLines: number; percentage: number } };
+	statistics: { total: { duplicatedLines: number } };
 };
 
 const ignored = [
@@ -29,7 +19,7 @@ const ignored = [
 	"**/generated/**",
 ].join(",");
 
-// jscpd over one scope's TypeScript (it names files relative to the scope). Generated code and dependencies are the only exclusions.
+// jscpd over one scope's TypeScript. Generated code and dependencies are the only exclusions.
 export const qualityDuplicationRun = async ({
 	root,
 	scope,
@@ -61,15 +51,7 @@ export const qualityDuplicationRun = async ({
 		const report: JscpdReport = JSON.parse(
 			await readFile(join(out, file), "utf8"),
 		);
-		return {
-			clones: report.duplicates.map((d) => ({
-				lines: d.firstFile.end - d.firstFile.start + 1,
-				one: `${scope}/${d.firstFile.name}`,
-				other: `${scope}/${d.secondFile.name}`,
-			})),
-			duplicatedLines: report.statistics.total.duplicatedLines,
-			percentage: report.statistics.total.percentage,
-		};
+		return { duplicatedLines: report.statistics.total.duplicatedLines };
 	} finally {
 		await rm(out, { force: true, recursive: true });
 	}
