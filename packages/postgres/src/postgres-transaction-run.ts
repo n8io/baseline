@@ -82,7 +82,7 @@ export const postgresTransactionRun = async <T, E>({
 			open = false;
 		}
 		// pg names the command Postgres ran, which `PostgresClient` leaves out of its type.
-		const ended: { command?: string } = await pgClient.query(
+		const ended: { command?: string; rows: unknown[] } = await pgClient.query(
 			result.ok ? "COMMIT" : "ROLLBACK",
 		);
 		if (result.ok && ended.command === "ROLLBACK") {
