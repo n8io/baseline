@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { httpQueryGetInputCreate } from "./http-query-get-input.ts";
+import {
+	httpQueryGetInputCreate,
+	httpQueryGetInputUnreadableName,
+} from "./http-query-get-input.ts";
 
 const FooListBody = z.strictObject({
 	archived: z.boolean().default(false),
@@ -170,5 +173,19 @@ describe("httpQueryGetInputCreate", () => {
 		).toStrictEqual({
 			a: "1",
 		});
+	});
+});
+
+describe("httpQueryGetInputUnreadableName", () => {
+	it.each([
+		["a date", z.date()],
+		[
+			"a discriminated union",
+			z.discriminatedUnion("kind", [z.object({ kind: z.literal("a") })]),
+		],
+	])("names a field that is text or %s", (_, other) => {
+		const schema = z.strictObject({ filter: z.union([z.string(), other]) });
+
+		expect(httpQueryGetInputUnreadableName(schema)).toBe("filter");
 	});
 });
