@@ -11,6 +11,16 @@ const url = cliTestUrl;
 const cli = cliTestRunCreate();
 
 describe("cliCreate", () => {
+	it("names cliCreate: document in the error for a dangling $ref", () => {
+		expect(() =>
+			cliCreate({
+				document: { paths: { "/api/v1/foos": { $ref: "#/nope" } } },
+				name: "acme-app",
+				operations: {},
+			}),
+		).toThrow(/^cliCreate: document/);
+	});
+
 	it("calls fooCreate with the body from its flags and prints the JSON", async () => {
 		const { code, stdout } = await cli.run(
 			["foo", "create", "--name", "x", "--size", "3", "--tags", "a", "b"],
