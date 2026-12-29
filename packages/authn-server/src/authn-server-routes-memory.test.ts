@@ -447,6 +447,7 @@ describe("/auth/refresh", () => {
 		["a cross-site object", "cross-site", "navigate", "object", "GET"],
 		["a cross-site fetch", "cross-site", "cors", "empty", "GET"],
 		["a cross-site image", "cross-site", "no-cors", "image", "GET"],
+		["a cross-site non-navigation", "cross-site", "cors", "document", "GET"],
 		["a cross-site HEAD", "cross-site", "navigate", "document", "HEAD"],
 		["a same-site navigation", "same-site", "navigate", "document", "GET"],
 	])(
