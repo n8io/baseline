@@ -5,6 +5,7 @@ import {
 	sharedOpenapiOperationsRead,
 	sharedOpenapiRefFollow,
 } from "@n8io/baseline-shared";
+import { cliAttributeOf } from "./cli-attribute-of.ts";
 import { cliKebab } from "./cli-kebab.ts";
 
 /** The parts of an OpenAPI document the CLI reads. */
@@ -285,6 +286,16 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 			if (clash !== undefined) {
 				throw new TypeError(
 					`cliCreate: document ${operationId} has two fields that are both --${clash}, or one that the CLI keeps for itself (--data, --env, --help, --token, --url); rename one`,
+				);
+			}
+			const attributes = fields.map(cliAttributeOf);
+			const shared = attributes.findIndex(
+				(attribute, index) => attributes.indexOf(attribute) !== index,
+			);
+			if (shared !== -1) {
+				const first = attributes.indexOf(attributes[shared] ?? "");
+				throw new TypeError(
+					`cliCreate: document ${operationId} has --${flags[first]} and --${flags[shared]}, which both store under ${attributes[shared]}; rename one`,
 				);
 			}
 			const negation = flags.find((flag) => flag.startsWith("no-"));

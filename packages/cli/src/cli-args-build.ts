@@ -1,12 +1,9 @@
 import { readFile } from "node:fs/promises";
+import { cliAttributeOf } from "./cli-attribute-of.ts";
 import type { CliCommand, CliField } from "./cli-commands-read.ts";
 import { cliRecordOf } from "./cli-record.ts";
 
 type Options = Record<string, unknown>;
-
-// The key commander stores a flag's value under: `--customer-id` is `customerId`.
-const attributeOf = (field: CliField): string =>
-	field.flag.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 
 // `--data @file.json` reads the file; `--data '<json>'` parses the text.
 const dataRead = async (data: unknown): Promise<unknown> => {
@@ -29,9 +26,9 @@ export const cliArgsBuildHeaders = ({
 		command.fields
 			.filter(
 				(field) =>
-					field.in === "header" && options[attributeOf(field)] !== undefined,
+					field.in === "header" && options[cliAttributeOf(field)] !== undefined,
 			)
-			.map((field) => [field.name, String(options[attributeOf(field)])]),
+			.map((field) => [field.name, String(options[cliAttributeOf(field)])]),
 	);
 
 export const cliArgsBuild = async ({
@@ -46,9 +43,9 @@ export const cliArgsBuild = async ({
 			command.fields
 				.filter(
 					(field) =>
-						field.in === where && options[attributeOf(field)] !== undefined,
+						field.in === where && options[cliAttributeOf(field)] !== undefined,
 				)
-				.map((field) => [field.name, options[attributeOf(field)]]),
+				.map((field) => [field.name, options[cliAttributeOf(field)]]),
 		);
 	const fromData = await dataRead(options["data"]);
 	const bodyFields = picked("body");
