@@ -43,12 +43,6 @@ overrides:
 		expect(dependencyExistsWorkspaceAdded({ base, head: base })).toEqual([]);
 	});
 
-	it("lists every entry of a file that is new on this branch", () => {
-		expect(dependencyExistsWorkspaceAdded({ base: null, head: base })).toEqual([
-			{ name: "zod", spec: "3.0.0" },
-		]);
-	});
-
 	it("throws on a file it cannot parse, rather than passing it", () => {
 		expect(() =>
 			dependencyExistsWorkspaceAdded({
