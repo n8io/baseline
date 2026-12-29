@@ -249,11 +249,7 @@ const fieldPlace = (path: string, field: CliField): number =>
 const textRead = (value: unknown): string =>
 	typeof value === "string" ? value : "";
 
-/**
- * One command per operation: `<tag> <rest of operationId>` in kebab-case, so `fooCreate` under the
- * tag `foo` is `foo create`. Throws on an operation the CLI cannot name or give flags to.
- */
-// The flags of one operation's fields: refused when two share a flag or a reserved one, when Commander cannot read one as a single flag, when two store under one attribute, or when one is a `no-` flag.
+// Refuses a field flag the CLI cannot register, or two fields that clash.
 const fieldFlagsCheck = ({
 	fields,
 	operationId,
@@ -295,6 +291,10 @@ const fieldFlagsCheck = ({
 	}
 };
 
+/**
+ * One command per operation: `<tag> <rest of operationId>` in kebab-case, so `fooCreate` under the
+ * tag `foo` is `foo create`. Throws on an operation the CLI cannot name or give flags to.
+ */
 export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 	sharedOpenapiOperationsRead({ caller: "cliCreate: document", document }).map(
 		({ method, operation, path, pathItem }): CliCommand => {
