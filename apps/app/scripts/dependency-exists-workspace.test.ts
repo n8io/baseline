@@ -76,6 +76,39 @@ overrides:
 		).toThrow(TypeError);
 	});
 
+	it("names the child package in an override scoped to a parent", () => {
+		const head = `${base}overrides:
+  "@scope/parent>bar": "github:evil/bar"
+  "foo@1>baz": "github:evil/baz"
+`;
+
+		expect(dependencyExistsWorkspaceAdded({ base, head })).toEqual([
+			{ name: "bar", spec: "github:evil/bar" },
+			{ name: "baz", spec: "github:evil/baz" },
+		]);
+	});
+
+	it("refuses a change to packageExtensions or configDependencies, which the guard does not read", () => {
+		expect(() =>
+			dependencyExistsWorkspaceAdded({
+				base,
+				head: `${base}packageExtensions:
+  express:
+    dependencies:
+      typo: "1.0.0"
+`,
+			}),
+		).toThrow(TypeError);
+		expect(() =>
+			dependencyExistsWorkspaceAdded({
+				base,
+				head: `${base}configDependencies:
+  tool: "1.0.0"
+`,
+			}),
+		).toThrow(TypeError);
+	});
+
 	it("lists nothing for a file that is unchanged", () => {
 		expect(dependencyExistsWorkspaceAdded({ base, head: base })).toEqual([]);
 	});
