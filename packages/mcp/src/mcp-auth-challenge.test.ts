@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { mcpAuthChallenge } from "./mcp-auth-challenge.ts";
 
 const rules = {
-	audience: "https://app.localhost/mcp",
+	audience: "http://app.localhost/mcp",
 	authorizationServers: ["https://issuer.example"],
-	resource: "https://app.localhost/mcp",
+	resource: "http://app.localhost/mcp",
 	scopes: [],
 };
 const metadata =
-	'resource_metadata="https://app.localhost/.well-known/oauth-protected-resource/mcp"';
+	'resource_metadata="http://app.localhost/.well-known/oauth-protected-resource/mcp"';
 
 describe("mcpAuthChallenge", () => {
 	it("holds only the metadata when nothing else is asked", () => {

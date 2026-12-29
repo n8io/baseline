@@ -3,9 +3,9 @@ import type { McpAuthRules } from "./index.ts";
 import { mcpAuthMetadataCreate, mcpAuthMetadataPath } from "./index.ts";
 
 const rules: McpAuthRules = {
-	audience: "https://app.localhost/mcp",
+	audience: "http://app.localhost/mcp",
 	authorizationServers: ["https://issuer.example"],
-	resource: "https://app.localhost/mcp",
+	resource: "http://app.localhost/mcp",
 	scopes: ["foo:read"],
 };
 
@@ -20,7 +20,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(mcpAuthMetadataCreate(rules)).toStrictEqual({
 			authorization_servers: ["https://issuer.example"],
 			bearer_methods_supported: ["header"],
-			resource: "https://app.localhost/mcp",
+			resource: "http://app.localhost/mcp",
 			scopes_supported: ["foo:read"],
 		});
 	});
@@ -31,7 +31,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		).toStrictEqual({
 			authorization_servers: ["https://issuer.example"],
 			bearer_methods_supported: ["header"],
-			resource: "https://app.localhost/mcp",
+			resource: "http://app.localhost/mcp",
 			resource_name: "Classroom",
 			scopes_supported: ["foo:read"],
 		});
@@ -39,7 +39,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 
 	it("has no suffix for a resource at the root", () => {
 		expect(
-			mcpAuthMetadataPath({ ...rules, resource: "https://app.localhost/" }),
+			mcpAuthMetadataPath({ ...rules, resource: "http://app.localhost/" }),
 		).toBe("/.well-known/oauth-protected-resource");
 	});
 
@@ -53,7 +53,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(() =>
 			mcpAuthMetadataCreate({
 				...rules,
-				resource: "https://app.localhost/mcp?a=1",
+				resource: "http://app.localhost/mcp?a=1",
 			}),
 		).toThrow("resource must have no query or fragment");
 	});
@@ -68,7 +68,7 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(
 			mcpAuthMetadataPath({
 				...rules,
-				resource: "https://app.localhost/a/b/mcp",
+				resource: "http://app.localhost/a/b/mcp",
 			}),
 		).toBe("/.well-known/oauth-protected-resource/a/b/mcp");
 	});
@@ -91,10 +91,10 @@ describe("mcpAuthMetadataCreate and mcpAuthMetadataPath", () => {
 		expect(() =>
 			mcpAuthMetadataCreate({
 				...rules,
-				resource: "https://app.localhost/mcp#x",
+				resource: "http://app.localhost/mcp#x",
 			}),
 		).toThrow(
-			'mcpAuthMetadataCreate: resource must have no query or fragment, found "https://app.localhost/mcp#x"',
+			'mcpAuthMetadataCreate: resource must have no query or fragment, found "http://app.localhost/mcp#x"',
 		);
 	});
 
