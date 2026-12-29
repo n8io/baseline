@@ -253,6 +253,48 @@ const textRead = (value: unknown): string =>
  * One command per operation: `<tag> <rest of operationId>` in kebab-case, so `fooCreate` under the
  * tag `foo` is `foo create`. Throws on an operation the CLI cannot name or give flags to.
  */
+// The flags of one operation's fields: refused when two share a flag or a reserved one, when Commander cannot read one as a single flag, when two store under one attribute, or when one is a `no-` flag.
+const fieldFlagsCheck = ({
+	fields,
+	operationId,
+}: {
+	fields: readonly CliField[];
+	operationId: string;
+}): void => {
+	const flags = fields.map((field) => field.flag);
+	const clash = flags.find(
+		(flag, index) => reservedFlags.has(flag) || flags.indexOf(flag) !== index,
+	);
+	if (clash !== undefined) {
+		throw new TypeError(
+			`cliCreate: document ${operationId} has two fields that are both --${clash}, or one that the CLI keeps for itself (--data, --env, --help, --token, --url); rename one`,
+		);
+	}
+	// Commander splits a flag on spaces, commas and pipes, and cannot read a dash that leads, doubles or ends the name.
+	const unreadable = flags.find((flag) => /[\s,|]|^-|--|-$/.test(flag));
+	if (unreadable !== undefined) {
+		throw new TypeError(
+			`cliCreate: document ${operationId} has a field whose flag --${unreadable} is not one the CLI can read as a single flag (no spaces, commas or pipes, no leading, doubled or trailing dash); rename it`,
+		);
+	}
+	const attributes = fields.map(cliAttributeOf);
+	const shared = attributes.findIndex(
+		(attribute, index) => attributes.indexOf(attribute) !== index,
+	);
+	if (shared !== -1) {
+		const first = attributes.indexOf(attributes[shared] ?? "");
+		throw new TypeError(
+			`cliCreate: document ${operationId} has --${flags[first]} and --${flags[shared]}, which both store under ${attributes[shared]}; rename one`,
+		);
+	}
+	const negation = flags.find((flag) => flag.startsWith("no-"));
+	if (negation !== undefined) {
+		throw new TypeError(
+			`cliCreate: document ${operationId} has a field that is --${negation}, but the CLI keeps --no- flags to turn a boolean off; rename it`,
+		);
+	}
+};
+
 export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 	sharedOpenapiOperationsRead({ caller: "cliCreate: document", document }).map(
 		({ method, operation, path, pathItem }): CliCommand => {
@@ -278,39 +320,7 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 				);
 			}
 			const fields = fieldsRead({ document, operation, path, pathItem });
-			const flags = fields.map((field) => field.flag);
-			const clash = flags.find(
-				(flag, index) =>
-					reservedFlags.has(flag) || flags.indexOf(flag) !== index,
-			);
-			if (clash !== undefined) {
-				throw new TypeError(
-					`cliCreate: document ${operationId} has two fields that are both --${clash}, or one that the CLI keeps for itself (--data, --env, --help, --token, --url); rename one`,
-				);
-			}
-			// Commander splits a flag on spaces, commas and pipes, and cannot read a dash that leads, doubles or ends the name.
-			const unreadable = flags.find((flag) => /[\s,|]|^-|--|-$/.test(flag));
-			if (unreadable !== undefined) {
-				throw new TypeError(
-					`cliCreate: document ${operationId} has a field whose flag --${unreadable} is not one the CLI can read as a single flag (no spaces, commas or pipes, no leading, doubled or trailing dash); rename it`,
-				);
-			}
-			const attributes = fields.map(cliAttributeOf);
-			const shared = attributes.findIndex(
-				(attribute, index) => attributes.indexOf(attribute) !== index,
-			);
-			if (shared !== -1) {
-				const first = attributes.indexOf(attributes[shared] ?? "");
-				throw new TypeError(
-					`cliCreate: document ${operationId} has --${flags[first]} and --${flags[shared]}, which both store under ${attributes[shared]}; rename one`,
-				);
-			}
-			const negation = flags.find((flag) => flag.startsWith("no-"));
-			if (negation !== undefined) {
-				throw new TypeError(
-					`cliCreate: document ${operationId} has a field that is --${negation}, but the CLI keeps --no- flags to turn a boolean off; rename it`,
-				);
-			}
+			fieldFlagsCheck({ fields, operationId });
 			const summary = textRead(operation["summary"]);
 			return {
 				body: operation["requestBody"] !== undefined,
