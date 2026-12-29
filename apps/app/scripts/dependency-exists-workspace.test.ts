@@ -118,6 +118,15 @@ overrides:
 		).toThrow(TypeError);
 	});
 
+	it("refuses a root that is not a mapping, rather than reading it as empty", () => {
+		expect(() =>
+			dependencyExistsWorkspaceAdded({
+				base,
+				head: "- zod\n",
+			}),
+		).toThrow(TypeError);
+	});
+
 	it("lists nothing for a file that is unchanged", () => {
 		expect(dependencyExistsWorkspaceAdded({ base, head: base })).toEqual([]);
 	});
