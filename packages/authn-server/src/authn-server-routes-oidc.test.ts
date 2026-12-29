@@ -888,7 +888,7 @@ describe("OIDC cookies too large for a browser", () => {
 			"refresh token",
 			async () => ({
 				access_token: await provider.accessToken(),
-				refresh_token: oversized + oversized,
+				refresh_token: oversized,
 			}),
 		],
 	])(
