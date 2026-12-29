@@ -41,7 +41,6 @@ if (import.meta.main) {
 			{ encoding: "utf8" },
 		);
 		const policy = dependencyExistsPolicy(workspaceBase);
-		// Catalog and override entries are packages too, so a change to pnpm-workspace.yaml is checked like a package.json.
 		const added = [
 			...dependencyExistsChanged(args.values.base),
 			...dependencyExistsWorkspaceAdded({
