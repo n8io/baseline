@@ -60,6 +60,7 @@ export const authnServerCookieClear = (
 	deleteCookie(c, authnCookieNames[name], settings);
 };
 
+/** Clears the access and refresh cookies: what ends a session on sign-out, refusal or oversize. */
 export const authnServerCookieClearSession = (c: Context): void => {
 	authnServerCookieClear(c, "access");
 	authnServerCookieClear(c, "refresh");

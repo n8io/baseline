@@ -11,7 +11,7 @@ import {
 } from "./authn-server-cookie.ts";
 import { authnServerLoggerDefault as logger } from "./authn-server-logger-default.ts";
 
-const oversizedEnd = (c: Context): { status: "oversized" } => {
+const oversizedSignOut = (c: Context): { status: "oversized" } => {
 	authnServerCookieClearSession(c);
 	logger().warn(
 		"Sign-in cookie too large for a browser to keep; signing the user out",
@@ -45,7 +45,7 @@ export const authnServerRoutesTokensStore = async ({
 			value: tokens.refreshToken,
 		}))
 	) {
-		return oversizedEnd(c);
+		return oversizedSignOut(c);
 	}
 	const verified = await authn.verify(tokens.accessToken);
 	if (verified.status === "refused") authnServerCookieClearSession(c);
@@ -56,5 +56,5 @@ export const authnServerRoutesTokensStore = async ({
 		name: "access",
 		value: tokens.accessToken,
 	});
-	return stored ? verified : oversizedEnd(c);
+	return stored ? verified : oversizedSignOut(c);
 };
