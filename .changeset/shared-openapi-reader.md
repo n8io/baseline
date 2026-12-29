@@ -2,7 +2,7 @@
 "@n8io/baseline-shared": minor
 "@n8io/baseline-cli": patch
 "@n8io/baseline-mcp": major
-"app": minor
+"app": major
 ---
 
 The CLI, the MCP and the Template now read an OpenAPI document with one reader, `sharedOpenapiOperationsRead`, `sharedOpenapiInputRead` and `sharedOpenapiRefFollow` in `@n8io/baseline-shared`, so they agree on an operation's parameters and body media. An operation's parameter replaces the path item's one with the same `in` and name, and the body's type is its JSON one, else its first.
