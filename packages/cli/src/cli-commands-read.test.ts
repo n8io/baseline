@@ -404,9 +404,11 @@ describe("cliCommandsRead schemas", () => {
 				{ schema: { $ref: "#/components/schemas/Loop" } },
 				{ Loop: { $ref: "#/components/schemas/Loop" } },
 			),
-		).toThrow('cliCreate: $ref "#/components/schemas/Loop" is a cycle');
+		).toThrow(
+			'cliCreate: document: $ref "#/components/schemas/Loop" is a cycle',
+		);
 		expect(() => parameterField({ schema: { $ref: "#/nope" } })).toThrow(
-			'cliCreate: $ref "#/nope" points at nothing',
+			'cliCreate: document: $ref "#/nope" points at nothing',
 		);
 	});
 

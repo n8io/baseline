@@ -75,7 +75,7 @@ const nodeIs = (value: unknown): value is Node =>
 // The node a `$ref` chain ends at, or an empty one for a value that is not an object.
 const refResolve = (document: CliDocument, value: unknown): Node => {
 	const { node } = sharedOpenapiRefFollow({
-		caller: "cliCreate",
+		caller: "cliCreate: document",
 		document,
 		node: value,
 	});
@@ -187,7 +187,7 @@ const fieldsRead = ({
 	pathItem: Node;
 }): CliField[] => {
 	const { body, parameters } = sharedOpenapiInputRead({
-		caller: "cliCreate",
+		caller: "cliCreate: document",
 		document,
 		operation,
 		pathItem,
@@ -253,7 +253,7 @@ const textRead = (value: unknown): string =>
  * tag `foo` is `foo create`. Throws on an operation the CLI cannot name or give flags to.
  */
 export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
-	sharedOpenapiOperationsRead({ caller: "cliCreate", document }).map(
+	sharedOpenapiOperationsRead({ caller: "cliCreate: document", document }).map(
 		({ method, operation, path, pathItem }): CliCommand => {
 			const operationId = textRead(operation["operationId"]);
 			const tags = Array.isArray(operation["tags"]) ? operation["tags"] : [];
