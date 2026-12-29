@@ -95,7 +95,11 @@ const inputOf = (document: McpJsonObject, operation: Operation): Input => {
 		},
 		parameters: parameters
 			.map((parameter) => mcpSchemaResolve(document, parameter))
-			.filter(mcpSchemaIsObject),
+			.filter(mcpSchemaIsObject)
+			.filter(
+				(parameter) =>
+					parameter["in"] === "path" || parameter["in"] === "query",
+			),
 	};
 };
 
@@ -118,7 +122,7 @@ const inputSchemaOf = (
 	);
 	const { fields } = body;
 	const clash = Object.keys(parameterProperties).find(
-		(key) => fields !== null && key in fields,
+		(key) => fields !== null && Object.hasOwn(fields, key),
 	);
 	if (clash !== undefined) {
 		throw new TypeError(
@@ -133,7 +137,7 @@ const inputSchemaOf = (
 				? ["body"]
 				: []
 			: stringsOf(objectOf(body.schema)["required"]);
-	const required = [
+	const requiredNames = [
 		...parameters
 			.filter(
 				(parameter) =>
@@ -142,6 +146,7 @@ const inputSchemaOf = (
 			.map((parameter) => String(parameter["name"])),
 		...bodyRequired,
 	];
+	const required = [...new Set(requiredNames)];
 	return {
 		additionalProperties: false,
 		properties: Object.fromEntries(
@@ -215,7 +220,8 @@ const checkOperations = (
  * only when their `operationId` is in `policy.writes`. A tool's `name` is the `operationId`,
  * its `description` the operation's `summary` (then `description`), and its `inputSchema` one
  * object holding the path and query parameters and the body's fields, with every `$ref`
- * inlined. A body that is not an object goes under `body`. Each tool also carries MCP
+ * inlined. Header and cookie parameters are not tool inputs, even required ones such as
+ * `If-Match`. A body that is not an object goes under `body`. Each tool also carries MCP
  * `annotations` (`McpToolAnnotations`).
  *
  * Throws `TypeError` when `document.paths` is missing, an operation has no `operationId` or one that is not 1 to 128 characters of `A-Z a-z 0-9 _ - .` (the MCP spec's tool-name rule), two
