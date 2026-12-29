@@ -107,9 +107,9 @@ const sharedOpenapiNoBodyMethods: readonly string[] = [
 	"options",
 ];
 
-/** Whether a request with this HTTP method sends its operation's request body. */
+/** Whether a request with this HTTP method (any case) sends its operation's request body. */
 export const sharedOpenapiSendsBody = (method: string): boolean =>
-	!sharedOpenapiNoBodyMethods.includes(method);
+	!sharedOpenapiNoBodyMethods.includes(method.toLowerCase());
 
 /**
  * What one operation takes. `parameters` are the path item's and the operation's, each `$ref`

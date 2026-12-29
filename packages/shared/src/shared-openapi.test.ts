@@ -186,6 +186,7 @@ describe("sharedOpenapiSendsBody", () => {
 				(method) => sharedOpenapiSendsBody(method),
 			),
 		).toEqual([false, false, false, false, true, true, true, true]);
+		expect(sharedOpenapiSendsBody("GET")).toBe(false);
 	});
 
 	it("reads a get's JSON requestBody as no body", () => {
