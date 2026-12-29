@@ -242,6 +242,9 @@ const programCreate = ({
 			"--token <token>",
 			`the bearer token (default ${prefix}_TOKEN, then the stored login)`,
 		)
+		// Global options come before the command only. Without this, Commander reads a --url or
+		// --token given after a field's flag as the global, whatever the field's value was.
+		.enablePositionalOptions()
 		.exitOverride();
 	const groups = new Map<string, Command>();
 	for (const command of commands) {

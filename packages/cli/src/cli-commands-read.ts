@@ -6,6 +6,7 @@ import {
 	sharedOpenapiOperationsRead,
 	sharedOpenapiRefFollow,
 } from "@n8io/baseline-shared";
+import { cliAttributeOf } from "./cli-attribute-of.ts";
 import { cliKebab } from "./cli-kebab.ts";
 
 /** The parts of an OpenAPI document the CLI reads. */
@@ -255,6 +256,48 @@ const fieldPlace = (path: string, field: CliField): number =>
 const textRead = (value: unknown): string =>
 	typeof value === "string" ? value : "";
 
+// Refuses a field flag the CLI cannot register, or two fields that clash.
+const fieldFlagsCheck = ({
+	fields,
+	operationId,
+}: {
+	fields: readonly CliField[];
+	operationId: string;
+}): void => {
+	const flags = fields.map((field) => field.flag);
+	const clash = flags.find(
+		(flag, index) => reservedFlags.has(flag) || flags.indexOf(flag) !== index,
+	);
+	if (clash !== undefined) {
+		throw new TypeError(
+			`cliCreate: document ${operationId} has two fields that are both --${clash}, or one that the CLI keeps for itself (--data, --env, --help, --token, --url); rename one`,
+		);
+	}
+	// Commander splits a flag on spaces, commas and pipes, and cannot read a dash that leads, doubles or ends the name.
+	const unreadable = flags.find((flag) => /[\s,|]|^-|--|-$/.test(flag));
+	if (unreadable !== undefined) {
+		throw new TypeError(
+			`cliCreate: document ${operationId} has a field whose flag --${unreadable} is not one the CLI can read as a single flag (no spaces, commas or pipes, no leading, doubled or trailing dash); rename it`,
+		);
+	}
+	const attributes = fields.map(cliAttributeOf);
+	const shared = attributes.findIndex(
+		(attribute, index) => attributes.indexOf(attribute) !== index,
+	);
+	if (shared !== -1) {
+		const first = attributes.indexOf(attributes[shared] ?? "");
+		throw new TypeError(
+			`cliCreate: document ${operationId} has --${flags[first]} and --${flags[shared]}, which both store under ${attributes[shared]}; rename one`,
+		);
+	}
+	const negation = flags.find((flag) => flag.startsWith("no-"));
+	if (negation !== undefined) {
+		throw new TypeError(
+			`cliCreate: document ${operationId} has a field that is --${negation}, but the CLI keeps --no- flags to turn a boolean off; rename it`,
+		);
+	}
+};
+
 /**
  * One command per operation: `<tag> <rest of operationId>` in kebab-case, so `fooCreate` under the
  * tag `foo` is `foo create`. Throws on an operation the CLI cannot name or give flags to.
@@ -290,22 +333,7 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 				path,
 				pathItem,
 			});
-			const flags = fields.map((field) => field.flag);
-			const clash = flags.find(
-				(flag, index) =>
-					reservedFlags.has(flag) || flags.indexOf(flag) !== index,
-			);
-			if (clash !== undefined) {
-				throw new TypeError(
-					`cliCreate: document ${operationId} has two fields that are both --${clash}, or one that the CLI keeps for itself (--data, --env, --help, --token, --url); rename one`,
-				);
-			}
-			const negation = flags.find((flag) => flag.startsWith("no-"));
-			if (negation !== undefined) {
-				throw new TypeError(
-					`cliCreate: document ${operationId} has a field that is --${negation}, but the CLI keeps --no- flags to turn a boolean off; rename it`,
-				);
-			}
+			fieldFlagsCheck({ fields, operationId });
 			const summary = textRead(operation["summary"]);
 			const bodySlot = operation["requestBody"] !== undefined;
 			return {

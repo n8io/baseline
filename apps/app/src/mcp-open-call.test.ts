@@ -13,6 +13,7 @@ const placements: Record<string, Partial<McpTool["operation"]>> = {
 	"GET /api/v1/things/{thingId}": { query: ["expand"] },
 	"POST /api/v1/things": { bodyMedia: "application/json" },
 	"QUERY /api/v1/things": { bodyMedia: "application/json" },
+	"OPTIONS /api/v1/things": { query: ["tag"] },
 };
 const tool = (method: string, path: string): McpTool => ({
 	access: "read",
@@ -83,6 +84,17 @@ describe("mcpOpenCallRun", () => {
 		});
 
 		expect(call?.path).toBe("/api/v1/things/1?extra=a&extra=b");
+	});
+
+	it("sends an OPTIONS call's arguments in the query, with no body", async () => {
+		const { call } = await run({
+			args: { tag: "a", extra: "b" },
+			method: "OPTIONS",
+			path: "/api/v1/things",
+		});
+
+		expect(call?.path).toBe("/api/v1/things?tag=a&extra=b");
+		expect(call?.init.body).toBeUndefined();
 	});
 
 	it("sends a QUERY or POST's arguments as the JSON body in the document's media type", async () => {

@@ -116,6 +116,25 @@ export const featureFlagsServerContractRun = (
 			await featureFlags.close();
 		});
 
+		it("reports a value the flag cannot take once, not on every read", async () => {
+			const { fallbacks, featureFlags } = await open({
+				"hero-copy": "loud",
+				"item-limit": "ten",
+				theme: { mode: "neon" },
+			});
+			const handle = featureFlags.context(actor);
+			for (const flag of ["itemLimit", "heroCopy", "theme"] as const) {
+				await handle.get(flag);
+				await handle.get(flag);
+			}
+			expect(fallbacks.map(({ flag, reason }) => [flag, reason])).toEqual([
+				["itemLimit", "wrongType"],
+				["heroCopy", "notInValues"],
+				["theme", "schemaFailed"],
+			]);
+			await featureFlags.close();
+		});
+
 		it("returns fallbacks after close, closes twice, and ready never rejects", async () => {
 			const { featureFlags } = await open({ "item-limit": 3 });
 			await featureFlags.close();

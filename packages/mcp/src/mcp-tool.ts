@@ -38,10 +38,12 @@ export type McpTool = {
 	/**
 	 * The API operation the tool wraps: its upper-case HTTP `method` (`QUERY` for a read with input)
 	 * and its `path` template. A path parameter in `inputSchema` fills `{name}` in `path`; the names
-	 * in `query` go in the query string and the rest of the arguments in the body.
+	 * in `query` go in the query string, and for a method that sends a body the rest of the arguments
+	 * go in it. A `get`, `head`, `options` or `delete` tool has no body input, so its arguments all
+	 * go in the query string.
 	 */
 	readonly operation: {
-		/** The body's media type, such as `application/json`; `null` when the operation takes no body. */
+		/** The body's media type, such as `application/json`; `null` when the tool sends no body (no body method, or a body that is not JSON). */
 		readonly bodyMedia: string | null;
 		/** True when the body is not an object of named fields, so the tool takes it whole as `body`. */
 		readonly bodyWhole: boolean;

@@ -47,14 +47,14 @@ describe("cliCreate", () => {
 
 	it("passes path fields in path order, then the query, then the request", async () => {
 		const assign = await cli.run([
+			"--url",
+			new URL("/", url).href,
 			"invoice-line",
 			"customer-assign",
 			"--customer-id",
 			"c",
 			"--invoice-line-id",
 			"i",
-			"--url",
-			new URL("/", url).href,
 		]);
 		expect(JSON.parse(assign.stdout).args).toEqual([
 			"i",
@@ -156,7 +156,7 @@ describe("cliCreate", () => {
 	it("picks the URL from --url, else --env, else ACME_APP_URL, else ACME_APP_ENV", async () => {
 		const baseUrlOf = async (args: string[], env: Record<string, string>) =>
 			JSON.parse(
-				(await cli.run(["foo", "get", "--id", "1", ...args], { env: env }))
+				(await cli.run([...args, "foo", "get", "--id", "1"], { env: env }))
 					.stdout,
 			).args[1].baseUrl;
 		const production = "https://api.acme.example";
@@ -181,7 +181,7 @@ describe("cliCreate", () => {
 		// Five runs that share nothing.
 		const [none, unknown, fromEnvVar, unlisted, empty] = await Promise.all([
 			cli.run(["foo", "get", "--id", "1"]),
-			cli.run(["foo", "get", "--id", "1", "--env", "dev"], {
+			cli.run(["--env", "dev", "foo", "get", "--id", "1"], {
 				env: {
 					ACME_APP_URL: url,
 				},
@@ -202,7 +202,7 @@ describe("cliCreate", () => {
 					]),
 				},
 			}),
-			cli.run(["foo", "get", "--id", "1", "--env", ""], {
+			cli.run(["--env", "", "foo", "get", "--id", "1"], {
 				env: {
 					ACME_APP_ENV: "production",
 				},
