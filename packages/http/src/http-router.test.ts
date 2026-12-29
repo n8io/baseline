@@ -422,13 +422,6 @@ describe("httpRouterCreate answering a QUERY route as a GET", () => {
 	it.each([
 		["does not set x-query-get", routeCreate({ "x-query-get": undefined })],
 		["sets x-query-get: false", routeCreate({ "x-query-get": false })],
-		[
-			"takes nested input",
-			routeCreate(
-				{},
-				z.strictObject({ filter: z.object({ a: z.string() }).optional() }),
-			),
-		],
 	])("answers no GET for a route that %s", async (_, route) => {
 		const app = appCreate(route);
 		const queried = await app.request("/accounts/acme/foos", {
@@ -440,6 +433,61 @@ describe("httpRouterCreate answering a QUERY route as a GET", () => {
 		expect(queried.status).toBe(200);
 		expect((await app.request("/accounts/acme/foos")).status).toBe(404);
 	});
+
+	it.each([
+		["a nested object", z.object({ a: z.string() }).optional()],
+		["a mixed union", z.union([z.string(), z.number()])],
+		["a coerced date", z.coerce.date()],
+	])(
+		"throws, naming the route and the field, when x-query-get meets %s",
+		(_, filter) => {
+			const route = routeCreate(
+				{},
+				z.strictObject({ limit: z.number().optional(), filter }),
+			);
+			const register = () => appCreate(route);
+
+			expect(register).toThrow(TypeError);
+			expect(register).toThrow(
+				/QUERY \/accounts\/\{accountId\}\/foos .*"filter"/,
+			);
+		},
+	);
+
+	it("answers a GET for a route with nullable and optional list fields", async () => {
+		const app = appCreate(
+			routeCreate(
+				{},
+				z.strictObject({
+					id: z.array(z.string()).nullable(),
+					tag: z.array(z.string()).nullable().optional(),
+				}),
+			),
+		);
+		const res = await app.request("/accounts/acme/foos?id=a&tag=b");
+
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ id: ["a"], tag: ["b"] });
+	});
+
+	it.each([
+		[
+			"a union of objects",
+			z.union([z.object({ a: z.string() }), z.object({ b: z.string() })]),
+		],
+		["a record", z.record(z.string(), z.string())],
+		["a list", z.array(z.string())],
+	])(
+		"throws, naming the route, when x-query-get meets a body that is %s",
+		(_, schema) => {
+			const register = () => appCreate(routeCreate({}, schema));
+
+			expect(register).toThrow(TypeError);
+			expect(register).toThrow(
+				/QUERY \/accounts\/\{accountId\}\/foos .*not an object schema/,
+			);
+		},
+	);
 
 	it("adds no GET to a route of another method, or to a QUERY whose body is not JSON", async () => {
 		const app = httpRouterCreate()

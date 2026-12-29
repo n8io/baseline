@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { httpQueryGetInputCreate } from "./http-query-get-input.ts";
+import {
+	httpQueryGetInputCreate,
+	httpQueryGetInputUnreadableName,
+} from "./http-query-get-input.ts";
 
 const FooListBody = z.strictObject({
 	archived: z.boolean().default(false),
@@ -76,6 +79,39 @@ describe("httpQueryGetInputCreate", () => {
 		});
 	});
 
+	it("reads a nullable or optional list as a list of its element type", () => {
+		const reader = httpQueryGetInputCreate(
+			z.strictObject({
+				both: z.array(z.string()).nullable().optional(),
+				ids: z.array(z.number()).nullable(),
+				on: z.array(z.boolean().nullable()).nullable().default(null),
+				tag: z.array(z.string()).optional(),
+			}),
+		);
+
+		expect(
+			reader?.({ both: "a", ids: "7", on: "true", tag: ["a", "b"] }),
+		).toStrictEqual({ both: ["a"], ids: [7], on: [true], tag: ["a", "b"] });
+	});
+
+	it("reads a union of text values, nested in another union, as text", () => {
+		const reader = httpQueryGetInputCreate(
+			z.strictObject({
+				kind: z.union([z.union([z.literal("a"), z.literal("b")]), z.string()]),
+			}),
+		);
+
+		expect(reader?.({ kind: "a" })).toStrictEqual({ kind: "a" });
+	});
+
+	it("reads a field whose schema has a metadata id", () => {
+		const reader = httpQueryGetInputCreate(
+			z.strictObject({ id: z.string().meta({ id: "FooQueryId" }) }),
+		);
+
+		expect(reader?.({ id: "a" })).toStrictEqual({ id: "a" });
+	});
+
 	it.each([
 		["limit", "", "empty text"],
 		["limit", "abc", "words"],
@@ -121,6 +157,16 @@ describe("httpQueryGetInputCreate", () => {
 		["a list of objects", z.object({ filter: z.array(z.object({})) })],
 		["a list of lists", z.object({ filter: z.array(z.array(z.string())) })],
 		[
+			"a nullable list of objects",
+			z.object({ filter: z.array(z.object({})).nullable() }),
+		],
+		[
+			"one list or another",
+			z.object({
+				filter: z.union([z.array(z.string()), z.array(z.number())]),
+			}),
+		],
+		[
 			"text or a number",
 			z.object({ filter: z.union([z.string(), z.number()]) }),
 		],
@@ -137,5 +183,19 @@ describe("httpQueryGetInputCreate", () => {
 		).toStrictEqual({
 			a: "1",
 		});
+	});
+});
+
+describe("httpQueryGetInputUnreadableName", () => {
+	it.each([
+		["a date", z.date()],
+		[
+			"a discriminated union",
+			z.discriminatedUnion("kind", [z.object({ kind: z.literal("a") })]),
+		],
+	])("names a field that is text or %s", (_, other) => {
+		const schema = z.strictObject({ filter: z.union([z.string(), other]) });
+
+		expect(httpQueryGetInputUnreadableName(schema)).toBe("filter");
 	});
 });

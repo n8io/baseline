@@ -31,7 +31,12 @@ const kindRead = (schema: unknown): Kind | undefined => {
 	const types = [
 		...(Array.isArray(schema["type"]) ? schema["type"] : [schema["type"]]),
 		...(Array.isArray(schema["anyOf"])
-			? schema["anyOf"].map((member) => (nodeIs(member) ? member["type"] : ""))
+			? // A nested union reads as its own kind; a member with no `type` (a date, a `oneOf`) makes the field unreadable.
+				schema["anyOf"].map((member) => {
+					if (!nodeIs(member)) return "";
+					if (Array.isArray(member["anyOf"])) return kindRead(member) ?? "";
+					return member["type"] ?? "";
+				})
 			: []),
 	].filter((type) => type !== undefined && type !== "null");
 	const [type, ...others] = [...new Set(types)];
@@ -41,13 +46,46 @@ const kindRead = (schema: unknown): Kind | undefined => {
 	return undefined;
 };
 
+// A nullable list is `anyOf` of the list and `null`, which a query string has no text for.
+const nullUnwrap = (schema: unknown): unknown => {
+	const members = nodeIs(schema) ? schema["anyOf"] : undefined;
+	if (!Array.isArray(members)) return schema;
+	const [member, ...others] = members.filter(
+		(item) => !nodeIs(item) || item["type"] !== "null",
+	);
+	return others.length === 0 ? member : schema;
+};
+
 const fieldRead = (schema: unknown): Field | undefined => {
 	const kind = kindRead(schema);
 	if (kind !== undefined) return { kind, list: false };
 	// Only a list has `items`; anything else reads as no field.
-	const items = kindRead(nodeIs(schema) ? schema["items"] : undefined);
+	const list = nullUnwrap(schema);
+	const items = kindRead(nodeIs(list) ? list["items"] : undefined);
 	return items === undefined ? undefined : { kind: items, list: true };
 };
+
+const fieldsRead = (
+	schema: z.ZodType,
+): readonly (readonly [string, Field | undefined])[] | undefined => {
+	// An empty registry, since a schema's `.meta({ id })` would turn its field into a `$ref`.
+	const json = z.toJSONSchema(schema, {
+		io: "input",
+		metadata: z.registry(),
+		unrepresentable: "any",
+	});
+	const properties = nodeIs(json) ? json["properties"] : undefined;
+	if (!nodeIs(properties)) return undefined;
+	return Object.entries(properties).map(
+		([name, property]) => [name, fieldRead(property)] as const,
+	);
+};
+
+/** The first field of `schema`'s object a query string cannot carry, if there is one. */
+export const httpQueryGetInputUnreadableName = (
+	schema: z.ZodType,
+): string | undefined =>
+	fieldsRead(schema)?.find(([, field]) => field === undefined)?.[0];
 
 const number = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 
@@ -66,22 +104,15 @@ const textRead = (kind: Kind, text: string): unknown => {
  * through as text, and so does text that is not its field's type: `schema` then refuses both.
  *
  * Returns `undefined` when `schema` is not an object of text, numbers, booleans and lists of
- * those: a query string has no standard way to carry anything nested, so that input stays a body.
+ * those: a query string has no standard way to carry anything nested.
  */
 export const httpQueryGetInputCreate = (
 	schema: z.ZodType,
 ):
 	| ((query: HttpQueryGetText) => Readonly<Record<string, unknown>>)
 	| undefined => {
-	const json = z.toJSONSchema(schema, {
-		io: "input",
-		unrepresentable: "any",
-	});
-	const properties = nodeIs(json) ? json["properties"] : undefined;
-	if (!nodeIs(properties)) return undefined;
-	const entries = Object.entries(properties).map(
-		([name, property]) => [name, fieldRead(property)] as const,
-	);
+	const entries = fieldsRead(schema);
+	if (entries === undefined) return undefined;
 	if (entries.some(([, field]) => field === undefined)) return undefined;
 	const fields = new Map(entries);
 	return (query) =>

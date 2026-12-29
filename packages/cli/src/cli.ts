@@ -47,7 +47,7 @@ const noOperation: CliOperation = () => {
 const valueRead = (kind: CliField["kind"] | undefined, value: string) => {
 	if (kind === "number") {
 		const parsed = Number(value);
-		if (Number.isNaN(parsed)) {
+		if (value.trim() === "" || Number.isNaN(parsed)) {
 			throw new InvalidArgumentError(`${value} is not a number.`);
 		}
 		return parsed;

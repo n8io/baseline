@@ -6,8 +6,13 @@ import {
 } from "node:http";
 import type { AddressInfo } from "node:net";
 import { httpErrorHandle, httpRouterCreate } from "@n8io/baseline-http";
+import type { MiddlewareHandler } from "hono";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { featureFlagsProxyRoutesCreate } from "./feature-flags-proxy-routes.ts";
+import {
+	featureFlagsProxyRoutesCreate,
+	featureFlagsProxyRoutesGet,
+} from "./feature-flags-proxy-routes.ts";
+import { rateLimitOpen } from "./rate-limit-open.ts";
 
 // A real HTTP server stands in for Flipt: the route's fetch, headers and streaming are what is tested.
 type Seen = {
@@ -54,7 +59,15 @@ afterAll(() => {
 	upstream.close();
 });
 
-const appCreate = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
+const rateLimitNone: MiddlewareHandler = (_, next) => next();
+
+const appCreate = ({
+	rateLimit = rateLimitNone,
+	signedIn = true,
+}: {
+	rateLimit?: MiddlewareHandler;
+	signedIn?: boolean;
+} = {}) => {
 	const app = httpRouterCreate();
 	app.onError(httpErrorHandle);
 	app.use("*", async (c, next) => {
@@ -70,6 +83,7 @@ const appCreate = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
 			],
 			headers: { "x-flipt-environment": "default" },
 			path: "/flags",
+			rateLimit,
 			token: "read-only",
 			upstream: origin,
 		}),
@@ -131,6 +145,7 @@ describe("featureFlagsProxyRoutesCreate", () => {
 				},
 				headers: { "x-pinned": "server", "x-other": "two" },
 				path: "/flags",
+				rateLimit: rateLimitNone,
 				upstream: origin,
 			}),
 		);
@@ -157,6 +172,48 @@ describe("featureFlagsProxyRoutesCreate", () => {
 		expect(new TextDecoder().decode((await reader?.read())?.value)).toBe(
 			"data: first\n\n",
 		);
+		controller.abort();
+		await upstreamClosed;
+	});
+
+	it("answers 429 RateLimited past the limit, and sends nothing upstream", async () => {
+		const limit = 2;
+		const app = appCreate({
+			rateLimit: rateLimitOpen({
+				apiPerMinute: limit,
+				authPerMinute: limit,
+				proxies: 0,
+			}).api,
+		});
+		const path = "/flags/client/v2/environments/default/namespaces/default";
+		for (let i = 0; i < limit; i++) {
+			expect((await app.request(path)).status).toBe(200);
+		}
+		seen = {};
+		await problemExpect(await app.request(path), "RateLimited", 429);
+		expect(seen).toEqual({});
+	});
+
+	it("counts a stream once and still passes it through unbuffered", async () => {
+		upstreamClosed = new Promise((resolve) => {
+			closedResolve = resolve;
+		});
+		const app = appCreate({
+			rateLimit: rateLimitOpen({
+				apiPerMinute: 1,
+				authPerMinute: 1,
+				proxies: 0,
+			}).api,
+		});
+		const path =
+			"/flags/client/v2/environments/default/namespaces/default/stream";
+		const controller = new AbortController();
+		const res = await app.request(path, { signal: controller.signal });
+		const reader = res.body?.getReader();
+		expect(new TextDecoder().decode((await reader?.read())?.value)).toBe(
+			"data: first\n\n",
+		);
+		expect((await app.request(path)).status).toBe(429);
 		controller.abort();
 		await upstreamClosed;
 	});
@@ -239,6 +296,7 @@ describe("featureFlagsProxyRoutesCreate", () => {
 					});
 				},
 				path: "/flags",
+				rateLimit: rateLimitNone,
 				token: "read-only",
 				upstream: origin,
 			}),
@@ -268,11 +326,36 @@ describe("featureFlagsProxyRoutesCreate", () => {
 				allowed: ["/client/v2"],
 				headers: { "x-flipt-environment": "default" },
 				path: "/flags",
+				rateLimit: rateLimitNone,
 				upstream: "http://127.0.0.1:1",
 			}),
 		);
 		const res = await app.request("/flags/client/v2/x");
 
 		await problemExpect(res, "UpstreamUnavailable", 502);
+	});
+});
+
+describe("featureFlagsProxyRoutesGet", () => {
+	it("puts the route under the API's rate limit", async () => {
+		const { route } = featureFlagsProxyRoutesGet({
+			client: null,
+			origins: [],
+			proxy: {
+				allowed: ["/client/v2"],
+				headers: {},
+				path: "/flags",
+				token: null,
+				upstream: origin,
+			},
+			scriptSrc: [],
+		});
+		const router = route?.routerCreate({
+			api: async (c) => c.body(null, 429),
+			auth: rateLimitNone,
+			refused: rateLimitNone,
+		});
+		const response = await router?.request("/client/v2/x");
+		expect(response?.status).toBe(429);
 	});
 });
