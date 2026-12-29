@@ -60,12 +60,26 @@ export const dependencyExistsWorkspaceAdded = ({
 		.map(({ name, spec }) => ({ name, spec }));
 };
 
+// pnpm expands a `<<` merge key and reads the files an `include` lists. The guard reads neither, so it refuses both.
+const hasMergeKey = (value: unknown): boolean =>
+	typeof value === "object" &&
+	value !== null &&
+	Object.entries(value).some(
+		([key, child]) => key === "<<" || hasMergeKey(child),
+	);
+
 const workspaceRead = (text: string): unknown => {
+	let workspace: unknown;
 	try {
-		return parse(text);
+		workspace = parse(text);
 	} catch (error) {
 		throw new TypeError(
 			`dependencyExistsWorkspaceAdded: pnpm-workspace.yaml does not parse: ${String(error)}`,
 		);
 	}
+	if (hasMergeKey(workspace) || "include" in objectOf(workspace))
+		throw new TypeError(
+			"dependencyExistsWorkspaceAdded: pnpm-workspace.yaml uses a YAML merge key or an include, which the guard does not follow",
+		);
+	return workspace;
 };

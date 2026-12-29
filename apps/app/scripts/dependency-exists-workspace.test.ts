@@ -62,7 +62,7 @@ overrides:
 		expect(() =>
 			dependencyExistsWorkspaceAdded({
 				base,
-				head: `<<: {catalog: {evil: "git+https://example.com/evil.git"}}\n${base}`,
+				head: `<<: {catalog: {evil: "github:evil/merge"}}\n${base}`,
 			}),
 		).toThrow(TypeError);
 	});
