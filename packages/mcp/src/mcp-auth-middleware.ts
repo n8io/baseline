@@ -37,7 +37,7 @@ const bearerFrom = (header: string | undefined): string | undefined =>
  * sign-in provider outage is not a bad token and rejects. Throws a `TypeError` for a blank
  * `audience`, no `authorizationServers` issuer, a `resource` with a query or fragment, a `resource`
  * or issuer that is neither https nor http on a loopback host (`localhost`, a `.localhost` name,
- * `127.0.0.0/8` or `::1`), or an `authn` whose audience is not `rules.audience`.
+ * `127.0.0.0/8` or `::1`), an `authn` that did not come from `authnCreate`, or whose audience is not `rules.audience`.
  */
 export const mcpAuthMiddlewareCreate = ({
 	authn,
