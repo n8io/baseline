@@ -1,5 +1,19 @@
 # @n8io/baseline-redis
 
+## 2.2.1
+
+### Patch Changes
+
+- f0a5efd: The Redis client logs its errors at most once per 30 s, with how many went unlogged, so an outage is not one line and one error report per attempt.
+- Updated dependencies [8aa967e]
+- Updated dependencies [6ddc72b]
+- Updated dependencies [c7a9029]
+- Updated dependencies [32db5c2]
+- Updated dependencies [f76b921]
+- Updated dependencies [4361267]
+  - @n8io/baseline-shared@1.3.0
+  - @n8io/baseline-logger@6.1.0
+
 ## 2.2.0
 
 ### Minor Changes

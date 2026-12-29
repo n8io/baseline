@@ -1,5 +1,27 @@
 # @n8io/baseline-queue
 
+## 12.0.0
+
+### Major Changes
+
+- a6b85ba: `EventsPublisher` no longer has `committed()`, which did nothing on the queue and on its memory twin: a publish writes on the transaction's client, so there is nothing to send after COMMIT. Delete every call to it.
+
+### Minor Changes
+
+- c7a9029: `queueCreate` takes a `now` option, the clock it reads, default `Date.now`. pg-boss is pinned to 12.42.1: a publish rewrites pg-boss's insert, and now throws instead of running a second statement if that text ever differs.
+
+### Patch Changes
+
+- 33c9a04: Corrected the JSDoc on the Consumer and Schedule `run` options: an err Result completes the job like ok and is not retried; a throw is retried, and the last failed attempt on an Event handler holds its key back.
+- Updated dependencies [8aa967e]
+- Updated dependencies [6ddc72b]
+- Updated dependencies [c7a9029]
+- Updated dependencies [32db5c2]
+- Updated dependencies [f76b921]
+- Updated dependencies [4361267]
+  - @n8io/baseline-shared@1.3.0
+  - @n8io/baseline-logger@6.1.0
+
 ## 11.2.0
 
 ### Minor Changes

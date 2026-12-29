@@ -1,5 +1,19 @@
 # @n8io/baseline-telemetry
 
+## 2.2.2
+
+### Patch Changes
+
+- c7a9029: A DOMException logs as `TimeoutError` or `AbortError` (also the `error.type` on spans), not `DOMException`. Fields ending in `cacheUrl`, `databaseUrl`, `migrateUrl`, `dsn` or `sshKey`, in any case or spelling such as `CACHE_URL`, are redacted. The README now says redaction stops at six levels and at a class's own `toJSON`.
+- Updated dependencies [8aa967e]
+- Updated dependencies [6ddc72b]
+- Updated dependencies [c7a9029]
+- Updated dependencies [32db5c2]
+- Updated dependencies [f76b921]
+- Updated dependencies [4361267]
+  - @n8io/baseline-shared@1.3.0
+  - @n8io/baseline-logger@6.1.0
+
 ## 2.2.1
 
 ### Patch Changes

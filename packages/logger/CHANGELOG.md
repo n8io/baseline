@@ -1,5 +1,15 @@
 # @n8io/baseline-logger
 
+## 6.1.0
+
+### Minor Changes
+
+- c7a9029: A DOMException logs as `TimeoutError` or `AbortError` (also the `error.type` on spans), not `DOMException`. Fields ending in `cacheUrl`, `databaseUrl`, `migrateUrl`, `dsn` or `sshKey`, in any case or spelling such as `CACHE_URL`, are redacted. The README now says redaction stops at six levels and at a class's own `toJSON`.
+
+### Patch Changes
+
+- 6ddc72b: Fields named `jwt`, or ending in `accessKey`, `privateKey`, `signingKey`, `sessionKey`, `sessionId`, `signature`, `credential` or `credentials`, now log as `[Redacted]`.
+
 ## 6.0.0
 
 ### Major Changes

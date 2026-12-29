@@ -1,5 +1,21 @@
 # @n8io/baseline-shared
 
+## 1.3.0
+
+### Minor Changes
+
+- f76b921: `sharedOpenapiInputRead` takes the operation's `method`, and a GET, HEAD, OPTIONS or DELETE reads with no body (`json` false, `media` null, `schema` undefined). The new `sharedOpenapiBodyIsSent(method)` gives the same rule to any caller that needs it.
+- 4361267: The CLI, the MCP and the Template now read an OpenAPI document with one reader, `sharedOpenapiOperationsRead`, `sharedOpenapiInputRead` and `sharedOpenapiRefFollow` in `@n8io/baseline-shared`, so they agree on an operation's parameters and body media. An operation's parameter replaces the path item's one with the same `in` and name, and the body's type is its JSON one, else its first.
+
+  `McpTool.operation` now also carries `bodyMedia`, `bodyWhole` and `query`, so a tool call no longer reads the document again. Code that builds an `McpTool` adds the three fields. The Template drops `src/mcp-open-operation.ts`, and `mcpOpenCallRun` no longer takes `document`.
+
+  The CLI now throws on a `$ref` that points outside the document, at nothing or in a cycle, where it used to read an empty schema, and no longer stops after 20 hops.
+
+### Patch Changes
+
+- 8aa967e: Breaker-open rejections are now a `BreakerOpenError` class, so logs and spans name them correctly.
+- 32db5c2: `sharedUrlIsLoopback` treats a `.localhost` name, such as `app.localhost`, as loopback (RFC 6761). `sdkFetch` and `cliLoginRun` use this helper, so they now also send tokens or client secrets over http to `*.localhost` hosts.
+
 ## 1.2.0
 
 ### Minor Changes

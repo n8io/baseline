@@ -1,5 +1,80 @@
 # app
 
+## 31.0.0
+
+### Major Changes
+
+- 212fec4: The dependency guard now checks an npm alias (`npm:<name>@<range>`) by its real name, and refuses git, GitHub, URL and jsr specs unless the dependency's `dependencies-allowed.json` reason quotes the spec in backticks. It also checks the catalog entries and `overrides` of `pnpm-workspace.yaml`, read with a YAML parser, and fails a file it cannot parse (#1359). The guard first shipped in app@30.8.2. A Project that upgrades from an older release to this one has no base copy of the guard, so its upgrade pull request runs the guard's own copy, which imports `yaml` without an install, and that check fails until the guard is on the base branch.
+- 92c457c: A QUERY route that sets `"x-query-get": true` now makes the router's `openapi()` throw a `TypeError` at boot, naming the route, when its body is not an object schema or has a body field a query string cannot carry (nested, a mixed union, `z.date()`, `z.coerce.date()`, among others). Before, such a route answered its GET with a 404, except a union of text and a `z.date()`, whose GET read the text and now throws. Nullable lists are read as lists now. A Project with a route that throws must change the body schema or drop the `x-query-get` flag.
+- 4361267: The CLI, the MCP and the Template now read an OpenAPI document with one reader, `sharedOpenapiOperationsRead`, `sharedOpenapiInputRead` and `sharedOpenapiRefFollow` in `@n8io/baseline-shared`, so they agree on an operation's parameters and body media. An operation's parameter replaces the path item's one with the same `in` and name, and the body's type is its JSON one, else its first.
+
+  `McpTool.operation` now also carries `bodyMedia`, `bodyWhole` and `query`, so a tool call no longer reads the document again. Code that builds an `McpTool` adds the three fields. The Template drops `src/mcp-open-operation.ts`, and `mcpOpenCallRun` no longer takes `document`.
+
+  The CLI now throws on a `$ref` that points outside the document, at nothing or in a cycle, where it used to read an empty schema, and no longer stops after 20 hops.
+- a6b85ba: `EventsPublisher` in `@n8io/baseline-queue` no longer has `committed()`. A Template upgrade does not change a Project's own contexts: in each `<context>-transaction.postgres.ts`, delete the `committed` list, `eventsCreate` and the loop that runs the list after `postgresTransactionRun`, and pass `transactionPortsGuard(events.publisherCreate<<Model>EventMap>(pgClient), isOpen)` as each Events port, as `app@<version>:apps/app/src/contexts/foo/adapters/outbound/foo-transaction.postgres.ts` does.
+
+### Minor Changes
+
+- f25bc56: A Project whose tests pass but are too many for CI's budgets sets its own: `unit-minutes` (2 by default) and `integration-minutes` (4 by default), under `with:` in the `ci` job of `.github/workflows/ci.yml`, each up to 25. A Project that sets neither keeps the budgets it has. A piece's check still stops after 5 minutes, so a Project whose unit tests need longer lists the pieces it will never remove in `piecesKept`.
+- a88e294: Add `.github/workflows/deploy.yml`: on a push to main it builds the image once, runs the migrate entry from that new image on the deploy host, and only when it succeeds rolls the Server and the Worker out to the same image. A platform's pre-deploy hook can run the previous image (Coolify's runs in the old container), so a release that needs a migration crashed at boot; this keeps migrations a separate step with no start timeout. It is off until a Project sets the `DEPLOY_HOST` variable, `DEPLOY_KNOWN_HOSTS` and the `DEPLOY_SSH_KEY` secret (`docs/agents/deploy.md`).
+- 2ed792a: Update, delete and bar creation answer 404 `FooNotFound`, as get does, to an Actor who may not read the foo; before, they answered 403 `FooForbidden`, which told a stranger that the id exists. An Actor who may read but not write still gets 403.
+
+  A Template upgrade does not change a Project's own contexts. In each one that hides unreadable records on get, have every write Use case on a Model the Actor reads (update, delete, creating a child record) return the not-found error when the record is missing or the Actor may not read it, before the write check.
+
+### Patch Changes
+
+- f76b921: The MCP call reads the rule for which methods send a body from `@n8io/baseline-shared`, so it matches the CLI and the MCP tools.
+- c058475: The MCP call sends an `options` tool's arguments in the query with no body, like `get`, `head` and `delete`.
+- 472dd48: `mcpOpenRoutesCreate` no longer takes `readOnly`: an MCP that exposes no write runs every tool as an Actor with no scopes, as the Server already did. If your Project passes `readOnly`, remove it.
+- 6537de3: `dependency-exists` checks a `package.json` in a folder with a non-ASCII name; it skipped it before.
+- c7a9029: The dependency docs say that pnpm ignores `overrides`, `resolutions` and `pnpm.overrides` in a `package.json`, so the dependency guard does not read them.
+- 2995589: The `/flags` route to Flipt is under the API's rate limit, so a signed-in Actor past it gets a 429 `RateLimited` instead of opening more snapshot requests and event streams.
+- ef898af: Flipt's NetworkPolicy admits the Worker as well as the Server, so a Worker's flag reads reach Flipt instead of their fallbacks.
+- bd4b856: The format, push and review-record hooks each export their command line as `agentHook…Main(root)`, and `prSizeCount` takes the excluded paths as an optional second argument, so baseline runs the Template's guard scripts instead of its own copies. The hooks and checks behave as before.
+- b15ecae: A refused bearer check counts against its IP's rate limit on `/api/v1` and `/mcp`, so a flood of bad tokens or refused callers gets a 429 before the token is checked. A valid token that lacks a scope (403) does not count.
+- c370417: The per-IP rate limit counts an IPv6 client by its /64 and an IPv4-mapped address as its IPv4 address, so one client cannot get a fresh budget for each address it holds.
+- 943c7bd: The Postgres, Redis and Flipt images in `compose.yaml` and `deploy/flipt/kubernetes.yaml` moved to the current digest of their tag.
+- 48d3dd8: The generated CLI's example commands in `docs/agents/clients.md` and its integration test put `--env` and `--url` before the command, as `cliCreate` now requires.
+- d976e19: The Template's repositories take `PostgresDatabase` directly. They no longer need the `Omit<PostgresDatabase, "transaction">` alias, because `@n8io/baseline-postgres` now hides `transaction`.
+- cc21a3a: Agents run /simplify, /code-review and /security-review before a push. The push hook blocks a `git push` until /security-review ran on exactly HEAD and /simplify and /code-review ran on code within 50 changed lines of HEAD.
+- bbc5749: `vite.config.test.ts` starts only the plugin it tests, so it no longer times out on a busy CI runner.
+- Updated dependencies [98937eb]
+- Updated dependencies [c7a9029]
+- Updated dependencies [dad3fa9]
+- Updated dependencies [8aa967e]
+- Updated dependencies [0773ab7]
+- Updated dependencies [5b15531]
+- Updated dependencies [92c457c]
+- Updated dependencies [33f8715]
+- Updated dependencies [f0a5efd]
+- Updated dependencies [6ddc72b]
+- Updated dependencies [c7a9029]
+- Updated dependencies [32db5c2]
+- Updated dependencies [c058475]
+- Updated dependencies [f76b921]
+- Updated dependencies [6cb1430]
+- Updated dependencies [b2361b2]
+- Updated dependencies [d976e19]
+- Updated dependencies [a6b85ba]
+- Updated dependencies [33c9a04]
+- Updated dependencies [c7a9029]
+- Updated dependencies [f0a5efd]
+- Updated dependencies [32db5c2]
+- Updated dependencies [f76b921]
+- Updated dependencies [4361267]
+  - @n8io/baseline-authn-server@2.2.2
+  - @n8io/baseline-shared@1.3.0
+  - @n8io/baseline-feature-flags@4.0.4
+  - @n8io/baseline-http@9.0.0
+  - @n8io/baseline-feature-flags-server@2.0.5
+  - @n8io/baseline-live@10.0.2
+  - @n8io/baseline-logger@6.1.0
+  - @n8io/baseline-telemetry@2.2.2
+  - @n8io/baseline-mcp@3.0.0
+  - @n8io/baseline-postgres@10.0.0
+  - @n8io/baseline-queue@12.0.0
+  - @n8io/baseline-redis@2.2.1
+
 ## 30.9.1
 
 ### Patch Changes
