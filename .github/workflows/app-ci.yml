@@ -278,7 +278,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - if: github.event_name == 'pull_request' && inputs.artifact == ''
-        id: guard-base
         env:
           BASE: ${{ format('origin/{0}', github.base_ref) }}
         run: |
