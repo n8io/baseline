@@ -21,9 +21,6 @@ import {
 import type { FooRepository } from "../../domain/repositories.ts";
 import { foo } from "./foo-table.ts";
 
-// A nested Drizzle transaction is a compile error: fooTransaction owns the transaction.
-type FooDatabase = Omit<PostgresDatabase, "transaction">;
-
 const fooFromRow = (row: typeof foo.$inferSelect): Foo => ({
 	archivedAt: row.archivedAt,
 	createdAt: row.createdAt,
@@ -58,7 +55,7 @@ const fooSortColumns: Record<
 };
 
 export const fooRepositoryPostgresCreate = (
-	db: FooDatabase,
+	db: PostgresDatabase,
 ): FooRepository => ({
 	// model-create-start: schedule
 	archiveStale: async ({ before, limit, now }) => {

@@ -3,8 +3,14 @@ import type { PgAsyncDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import pg from "pg";
 import type { PostgresClient } from "./postgres-pool.ts";
 
-/** A Drizzle database on one `PostgresClient`: build queries with it. */
-export type PostgresDatabase = PgAsyncDatabase<PgQueryResultHKT>;
+/**
+ * A Drizzle database on one `PostgresClient`: build queries with it. It has no `transaction`:
+ * `postgresTransactionRun` is the only way to open one.
+ */
+export type PostgresDatabase = Omit<
+	PgAsyncDatabase<PgQueryResultHKT>,
+	"transaction"
+>;
 
 /**
  * Wraps a `PostgresClient` in Drizzle: the pool for a read, or the client `postgresTransactionRun`
@@ -19,5 +25,9 @@ export const postgresDatabaseCreate = (
 			"postgresDatabaseCreate: pgClient must come from postgresPoolCreate or postgresTransactionRun",
 		);
 	}
-	return drizzle({ client: pgClient });
+	// Drizzle's own transaction() reports success when Postgres rolls its COMMIT back, so it is
+	// shadowed on the instance for a caller the type does not reach.
+	return Object.defineProperty(drizzle({ client: pgClient }), "transaction", {
+		value: undefined,
+	});
 };
