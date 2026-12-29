@@ -91,6 +91,14 @@ describe("httpQueryGetInputCreate", () => {
 		).toStrictEqual({ both: ["a"], ids: [7], on: [true], tag: ["a", "b"] });
 	});
 
+	it("reads a field whose schema has a metadata id", () => {
+		const reader = httpQueryGetInputCreate(
+			z.strictObject({ id: z.string().meta({ id: "FooQueryId" }) }),
+		);
+
+		expect(reader?.({ id: "a" })).toStrictEqual({ id: "a" });
+	});
+
 	it.each([
 		["limit", "", "empty text"],
 		["limit", "abc", "words"],
