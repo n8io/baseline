@@ -91,7 +91,7 @@ describe("login", () => {
 			token: "env",
 		});
 		const fromFlag = await cli.run(
-			["foo", "get", "--id", "1", "--token", "f"],
+			["--token", "f", "foo", "get", "--id", "1"],
 			{
 				env: {
 					ACME_APP_TOKEN: "env",
