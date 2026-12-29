@@ -23,7 +23,7 @@ const high = [
 	"scripts/release-verify.ts",
 	".changeset/config.json",
 	"scripts/pr-size-run.ts",
-	"scripts/tests-weakened-check.ts",
+	"apps/app/scripts/tests-weakened-check.ts",
 	"apps/app/scripts/quality-base-run.ts",
 	"docs/agents/security.md",
 ];
@@ -36,7 +36,7 @@ const low = [
 	"packages/queue/src/a.test.ts",
 	"apps/app/src/authn.test.ts",
 	"packages/authn/src/session.test.ts",
-	"scripts/pr-size-count.test.ts",
+	"apps/app/scripts/pr-size-count.test.ts",
 	"test/render/render-and-test.ts",
 	"apps/app/lint-plugin-samples/a.txt",
 	"apps/app/architecture-test-samples/b.txt",

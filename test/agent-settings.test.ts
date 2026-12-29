@@ -64,7 +64,7 @@ const guarded = [
 	"apps/app/.claude/settings.json",
 	"scripts/agent-hook-stop.ts",
 	"apps/app/scripts/agent-hook-format.ts",
-	"scripts/tests-weakened-check.ts",
+	"apps/app/scripts/tests-weakened-check.ts",
 	"apps/app/scripts/pr-size-run.ts",
 	".github/workflows/ci.yml",
 	"apps/app/.github/workflows/ci.yml",
