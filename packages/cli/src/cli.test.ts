@@ -285,6 +285,17 @@ describe("cliCreate", () => {
 		]);
 	});
 
+	it("refuses an empty number before any operation", async () => {
+		for (const value of ["", " "]) {
+			const result = await cli.run(["foo", "list", "--limit", value], {
+				env: { ACME_APP_URL: url },
+			});
+			expect(result.code).not.toBe(0);
+			// The fixture operations print what they were given.
+			expect(result.stdout).toBe("");
+		}
+	});
+
 	it("throws when operations lacks one of the document's operations", () => {
 		const { fooGet: _, ...operations } = cliTestOperations;
 		expect(() =>

@@ -187,6 +187,25 @@ describe("cliCommandsRead", () => {
 		}
 	});
 
+	it("matches a tag as text, not as a pattern", () => {
+		for (const [tag, operationId] of [
+			["a.b", "axbCreate"],
+			["(a", "barCreate"],
+		]) {
+			expect(() =>
+				cliCommandsRead(operationDocument({ operationId, tags: [tag] })),
+			).toThrow(TypeError);
+		}
+	});
+
+	it("refuses a field whose flag starts with no-, which would negate another", () => {
+		for (const name of ["noCache", "no_show"]) {
+			expect(() => parameterField({ name })).toThrow(
+				/cliCreate: document fooCreate .*--no-/,
+			);
+		}
+	});
+
 	it("refuses a field the CLI keeps for itself or two fields with one flag", () => {
 		const body = (properties: Record<string, unknown>) => ({
 			operationId: "fooCreate",
