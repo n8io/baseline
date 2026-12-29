@@ -1,6 +1,6 @@
 ---
 "@n8io/baseline-shared": minor
-"@n8io/baseline-cli": patch
+"@n8io/baseline-cli": major
 "@n8io/baseline-mcp": major
 "app": major
 ---
