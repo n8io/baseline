@@ -11,7 +11,8 @@ const wellKnown = wellKnownBase.pathname.replace(/\/$/, "");
  * The path the protected-resource metadata is served at: the well-known path with the resource's
  * own path added (RFC 9728 section 3), so `https://app.example/mcp` is
  * `/.well-known/oauth-protected-resource/mcp`. A resource at the root has no suffix. Throws a
- * `TypeError` for rules that `mcpAuthRulesCheck` refuses.
+ * `TypeError` unless `resource` and each `authorizationServers` issuer are https, or http only on a
+ * loopback host (`localhost`, a `.localhost` name, `127.0.0.0/8` or `::1`).
  */
 export const mcpAuthMetadataPath = (rules: McpAuthRules): string => {
 	mcpAuthRulesCheck("mcpAuthMetadataPath", rules);

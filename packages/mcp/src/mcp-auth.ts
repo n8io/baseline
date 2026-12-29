@@ -10,11 +10,17 @@
  */
 export type McpAuthRules = {
 	readonly audience: string;
-	/** The absolute URL of the MCP endpoint, which is also the token's resource. */
+	/**
+	 * The absolute URL of the MCP endpoint, which is also the token's resource. It is https, or http
+	 * only on a loopback host (`localhost`, a `.localhost` name, `127.0.0.0/8` or `::1`).
+	 */
 	readonly resource: string;
 	/** What a client shows for this server, sent as `resource_name` (RFC 9728); none by default. */
 	readonly resourceName?: string | null;
-	/** Issuers a client may get a token from; at least one. */
+	/**
+	 * Issuers a client may get a token from; at least one. Each is https, or http only on a loopback
+	 * host (`localhost`, a `.localhost` name, `127.0.0.0/8` or `::1`).
+	 */
 	readonly authorizationServers: readonly string[];
 	readonly scopes: readonly string[];
 };
