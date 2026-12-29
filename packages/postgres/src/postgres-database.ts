@@ -4,8 +4,8 @@ import pg from "pg";
 import type { PostgresClient } from "./postgres-pool.ts";
 
 /**
- * A Drizzle database on one `PostgresClient`: build queries with it. Its public `transaction()` is
- * hidden: this package opens transactions with `postgresTransactionRun`.
+ * A Drizzle database on one `PostgresClient`: build queries with it. Its `transaction` is hidden:
+ * open one with `postgresTransactionRun`.
  */
 export type PostgresDatabase = Omit<
 	PgAsyncDatabase<PgQueryResultHKT>,
