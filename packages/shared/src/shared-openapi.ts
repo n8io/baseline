@@ -108,7 +108,7 @@ const sharedOpenapiNoBodyMethods: readonly string[] = [
 ];
 
 /** Whether a request with this HTTP method (any case) sends its operation's request body. */
-export const sharedOpenapiSendsBody = (method: string): boolean =>
+export const sharedOpenapiBodyIsSent = (method: string): boolean =>
 	!sharedOpenapiNoBodyMethods.includes(method.toLowerCase());
 
 /**
@@ -116,7 +116,7 @@ export const sharedOpenapiSendsBody = (method: string): boolean =>
  * followed; an operation's parameter replaces the path item's one with the same `in` and name.
  * `body.media` is the request body's JSON type (`application/json` or `+json`), else its first type,
  * else `null`; `body.json` says which of the first two it was. `body.schema` is as written, so it
- * may still be a `$ref`. A method that sends no body (see `sharedOpenapiSendsBody`) reads with no
+ * may still be a `$ref`. A method that sends no body (see `sharedOpenapiBodyIsSent`) reads with no
  * body: `json` false, `media` null, `schema` undefined.
  * Throws `TypeError` on a remote, dangling or cyclic `$ref`.
  */
@@ -154,7 +154,7 @@ export const sharedOpenapiInputRead = ({
 			}),
 		).values(),
 	];
-	if (!sharedOpenapiSendsBody(method)) {
+	if (!sharedOpenapiBodyIsSent(method)) {
 		return {
 			body: { json: false, media: null, required: false, schema: undefined },
 			parameters,

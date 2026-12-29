@@ -1,10 +1,10 @@
 // Reads an OpenAPI document into the commands the CLI offers: one per operation, grouped by its tag.
 
 import {
+	sharedOpenapiBodyIsSent,
 	sharedOpenapiInputRead,
 	sharedOpenapiOperationsRead,
 	sharedOpenapiRefFollow,
-	sharedOpenapiSendsBody,
 } from "@n8io/baseline-shared";
 import { cliKebab } from "./cli-kebab.ts";
 
@@ -52,7 +52,10 @@ export type CliField = {
 
 /** One command, read from one operation. */
 export type CliCommand = {
+	/** Whether the CLI sends a body (and offers --data and body flags). */
 	body: boolean;
+	/** Whether the generated SDK function has a body argument, sent or not: any operation with a requestBody. */
+	bodySlot: boolean;
 	description: string;
 	fields: readonly CliField[];
 	group: string;
@@ -304,10 +307,10 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 				);
 			}
 			const summary = textRead(operation["summary"]);
+			const bodySlot = operation["requestBody"] !== undefined;
 			return {
-				body:
-					operation["requestBody"] !== undefined &&
-					sharedOpenapiSendsBody(method),
+				body: bodySlot && sharedOpenapiBodyIsSent(method),
+				bodySlot,
 				description: textRead(operation["description"]) || summary,
 				fields,
 				group,

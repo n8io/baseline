@@ -13,10 +13,10 @@ export { sharedIntegerAssert } from "./shared-integer-assert.ts";
 export { sharedKeepAlive } from "./shared-keep-alive.ts";
 export { sharedLazy } from "./shared-lazy.ts";
 export {
+	sharedOpenapiBodyIsSent,
 	sharedOpenapiInputRead,
 	sharedOpenapiOperationsRead,
 	sharedOpenapiRefFollow,
-	sharedOpenapiSendsBody,
 } from "./shared-openapi.ts";
 export { sharedPromiseIgnoreFailure } from "./shared-promise.ts";
 export {

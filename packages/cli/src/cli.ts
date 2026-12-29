@@ -27,7 +27,8 @@ export type CliRequest = {
 
 /**
  * An SDK function. The CLI calls it with the path fields in path order, then the body if the
- * operation has one, then the query object if it has query fields, then a `CliRequest`.
+ * operation has a requestBody (`undefined` for a method that sends no body), then the query object if it has
+ * query fields, then a `CliRequest`.
  */
 export type CliOperation = (...args: readonly never[]) => unknown;
 

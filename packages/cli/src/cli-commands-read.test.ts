@@ -503,7 +503,7 @@ describe("cliCommandsRead reserved names", () => {
 });
 
 describe("cliCommandsRead body methods", () => {
-	const withBody = (method: string) => ({
+	const withBody = (method: string): CliDocument => ({
 		paths: {
 			"/api/v1/foos": {
 				[method]: {
@@ -526,7 +526,7 @@ describe("cliCommandsRead body methods", () => {
 
 	it("gives a get, head, options or delete no body and no body fields, though it has a JSON requestBody", () => {
 		for (const method of ["get", "head", "options", "delete"]) {
-			const [command] = cliCommandsRead(withBody(method) as CliDocument);
+			const [command] = cliCommandsRead(withBody(method));
 			expect(command?.body).toBe(false);
 			expect(
 				command?.fields.filter(({ in: place }) => place === "body"),
@@ -535,7 +535,7 @@ describe("cliCommandsRead body methods", () => {
 	});
 
 	it("keeps the body of a post, the case the CLI already sends", () => {
-		const [command] = cliCommandsRead(withBody("post") as CliDocument);
+		const [command] = cliCommandsRead(withBody("post"));
 		expect(command?.body).toBe(true);
 		expect(command?.fields.map(({ name }) => name)).toEqual(["name"]);
 	});

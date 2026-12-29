@@ -70,7 +70,7 @@ export const cliArgsBuild = async ({
 	const query = picked("query");
 	return [
 		...Object.values(picked("path")),
-		...(command.body ? [body] : []),
+		...(command.bodySlot ? [command.body ? body : undefined] : []),
 		...(command.query
 			? [Object.keys(query).length === 0 ? undefined : query]
 			: []),

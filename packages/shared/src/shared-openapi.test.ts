@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+	sharedOpenapiBodyIsSent,
 	sharedOpenapiInputRead,
 	sharedOpenapiOperationsRead,
 	sharedOpenapiRefFollow,
-	sharedOpenapiSendsBody,
 } from "./shared-openapi.ts";
 
 const document = {
@@ -179,14 +179,14 @@ describe("sharedOpenapiInputRead", () => {
 	});
 });
 
-describe("sharedOpenapiSendsBody", () => {
+describe("sharedOpenapiBodyIsSent", () => {
 	it("sends a body for every method but get, head, options and delete", () => {
 		expect(
 			["delete", "get", "head", "options", "patch", "post", "put", "query"].map(
-				(method) => sharedOpenapiSendsBody(method),
+				(method) => sharedOpenapiBodyIsSent(method),
 			),
 		).toEqual([false, false, false, false, true, true, true, true]);
-		expect(sharedOpenapiSendsBody("GET")).toBe(false);
+		expect(sharedOpenapiBodyIsSent("GET")).toBe(false);
 	});
 
 	it("reads a get's JSON requestBody as no body", () => {

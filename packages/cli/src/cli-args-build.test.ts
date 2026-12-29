@@ -14,11 +14,7 @@ const document = {
 					{ in: "query", name: "status", schema: { type: "string" } },
 				],
 				requestBody: {
-					content: {
-						"application/json": {
-							schema: { properties: { name: { type: "string" } }, type: "object" },
-						},
-					},
+					content: { "application/json": { schema: { type: "object" } } },
 				},
 				tags: ["foo"],
 			},
@@ -29,9 +25,12 @@ const document = {
 describe("cliArgsBuild", () => {
 	it("keeps the body position as undefined for a GET with a requestBody, before its query", async () => {
 		const [command] = cliCommandsRead(document);
-		expect(command?.body).toBe(false);
+		if (command === undefined) {
+			throw new Error("the document has one operation");
+		}
+		expect(command.body).toBe(false);
 		expect(
-			await cliArgsBuild({ command: command!, options: { status: "open" } }),
+			await cliArgsBuild({ command, options: { status: "open" } }),
 		).toEqual([undefined, { status: "open" }]);
 	});
 });
