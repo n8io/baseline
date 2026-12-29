@@ -30,7 +30,10 @@ export type QueueConsumerOptions<S extends StandardSchemaV1> = {
 	 * `consumer` key.
 	 */
 	queueName: string;
-	/** Runs one validated Event; an err Result fails the job and holds its key back. */
+	/**
+	 * Runs one validated Event. An err Result completes the job like ok, so it is not retried; a throw is
+	 * retried and, after the last attempt, holds its key back.
+	 */
 	run: (
 		event: StandardSchemaV1.InferOutput<S>,
 		inbox: Inbox,

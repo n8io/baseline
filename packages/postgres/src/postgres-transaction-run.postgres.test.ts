@@ -85,6 +85,23 @@ describe("postgresTransactionRun", () => {
 		);
 	});
 
+	it("rejects when a failed Drizzle query is caught and work returns ok", async () => {
+		await expect(
+			postgresTransactionRun({
+				pgPool,
+				work: async (pgClient) => {
+					const db = postgresDatabaseCreate(pgClient);
+					await db.execute(sql`INSERT INTO foo (name) VALUES ('one')`);
+					await db
+						.execute(sql`INSERT INTO foo (name) VALUES (NULL)`)
+						.catch(() => undefined);
+					return ok("done");
+				},
+			}),
+		).rejects.toThrow("Postgres rolled the transaction back at COMMIT");
+		expect(await names()).toEqual([]);
+	});
+
 	it("rolls back on a throw and rethrows it", async () => {
 		const error = new Error("boom");
 

@@ -40,6 +40,8 @@ type LiveHubStreams = {
 	// Counts one more open stream for `owner` and returns the release, or undefined when `owner`
 	// already has `max` open on this instance.
 	reserve(owner: string, max: number): (() => void) | undefined;
+	// Logs a stream's failed subscribe, once per 30 s across the hub's streams.
+	subscribeFailed(err: unknown): void;
 	// Registers a stream's end, which close() calls and awaits; returns the unregister.
 	track(end: () => Promise<void>): () => void;
 };
@@ -55,7 +57,7 @@ export type LiveTransport = {
 	resyncListen?(resync: () => void): void;
 };
 
-const liveWarnIntervalMs = 30_000;
+export const liveHubWarnIntervalMs = 30_000;
 
 // Taken on first use, after the telemetry preload has registered the meter provider.
 const liveSendsFailedCounter = sharedLazy(
@@ -114,7 +116,12 @@ export const liveHubCreate = (
 	const owned = new Map<string, number>();
 	let closed = false;
 	const warnThrottled = sharedWarnThrottle({
-		intervalMs: liveWarnIntervalMs,
+		intervalMs: liveHubWarnIntervalMs,
+		now,
+	});
+
+	const errorThrottled = sharedWarnThrottle({
+		intervalMs: liveHubWarnIntervalMs,
 		now,
 	});
 
@@ -211,6 +218,14 @@ export const liveHubCreate = (
 				if (left <= 0) owned.delete(owner);
 				else owned.set(owner, left);
 			};
+		},
+		subscribeFailed: (err) => {
+			errorThrottled((unlogged) => {
+				logger().error(
+					{ err, unlogged: unlogged || undefined },
+					"Live stream failed to subscribe; its client gets no updates",
+				);
+			});
 		},
 		track: (end) => {
 			ends.add(end);

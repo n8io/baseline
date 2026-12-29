@@ -148,7 +148,7 @@ diff --git a/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts b
 index bad796d..c22e9af 100644
 --- a/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
 +++ b/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
-@@ -1,44 +1,74 @@
+@@ -1,41 +1,71 @@
 +import type { Id } from "@n8io/baseline-id";
  import {
  	type PostgresDatabase,
@@ -182,9 +182,6 @@ index bad796d..c22e9af 100644
  import type { QuizRepository } from "../../domain/repositories.ts";
 -import { quiz } from "./quiz-table.ts";
 +import { quiz, quizQuestion } from "./quiz-table.ts";
- 
- // A nested Drizzle transaction is a compile error: schoolTransaction owns the transaction.
- type QuizDatabase = Omit<PostgresDatabase, "transaction">;
  
 -const quizFromRow = (row: typeof quiz.$inferSelect): Quiz => ({
 +// A quiz row with its questions, read in one statement, so a write between two reads cannot pair
@@ -226,7 +223,7 @@ index bad796d..c22e9af 100644
  		column: AnyPgColumn;
  		kind: CursorKind;
  		value: (quiz: Quiz) => number | string;
-@@ -47,50 +77,73 @@ const quizSortColumns: Record<
+@@ -44,50 +74,73 @@ const quizSortColumns: Record<
  	createdAt: {
  		column: quiz.createdAt,
  		kind: "date",
@@ -240,7 +237,7 @@ index bad796d..c22e9af 100644
  };
  
 +const quizFind = async (
-+	db: QuizDatabase,
++	db: PostgresDatabase,
 +	id: Id<"quiz">,
 +): Promise<Quiz | undefined> => {
 +	const [row] = await db.select(quizColumns).from(quiz).where(eq(quiz.id, id));
@@ -248,7 +245,7 @@ index bad796d..c22e9af 100644
 +};
 +
 +const quizQuestionsInsert = async (
-+	db: QuizDatabase,
++	db: PostgresDatabase,
 +	{ id, questions }: Quiz,
 +): Promise<void> => {
 +	// Drizzle throws on an insert of no rows.
@@ -263,7 +260,7 @@ index bad796d..c22e9af 100644
 +};
 +
  export const quizRepositoryPostgresCreate = (
- 	db: QuizDatabase,
+ 	db: PostgresDatabase,
  ): QuizRepository => ({
  	delete: async (id) => {
  		const deleted = await db
@@ -308,7 +305,7 @@ index bad796d..c22e9af 100644
  			input.createdBy === null
  				? undefined
  				: eq(quiz.createdBy, input.createdBy),
-@@ -106,25 +159,25 @@ export const quizRepositoryPostgresCreate = (
+@@ -103,25 +156,25 @@ export const quizRepositoryPostgresCreate = (
  			: null;
  		const keyset = postgresKeysetCreate({
  			after,
@@ -335,7 +332,7 @@ index bad796d..c22e9af 100644
  						id: last.id,
  						kinds,
  						sort: input.sort,
-@@ -137,15 +190,17 @@ export const quizRepositoryPostgresCreate = (
+@@ -134,15 +187,17 @@ export const quizRepositoryPostgresCreate = (
  			.from(quiz)
  			.where(matching);
  		return { items: page, nextCursor, total: counted?.total ?? 0 };

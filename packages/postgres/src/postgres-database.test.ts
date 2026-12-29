@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { postgresDatabaseCreate, postgresPoolCreate } from "./index.ts";
 
 // No connection is made: a pool dials on first use.
@@ -12,6 +12,19 @@ describe("postgresDatabaseCreate", () => {
 
 		expect(typeof db.select).toBe("function");
 		expect(Reflect.get(db, "$client")).toBe(pgPool);
+	});
+
+	// postgresTransactionRun is the only way to open a transaction: Drizzle's own reports success
+	// when Postgres rolls its COMMIT back.
+	it("has no transaction, in type or at runtime", async () => {
+		await using pgPool = postgresPoolCreate({
+			databaseUrl: "postgres://localhost/db",
+		});
+
+		const db = postgresDatabaseCreate(pgPool);
+
+		expectTypeOf(db).not.toHaveProperty("transaction");
+		expect(Reflect.get(db, "transaction")).toBeUndefined();
 	});
 
 	it("refuses a client this Package did not create", async () => {

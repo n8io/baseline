@@ -3,10 +3,9 @@
 import type { Actor } from "@n8io/baseline-authn";
 import { type McpTool, mcpBudget, mcpResultCompact } from "@n8io/baseline-mcp";
 import { sharedUrlPathCreate } from "@n8io/baseline-shared";
-import {
-	type McpOpenJson,
-	mcpOpenOperationParts,
-} from "./mcp-open-operation.ts";
+
+/** A JSON object, such as a tool's arguments or the OpenAPI document. */
+export type McpOpenJson = { readonly [key: string]: unknown };
 
 /** Calls the API in process as `actor`; `path` is a path with its query, such as `/api/v1/widgets?limit=2`. */
 export type McpOpenApi = (input: {
@@ -80,20 +79,17 @@ export const mcpOpenCallRun = async ({
 	actor,
 	api,
 	args,
-	document,
 	resultBytes,
 	tool,
 }: {
 	actor: Actor;
 	api: McpOpenApi;
 	args: McpOpenJson;
-	document: McpOpenJson;
 	/** The most bytes of this tool's result text; `mcpBudget.resultBytes` when left out. */
 	resultBytes?: number | null;
 	tool: McpTool;
 }): Promise<McpOpenCallResult> => {
-	const { method, path } = tool.operation;
-	const parts = mcpOpenOperationParts({ document, method, path });
+	const { bodyMedia, bodyWhole, method, path, query } = tool.operation;
 	const template = path.split("/").flatMap((segment) => {
 		const name = /^\{(.+)\}$/.exec(segment)?.[1];
 		return name === undefined ? [] : [name];
@@ -107,22 +103,20 @@ export const mcpOpenCallRun = async ({
 		([name]) => !template.includes(name),
 	);
 	const inQuery = rest.filter(
-		([name]) => noBody.has(method) || parts.query.has(name),
+		([name]) => noBody.has(method) || query.includes(name),
 	);
 	const inBody = rest.filter(
 		([name]) => !inQuery.some(([key]) => key === name),
 	);
-	const hasBody = !noBody.has(method) && parts.bodyMedia !== null;
-	const body = parts.bodyWhole ? args["body"] : Object.fromEntries(inBody);
+	const hasBody = !noBody.has(method) && bodyMedia !== null;
+	const body = bodyWhole ? args["body"] : Object.fromEntries(inBody);
 	const response = await api({
 		actor,
 		init: {
 			...(hasBody ? { body: JSON.stringify(body ?? {}) } : {}),
 			headers: {
 				accept: "application/json",
-				...(hasBody
-					? { "content-type": parts.bodyMedia ?? "application/json" }
-					: {}),
+				...(hasBody ? { "content-type": bodyMedia } : {}),
 			},
 			method,
 		},
