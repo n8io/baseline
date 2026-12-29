@@ -504,6 +504,85 @@ describe("mcpToolsCreate", () => {
 			expect(tool?.inputSchema["required"]).toStrictEqual(["q", "a", "b"]);
 		});
 
+		const jsonBody = (schema: unknown) => ({
+			content: { "application/json": { schema } },
+		});
+
+		it("keeps header and cookie parameters out of the input", () => {
+			const tool = toolOf(
+				{
+					parameters: [
+						{ in: "header", name: "If-Match", required: true },
+						{ in: "cookie", name: "session", required: true },
+						{ in: "query", name: "q", required: true },
+					],
+				},
+				{ method: "post" },
+			);
+
+			expect(Object.keys(tool?.inputSchema["properties"] ?? {})).toStrictEqual([
+				"q",
+			]);
+			expect(tool?.inputSchema["required"]).toStrictEqual(["q"]);
+		});
+
+		it("lists each required name once", () => {
+			const tool = toolOf(
+				{
+					parameters: [
+						{ in: "path", name: "id" },
+						{ in: "query", name: "id", required: true },
+					],
+					requestBody: jsonBody({
+						properties: { a: {} },
+						required: ["a", "a"],
+						type: "object",
+					}),
+				},
+				{ method: "post" },
+			);
+
+			expect(tool?.inputSchema["required"]).toStrictEqual(["id", "a"]);
+		});
+
+		it("takes a JSON body over a multipart one listed first", () => {
+			const tool = toolOf(
+				{
+					requestBody: {
+						content: {
+							"multipart/form-data": {
+								schema: { properties: { file: {} }, type: "object" },
+							},
+							"application/json": {
+								schema: { properties: { name: {} }, type: "object" },
+							},
+						},
+					},
+				},
+				{ method: "post" },
+			);
+
+			expect(tool?.operation.bodyMedia).toBe("application/json");
+			expect(Object.keys(tool?.inputSchema["properties"] ?? {})).toStrictEqual([
+				"name",
+			]);
+		});
+
+		it("accepts a parameter named like an Object prototype key", () => {
+			const tool = toolOf(
+				{
+					parameters: [{ in: "query", name: "toString" }],
+					requestBody: jsonBody({ properties: { a: {} }, type: "object" }),
+				},
+				{ method: "post" },
+			);
+
+			expect(Object.keys(tool?.inputSchema["properties"] ?? {})).toStrictEqual([
+				"toString",
+				"a",
+			]);
+		});
+
 		it("names the operation's description, summary first, skipping an empty one", () => {
 			expect(
 				toolOf({ description: "Long", summary: "Short" })?.description,
