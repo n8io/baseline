@@ -66,6 +66,25 @@ describe("postgresTransactionRun", () => {
 		expect(await names()).toEqual([]);
 	});
 
+	it("rejects when work returns ok after catching a failed query", async () => {
+		await expect(
+			postgresTransactionRun({
+				pgPool,
+				work: async (pgClient) => {
+					await pgClient.query("INSERT INTO foo (name) VALUES ('one')");
+					await pgClient
+						.query("INSERT INTO foo (name) VALUES (NULL)")
+						.catch(() => undefined);
+					return ok("done");
+				},
+			}),
+		).rejects.toThrow("Postgres rolled the transaction back at COMMIT");
+		expect(await names()).toEqual([]);
+		expect(postgresTestDriverRead(pgPool).idleCount).toBe(
+			postgresTestDriverRead(pgPool).totalCount,
+		);
+	});
+
 	it("rolls back on a throw and rethrows it", async () => {
 		const error = new Error("boom");
 

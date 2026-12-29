@@ -41,7 +41,8 @@ export type PostgresTransactionRunOptions<T, E> = {
  * Runs `work` in one transaction on one checked-out client: COMMIT on ok, ROLLBACK on err or a
  * throw. transaction_timeout (Postgres 17+) ends a transaction that runs longer than timeoutMs.
  * Throws a TypeError at the call on a `timeoutMs` that is not a positive integer or is over
- * 2147483647.
+ * 2147483647. Rejects when Postgres answers COMMIT with ROLLBACK, which happens when work returns ok after
+ * a query in it failed and was caught: nothing is written.
  */
 export const postgresTransactionRun = async <T, E>({
 	pgPool,
@@ -80,7 +81,15 @@ export const postgresTransactionRun = async <T, E>({
 		} finally {
 			open = false;
 		}
-		await pgClient.query(result.ok ? "COMMIT" : "ROLLBACK");
+		// pg names the command Postgres ran, which `PostgresClient` leaves out of its type.
+		const ended: { command?: string; rows: unknown[] } = await pgClient.query(
+			result.ok ? "COMMIT" : "ROLLBACK",
+		);
+		if (result.ok && ended.command === "ROLLBACK") {
+			throw new Error(
+				"postgresTransactionRun: Postgres rolled the transaction back at COMMIT; a query in work failed and its error was caught",
+			);
+		}
 		return result;
 	} catch (error) {
 		try {
