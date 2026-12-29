@@ -292,7 +292,7 @@ export const cliCommandsRead = (document: CliDocument): readonly CliCommand[] =>
 			const unreadable = flags.find((flag) => /[\s,|]|^-|--|-$/.test(flag));
 			if (unreadable !== undefined) {
 				throw new TypeError(
-					`cliCreate: document ${operationId} has a field whose flag --${unreadable} is not one the CLI can read as a single flag (no spaces, commas or pipes, no doubled or trailing dash); rename it`,
+					`cliCreate: document ${operationId} has a field whose flag --${unreadable} is not one the CLI can read as a single flag (no spaces, commas or pipes, no leading, doubled or trailing dash); rename it`,
 				);
 			}
 			const attributes = fields.map(cliAttributeOf);
