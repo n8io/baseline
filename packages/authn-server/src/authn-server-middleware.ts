@@ -14,6 +14,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import {
 	authnServerCookieClear,
 	authnServerCookieGet,
+	authnServerCookieSessionClear,
 } from "./authn-server-cookie.ts";
 
 declare module "hono" {
@@ -105,8 +106,7 @@ const cookieMiddleware =
 				: await authn.verify(token);
 		// A refused person signs in again, and the end of that sign-in tells them why.
 		if (verified.status === "invalid" || verified.status === "refused") {
-			authnServerCookieClear(c, "access");
-			authnServerCookieClear(c, "refresh");
+			authnServerCookieSessionClear(c);
 			return authnPageRedirect(c, "/auth/sign-in");
 		}
 		if (verified.status === "expired" || authnNearExpiry(verified.expiresAt)) {

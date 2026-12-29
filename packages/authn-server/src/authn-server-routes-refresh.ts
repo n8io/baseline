@@ -43,8 +43,8 @@ const requestForeign = (c: Context): boolean => {
  * `GET /auth/refresh?returnTo=…` (a page whose token is expiring) refreshes both cookies and
  * redirects back, or to sign-in when the refresh fails. Without `returnTo` (the client
  * middleware's `fetch`) it answers `{ expiresAt }`, or 401. A failed refresh leaves the cookies
- * alone: with refresh token rotation, two tabs refreshing at once see one fail, and clearing
- * would undo the other's fresh cookies. A new sign-in replaces them. A request another site caused
+ * alone, unless the token is too large for a browser. With refresh token rotation, two tabs
+ * refreshing at once see one fail, and clearing would undo the other's fresh cookies. A new sign-in replaces them. A request another site caused
  * (`Sec-Fetch-Site: cross-site` or `same-site`) never rotates the cookies and answers like a
  * failed refresh; `same-origin`, `none` (a typed URL) and no header (a non-browser client) go ahead.
  */
