@@ -2,11 +2,9 @@
 // directory with mode 600, one per URL (so one per environment), and sent only to the URL it
 // came from.
 
-import { fstatSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { text } from "node:stream/consumers";
 import { sdkFetchCreate } from "@n8io/baseline-sdk";
 import {
 	sharedPromiseIgnoreFailure,
@@ -14,6 +12,7 @@ import {
 } from "@n8io/baseline-shared";
 import { cliEnvPrefix } from "./cli-env-prefix.ts";
 import { cliRecordOf } from "./cli-record.ts";
+import { cliStdinRead } from "./cli-stdin-read.ts";
 
 type CliLogin = { expiresAt: string; token: string };
 
@@ -68,13 +67,16 @@ export const cliLoginTokenRead = async ({
 
 // The client secret: `<NAME>_CLIENT_SECRET`, else stdin from a shell pipe or a file, never a
 // flag. The memory issuer needs none, so a terminal (or a parent's open socket) sends none.
-const clientSecretRead = async (name: string): Promise<string | undefined> => {
+const clientSecretRead = async ({
+	name,
+	stdinRead,
+}: {
+	name: string;
+	stdinRead: typeof cliStdinRead;
+}): Promise<string | undefined> => {
 	const fromEnv = process.env[`${cliEnvPrefix(name)}_CLIENT_SECRET`];
 	if (fromEnv !== undefined && fromEnv !== "") return fromEnv;
-	const stdin = fstatSync(0);
-	if (!stdin.isFIFO() && !stdin.isFile()) return undefined;
-	const piped = (await text(process.stdin)).trim();
-	return piped === "" ? undefined : piped;
+	return (await stdinRead()) || undefined;
 };
 
 const errorReason = (error: unknown): string => {
@@ -179,12 +181,15 @@ export const cliLoginRun = async ({
 	clientId,
 	name,
 	scopes,
+	stdinRead,
 	timeoutMs,
 	url,
 }: {
 	clientId: string;
 	name: string;
 	scopes?: readonly string[] | null;
+	/** Reads the client secret from stdin; `cliStdinRead` when unset. */
+	stdinRead?: typeof cliStdinRead | null;
 	/** How long the token request may take; the SDK's own timeout (10 s) when unset. */
 	timeoutMs?: number | null;
 	url: string;
@@ -196,7 +201,10 @@ export const cliLoginRun = async ({
 	}
 	const tokenUrl = new URL(url);
 	tokenUrl.pathname = `${tokenUrl.pathname.replace(/\/+$/, "")}/auth/token`;
-	const secret = await clientSecretRead(name);
+	const secret = await clientSecretRead({
+		name,
+		stdinRead: stdinRead ?? cliStdinRead,
+	});
 	const sent = await tokenSend({ clientId, scopes, secret, timeoutMs, url });
 	if ("error" in sent) {
 		return {

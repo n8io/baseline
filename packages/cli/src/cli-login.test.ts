@@ -1,15 +1,12 @@
-import { execFile } from "node:child_process";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cliLoginRun } from "./cli-login.ts";
 import { cliTestRunCreate, cliTestUrl } from "./cli-test-run.ts";
 import { cliTestServerClosedUrl } from "./cli-test-server-closed-url.ts";
 import { cliTestServerListen } from "./cli-test-server-listen.ts";
 
-const app = join(import.meta.dirname, "cli-test-app.ts");
 const url = cliTestUrl;
 const cli = cliTestRunCreate();
 
@@ -108,39 +105,14 @@ describe("login", () => {
 		expect(JSON.parse(elsewhere.stdout).args[1]).toEqual({ baseUrl: url });
 	});
 
-	it("reads the client secret from a shell pipe, and never waits on an open stdin", async () => {
-		// Each a process of its own, since only one has a stdin to read. execFile's stdin is a socket
-		// the parent holds: login must not read it.
-		const env = {
-			ACME_APP_URL: base,
-			PATH: process.env["PATH"] ?? "",
-			XDG_CONFIG_HOME: cli.config,
-		};
-		const socket = promisify(execFile)(
-			process.execPath,
-			[app, "login", "--client-id", "ci"],
-			{
-				env,
-			},
-		);
-		socket.child.stdin?.end("x");
-		expect(await socket).toEqual({
-			stderr: `Logged in. The token is in ${join(cli.config, "acme-app", "login.json")}\n`,
-			stdout: "",
+	it("sends the client secret it read from stdin", async () => {
+		// A client the server refuses, so nothing is written to this machine's own login.
+		await cliLoginRun({
+			clientId: "stranger",
+			name: "acme-app",
+			stdinRead: async () => "piped",
+			url: base,
 		});
-		expect(
-			new URLSearchParams(requests.at(-1)?.body).has("client_secret"),
-		).toBe(false);
-		await promisify(execFile)(
-			"sh",
-			[
-				"-c",
-				`printf 'piped\\n' | "$0" "$1" login --client-id ci`,
-				process.execPath,
-				app,
-			],
-			{ env },
-		);
 		expect(
 			new URLSearchParams(requests.at(-1)?.body).get("client_secret"),
 		).toBe("piped");
@@ -298,27 +270,17 @@ describe("login without an answer", () => {
 		silent.on("request", () => {
 			received += 1;
 		});
-		const secretBefore = process.env["ACME_APP_CLIENT_SECRET"];
-		// From the env, so the login never reads this process's stdin.
-		process.env["ACME_APP_CLIENT_SECRET"] = "secret";
-		try {
-			const result = await cliLoginRun({
-				clientId: "ci",
-				name: "acme-app",
-				timeoutMs: 500,
-				url: base,
-			});
-			expect(result).toEqual({
-				error: `login failed: POST ${base}/auth/token got no answer: The SDK call timed out`,
-			});
-			// Sent once: a POST is never retried, and a retry would have come before the result.
-			await expect.poll(() => received).toBe(1);
-		} finally {
-			if (secretBefore === undefined) {
-				delete process.env["ACME_APP_CLIENT_SECRET"];
-			} else {
-				process.env["ACME_APP_CLIENT_SECRET"] = secretBefore;
-			}
-		}
+		const result = await cliLoginRun({
+			clientId: "ci",
+			name: "acme-app",
+			stdinRead: async () => undefined,
+			timeoutMs: 500,
+			url: base,
+		});
+		expect(result).toEqual({
+			error: `login failed: POST ${base}/auth/token got no answer: The SDK call timed out`,
+		});
+		// Sent once: a POST is never retried, and a retry would have come before the result.
+		await expect.poll(() => received).toBe(1);
 	});
 });

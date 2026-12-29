@@ -2,8 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createServer } from "vite";
 import { describe, expect, it } from "vitest";
-
-import.meta.glob(["./vite.config.ts"], { query: "?raw" });
+import config from "./vite.config.ts";
 
 const honoServerDist = join(
 	import.meta.dirname,
@@ -15,9 +14,18 @@ describe("vite.config", () => {
 		const helpers = readdirSync(honoServerDist).find(
 			(name) => name.startsWith("helpers-") && name.endsWith(".js"),
 		);
+		// Only the plugin under test: starting all of them took over 5 s on a busy CI runner.
 		const server = await createServer({
-			configFile: join(import.meta.dirname, "vite.config.ts"),
+			configFile: false,
 			logLevel: "silent",
+			plugins: [
+				config.plugins?.find(
+					(plugin) =>
+						plugin &&
+						"name" in plugin &&
+						plugin.name === "hono-runtime-adapter-stub",
+				),
+			],
 			root: import.meta.dirname,
 			server: { hmr: false, middlewareMode: true, watch: null },
 		});
