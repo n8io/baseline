@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-label="MCP request: a client posts to /mcp and gets a 401 challenge, reads the protected-resource metadata, obtains a token whose audience is the MCP, then calls a tool, which runs the API's Use case as the Actor the token names">
+<title>MCP request: a client posts to /mcp and gets a 401 challenge, reads the protected-resource metadata, obtains a token whose audience is the MCP, then calls a tool, which runs the API's Use case as the Actor the token names</title>
+<style>
+.display{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#EDEDED}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#EDEDED}
+.dim{fill:#8A8A8A}
+.accent{fill:#60A5FA}
+.ok{fill:#4ADE80}
+.fail{fill:#F87171}
+
+@media (prefers-reduced-motion: no-preference){
+@keyframes step0{0%,2.00%,14.00%,100%{stroke:#525252}5.00%{stroke:#60A5FA}}.step0 rect{animation:step0 10s linear infinite}
+@keyframes step1{0%,15.40%,27.40%,100%{stroke:#525252}18.40%{stroke:#60A5FA}}.step1 rect{animation:step1 10s linear infinite}
+@keyframes step2{0%,28.79%,40.79%,100%{stroke:#525252}31.79%{stroke:#60A5FA}}.step2 rect{animation:step2 10s linear infinite}
+@keyframes step3{0%,56.21%,68.21%,100%{stroke:#525252}59.21%{stroke:#60A5FA}}.step3 rect{animation:step3 10s linear infinite}
+@keyframes step4{0%,69.60%,81.60%,100%{stroke:#525252}72.60%{stroke:#60A5FA}}.step4 rect{animation:step4 10s linear infinite}
+@keyframes step5{0%,83.00%,95.00%,100%{stroke:#525252}86.00%{stroke:#60A5FA}}.step5 rect{animation:step5 10s linear infinite}
+}
+@media (prefers-reduced-motion: reduce){.typed{clip-path:none}.moving{display:none}}
+</style>
+<rect width="880" height="340" rx="6" fill="#0A0A0A"/>
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0V20M0 0H20" fill="none" stroke="#1A1A1A" stroke-width="2"/></pattern></defs><rect width="880" height="340" rx="6" fill="url(#grid)"/>
+<text x="40" y="44" class="display" font-size="15" font-weight="700">A client signs in once, then calls tools as an Actor</text>
+<path d="M140 116 H740 L140 246 H740" fill="none" stroke="#525252" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g class="step0"><rect x="40" y="86" width="200" height="60" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="140" y="114" text-anchor="middle" class="display" font-size="14" font-weight="600">1  Client</text><text x="140" y="131" text-anchor="middle" class="mono dim" font-size="11">POST /mcp, no token</text></g>
+<g class="step1"><rect x="340" y="86" width="200" height="60" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="440" y="114" text-anchor="middle" class="display" font-size="14" font-weight="600">2  401 challenge</text><text x="440" y="131" text-anchor="middle" class="mono dim" font-size="11">WWW-Authenticate</text></g>
+<g class="step2"><rect x="640" y="86" width="200" height="60" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="740" y="114" text-anchor="middle" class="display" font-size="14" font-weight="600">3  Metadata</text><text x="740" y="131" text-anchor="middle" class="mono dim" font-size="11">resource + issuer</text></g>
+<g class="step3"><rect x="40" y="216" width="200" height="60" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="140" y="244" text-anchor="middle" class="display" font-size="14" font-weight="600">4  Token</text><text x="140" y="261" text-anchor="middle" class="mono dim" font-size="11">aud = this app's /mcp</text></g>
+<g class="step4"><rect x="340" y="216" width="200" height="60" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="440" y="244" text-anchor="middle" class="display" font-size="14" font-weight="600">5  tools/call</text><text x="440" y="261" text-anchor="middle" class="mono dim" font-size="11">POST /mcp + bearer</text></g>
+<g class="step5"><rect x="640" y="216" width="200" height="60" rx="2" fill="#141414" stroke="#525252" stroke-width="1.5"/><text x="740" y="244" text-anchor="middle" class="display" font-size="14" font-weight="600">6  Use case</text><text x="740" y="261" text-anchor="middle" class="mono dim" font-size="11">as the token's Actor</text></g>
+<circle class="moving" r="7" fill="#60A5FA"><animateMotion dur="10s" repeatCount="indefinite" path="M140 116 H740 L140 246 H740" keyPoints="0;0;1;1" keyTimes="0;0.050;0.860;1" calcMode="linear"/></circle>
+<text x="40" y="322" class="mono dim" font-size="12">An API token is refused here and an MCP token there; the token is read once and never forwarded.</text>
+</svg>
