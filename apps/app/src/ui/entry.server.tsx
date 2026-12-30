@@ -28,7 +28,7 @@ export const handleError: HandleErrorFunction = (error, { request }) => {
 	// A client that went away, or a 4xx response such as a 404, is not a failure.
 	if (request.signal.aborted) return;
 	if (isRouteErrorResponse(error) && error.status < 500) return;
-	logger.error({ err: error });
+	logger.error({ err: error }, "Page request failed; answered an error page");
 };
 
 export default function handleRequest(
@@ -72,7 +72,12 @@ export default function handleRequest(
 				onError(error: unknown) {
 					status = 500;
 					// Shell errors reject and reach handleError; log only later stream errors.
-					if (shellRendered) logger.error({ err: error });
+					if (shellRendered) {
+						logger.error(
+							{ err: error },
+							"Page failed while streaming; the rest of it is missing",
+						);
+					}
 				},
 				onShellError(error: unknown) {
 					reject(error);

@@ -1,6 +1,6 @@
 // The error-tracking README's diagram (the logger README shows it too): one logger.error call with
 // an error whose message holds input text. The log line and the Error report both carry its class
-// name, code, constraint, frames and trace id; the message reaches neither.
+// name, code, constraint, frames and trace id; that message reaches neither.
 import { svgKit } from "./parts/svg-kit.ts";
 
 const theme = svgKit.themes.blueprint;
@@ -86,7 +86,7 @@ export default svgKit.document({
 		svgKit.text({
 			className: "display",
 			fontSize: 15,
-			text: "One error logged, one Error report, no message",
+			text: "One error logged, one Error report, no error text",
 			weight: 700,
 			x: 40,
 			y: 44,
@@ -179,6 +179,6 @@ export default svgKit.document({
 	motionCss: `${strike}\n${lineFade({ at: 2.8, count: logLines.length, name: "logLine" })}\n${lineFade({ at: 4.6, count: reportLines.length, name: "reportLine" })}`,
 	theme,
 	title:
-		"One logger.error call with a DatabaseError whose message holds an email address: the log line and the Error report both carry its class, code, constraint, frames and trace id, and the message is struck out of both",
+		"One logger.error call with a DatabaseError whose message holds an email address: the log line and the Error report both carry its class, code, constraint, frames and trace id, and the error's message is struck out of both",
 	width,
 });

@@ -1,0 +1,9 @@
+// log-message-literal: a fixed string, a choice between two, and an error alone
+// expect:
+// @file src/server.ts
+export const fail = (logger: { error: (f: object, m?: string) => void }, error: Error, last: boolean) => {
+	logger.error({ err: error }, "Job failed (1 + 1); will retry");
+	logger.error({ err: error }, last ? "Job failed; dropped" : "Job failed; will retry");
+	logger.error(error);
+	logger.error(new TypeError("Job failed"));
+};
