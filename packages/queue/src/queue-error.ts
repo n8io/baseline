@@ -1,3 +1,4 @@
+import { sharedWarnThrottle } from "@n8io/baseline-shared";
 import type { PgBoss } from "pg-boss";
 import { queueField } from "./queue-field.ts";
 import { queueLoggerDefault as logger } from "./queue-logger-default.ts";
@@ -32,14 +33,106 @@ export const queueErrorWrap = (error: unknown): Error => {
 	return wrapped;
 };
 
-// How often one queue's failures are logged. During a Postgres outage every poll of every Worker
-// fails, every 2 s; the first failure says so and the rest add nothing.
+const queueErrorFields = (error: unknown, name: string | undefined) => ({
+	err: queueErrorWrap(error),
+	...(name !== undefined && { queue: name }),
+});
+
+// How often one queue's failures are logged: when polls fail, they fail every 2 s for every Worker.
 const queueErrorLogEveryMs = 30_000;
+
+const connectionLostCodes: readonly unknown[] = [
+	"57P01",
+	"57P03",
+	"EAI_AGAIN",
+	"ECONNREFUSED",
+	"ECONNRESET",
+	"ETIMEDOUT",
+];
+
+// pg gives these failures no code.
+const connectionLostMessages = [
+	"connection terminated due to connection timeout",
+	"connection terminated unexpectedly",
+	"terminating connection due to administrator command",
+	"timeout exceeded when trying to connect",
+];
+
+const queueErrorIsConnectionLost = (error: unknown): boolean => {
+	const message = String(queueField(error, "message")).toLowerCase();
+	return (
+		connectionLostCodes.includes(queueField(error, "code")) ||
+		connectionLostMessages.some((lost) => message.includes(lost))
+	);
+};
+
+const outageErrorAfterMs = 120_000;
+const outageOverAfterMs = 60_000;
+
+// Follows lost connections across every queue, as they share one Postgres. Returns how long it has
+// been unreachable the first time that passes the limit, and null at every other failure.
+const queueOutageCreate = () => {
+	let lastAt = -Infinity;
+	let reported = false;
+	let startedAt = 0;
+	return (at: number): number | null => {
+		if (at - lastAt >= outageOverAfterMs) {
+			reported = false;
+			startedAt = at;
+		}
+		lastAt = at;
+		if (reported || at - startedAt <= outageErrorAfterMs) {
+			return null;
+		}
+		reported = true;
+		return at - startedAt;
+	};
+};
+
+// A throttle per queue, so one queue's failures never hide another's.
+const queueErrorThrottleCreate = (now: () => number) => {
+	const throttles = new Map<
+		string | undefined,
+		ReturnType<typeof sharedWarnThrottle>
+	>();
+	return (name: string | undefined, log: () => void): void => {
+		const throttle =
+			throttles.get(name) ??
+			sharedWarnThrottle({ intervalMs: queueErrorLogEveryMs, now });
+		throttles.set(name, throttle);
+		throttle(log);
+	};
+};
+
+const queueConnectionLostHandleCreate = (now: () => number) => {
+	const outage = queueOutageCreate();
+	const throttled = queueErrorThrottleCreate(now);
+	return (error: unknown, name: string | undefined): void => {
+		const unreachableMs = outage(now());
+		if (unreachableMs !== null) {
+			logger().error(
+				{
+					err: queueErrorWrap(error),
+					unreachableSeconds: Math.round(unreachableMs / 1000),
+				},
+				"Postgres has been unreachable for over 2 minutes; the queue keeps polling",
+			);
+			return;
+		}
+		throttled(name, () =>
+			logger().warn(
+				queueErrorFields(error, name),
+				"Queue lost its Postgres connection; it keeps polling and logs this at most once per 30 s",
+			),
+		);
+	};
+};
 
 /**
  * Logs what pg-boss reports in the background. A worker whose queue is gone (queueMigrate removed
  * it under a process that still works it) stops polling it and says so once, instead of failing
- * the same poll until the process restarts.
+ * the same poll until the process restarts. A lost connection is a warning, as the Worker recovers
+ * by itself, until it has lasted long enough to be an outage.
  */
 export const queueErrorHandleCreate = ({
 	boss,
@@ -48,7 +141,8 @@ export const queueErrorHandleCreate = ({
 	boss: PgBoss;
 	now: () => number;
 }) => {
-	const loggedAt = new Map<string, number>();
+	const connectionLostHandle = queueConnectionLostHandleCreate(now);
+	const throttled = queueErrorThrottleCreate(now);
 	return (error: unknown): void => {
 		const code = queueField(error, "code");
 		const queue = queueField(error, "queue");
@@ -66,20 +160,15 @@ export const queueErrorHandleCreate = ({
 			});
 			return;
 		}
-		const at = now();
-		if (
-			at - (loggedAt.get(name ?? "") ?? -queueErrorLogEveryMs) <
-			queueErrorLogEveryMs
-		) {
+		if (queueErrorIsConnectionLost(error)) {
+			connectionLostHandle(error, name);
 			return;
 		}
-		loggedAt.set(name ?? "", at);
-		logger().error(
-			{
-				err: queueErrorWrap(error),
-				...(name !== undefined && { queue: name }),
-			},
-			"Queue error; the queue keeps polling and logs this at most once per 30 s",
+		throttled(name, () =>
+			logger().error(
+				queueErrorFields(error, name),
+				"Queue error; the queue keeps polling and logs this at most once per 30 s",
+			),
 		);
 	};
 };
