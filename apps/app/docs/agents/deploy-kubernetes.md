@@ -128,7 +128,8 @@ Sentinel or Cluster addressed directly needs node-redis's `createSentinel` or `c
 - A warning "Event key is blocked, and the queue deletes its failed Event from deleteAt unless it is released first": a day is left. Release the key now.
 - `baseline.queue.blocked_key.expirations` above 0, or a `QueueBlockedKeyExpiredError` ("Blocked Event was deleted unreleased; its key moved on without it"): the queue deleted a failed Event nobody released, and the Events behind it ran without it. Find it in `<queueName>.dead` and repair its effects by hand.
 - `baseline.cache.store_errors` and `baseline.live.sends_failed` rising: Redis is down. One warning per 30 s per cache or hub on each pod, not one per call.
-- "Queue error", once per 30 s per queue per pod: Postgres is down.
+- "Postgres has been unreachable for over 2 minutes", once per outage per pod: Postgres is down. A shorter blip only warns ("Queue lost its Postgres connection").
+- "Queue error", at most once per 30 s per queue per pod: the queue failed for another reason; the error says which.
 - `baseline.queue.dead_letters`, or an error log that names "dead letter": an Event or a Schedule run used up its attempts. "Job failed; will retry" is only one failed attempt.
 
 ## Known gaps

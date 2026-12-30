@@ -256,10 +256,10 @@ describe("queueCreate", () => {
 		});
 		const boss = bossGet(await start(poolCreate(), "worker"));
 		const reported = {
-			code: "ECONNREFUSED",
-			message: "connect ECONNREFUSED (Queue: foo.stale-archive, Worker: 1)",
+			code: "42P01",
+			message: "no such table (Queue: foo.stale-archive, Worker: 1)",
 			queue: "foo.stale-archive",
-			stack: "Error: connect ECONNREFUSED\n    at somewhere",
+			stack: "Error: no such table\n    at somewhere",
 			worker: "1",
 		};
 		const already = new TypeError("already an Error");
@@ -277,11 +277,11 @@ describe("queueCreate", () => {
 		expect(logged[0]?.message).toBe(reported.message);
 		expect(logged[0]?.stack).toBe(reported.stack);
 		expect(logged[0]?.cause).toBe(reported);
-		expect(logged[0]).toMatchObject({ code: "ECONNREFUSED" });
+		expect(logged[0]).toMatchObject({ code: "42P01" });
 		expect(logged[1]).toBe(already);
 	});
 
-	it("logs one queue's failures once per 30 s, as an outage fails every poll", async () => {
+	it("logs one queue's failures once per 30 s, as every poll fails alike", async () => {
 		using error = loggerTestRecord({
 			logger: queueLoggerDefault(),
 			method: "error",
@@ -289,7 +289,7 @@ describe("queueCreate", () => {
 		let at = Date.now();
 		const boss = bossGet(await start(poolCreate(), "worker", () => at));
 		const failed = (queue: string): Error =>
-			Object.assign(new Error("connect ECONNREFUSED"), { queue });
+			Object.assign(new Error("no such table"), { queue });
 		const now = at;
 
 		boss.emit("error", failed("foo.stale-archive"));
