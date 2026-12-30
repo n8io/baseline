@@ -175,6 +175,24 @@ describe("errorTrackingSentryCreate", () => {
 		expect(JSON.stringify(requests)).not.toMatch(/server_name|"os"|"device"/);
 	});
 
+	it("titles the report with the log's message, not the error's", async () => {
+		const requests = requestsCatch();
+		{
+			await using errorTracking = errorTrackingSentryCreate({
+				dsn,
+				environment: "test",
+			});
+
+			errorTracking.report(new Error(canary), "Store failed; serving without");
+		}
+
+		expect(requests[0]?.event.exception?.values?.at(-1)).toMatchObject({
+			type: "Error",
+			value: "Store failed; serving without",
+		});
+		expect(JSON.stringify(requests)).not.toContain(canary);
+	});
+
 	it("tags the error's code and constraint", async () => {
 		const requests = requestsCatch();
 		{
