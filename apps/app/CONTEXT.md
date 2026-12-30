@@ -116,7 +116,7 @@ A record that an actor did something, sent to product analytics (OpenPanel) for 
 _Avoid_: tracking event, product event, product metric
 
 **Error report**:
-An unexpected error sent to error tracking (Sentry) for triage: its class name, stack frames, cause chain and trace id, never its message. Every error the logger logs at error or fatal becomes one, so code reports an error by logging it.
+An unexpected error sent to error tracking (Sentry) for triage: its class name, stack frames, cause chain, trace id and, from the Server and the Worker, the log's message as its title, never the error's own message. Every error the logger logs at error or fatal becomes one, so code reports an error by logging it.
 _Avoid_: crash report, Sentry issue
 
 **Feature flag**:

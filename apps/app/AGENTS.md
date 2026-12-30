@@ -134,7 +134,7 @@ Other hard rules: no `any`; every Biome and Semgrep suppression states a reason 
 
 ## Privacy
 
-- Logs, spans, metrics, analytics events and Error reports carry only ids, error codes, class names, counts and timings. Never a Model, an input or error message text.
+- Logs, spans, metrics, analytics events and Error reports carry only fixed text, ids, codes, class names, counts, timings. Never a Model, input or error message text.
 - Paths and queries carry no personal data. Path params are ids.
 - Card numbers never enter the app.
 

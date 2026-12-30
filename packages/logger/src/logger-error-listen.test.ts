@@ -25,6 +25,23 @@ describe("loggerErrorListen", () => {
 		expect(heard).toEqual([first, second]);
 	});
 
+	it("hears the log message beside the error, and never the error's own", () => {
+		const logger = loggerSilentCreate();
+		const heard: unknown[] = [];
+		const stop = loggerErrorListen((_error, message) => heard.push(message));
+
+		logger.error({ err: new Error("first") }, "Store failed; serving without");
+		logger.error(new Error("second"), "Boot failed; exiting");
+		logger.error({ err: new Error("third") });
+		stop();
+
+		expect(heard).toEqual([
+			"Store failed; serving without",
+			"Boot failed; exiting",
+			undefined,
+		]);
+	});
+
 	it("does not hear a warning, a call with no err, or anything after stop", () => {
 		const logger = loggerSilentCreate();
 		const heard: unknown[] = [];

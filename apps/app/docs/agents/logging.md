@@ -32,7 +32,7 @@ The logger's method names map to OpenTelemetry severity. The OTLP export sends e
 
 The numbers are the first value of each OpenTelemetry range. `silent` turns all output off and is not a call. `LOG_LEVEL` defaults to `info`.
 
-Pick the level by what the reader does next, not by how bad it feels. An err logged at `error` or `fatal` also becomes an Error report, so keep those for failures nothing handled.
+Pick the level by what the reader does next, not by how bad it feels. An err logged at `error` or `fatal` also becomes an Error report titled by the log message, so say what failed in it, and keep those for failures nothing handled.
 
 ## What to log
 
@@ -62,7 +62,7 @@ logger.info({ invoiceId }, "Invoice archived");
 ## Enforced by lint
 
 - Biome `noConsole`: no `console.*` outside scripts and tests.
-- [`log-message-literal.grit`](../../lint-plugins/log-message-literal.grit): a log message is a literal string, with no template value and no `+`.
+- [`log-message-literal.grit`](../../lint-plugins/log-message-literal.grit): a log message is a literal string or a choice between two, with no variable, no template literal and no `+`. A lone argument may also be a variable (the error), a `new` error or fields.
 - [`log-secret-field.grit`](../../lint-plugins/log-secret-field.grit): a log's fields never use a secret's name (token, password, key, cookie, authorization, credential, session).
 - [`log-field-semconv.grit`](../../lint-plugins/log-field-semconv.grit): a log's HTTP fields use OpenTelemetry names (`http.route`, `http.response.status_code`), not `route` or `status`.
 - [`error-message-attribute.grit`](../../lint-plugins/error-message-attribute.grit): an error's message never goes on a span or into a log's fields.

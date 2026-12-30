@@ -1,0 +1,5 @@
+// log-message-literal: an error's message is refused as the only argument too
+// expect: A log's message is a fixed string
+// @file src/server.ts
+export const fail = (logger: { error: (m: string) => void }, error: Error) =>
+	logger.error(error.message);

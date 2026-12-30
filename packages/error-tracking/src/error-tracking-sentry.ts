@@ -95,7 +95,7 @@ export const errorTrackingSentryCreate = ({
 	return {
 		close,
 		[Symbol.asyncDispose]: close,
-		report: (error) => {
+		report: (error, message) => {
 			try {
 				const err = loggerErrSerialize(error);
 				const reportScope = scope.clone();
@@ -103,7 +103,7 @@ export const errorTrackingSentryCreate = ({
 					reportScope,
 					trace.getActiveSpan()?.spanContext(),
 				);
-				reportScope.captureEvent(errorTrackingReportEventCreate(err));
+				reportScope.captureEvent(errorTrackingReportEventCreate(err, message));
 			} catch (reportError) {
 				out.warn(
 					{ err: reportError },

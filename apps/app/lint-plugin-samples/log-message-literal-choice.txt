@@ -1,0 +1,5 @@
+// log-message-literal: a choice with a variable in it is refused
+// expect: A log's message is a fixed string
+// @file src/server.ts
+export const fail = (logger: { error: (f: object, m: string) => void }, error: Error, last: boolean) =>
+	logger.error({ err: error }, last ? "Job failed; dropped" : error.message);

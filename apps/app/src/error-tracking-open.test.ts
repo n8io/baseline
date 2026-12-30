@@ -89,6 +89,8 @@ describe("errorTrackingOpen", () => {
 		await opened.resources[0]?.close();
 		expect(bodies).toHaveLength(1);
 		expect(bodies[0]).toContain("QueueFailure");
+		expect(bodies[0]).toContain("Queue error; the queue keeps polling");
+		expect(bodies[0]).not.toContain("boom");
 
 		expect(written.join("")).toContain(
 			"Queue error; the queue keeps polling and logs this at most once per 30 s",

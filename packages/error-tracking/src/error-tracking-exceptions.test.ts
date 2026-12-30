@@ -22,6 +22,24 @@ describe("errorTrackingExceptionsCreate", () => {
 		expect(out[0]?.stacktrace?.frames?.at(-1)?.function).toBe("fn");
 	});
 
+	it("says what the log said and the code for the error, and the code for each of its causes", () => {
+		const err: LoggerErr = {
+			cause: { cause: { type: "TypeError" }, code: "57P01", type: "Error" },
+			code: "ECONNREFUSED",
+			type: "Error",
+		};
+
+		const values = (message?: string) =>
+			errorTrackingExceptionsCreate(err, message).map((e) => e.value);
+
+		expect(values("Store failed; serving without")).toEqual([
+			undefined,
+			"57P01",
+			"Store failed; serving without (ECONNREFUSED)",
+		]);
+		expect(values()).toEqual([undefined, "57P01", "ECONNREFUSED"]);
+	});
+
 	it("gives no frames when there is no stack", () => {
 		const out = errorTrackingExceptionsCreate({ type: "Error" });
 

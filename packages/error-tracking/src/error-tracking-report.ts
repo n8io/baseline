@@ -15,8 +15,11 @@ export const errorTrackingReportTagsCreate = (
 });
 
 /** The Error report for a serialized error: exceptions innermost cause first, level and tags. */
-export const errorTrackingReportEventCreate = (err: LoggerErr): Event => ({
-	exception: { values: [...errorTrackingExceptionsCreate(err)] },
+export const errorTrackingReportEventCreate = (
+	err: LoggerErr,
+	message?: string | null,
+): Event => ({
+	exception: { values: [...errorTrackingExceptionsCreate(err, message)] },
 	level: "error",
 	tags: errorTrackingReportTagsCreate(err),
 });

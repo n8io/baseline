@@ -239,7 +239,10 @@ export const queueCreate = async (options: QueueOptions): Promise<Queue> => {
 	// crash the process.
 	boss.on("error", queueErrorHandleCreate({ boss, now }));
 	boss.on("warning", (warning) => {
-		logger().warn({ queueWarning: warning.data }, warning.message);
+		logger().warn(
+			{ queueWarning: { ...warning.data, message: warning.message } },
+			"Queue warning; the queue keeps working",
+		);
 	});
 	try {
 		await boss.start();

@@ -144,12 +144,13 @@ export const loggerOptionsCreate = (level: string): LoggerOptions => ({
 			const [first, second] = args;
 			const err = errFind(first);
 			// An err logged at error or fatal also goes to loggerErrorListen's listeners.
+			const message = typeof second === "string" ? second : undefined;
 			if (err !== undefined && level >= levelError) {
-				loggerErrorEmit(err);
+				loggerErrorEmit(err, message);
 			}
 			// pino copies err.message into msg when a call gives no message. Use the
 			// class name instead, so no message text reaches a log record.
-			if (err !== undefined && typeof second !== "string") {
+			if (err !== undefined && message === undefined) {
 				const type = loggerErrSerialize(err).type;
 				return method.apply(this, [first, type]);
 			}

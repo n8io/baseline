@@ -30,7 +30,9 @@ export const errorTrackingOpen = ({
 		dsn: env.SENTRY_DSN,
 		environment: env.APP_ENV,
 	});
-	const stop = loggerErrorListen((error) => errorTracking.report(error));
+	const stop = loggerErrorListen((error, message) =>
+		errorTracking.report(error, message),
+	);
 	return resourceOpen({
 		at: "last",
 		close: async () => {
