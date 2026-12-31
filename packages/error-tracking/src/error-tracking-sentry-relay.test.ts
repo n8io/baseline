@@ -81,6 +81,15 @@ const event = {
 };
 
 describe("errorTrackingSentryRelayCreate", () => {
+	it("keeps the page's release on the report it sends on", async () => {
+		const { dsn, sent } = await ingestOpen();
+		const { relay } = relayOpen(dsn);
+
+		await post(relay, envelope({ ...event, release: "0f1e2d3c" }));
+
+		expect(sent[0]?.body).toContain('"release":"0f1e2d3c"');
+	});
+
 	it("sends a cleaned report to its own DSN, never the one the page names", async () => {
 		const { dsn, sent } = await ingestOpen();
 		const { relay, warnings } = relayOpen(dsn);

@@ -1,7 +1,6 @@
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { loggerCreate } from "@n8io/baseline-logger";
 import { describe, expect, it, onTestFinished } from "vitest";
+import { errorTrackingIngestOpen } from "../test/error-tracking-ingest-open.ts";
 import {
 	errorTrackingOpen,
 	errorTrackingOpenRelayGet,
@@ -37,30 +36,6 @@ const errorLevelOpen = (): void => {
 	});
 };
 
-// Stands in for Sentry's ingestion: keeps each request body and answers 200.
-const ingestOpen = async () => {
-	const bodies: string[] = [];
-	const server = createServer((request, response) => {
-		const chunks: Buffer[] = [];
-		request.on("data", (chunk: Buffer) => chunks.push(chunk));
-		request.on("end", () => {
-			bodies.push(Buffer.concat(chunks).toString());
-			response.setHeader("content-type", "application/json");
-			response.end("{}");
-		});
-	});
-	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-	onTestFinished(async () => {
-		server.closeAllConnections();
-		await new Promise((resolve) => server.close(resolve));
-	});
-	const { port } = server.address() as AddressInfo;
-	const dsn = new URL("http://127.0.0.1/1");
-	dsn.username = "public";
-	dsn.port = String(port);
-	return { bodies, dsn: dsn.href };
-};
-
 describe("errorTrackingOpen", () => {
 	it("reports nothing, with nothing to close, when there is no DSN", () => {
 		expect(errorTrackingOpen({ env: { APP_ENV: "test" }, steps })).toEqual(
@@ -76,7 +51,7 @@ describe("errorTrackingOpen", () => {
 
 	it("names the release, the entry point and the queue on each report", async () => {
 		stdoutCapture();
-		const { bodies, dsn } = await ingestOpen();
+		const { bodies, dsn } = await errorTrackingIngestOpen();
 		errorLevelOpen();
 		const opened = errorTrackingOpen({
 			entryPoint: "worker",
@@ -98,7 +73,7 @@ describe("errorTrackingOpen", () => {
 
 	it("reports each error the logger logs until shutdown, then closes", async () => {
 		const written = stdoutCapture();
-		const { bodies, dsn } = await ingestOpen();
+		const { bodies, dsn } = await errorTrackingIngestOpen();
 		errorLevelOpen();
 		const opened = errorTrackingOpen({
 			env: { APP_ENV: "test", SENTRY_DSN: dsn },
@@ -143,7 +118,7 @@ describe("errorTrackingOpenRelayGet", () => {
 	});
 
 	it("hands a page's report on to the DSN, under this deployment's name", async () => {
-		const { bodies, dsn } = await ingestOpen();
+		const { bodies, dsn } = await errorTrackingIngestOpen();
 		expect((await post(dsn)).status).toBe(200);
 		expect(bodies).toHaveLength(1);
 		expect(bodies[0]).toContain('"RangeError"');
