@@ -1,6 +1,7 @@
+import { loggerCreate, loggerErrorListen } from "@n8io/baseline-logger";
 import { context, TraceFlags, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import { errorTrackingSentryCreate } from "./error-tracking-sentry.ts";
 
 context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
@@ -491,5 +492,39 @@ describe("errorTrackingSentryCreate", () => {
 		await twiceReport({ logger: warnRecord().logger });
 
 		expect(requests).toHaveLength(1);
+	});
+
+	it("tags the entry point it was created for", async () => {
+		const requests = requestsCatch();
+		await boomReport({ entryPoint: "worker" });
+
+		expect(requests[0]?.event.tags).toEqual({ entry_point: "worker" });
+	});
+
+	it("tags the queue name of the logged error it reports", async () => {
+		const requests = requestsCatch();
+		const { write } = process.stdout;
+		process.stdout.write = () => true;
+		onTestFinished(() => {
+			process.stdout.write = write;
+		});
+		{
+			await using errorTracking = errorTrackingSentryCreate({
+				dsn,
+				environment: "test",
+			});
+			onTestFinished(
+				loggerErrorListen((error, message) =>
+					errorTracking.report(error, message),
+				),
+			);
+
+			loggerCreate({ level: "error" }).error(
+				{ err: new Error("boom"), queue: "invoices", userId: canary },
+				"Job failed; will retry",
+			);
+		}
+
+		expect(requests[0]?.event.tags).toEqual({ queue: "invoices" });
 	});
 });
