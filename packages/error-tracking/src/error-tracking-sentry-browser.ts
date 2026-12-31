@@ -1,4 +1,3 @@
-import { sharedVendorKeyRefused } from "@n8io/baseline-shared";
 import {
 	type Breadcrumb,
 	type BreadcrumbHint,
@@ -53,7 +52,8 @@ export const errorTrackingSentryBrowserCreate = ({
 	path,
 	vendor,
 }: ErrorTrackingSentryBrowserOptions): ErrorTracking => {
-	const refused = sharedVendorKeyRefused({ allowed: ["release"], vendor });
+	// Inline, not the shared helper: importing it would split a chunk the page loads on every request.
+	const refused = Object.keys(vendor ?? {}).find((key) => key !== "release");
 	if (refused !== undefined) {
 		throw new TypeError(
 			`errorTrackingSentryBrowserCreate: vendor.${refused} is not allowed: only release reaches Sentry`,
