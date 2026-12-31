@@ -118,8 +118,11 @@ jobs:
           echo "::add-mask::$basic"
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
           git push --force -u "https://github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          body=$(printf 'Made by .github/workflows/security-fix.yml: `pnpm audit --fix` moved vulnerable packages to patched releases. Merges when the checks pass.\n\n## Risk tier\nMedium: it changes the lockfile, and the workspace overrides when one is needed.\n\n## Evidence\n```\n$ pnpm audit\n%s\n```\n' "$(tail -n 5 "$RUNNER_TEMP/audit.txt")")
+          # The branch is rebuilt each run, so an open pull request gets the body too: a body written before this one would keep the checks red.
           if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')" ]; then
-            body=$(printf 'Made by .github/workflows/security-fix.yml: `pnpm audit --fix` moved vulnerable packages to patched releases. Merges when the checks pass.\n\n## Risk tier\nMedium: it changes the lockfile and the workspace overrides.\n\n## Evidence\n```\n$ pnpm audit\n%s\n```\n' "$(tail -n 5 "$RUNNER_TEMP/audit.txt")")
             gh pr create --base main --head "$branch" --title "$title" --body "$body"
+          else
+            gh pr edit "$branch" --body "$body"
           fi
           gh pr merge --auto --squash "$branch"
