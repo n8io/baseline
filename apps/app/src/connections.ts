@@ -53,7 +53,11 @@ export const connectionsOpen = async ({
 	let steps: ShutdownSteps = { intakes: [], resources: [] };
 	// piece-start: error-tracking
 	// First, so it reports what the other connections log while they open. It closes first too.
-	steps = errorTrackingOpen({ env: ENV, steps });
+	steps = errorTrackingOpen({
+		entryPoint: role === "worker" ? "worker" : "server",
+		env: ENV,
+		steps,
+	});
 	// piece-end: error-tracking
 	if (database !== "memory") {
 		steps = shutdownStepAdd({

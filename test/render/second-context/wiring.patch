@@ -174,10 +174,10 @@ index 6c4f928..5724ee3 100644
  		],
  		schedules: [
 diff --git a/src/env.d.ts b/src/env.d.ts
-index d74a31e..589cceb 100644
+index 7ccc591..46476ff 100644
 --- a/src/env.d.ts
 +++ b/src/env.d.ts
-@@ -311,13 +311,32 @@ export type CoercedEnvSchema = {
+@@ -318,13 +318,32 @@ export type CoercedEnvSchema = {
     */
    INFISICAL_CLIENT_ID?: string;
    
@@ -202,36 +202,36 @@ index d74a31e..589cceb 100644
 +  
  };
  
--type _CoercedEnvSchema_d0ea2221 = CoercedEnvSchema;
-+type _CoercedEnvSchema_78e0627f = CoercedEnvSchema;
+-type _CoercedEnvSchema_14646e75 = CoercedEnvSchema;
++type _CoercedEnvSchema_41ef4e67 = CoercedEnvSchema;
  
  declare module 'varlock/env' {
--  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_d0ea2221> {}
--  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_d0ea2221, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'TRUSTED_PROXY_HEADER' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'DATABASE_CONNECT_TIMEOUT_MS' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID'>> {}
-+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_78e0627f> {}
-+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_78e0627f, 'APP_ENV' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'TRUSTED_PROXY_HEADER' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'DATABASE_CONNECT_TIMEOUT_MS' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_PAYMENT_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_CONTACT_STALE_ARCHIVE'>> {}
+-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_14646e75> {}
+-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_14646e75, 'APP_ENV' | 'APP_RELEASE' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'TRUSTED_PROXY_HEADER' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'DATABASE_CONNECT_TIMEOUT_MS' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID'>> {}
++  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_41ef4e67> {}
++  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_41ef4e67, 'APP_ENV' | 'APP_RELEASE' | 'NETWORK_TLS_REQUIRED' | 'PORT' | 'APP_URL' | 'HEALTH_PORT' | 'SHUTDOWN_DRAIN_DELAY_MS' | 'RATE_LIMIT_AUTH_PER_MINUTE' | 'RATE_LIMIT_API_PER_MINUTE' | 'TRUSTED_PROXY_COUNT' | 'TRUSTED_PROXY_HEADER' | 'POSTGRES_HOST_PORT' | 'REDIS_HOST_PORT' | 'SERVER_HOST_PORT' | 'HEALTH_HOST_PORT' | 'FLIPT_HOST_PORT' | 'COMPOSE_PROJECT_NAME' | 'IMAGE_REGISTRY' | 'DATABASE_POOL_MAX' | 'DATABASE_CONNECT_TIMEOUT_MS' | 'AUTHN_ISSUER_URL' | 'AUTHN_CLIENT_ID' | 'AUTHN_AUDIENCE' | 'LOG_LEVEL' | 'OTEL_SERVICE_NAME' | 'OTEL_EXPORTER_OTLP_ENDPOINT' | 'OPENPANEL_CLIENT_ID' | 'OPENPANEL_API_URL' | 'LAUNCHDARKLY_CLIENT_SIDE_ID' | 'FLIPT_URL' | 'FLIPT_ENVIRONMENT' | 'FLIPT_NAMESPACE' | 'INFISICAL_PROJECT_ID' | 'INFISICAL_ENVIRONMENT' | 'INFISICAL_SITE_URL' | 'INFISICAL_CLIENT_ID' | 'SCHEDULE_PAYMENT_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_STALE_ARCHIVE' | 'SCHEDULE_VENDOR_CONTACT_STALE_ARCHIVE'>> {}
  }
  
  
-@@ -327,17 +346,17 @@ export type EnvSchemaAsStrings = {
+@@ -334,17 +353,17 @@ export type EnvSchemaAsStrings = {
        : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
  };
  
--type _EnvSchemaAsStrings_d0ea2221 = EnvSchemaAsStrings;
-+type _EnvSchemaAsStrings_78e0627f = EnvSchemaAsStrings;
+-type _EnvSchemaAsStrings_14646e75 = EnvSchemaAsStrings;
++type _EnvSchemaAsStrings_41ef4e67 = EnvSchemaAsStrings;
  declare global {
  
    // add types for global import.meta.env
--  interface ImportMetaEnv extends _EnvSchemaAsStrings_d0ea2221 {}
-+  interface ImportMetaEnv extends _EnvSchemaAsStrings_78e0627f {}
+-  interface ImportMetaEnv extends _EnvSchemaAsStrings_14646e75 {}
++  interface ImportMetaEnv extends _EnvSchemaAsStrings_41ef4e67 {}
    interface ImportMeta {
      readonly env: ImportMetaEnv;
    }
  
    // add types for global process.env
    namespace NodeJS {
--    interface ProcessEnv extends _EnvSchemaAsStrings_d0ea2221 {}
-+    interface ProcessEnv extends _EnvSchemaAsStrings_78e0627f {}
+-    interface ProcessEnv extends _EnvSchemaAsStrings_14646e75 {}
++    interface ProcessEnv extends _EnvSchemaAsStrings_41ef4e67 {}
    }
  }
 \ No newline at end of file

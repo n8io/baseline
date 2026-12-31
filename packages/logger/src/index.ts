@@ -9,3 +9,7 @@ export {
 	type LoggerErrorListener,
 	loggerErrorListen,
 } from "./logger-error-listen.ts";
+export {
+	type LoggerErrorTags,
+	loggerErrorTagsGet,
+} from "./logger-error-tags.ts";

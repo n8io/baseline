@@ -13,22 +13,27 @@ import type { ShutdownSteps } from "./shutdown-step-add.ts";
 // The variables this file reads, which .env.schema describes. ENV fits.
 export type ErrorTrackingEnv = Readonly<{
 	APP_ENV: string;
+	APP_RELEASE?: string | null;
 	SENTRY_DSN?: string | null;
 }>;
 
 // With Sentry, the steps it returns add one that stops reporting and waits for the reports in
 // flight at shutdown.
 export const errorTrackingOpen = ({
+	entryPoint,
 	env,
 	steps,
 }: {
+	entryPoint?: "server" | "worker" | null;
 	env: ErrorTrackingEnv;
 	steps: ShutdownSteps;
 }): ShutdownSteps => {
 	if (!env.SENTRY_DSN) return steps;
 	const errorTracking = errorTrackingSentryCreate({
 		dsn: env.SENTRY_DSN,
+		entryPoint: entryPoint ?? null,
 		environment: env.APP_ENV,
+		vendor: env.APP_RELEASE ? { release: env.APP_RELEASE } : null,
 	});
 	const stop = loggerErrorListen((error, message) =>
 		errorTracking.report(error, message),

@@ -17,6 +17,26 @@ const stackFrame = /^\s+at /;
 // whatever its thrower passed, so only these two are kept.
 const domExceptionNames = new Set(["AbortError", "TimeoutError"]);
 
+// A thrown object's code is whatever its thrower passed, so only an identifier is kept.
+const identifier = /^[\w.-]{1,64}$/;
+
+// The class comes from the prototype, never an own `constructor` field, which input can set.
+const objectType = (value: object): string => {
+	const name: unknown = Object.getPrototypeOf(value)?.constructor?.name;
+	return typeof name === "string" && name !== "" && name !== "Object"
+		? name
+		: "object";
+};
+
+const objectShape = (value: object): LoggerErr => {
+	const type = objectType(value);
+	const code: unknown = Reflect.get(value, "code");
+	const kept =
+		typeof code === "number" ||
+		(typeof code === "string" && identifier.test(code));
+	return kept ? { code, type } : { type };
+};
+
 const errType = (value: unknown): string => {
 	if (value instanceof DOMException && domExceptionNames.has(value.name)) {
 		return value.name;
@@ -45,10 +65,12 @@ const stackFrames = (error: Error): string | undefined => {
 };
 
 const errSerialize = (value: unknown, depth: number): LoggerErr => {
-	const shape: LoggerErr = { type: errType(value) };
 	if (!(value instanceof Error)) {
-		return shape;
+		return typeof value === "object" && value !== null
+			? objectShape(value)
+			: { type: errType(value) };
 	}
+	const shape: LoggerErr = { type: errType(value) };
 	const code: unknown = Reflect.get(value, "code");
 	const constraint: unknown = Reflect.get(value, "constraint");
 	if (typeof code === "string" || typeof code === "number") {
@@ -70,7 +92,8 @@ const errSerialize = (value: unknown, depth: number): LoggerErr => {
 /**
  * Turns any caught value into the safe shape: an Error's class name (`TimeoutError` or `AbortError`
  * for those DOMExceptions), `code`, `constraint` and
- * stack frames, down the `cause` chain (10 deep at most); anything else as its type.
+ * stack frames, down the `cause` chain (10 deep at most). A thrown object that is not an Error keeps its
+ * class name and a `code` that is an identifier; anything else is its type.
  */
 export const loggerErrSerialize = (value: unknown): LoggerErr =>
 	errSerialize(value, 0);

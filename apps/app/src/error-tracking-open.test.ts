@@ -27,6 +27,16 @@ const stdoutCapture = (): string[] => {
 	return lines;
 };
 
+// .env.test sets LOG_LEVEL silent, and a level that is off reaches no listener.
+const errorLevelOpen = (): void => {
+	const { level } = logger;
+	const writable = logger as { level: string };
+	writable.level = "error";
+	onTestFinished(() => {
+		writable.level = level;
+	});
+};
+
 // Stands in for Sentry's ingestion: keeps each request body and answers 200.
 const ingestOpen = async () => {
 	const bodies: string[] = [];
@@ -64,16 +74,32 @@ describe("errorTrackingOpen", () => {
 		).toEqual(steps);
 	});
 
+	it("names the release, the entry point and the queue on each report", async () => {
+		stdoutCapture();
+		const { bodies, dsn } = await ingestOpen();
+		errorLevelOpen();
+		const opened = errorTrackingOpen({
+			entryPoint: "worker",
+			env: { APP_ENV: "test", APP_RELEASE: "0f1e2d3c", SENTRY_DSN: dsn },
+			steps,
+		});
+
+		logger.error(
+			{ err: new Error("boom"), queue: "invoices" },
+			"Job failed; will retry",
+		);
+		await opened.resources[0]?.close();
+
+		expect(bodies).toHaveLength(1);
+		expect(bodies[0]).toContain('"release":"0f1e2d3c"');
+		expect(bodies[0]).toContain('"entry_point":"worker"');
+		expect(bodies[0]).toContain('"queue":"invoices"');
+	});
+
 	it("reports each error the logger logs until shutdown, then closes", async () => {
 		const written = stdoutCapture();
 		const { bodies, dsn } = await ingestOpen();
-		// .env.test sets LOG_LEVEL silent, and a level that is off reaches no listener.
-		const level = logger.level;
-		const writable = logger as { level: string };
-		writable.level = "error";
-		onTestFinished(() => {
-			writable.level = level;
-		});
+		errorLevelOpen();
 		const opened = errorTrackingOpen({
 			env: { APP_ENV: "test", SENTRY_DSN: dsn },
 			steps,
