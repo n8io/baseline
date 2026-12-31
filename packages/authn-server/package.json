@@ -46,13 +46,13 @@
 	"devDependencies": {
 		"@n8io/baseline-http": "workspace:^",
 		"@opentelemetry/api": "^1.10.0",
-		"@stryker-mutator/core": "^10.1.1",
-		"@stryker-mutator/vitest-runner": "^10.1.1",
-		"hono": "^5.0.1",
+		"@stryker-mutator/core": "^10.2.0",
+		"@stryker-mutator/vitest-runner": "^10.2.0",
+		"hono": "^5.0.5",
 		"jose": "^6.3.1"
 	},
 	"peerDependencies": {
 		"@opentelemetry/api": "^1.10.0",
-		"hono": "^5.0.1"
+		"hono": "^5.0.5"
 	}
 }

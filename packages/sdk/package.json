@@ -44,7 +44,7 @@
 	},
 	"devDependencies": {
 		"@n8io/baseline-telemetry": "workspace:^",
-		"@stryker-mutator/core": "^10.1.1",
-		"@stryker-mutator/vitest-runner": "^10.1.1"
+		"@stryker-mutator/core": "^10.2.0",
+		"@stryker-mutator/vitest-runner": "^10.2.0"
 	}
 }

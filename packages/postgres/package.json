@@ -49,8 +49,8 @@
 		"@n8io/baseline-shared": "workspace:^"
 	},
 	"devDependencies": {
-		"@stryker-mutator/core": "^10.1.1",
-		"@stryker-mutator/vitest-runner": "^10.1.1",
+		"@stryker-mutator/core": "^10.2.0",
+		"@stryker-mutator/vitest-runner": "^10.2.0",
 		"@types/pg": "^8.23.1",
 		"drizzle-orm": "1.0.0-rc.6",
 		"pg": "^8.23.1"
