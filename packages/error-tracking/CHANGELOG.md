@@ -1,5 +1,17 @@
 # @n8io/baseline-error-tracking
 
+## 3.3.0
+
+### Minor Changes
+
+- e8ffb4d: Error reports say which release, entry point and queue or Schedule failed, and name a thrown object by its class and code. The image build passes the commit as `APP_RELEASE`. If you build the image yourself, pass `--build-arg APP_RELEASE=<commit>`, and keep the `build-args` line in `image-publish.yml` and `deploy.yml`.
+- 873dacf: A failed migrate now sends an Error report, and the page's Error reports name the release. To give the browser build the release, set `APP_RELEASE` when you build it (`APP_RELEASE=<commit> pnpm build`); the image build already does with `--build-arg APP_RELEASE=<commit>`.
+
+### Patch Changes
+
+- Updated dependencies [e8ffb4d]
+  - @n8io/baseline-logger@6.3.0
+
 ## 3.2.0
 
 ### Minor Changes

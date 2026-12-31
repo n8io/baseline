@@ -1,6 +1,6 @@
 {
 	"name": "@n8io/baseline-error-tracking",
-	"version": "3.2.0",
+	"version": "3.3.0",
 	"description": "Every logged error becomes an Error report linked to its trace and never carrying the error's own message, sent without slowing or failing a request.",
 	"license": "MIT",
 	"type": "module",
