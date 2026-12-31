@@ -59,10 +59,10 @@ app.post("/error-reports", rateLimit, bodyLimit, (c) => relay(c.req.raw));
 // The page, loaded with import() so it adds nothing to the first script.
 import { errorTrackingSentryBrowserCreate } from "@n8io/baseline-error-tracking/sentry-browser";
 
-// `release`, such as the commit your build wrote into the page, names the deploy on each report.
+// The release, such as the commit your build wrote into the page, names the deploy on each report.
 errorTrackingSentryBrowserCreate({
 	path: "/error-reports",
-	vendor: { release },
+	vendor: { release: import.meta.env.APP_RELEASE },
 });
 ```
 

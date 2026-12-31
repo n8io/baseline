@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, onTestFinished } from "vitest";
-import viteConfig from "../vite.config.ts";
+import type viteConfig from "../vite.config.ts";
 import { errorTrackingBrowserOpen } from "./error-tracking-browser-open.ts";
 
 // The release the report posted to the Server names, in a page built with `release`.
@@ -40,9 +40,19 @@ describe("errorTrackingBrowserOpen", () => {
 });
 
 describe("the page's build", () => {
-	it("writes only the release into the page from the environment", () => {
-		expect(Object.keys(viteConfig.define ?? {})).toEqual([
-			"import.meta.env.APP_RELEASE",
-		]);
+	it("writes only the release into the page, from the build's environment", async () => {
+		const releaseOriginal = process.env["APP_RELEASE"];
+		onTestFinished(() => {
+			process.env["APP_RELEASE"] = releaseOriginal ?? "";
+		});
+		process.env["APP_RELEASE"] = "0f1e2d3c";
+		// A query gives this load of the config its own module, read after the variable is set.
+		const configPath = "../vite.config.ts?release=0f1e2d3c";
+		const { default: built } = (await import(configPath)) as {
+			default: typeof viteConfig;
+		};
+		expect(built.define).toEqual({
+			"import.meta.env.APP_RELEASE": '"0f1e2d3c"',
+		});
 	});
 });
