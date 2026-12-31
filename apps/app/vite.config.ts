@@ -58,6 +58,14 @@ export default defineConfig({
 		}),
 		// piece-end: error-tracking
 	],
+	// piece-start: error-tracking
+	// The one variable the page gets: the release its Error reports name.
+	define: {
+		"import.meta.env.APP_RELEASE": JSON.stringify(
+			process.env["APP_RELEASE"] ?? "",
+		),
+	},
+	// piece-end: error-tracking
 	// Unbundled server: every library stays in node_modules so OpenTelemetry can patch it.
 	// Vite bundles linked workspace packages; this keeps every @n8io/ import external too.
 	environments: {

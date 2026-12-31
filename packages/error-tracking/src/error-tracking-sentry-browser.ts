@@ -1,3 +1,4 @@
+import { sharedVendorKeyRefused } from "@n8io/baseline-shared";
 import {
 	type Breadcrumb,
 	type BreadcrumbHint,
@@ -14,10 +15,14 @@ import {
 import type { ErrorTracking } from "./error-tracking.ts";
 import { errorTrackingBrowserElementPath } from "./error-tracking-browser-element-path.ts";
 
+type ErrorTrackingSentryBrowserVendorOptions = { release?: string | null };
+
 /** What `errorTrackingSentryBrowserCreate` takes. */
 export type ErrorTrackingSentryBrowserOptions = {
 	/** The path on this page's own origin that `errorTrackingSentryRelayCreate` answers. */
 	path: string;
+	/** Settings only the error tracker has: `release`, the deploy each report names. */
+	vendor?: ErrorTrackingSentryBrowserVendorOptions | null;
 };
 
 // Bounds close(), so a page that is going away never waits on it.
@@ -42,16 +47,25 @@ const breadcrumbClean = (
  * Reports a page's errors, thrown or unhandled, with the last clicks, page changes and requests before
  * each. Posts them to `path` on the page's own origin, where `errorTrackingSentryRelayCreate` takes out
  * what may be private and sends them on. Errors only: no tracing, sessions or screen recordings.
+ * Throws a TypeError for any `vendor` key but `release`.
  */
 export const errorTrackingSentryBrowserCreate = ({
 	path,
+	vendor,
 }: ErrorTrackingSentryBrowserOptions): ErrorTracking => {
+	const refused = sharedVendorKeyRefused({ allowed: ["release"], vendor });
+	if (refused !== undefined) {
+		throw new TypeError(
+			`errorTrackingSentryBrowserCreate: vendor.${refused} is not allowed: only release reaches Sentry`,
+		);
+	}
 	// Taken before the integrations wrap it, so a report's own request is never a breadcrumb.
 	const fetchOwn = globalThis.fetch.bind(globalThis);
 	const client = new BrowserClient({
 		beforeBreadcrumb: breadcrumbClean,
 		dataCollection: { userInfo: false },
 		dsn: dsnPlaceholder,
+		...(vendor?.release ? { release: vendor.release } : {}),
 		integrations: [
 			breadcrumbsIntegration({ sentry: false }),
 			dedupeIntegration(),

@@ -11,5 +11,10 @@ export const errorTrackingBrowserOpen = async ({
 	const { errorTrackingSentryBrowserCreate } = await import(
 		"@n8io/baseline-error-tracking/sentry-browser"
 	);
-	return errorTrackingSentryBrowserCreate({ path });
+	// The build writes it in (vite.config.ts); empty when it was given none.
+	const release = import.meta.env.APP_RELEASE;
+	return errorTrackingSentryBrowserCreate({
+		path,
+		vendor: release ? { release } : null,
+	});
 };

@@ -5,6 +5,7 @@ import { errorTrackingSentryBrowserCreate } from "./error-tracking-sentry-browse
 type Report = {
 	breadcrumbs?: { category?: string; message?: string }[];
 	exception?: { values?: { type?: string }[] };
+	release?: string;
 };
 
 const fetchOriginal = globalThis.fetch;
@@ -68,6 +69,28 @@ describe("errorTrackingSentryBrowserCreate", () => {
 				?.filter(({ category }) => category === "ui.click")
 				.map(({ message }) => message),
 		).toEqual(["html > body > form#create > button"]);
+	});
+
+	it("posts the release the page was built from", async () => {
+		const sent = relayCatch();
+		{
+			await using errorTracking = errorTrackingSentryBrowserCreate({
+				path: "/error-reports",
+				vendor: { release: "0f1e2d3c" },
+			});
+			errorTracking.report(new Error("boom"));
+		}
+		expect(sent.map(({ report }) => report.release)).toEqual(["0f1e2d3c"]);
+	});
+
+	it("throws on a vendor key other than release", () => {
+		const options = {
+			path: "/error-reports",
+			vendor: { release: "a", sampleRate: 0 },
+		};
+		expect(() => errorTrackingSentryBrowserCreate(options)).toThrow(
+			"vendor.sampleRate is not allowed",
+		);
 	});
 
 	it("sends nothing after close", async () => {
