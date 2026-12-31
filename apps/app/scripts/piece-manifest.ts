@@ -109,7 +109,11 @@ export const pieceManifest = {
 			"@sentry/browser",
 			"@sentry/bundler-plugins",
 		],
-		paths: ["test/e2e/error-tracking-smoke.test.ts"],
+		paths: [
+			"test/e2e/error-tracking-smoke.test.ts",
+			"test/error-tracking-ingest-open.ts",
+			"test/integration/error-tracking-migrate.test.ts",
+		],
 		srcFiles: /\/error-tracking-[^/]*\.tsx?$/,
 	},
 	"feature-flags": {
@@ -251,6 +255,7 @@ export const pieceManifest = {
 			"components.json",
 			"react-router.config.ts",
 			"src/error-tracking-browser-open.ts",
+			"src/error-tracking-browser-open.test.ts",
 			"vite.config.test.ts",
 			"test/e2e/app-page-budget.test.ts",
 			"test/e2e/error-tracking-smoke.test.ts",

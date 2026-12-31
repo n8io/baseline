@@ -203,6 +203,24 @@ describe("errorTrackingBrowserEventCreate", () => {
 		});
 	});
 
+	const releaseKept = (release: unknown) =>
+		create({ exception: { values: [thrown] }, release })?.release;
+
+	it.each([
+		"0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c",
+		"1.2.3+build_4-rc.1",
+		"a".repeat(200),
+	])("keeps the release %s", (release) => {
+		expect(releaseKept(release)).toBe(release);
+	});
+
+	it.each([canary, "app@1.2.3", "a/b", "a".repeat(201), ".", "..", "", 1])(
+		"drops the release %o",
+		(release) => {
+			expect(releaseKept(release)).toBeUndefined();
+		},
+	);
+
 	it("cuts a long browser name", () => {
 		const report = create({ exception: { values: [thrown] } }, "x".repeat(999));
 		expect(report?.request?.headers?.["User-Agent"]).toHaveLength(300);
