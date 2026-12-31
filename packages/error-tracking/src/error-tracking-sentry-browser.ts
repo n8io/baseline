@@ -1,3 +1,4 @@
+import { sharedVendorKeyRefused } from "@n8io/baseline-shared";
 import {
 	type Breadcrumb,
 	type BreadcrumbHint,
@@ -18,6 +19,8 @@ import { errorTrackingBrowserElementPath } from "./error-tracking-browser-elemen
 export type ErrorTrackingSentryBrowserOptions = {
 	/** The path on this page's own origin that `errorTrackingSentryRelayCreate` answers. */
 	path: string;
+	/** Settings only the error tracker has: `release`, the deploy each report names. */
+	vendor?: { release?: string | null } | null;
 };
 
 // Bounds close(), so a page that is going away never waits on it.
@@ -45,13 +48,21 @@ const breadcrumbClean = (
  */
 export const errorTrackingSentryBrowserCreate = ({
 	path,
+	vendor,
 }: ErrorTrackingSentryBrowserOptions): ErrorTracking => {
+	const refused = sharedVendorKeyRefused({ allowed: ["release"], vendor });
+	if (refused !== undefined) {
+		throw new TypeError(
+			`errorTrackingSentryBrowserCreate: vendor.${refused} is not allowed: only release reaches Sentry`,
+		);
+	}
 	// Taken before the integrations wrap it, so a report's own request is never a breadcrumb.
 	const fetchOwn = globalThis.fetch.bind(globalThis);
 	const client = new BrowserClient({
 		beforeBreadcrumb: breadcrumbClean,
 		dataCollection: { userInfo: false },
 		dsn: dsnPlaceholder,
+		...(vendor?.release ? { release: vendor.release } : {}),
 		integrations: [
 			breadcrumbsIntegration({ sentry: false }),
 			dedupeIntegration(),

@@ -24,7 +24,7 @@ export const errorTrackingOpen = ({
 	env,
 	steps,
 }: {
-	entryPoint?: "server" | "worker" | null;
+	entryPoint?: "server" | "worker" | "migrate" | null;
 	env: ErrorTrackingEnv;
 	steps: ShutdownSteps;
 }): ShutdownSteps => {
