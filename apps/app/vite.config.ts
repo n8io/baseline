@@ -52,7 +52,10 @@ export default defineConfig({
 		reactRouter(),
 		tailwindcss(),
 		// piece-start: error-tracking
-		errorTrackingSourceMapsOpen({ buildEnv: process.env["BUILD_ENV"] }),
+		errorTrackingSourceMapsOpen({
+			buildEnv: process.env["BUILD_ENV"],
+			release: process.env["APP_RELEASE"] ?? null,
+		}),
 		// piece-end: error-tracking
 	],
 	// Unbundled server: every library stays in node_modules so OpenTelemetry can patch it.
