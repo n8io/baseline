@@ -117,8 +117,12 @@
 <td>Calls <code dir="auto">listener</code> with each error logged at error or fatal (an <code dir="auto">err</code> field, or an Error passed first) and the message given to that call, if any, inside the log call, so it sees the caller’s active trace; returns a function that stops it. A listener that throws is skipped and the log line still goes out, and an error a listener logs is not heard again. Listeners live on <code dir="auto">globalThis</code>, so two copies of this Package share them. A level that <code dir="auto">LOG_LEVEL</code> turns off reaches no listener, nor does an <code dir="auto">err</code> logged beside a <code dir="auto">msg</code> field. <code dir="auto">@n8io/baseline-error-tracking</code> reports errors this way.</td>
 </tr>
 <tr>
+<td><code dir="auto">loggerErrorTagsGet()</code>, <code dir="auto">LoggerErrorTags</code></td>
+<td>The <code dir="auto">queue</code> and <code dir="auto">schedule</code> fields of the error now being logged, for a listener to read before it returns. A value that is not an identifier is left out, as is every other field. Empty outside a listener.</td>
+</tr>
+<tr>
 <td><code dir="auto">@n8io/baseline-logger/err-serialize</code>: <code dir="auto">loggerErrSerialize(value)</code>, <code dir="auto">LoggerErr</code></td>
-<td>The safe shape. An error leaves the process only as its class name, <code dir="auto">code</code>, <code dir="auto">constraint</code> and stack, down the <code dir="auto">cause</code> chain (10 deep at most); never its message, which can hold input text. Every logger uses it for every <code dir="auto">err</code>, and telemetry and error tracking build on it.</td>
+<td>The safe shape. An error leaves the process only as its class name, <code dir="auto">code</code>, <code dir="auto">constraint</code> and stack, down the <code dir="auto">cause</code> chain (10 deep at most); never its message, which can hold input text. A thrown object that is not an Error keeps its class name and a <code dir="auto">code</code> that is an identifier. Every logger uses it for every <code dir="auto">err</code>, and telemetry and error tracking build on it.</td>
 </tr>
 <tr>
 <td><code dir="auto">@n8io/baseline-logger/testing</code>: <code dir="auto">loggerTestRecord({ logger, method, callThrough? })</code>, <code dir="auto">LoggerTestRecord</code>, <code dir="auto">LoggerTestRecordOptions</code>, <code dir="auto">LoggerTestCall</code></td>
