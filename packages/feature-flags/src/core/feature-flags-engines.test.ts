@@ -392,17 +392,14 @@ describe("featureFlagsServerCreate recovery", () => {
 
 	it("does not end an outage with a read that began before it started", async () => {
 		const events: string[] = [];
-		let answerSlow: (read: FeatureFlagRead) => void = () => undefined;
-		const reads: Array<() => Promise<FeatureFlagRead>> = [
-			() => new Promise((resolve) => (answerSlow = resolve)),
-			() => Promise.resolve(down),
-		];
+		const held = Promise.withResolvers<FeatureFlagRead>();
+		const reads = [() => held.promise, () => Promise.resolve(down)];
 		const featureFlags = readsServerCreate(events, reads);
 		await featureFlags.ready;
 		const handle = featureFlags.context({});
 		const slow = handle.get("itemLimit");
 		await handle.get("itemLimit");
-		answerSlow({ found: true, value: 4 });
+		held.resolve({ found: true, value: 4 });
 		expect(await slow).toBe(4);
 		expect(events).toEqual(["vendorError"]);
 		expect(await handle.get("itemLimit")).toBe(3);
@@ -411,11 +408,8 @@ describe("featureFlagsServerCreate recovery", () => {
 
 	it("does not report a recovery that finishes after close", async () => {
 		const events: string[] = [];
-		let answerSlow: (read: FeatureFlagRead) => void = () => undefined;
-		const reads: Array<() => Promise<FeatureFlagRead>> = [
-			() => Promise.resolve(down),
-			() => new Promise((resolve) => (answerSlow = resolve)),
-		];
+		const held = Promise.withResolvers<FeatureFlagRead>();
+		const reads = [() => Promise.resolve(down), () => held.promise];
 		const featureFlags = eventsServerCreate(
 			events,
 			() => reads.shift()?.() ?? Promise.resolve(down),
@@ -425,13 +419,20 @@ describe("featureFlagsServerCreate recovery", () => {
 		await handle.get("itemLimit");
 		const slow = handle.get("itemLimit");
 		await featureFlags.close();
-		answerSlow({ found: true, value: 4 });
+		held.resolve({ found: true, value: 4 });
 		await slow;
 		expect(events).toEqual(["vendorError"]);
 	});
 });
 
 describe("featureFlagsClientCreate lifecycle", () => {
+	const heardWatch = (client: ReturnType<typeof featureFlagsClientCreate>) => {
+		const heard: string[] = [];
+		expect(client.flags.get("itemLimit")).toBe(10);
+		client.flags.subscribe("itemLimit", () => heard.push("changed"));
+		return heard;
+	};
+
 	type Spy = {
 		readonly calls: string[];
 		readonly emit: () => void;
@@ -481,9 +482,7 @@ describe("featureFlagsClientCreate lifecycle", () => {
 				subscribe: () => () => undefined,
 			},
 		});
-		const heard: string[] = [];
-		expect(client.flags.get("itemLimit")).toBe(10);
-		client.flags.subscribe("itemLimit", () => heard.push("changed"));
+		const heard = heardWatch(client);
 		value = 4;
 		expect(await client.ready).toBe("failed");
 		expect(client.flags.get("itemLimit")).toBe(4);
@@ -495,9 +494,7 @@ describe("featureFlagsClientCreate lifecycle", () => {
 			flags: featureFlagsTestDefs,
 			source: spyOpen(Promise.resolve("connected")).source,
 		});
-		const heard: string[] = [];
-		expect(client.flags.get("itemLimit")).toBe(10);
-		client.flags.subscribe("itemLimit", () => heard.push("changed"));
+		const heard = heardWatch(client);
 		await client.ready;
 		expect(client.flags.get("itemLimit")).toBe(3);
 		expect(heard).toEqual(["changed"]);
