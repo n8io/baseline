@@ -85,6 +85,7 @@ const optionLeftOutEdits: Partial<
 			{ from: "isNull, lt }", to: "isNull }" },
 		],
 		"src/contexts/foo/adapters/outbound/foo-table.ts": [
+			{ from: "{ isNull, sql }", to: "{ sql }" },
 			{
 				from: `		// The unarchived foos by age, which the stale archive reads without walking the archived ones.
 		index("foo_updated_at_unarchived_idx")

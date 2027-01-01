@@ -371,19 +371,13 @@ const outsideCallsFind = (
 			const port = ports.object ? first : root;
 			const depth = ports.object ? 3 : 2;
 			const text = chain.join(".");
-			if (
+			const portCall =
 				ports.names.includes(root) &&
-				!own.has(root) &&
 				// A transaction is the port itself: `ports.barTransaction(...)`.
-				(chain.length >= depth ||
-					(chain.length === depth - 1 && port.endsWith("Transaction"))) &&
-				!(port.endsWith("Clock") && chain.at(-1) === "now")
-			) {
-				found.push({ at: node.start, why: `${text}() runs inside` });
-			} else if (
-				(text === "fetch" || text === "globalThis.fetch") &&
-				!own.has(root)
-			) {
+				chain.length >= (port.endsWith("Transaction") ? depth - 1 : depth) &&
+				!(port.endsWith("Clock") && chain.at(-1) === "now");
+			const fetchCall = text === "fetch" || text === "globalThis.fetch";
+			if ((portCall || fetchCall) && !own.has(root)) {
 				found.push({ at: node.start, why: `${text}() runs inside` });
 			} else if (
 				(text === "Promise.all" || text === "Promise.allSettled") &&

@@ -6,6 +6,7 @@
 export type MigrationLintFinding = { fix: string; rule: string; sql: string };
 
 const identifier = String.raw`(?:"[^"]+"|[\w]+)(?:\.(?:"[^"]+"|[\w]+))?`;
+const alterTable = "^alter table (?:only )?(?:if exists )?";
 
 const tableNormalize = (name: string): string =>
 	name.replaceAll('"', "").replace(/^public\./, "");
@@ -24,7 +25,7 @@ const constraintsAdded = (statements: string[]): Set<string> =>
 	new Set(
 		statements.flatMap((statement) => {
 			const match = new RegExp(
-				`^alter table (?:only )?(?:if exists )?(${identifier}) add constraint (${identifier})`,
+				`${alterTable}(${identifier}) add constraint (${identifier})`,
 				"i",
 			).exec(statement);
 			return match?.[1] && match[2]
@@ -76,21 +77,20 @@ const findingsOf = (
 		"i",
 	).exec(statement);
 	const column = new RegExp(
-		`^alter table (?:only )?(?:if exists )?(${identifier}) add column (?:if not exists )?.*\\bnot null\\b`,
+		`${alterTable}(${identifier}) add column (?:if not exists )?.*\\bnot null\\b`,
 		"i",
 	).exec(statement);
 	const constraint = new RegExp(
-		`^alter table (?:only )?(?:if exists )?(${identifier}) add constraint .*\\b(?:foreign key|check)\\b`,
+		`${alterTable}(${identifier}) add constraint .*\\b(?:foreign key|check)\\b`,
 		"i",
 	).exec(statement);
 	const unique = new RegExp(
-		`^alter table (?:only )?(?:if exists )?(${identifier}) add (?:constraint ${identifier} )?unique\\b(?! using index)`,
+		`${alterTable}(${identifier}) add (?:constraint ${identifier} )?unique\\b(?! using index)`,
 		"i",
 	).exec(statement);
-	const altered = new RegExp(
-		`^alter table (?:only )?(?:if exists )?(${identifier}) `,
-		"i",
-	).exec(statement)?.[1];
+	const altered = new RegExp(`${alterTable}(${identifier}) `, "i").exec(
+		statement,
+	)?.[1];
 	const existing =
 		altered && !created.has(tableNormalize(altered)) ? altered : undefined;
 	const notNull = new RegExp(
@@ -102,7 +102,7 @@ const findingsOf = (
 		"i",
 	).test(statement);
 	const validate = new RegExp(
-		`^alter table (?:only )?(?:if exists )?(${identifier}) validate constraint (${identifier})`,
+		`${alterTable}(${identifier}) validate constraint (${identifier})`,
 		"i",
 	).exec(statement);
 	const truncated = tablesTruncated(statement).some(

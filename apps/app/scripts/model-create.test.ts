@@ -1026,6 +1026,7 @@ describe.runIf(template)(
 		});
 
 		it("indexes the unarchived rows only for a Model with --schedule", () => {
+			const templateFull = filesRead(appRoot.pathname);
 			const filesOf = (options: "schedule"[]) => {
 				using project = projectBuild({ models: [] }).folder;
 				return modelFilesCreate({
@@ -1033,25 +1034,23 @@ describe.runIf(template)(
 					context: "billing",
 					model: names,
 					options,
-					templateFull: filesRead(appRoot.pathname),
+					templateFull,
 				});
 			};
+			const scheduled = filesOf(["schedule"]);
+			const plain = filesOf([]);
 			const outbound = "src/contexts/billing/adapters/outbound";
-			const tableOf = (options: "schedule"[]) =>
-				textOf(filesOf(options), `${outbound}/invoice-line-table.ts`);
-			const testOf = (options: "schedule"[]) =>
-				textOf(
-					filesOf(options),
-					`${outbound}/invoice-line-table.postgres.test.ts`,
-				);
+			const table = `${outbound}/invoice-line-table.ts`;
+			const tableTest = `${outbound}/invoice-line-table.postgres.test.ts`;
 
-			expect(tableOf(["schedule"])).toContain(
+			expect(textOf(scheduled, table)).toContain(
 				"invoice_line_updated_at_unarchived_idx",
 			);
-			expect(tableOf([])).not.toContain("unarchived");
-			expect(tableOf([])).toContain("precision: 3");
-			expect(testOf(["schedule"])).toContain("unarchived_idx");
-			expect(testOf([])).not.toContain("unarchived_idx");
+			expect(textOf(plain, table)).not.toContain("unarchived");
+			expect(textOf(plain, table)).not.toContain("isNull");
+			expect(textOf(plain, table)).toContain("precision: 3");
+			expect(textOf(scheduled, tableTest)).toContain("unarchived_idx");
+			expect(textOf(plain, tableTest)).not.toContain("unarchived_idx");
 		});
 
 		it("expects 403 of a stranger's write on a --shared Model, which the stranger may read", () => {
