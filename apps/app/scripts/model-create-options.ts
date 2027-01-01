@@ -82,10 +82,8 @@ const optionLeftOutEdits: Partial<
 	schedule: {
 		"src/contexts/foo/adapters/outbound/foo-table.postgres.test.ts": [
 			{ block: 'describe("foo table stale index"' },
-			{ from: "isNull, lt }", to: "isNull }" },
 		],
 		"src/contexts/foo/adapters/outbound/foo-table.ts": [
-			{ from: "{ isNull, sql }", to: "{ sql }" },
 			{
 				from: `		// The unarchived foos by age, which the stale archive reads without walking the archived ones.
 		index("foo_updated_at_unarchived_idx")
@@ -97,6 +95,21 @@ const optionLeftOutEdits: Partial<
 		],
 	},
 };
+
+// Drops the drizzle-orm names a file no longer calls once an option's blocks are gone.
+const drizzleImportsPrune = (text: string): string =>
+	text.replace(
+		/^import \{ ([^}]*) \} from "drizzle-orm";\n/m,
+		(line: string, names: string) => {
+			const rest = text.replace(line, "");
+			const used = names
+				.split(", ")
+				.filter((name) => new RegExp(`\\b${name}[(\`]`).test(rest));
+			return used.length > 0
+				? `import { ${used.join(", ")} } from "drizzle-orm";\n`
+				: "";
+		},
+	);
 
 // The option a wiring line belongs to, from the file and the marker below it.
 export const wiringOptionOf = ({
@@ -149,9 +162,8 @@ export const optionsApply = ({
 			const piece = optionPieces[option];
 			return piece === option ? [piece] : [];
 		}),
-	).map((file) => ({
-		path: file.path,
-		text: optionsLeftOut
+	).map((file) => {
+		const text = optionsLeftOut
 			.reduce((text, option) => {
 				const edited = modelEditsApply(
 					{ path: file.path, text },
@@ -162,5 +174,12 @@ export const optionsApply = ({
 				);
 				return optionBlocksRemove(edited.text, option);
 			}, file.text)
-			.replaceAll(/^[ \t]*\/\/ model-create-(start|end): [a-z-]+\n/gm, ""),
-	}));
+			.replaceAll(/^[ \t]*\/\/ model-create-(start|end): [a-z-]+\n/gm, "");
+		const edited = optionsLeftOut.some(
+			(option) => optionLeftOutEdits[option]?.[file.path],
+		);
+		return {
+			path: file.path,
+			text: edited ? drizzleImportsPrune(text) : text,
+		};
+	});
