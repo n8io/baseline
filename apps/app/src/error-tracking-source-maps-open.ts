@@ -4,13 +4,26 @@
 import { parseEnv } from "node:util";
 import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
 
+// The release the upload names, so Sentry ties each map and report to one build. None without it.
+export const errorTrackingSourceMapsOpenReleaseCreate = (
+	name: string | null | undefined,
+) => ({
+	create: Boolean(name),
+	finalize: false,
+	inject: false,
+	setCommits: false as const,
+	...(name ? { name } : {}),
+});
+
 // `buildEnv` is .env lines with SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT, and SENTRY_URL for a
 // self-hosted Sentry. Without a token it is null, and the build is as if this were not here. The build
 // output holds no map either way. A failed upload is logged and does not fail the build.
 export const errorTrackingSourceMapsOpen = ({
 	buildEnv,
+	release,
 }: {
 	buildEnv: string | undefined;
+	release?: string | null;
 }) => {
 	const {
 		SENTRY_AUTH_TOKEN: authToken,
@@ -21,12 +34,7 @@ export const errorTrackingSourceMapsOpen = ({
 	return authToken
 		? sentryVitePlugin({
 				authToken,
-				release: {
-					create: false,
-					finalize: false,
-					inject: false,
-					setCommits: false,
-				},
+				release: errorTrackingSourceMapsOpenReleaseCreate(release),
 				sourcemaps: { ignore: "build/server/**" },
 				telemetry: false,
 				...(org && { org }),

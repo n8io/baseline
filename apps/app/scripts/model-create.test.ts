@@ -751,7 +751,7 @@ describe.runIf(template)(
 			);
 			expect(file("src/migrate.ts")).not.toContain("invoiceLineSchedule");
 			expect(textOf(shell, "src/migrate.ts")).toContain(
-				"...billingSchedules,\n\t\t// wiring: schedules",
+				"...billingSchedules,\n\t\t\t// wiring: schedules",
 			);
 			for (const root of ["src/server.ts", "src/worker.ts", "src/seed.ts"]) {
 				expect(file(root)).not.toContain("PortsCreate(");

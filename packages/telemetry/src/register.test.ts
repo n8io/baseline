@@ -12,6 +12,8 @@ import { telemetryRequestBodyRead as requestBodyRead } from "./telemetry-test-fi
 import { telemetryServerPort as serverPort } from "./telemetry-test-fixtures/telemetry-server-port.ts";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
+const preload = new URL("./telemetry-test-fixtures/preload.ts", import.meta.url)
+	.href;
 const spanKindServer = 2;
 const spanKindClient = 3;
 
@@ -61,23 +63,19 @@ const fixtureStart = (
 	}: { bare?: boolean; fixture?: string } = {},
 ): Promise<{ go: () => Promise<FixtureRun> }> =>
 	new Promise((resolve, reject) => {
-		const child = spawn(
-			process.execPath,
-			["--import", "./src/telemetry-test-fixtures/preload.ts", fixture],
-			{
-				cwd: packageRoot,
-				env: bare
-					? { PATH: process.env["PATH"] ?? "", ...env }
-					: {
-							OTEL_BSP_SCHEDULE_DELAY: "50",
-							OTEL_LOGS_EXPORTER: "none",
-							OTEL_METRICS_EXPORTER: "none",
-							OTEL_SERVICE_NAME: "register-test",
-							PATH: process.env["PATH"] ?? "",
-							...env,
-						},
-			},
-		);
+		const child = spawn(process.execPath, ["--import", preload, fixture], {
+			cwd: packageRoot,
+			env: bare
+				? { PATH: process.env["PATH"] ?? "", ...env }
+				: {
+						OTEL_BSP_SCHEDULE_DELAY: "50",
+						OTEL_LOGS_EXPORTER: "none",
+						OTEL_METRICS_EXPORTER: "none",
+						OTEL_SERVICE_NAME: "register-test",
+						PATH: process.env["PATH"] ?? "",
+						...env,
+					},
+		});
 		children.add(child);
 		let stderr = "";
 		let stdout = "";

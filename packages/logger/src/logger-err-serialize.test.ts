@@ -148,6 +148,36 @@ describe("loggerErrSerialize", () => {
 		expect(loggerErrSerialize(null)).toEqual({ type: "null" });
 	});
 
+	it("names a thrown object by its class and keeps its identifier code", () => {
+		class Refusal {
+			code = "ECONNRESET";
+			message = input;
+		}
+
+		expect(loggerErrSerialize(new Refusal())).toEqual({
+			code: "ECONNRESET",
+			type: "Refusal",
+		});
+		expect(loggerErrSerialize({ code: 42 })).toEqual({
+			code: 42,
+			type: "object",
+		});
+	});
+
+	it("drops a thrown object's code that is not an identifier", () => {
+		expect(loggerErrSerialize({ code: input })).toEqual({ type: "object" });
+		expect(loggerErrSerialize({ code: { input } })).toEqual({ type: "object" });
+	});
+
+	it("never takes a class name from a thrown object's own fields", () => {
+		const parsed: unknown = JSON.parse(
+			JSON.stringify({ constructor: { name: input } }),
+		);
+
+		expect(loggerErrSerialize(parsed)).toEqual({ type: "object" });
+		expect(loggerErrSerialize(Object.create(null))).toEqual({ type: "object" });
+	});
+
 	it("keeps a numeric code and ignores a code that is not a string or number", () => {
 		const numeric = Object.assign(new Error(input), { code: 42 });
 		const object = Object.assign(new Error(input), { code: { input } });

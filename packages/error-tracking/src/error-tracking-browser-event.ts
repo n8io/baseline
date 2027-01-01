@@ -40,6 +40,8 @@ const present = <T extends object>(
 const className = /^[A-Za-z_$][\w$]{0,99}$/;
 // A function as an engine writes it: `Object.onClick`, `new Foo`, `async load`, `<anonymous>`.
 const functionName = /^[\w$.<>[\] ?]{1,200}$/;
+// A commit or a version. An email, a path and `.` or `..` are not one.
+const releaseName = /^(?!\.{1,2}$)[\w.+-]{1,200}$/;
 const debugId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 // The elements the browser adapter names: `form#create > button[type="submit"]`.
 const elementPath =
@@ -150,6 +152,7 @@ export const errorTrackingBrowserEventCreate = ({
 		}),
 		...present({
 			event_id: matching(from["event_id"], /^[0-9a-f]{32}$/),
+			release: matching(from["release"], releaseName),
 			timestamp: numberOf(from["timestamp"]),
 		}),
 	};

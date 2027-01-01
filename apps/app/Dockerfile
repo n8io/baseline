@@ -28,6 +28,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 	pnpm install --frozen-lockfile --offline --store-dir /pnpm/store
+# The commit being built, which names the release in Error reports; empty without --build-arg.
+ARG APP_RELEASE
 # BUILD_ENV is optional: the variables only the build needs, such as an upload's token, as .env lines.
 RUN --mount=type=secret,id=BUILD_ENV,env=BUILD_ENV \
 	pnpm run build
@@ -54,6 +56,8 @@ COPY --from=build /app/src ./src
 COPY --from=build /app/migrations ./migrations
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/.env.schema /app/.env.production ./
+ARG APP_RELEASE
+ENV APP_RELEASE=$APP_RELEASE
 USER node
 EXPOSE 3000 9000
 # NODE_OPTIONS is emptied so the probe skips the preload (secrets, tracing). The migrate entry serves no health port and reports unhealthy while it runs.

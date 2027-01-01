@@ -102,6 +102,25 @@ describe("Dockerfile", () => {
 		expect(dockerfile).toContain(`npm install --global ${packageManager}`);
 	});
 
+	it("hands the build's commit to the source map upload and to every entry", () => {
+		const [build = []] = stages;
+		const declared = (stage: Instruction[]) =>
+			stage.some(
+				({ args, keyword }) => keyword === "ARG" && args === "APP_RELEASE",
+			);
+		expect(declared(build)).toBe(true);
+		expect(declared(runtime)).toBe(true);
+		expect(runtime).toContainEqual({
+			args: "APP_RELEASE=$APP_RELEASE",
+			keyword: "ENV",
+		});
+		for (const name of ["image-publish", "deploy"]) {
+			expect(read(`.github/workflows/${name}.yml`)).toContain(
+				`build-args: APP_RELEASE=\${{ github.sha }}`,
+			);
+		}
+	});
+
 	it("probes /livez on the health port with node, without the preload, in a HEALTHCHECK", () => {
 		const checks = runtime.filter(({ keyword }) => keyword === "HEALTHCHECK");
 		expect(checks).toHaveLength(1);

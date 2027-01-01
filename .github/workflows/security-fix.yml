@@ -95,7 +95,7 @@ jobs:
       # The pull request is opened with an App token, because one made with GITHUB_TOKEN starts no checks.
       - if: steps.changed.outputs.moved == 'true'
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ inputs.app-client-id || vars.RELEASE_APP_CLIENT_ID }}
           permission-contents: write
@@ -118,8 +118,11 @@ jobs:
           echo "::add-mask::$basic"
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
           git push --force -u "https://github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          body=$(printf 'Made by .github/workflows/security-fix.yml: `pnpm audit --fix` moved vulnerable packages to patched releases. Merges when the checks pass.\n\n## Risk tier\nMedium: it changes the lockfile, and the workspace overrides when one is needed.\n\n## Evidence\n```\n$ pnpm audit\n%s\n```\n' "$(tail -n 5 "$RUNNER_TEMP/audit.txt")")
+          # The branch is rebuilt each run, so an open pull request gets the body too: a body written before this one would keep the checks red.
           if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')" ]; then
-            gh pr create --base main --head "$branch" --title "$title" \
-              --body "Made by .github/workflows/security-fix.yml: \`pnpm audit --fix\` moved vulnerable packages to patched releases. Merges when the checks pass."
+            gh pr create --base main --head "$branch" --title "$title" --body "$body"
+          else
+            gh pr edit "$branch" --body "$body"
           fi
           gh pr merge --auto --squash "$branch"
