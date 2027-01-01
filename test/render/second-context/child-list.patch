@@ -145,7 +145,7 @@ index 7191fa1..57eb0bd 100644
  					]),
  				),
 diff --git a/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts b/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
-index bad796d..c22e9af 100644
+index f5f505e..0e94fa4 100644
 --- a/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
 +++ b/src/contexts/school/adapters/outbound/quiz-repository.postgres.ts
 @@ -1,41 +1,71 @@
@@ -182,8 +182,7 @@ index bad796d..c22e9af 100644
  import type { QuizRepository } from "../../domain/repositories.ts";
 -import { quiz } from "./quiz-table.ts";
 +import { quiz, quizQuestion } from "./quiz-table.ts";
- 
--const quizFromRow = (row: typeof quiz.$inferSelect): Quiz => ({
++
 +// A quiz row with its questions, read in one statement, so a write between two reads cannot pair
 +// an old quiz with new questions. A list costs one query, not one per quiz.
 +const quizColumns = {
@@ -200,7 +199,8 @@ index bad796d..c22e9af 100644
 +		where ${eq(quizQuestion.quizId, quiz.id)}
 +	)`,
 +};
-+
+ 
+-const quizFromRow = (row: typeof quiz.$inferSelect): Quiz => ({
 +const quizFromRow = (
 +	row: typeof quiz.$inferSelect & Pick<Quiz, "questions">,
 +): Quiz => ({
@@ -352,10 +352,10 @@ index bad796d..c22e9af 100644
  	},
  });
 diff --git a/src/contexts/school/adapters/outbound/quiz-table.ts b/src/contexts/school/adapters/outbound/quiz-table.ts
-index 1f8fd37..242d1b0 100644
+index 91c6ad6..e5f7843 100644
 --- a/src/contexts/school/adapters/outbound/quiz-table.ts
 +++ b/src/contexts/school/adapters/outbound/quiz-table.ts
-@@ -1,24 +1,47 @@
+@@ -1,14 +1,22 @@
  import { postgresIdColumnCreate } from "@n8io/baseline-postgres";
 -import { date, index, pgSchema, text, timestamp } from "drizzle-orm/pg-core";
 +import {
@@ -377,16 +377,19 @@ index 1f8fd37..242d1b0 100644
  		title: text().notNull(),
  		dueOn: date("due_on").notNull(),
  		createdBy: text("created_by").notNull(),
- 		createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
- 		updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
- 		archivedAt: timestamp("archived_at", { withTimezone: true }),
- 	},
+ 		createdAt: timestamp("created_at", {
+ 			precision: 3,
+@@ -23,12 +31,27 @@ export const quiz = quizSchema.table(
  	(t) => [
  		// One per sort, ending in the id the keyset breaks ties with, so a sorted page reads an index.
  		index("quiz_created_at_id_idx").on(t.createdAt, t.id),
  		index("quiz_updated_at_id_idx").on(t.updatedAt, t.id),
  		// One owner's quizs, which quizList reads for an Actor that holds no scope.
- 		index("quiz_created_by_idx").on(t.createdBy),
+ 		index("quiz_created_by_created_at_id_idx").on(
+ 			t.createdBy,
+ 			t.createdAt,
+ 			t.id,
+ 		),
  	],
  );
 +

@@ -22,7 +22,20 @@ describe("migrationLintCheck", () => {
 			"index-lock",
 			"unbounded-write",
 			"unbounded-write",
+			"constraint-unique",
+			"set-not-null",
+			"column-type",
+			"column-type",
+			"truncate",
 		]);
+	});
+
+	it("finds a primary key added to an existing table", () => {
+		expect(
+			migrationLintCheck('ALTER TABLE "foo"."f" ADD PRIMARY KEY ("id");').map(
+				(finding) => finding.rule,
+			),
+		).toEqual(["constraint-unique"]);
 	});
 
 	it("leaves a table the migration creates alone", () => {
@@ -74,6 +87,60 @@ describe("migrationLintCheck", () => {
 		).toEqual([]);
 	});
 
+	it("leaves the new rules alone on a table the migration creates", () => {
+		expect(
+			rulesOf(
+				`CREATE TABLE "foo"."baz" ("id" uuid, "a" text);\nALTER TABLE "foo"."baz" ADD CONSTRAINT "u" UNIQUE("a");\nALTER TABLE "foo"."baz" ALTER COLUMN "a" SET NOT NULL;\nALTER TABLE "foo"."baz" ALTER COLUMN "a" SET DATA TYPE varchar(9);\nTRUNCATE "foo"."baz";`,
+			),
+		).toEqual([]);
+	});
+
+	it("honours an allow line for each new rule", () => {
+		expect(
+			rulesOf(
+				`-- migration-lint-allow: column-type the table has 5 rows\nALTER TABLE "foo"."bar" ALTER COLUMN "at" SET DATA TYPE timestamptz(3);`,
+			),
+		).toEqual([]);
+	});
+
+	it("accepts a unique constraint on an existing index and a dropped NOT NULL", () => {
+		expect(
+			rulesOf(
+				`ALTER TABLE "foo"."bar" ADD CONSTRAINT "u" UNIQUE USING INDEX "i";\nALTER TABLE "foo"."bar" ALTER COLUMN "a" DROP NOT NULL;`,
+			),
+		).toEqual([]);
+	});
+
+	it("flags a truncate that names an existing table after a new one", () => {
+		expect(
+			rulesOf(
+				`CREATE TABLE "foo"."baz" ("id" uuid);\nTRUNCATE TABLE "foo"."baz", "foo"."bar" CASCADE;`,
+			),
+		).toEqual(["truncate"]);
+	});
+
+	const add = `ALTER TABLE "foo"."bar" ADD CONSTRAINT "c" CHECK ("text" <> '') NOT VALID;`;
+	const validate = `ALTER TABLE "foo"."bar" VALIDATE CONSTRAINT "c";`;
+
+	it("flags a VALIDATE that ships with its ADD", () => {
+		expect(rulesOf(`${add}\n${validate}`)).toEqual(["validate-same-release"]);
+		expect(
+			migrationLintCheck(validate, [add]).map((finding) => finding.rule),
+		).toEqual(["validate-same-release"]);
+	});
+
+	it("accepts a VALIDATE whose ADD shipped before, or on a table the set creates", () => {
+		expect(rulesOf(validate)).toEqual([]);
+		expect(
+			migrationLintCheck(validate, [
+				`ALTER TABLE "foo"."other" ADD CONSTRAINT "c" CHECK (true) NOT VALID;`,
+			]),
+		).toEqual([]);
+		expect(
+			migrationLintCheck(validate, [`CREATE TABLE "foo"."bar" ();\n${add}`]),
+		).toEqual([]);
+	});
+
 	it("gives a fix with each finding", () => {
 		expect(migrationLintCheck(`DELETE FROM "foo"."bar";`)[0]?.fix).toContain(
 			"WHERE",
@@ -82,9 +149,9 @@ describe("migrationLintCheck", () => {
 });
 
 describe("migration-lint command", () => {
-	const run = (file: string) => {
+	const run = (...files: string[]) => {
 		try {
-			execFileSync("node", ["scripts/migration-lint.ts", file], {
+			execFileSync("node", ["scripts/migration-lint.ts", ...files], {
 				encoding: "utf8",
 				stdio: "pipe",
 			});
@@ -96,5 +163,13 @@ describe("migration-lint command", () => {
 
 	it("exits 1 on the destructive sample", () => {
 		expect(run("scripts/migration-lint-samples/destructive.sql")).toBe(1);
+	});
+
+	it("fails a VALIDATE given with the file that adds its constraint", () => {
+		const validate = "scripts/migration-lint-samples/validate.sql";
+		expect(run(validate)).toBe(0);
+		expect(run("scripts/migration-lint-samples/not-valid.sql", validate)).toBe(
+			1,
+		);
 	});
 });

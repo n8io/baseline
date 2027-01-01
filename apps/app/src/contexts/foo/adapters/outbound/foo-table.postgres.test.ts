@@ -4,6 +4,7 @@ import {
 	postgresKeysetCreate,
 	postgresPoolCreate,
 } from "@n8io/baseline-postgres";
+import { and, eq, isNull, lt } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { integrationDatabaseCreate } from "../../../../../test/integration/integration-database.ts";
 import { foo } from "./foo-table.ts";
@@ -65,4 +66,49 @@ describe("foo table indexes", () => {
 			expect(plan).not.toContain('"Node Type":"Sort"');
 		},
 	);
+});
+
+describe("foo table owner index", () => {
+	it.each([false, true])(
+		"reads one owner's unarchived foos newest first from one index, after a cursor %s",
+		async (paged) => {
+			const keyset = postgresKeysetCreate({
+				after: paged
+					? { id: idCreate("foo"), values: ["2026-11-03T00:00:00.000Z"] }
+					: null,
+				idColumn: foo.id,
+				sorts: [{ column: foo.createdAt, descending: true, kind: "date" }],
+			});
+			const query = db
+				.select()
+				.from(foo)
+				.where(
+					and(isNull(foo.archivedAt), eq(foo.createdBy, "user"), keyset.where),
+				)
+				.orderBy(...keyset.orderBy)
+				.limit(51)
+				.toSQL();
+			const plan = await planOf(query);
+
+			expect(plan).toContain('"Index Name":"foo_created_by_created_at_id_idx"');
+			expect(plan).not.toContain('"Node Type":"Sort"');
+		},
+	);
+});
+
+describe("foo table stale index", () => {
+	it("finds stale foos in an index that leaves the archived ones out", async () => {
+		const query = db
+			.select({ id: foo.id })
+			.from(foo)
+			.where(
+				and(isNull(foo.archivedAt), lt(foo.updatedAt, new Date("2027-01-01"))),
+			)
+			.limit(50)
+			.toSQL();
+
+		expect(await planOf(query)).toContain(
+			'"Index Name":"foo_updated_at_unarchived_idx"',
+		);
+	});
 });

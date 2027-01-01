@@ -126,7 +126,7 @@ export const modelFieldsSourceEdits = (
 					.map((column) => `\t${column},\n`)
 					.join("")}\tindex,\n`,
 			},
-			{ from: 'import { sql } from "drizzle-orm";\n', to: "" },
+			{ from: "import { isNull, sql }", to: "import { isNull }" },
 			{ from: "\tuniqueIndex,\n", to: "" },
 			{
 				from: "\t\tname: text().notNull(),\n",

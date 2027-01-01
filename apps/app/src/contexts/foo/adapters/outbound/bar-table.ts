@@ -12,7 +12,10 @@ export const bar = fooSchema.table(
 		fooId: postgresIdColumnCreate("foo")("foo_id").notNull(),
 		text: text().notNull(),
 		createdBy: text("created_by").notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+		createdAt: timestamp("created_at", {
+			precision: 3,
+			withTimezone: true,
+		}).notNull(),
 	},
 	(t) => [
 		// A Foo's Bars page by (created_at, id) within the Foo, so the index ends in the id.

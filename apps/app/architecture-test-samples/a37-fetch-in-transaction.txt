@@ -1,0 +1,8 @@
+// A37: a Use case never fetches inside a transaction
+// expect: src/contexts/billing/application/invoice-create.ts:3: fetch() runs inside a transaction
+// @file src/contexts/billing/application/invoice-create.ts
+export const invoiceCreate = (ports) => async (actor, input) =>
+	ports.billingTransaction(async (transaction) => {
+		await fetch(input.url);
+		return transaction.invoiceRepository.insert(input);
+	});

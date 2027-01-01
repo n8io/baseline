@@ -454,6 +454,41 @@ describe("architecture", () => {
 			found: ["ports.invoiceLiveUpdates.send() runs inside"],
 			name: "a call in a chained callback",
 		},
+		{
+			body: "export const x = (ports) => async () =>\n\tports.billingTransaction(async () => {\n\t\tawait ports.shippingTransaction(async (t) => t.parcelRepository.x());\n\t});\n",
+			found: ["ports.shippingTransaction() runs inside"],
+			name: "a nested transaction",
+		},
+		{
+			body: "export const x = ({ billingTransaction }) => async () =>\n\tbillingTransaction(async () => billingTransaction(async (t) => t.invoiceRepository.x()));\n",
+			found: ["billingTransaction() runs inside"],
+			name: "a destructured transaction nested in itself",
+		},
+		{
+			body: "export const x = (ports) => async () =>\n\tports.billingTransaction(async (t) => {\n\t\tawait fetch(new URL('https://example.com'));\n\t\treturn t.invoiceRepository.x();\n\t});\n",
+			found: ["fetch() runs inside"],
+			name: "a fetch",
+		},
+		{
+			body: "export const x = (ports) => async (input) =>\n\tports.billingTransaction(async (t) => Promise.all(input.ids.map((id) => t.invoiceRepository.find(id))));\n",
+			found: ["Promise.all() fans out"],
+			name: "Promise.all over transaction calls",
+		},
+		{
+			body: "export const x = (ports) => async () =>\n\tports.billingTransaction(async ({ invoiceRepository, invoiceEvents }) =>\n\t\tPromise.allSettled([invoiceRepository.x(), invoiceEvents.publish({})]));\n",
+			found: ["Promise.allSettled() fans out"],
+			name: "Promise.allSettled over destructured transaction ports",
+		},
+		{
+			body: "export const x = (ports) => async (input) =>\n\tports.billingTransaction(async (t) => Promise.all(input.ids.map((id) => invoiceLineAdd(t, id))));\n",
+			found: ["Promise.all() fans out"],
+			name: "a fan-out that hands the transaction to a helper",
+		},
+		{
+			body: "export const x = (ports) => async (input) => {\n\tawait Promise.all(input.ids.map((id) => ports.billingTransaction(async (t) => t.invoiceRepository.find(id))));\n\tawait fetch(input.url);\n};\n",
+			found: [],
+			name: "a fan-out of transactions and a fetch, outside any",
+		},
 	])("A37 finds $found with $name", async ({ body, found }) => {
 		const file = await architectureFileCreate(
 			"src/contexts/billing/application/invoice-close.ts",
