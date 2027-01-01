@@ -107,16 +107,20 @@ const consumerJobSettle = async ({
 	key,
 	name,
 	result,
+	retryCount,
 }: {
 	boss: PgBoss;
 	key: string | null;
 	name: string;
 	result: JobResult;
+	retryCount: number;
 }): Promise<void> => {
+	// A bare id would also settle a newer attempt, once this one's claim has lapsed.
+	const claim = { id: result.id, retryCount };
 	const settle = async (): Promise<void> => {
 		await (result.status === "completed"
-			? boss.complete(name, result.id)
-			: boss.fail(name, result.id, result.output));
+			? boss.complete(name, claim)
+			: boss.fail(name, claim, result.output));
 		if (key !== null) {
 			// This Worker fetches again only when the whole fetch ends; another may take the key now.
 			await queueOrderedKeyWake(boss, { key, name });
@@ -184,6 +188,7 @@ const consumerWork = async ({
 								key: job.singletonKey,
 								name,
 								result,
+								retryCount: job.retryCount,
 							});
 						}
 					});
