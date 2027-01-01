@@ -8,10 +8,17 @@ const sharedEdits: Record<string, ModelEdit[]> = {
 	"src/contexts/foo/adapters/outbound/foo-table.ts": [
 		{
 			from: `		// One owner's foos, which fooList reads for an Actor that holds no scope.
-		index("foo_created_by_idx").on(t.createdBy),
+		index("foo_created_by_created_at_id_idx").on(
+			t.createdBy,
+			t.createdAt,
+			t.id,
+		),
 `,
 			to: "",
 		},
+	],
+	"src/contexts/foo/adapters/outbound/foo-table.postgres.test.ts": [
+		{ block: 'describe("foo table owner index"' },
 	],
 	"src/contexts/foo/domain/foo.ts": [
 		{ from: '\tread: "foo:read",\n', to: "" },

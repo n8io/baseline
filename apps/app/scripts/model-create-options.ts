@@ -1,3 +1,4 @@
+import { type ModelEdit, modelEditsApply } from "./model-create-edits.ts";
 import { modelSharedApply } from "./model-create-shared.ts";
 import { pieceBlocksRemove } from "./pieces-markers.ts";
 import { type Piece, pieces } from "./pieces-names.ts";
@@ -74,6 +75,28 @@ const optionPaths: Record<ModelOption, RegExp[]> = {
 	seed: [/^src\/contexts\/foo\/adapters\/inbound\/foo-seed(\.test)?\.ts$/],
 };
 
+// What a Model made without an option drops from a file the option shares.
+const optionLeftOutEdits: Partial<
+	Record<ModelOption, Record<string, ModelEdit[]>>
+> = {
+	schedule: {
+		"src/contexts/foo/adapters/outbound/foo-table.postgres.test.ts": [
+			{ block: 'describe("foo table stale index"' },
+			{ from: "isNull, lt }", to: "isNull }" },
+		],
+		"src/contexts/foo/adapters/outbound/foo-table.ts": [
+			{
+				from: `		// The unarchived foos by age, which the stale archive reads without walking the archived ones.
+		index("foo_updated_at_unarchived_idx")
+			.on(t.updatedAt)
+			.where(isNull(t.archivedAt)),
+`,
+				to: "",
+			},
+		],
+	},
+};
+
 // The option a wiring line belongs to, from the file and the marker below it.
 export const wiringOptionOf = ({
 	marker,
@@ -128,6 +151,15 @@ export const optionsApply = ({
 	).map((file) => ({
 		path: file.path,
 		text: optionsLeftOut
-			.reduce((text, option) => optionBlocksRemove(text, option), file.text)
+			.reduce((text, option) => {
+				const edited = modelEditsApply(
+					{ path: file.path, text },
+					{
+						edits: optionLeftOutEdits[option]?.[file.path] ?? [],
+						option: `leaving --${option} out`,
+					},
+				);
+				return optionBlocksRemove(edited.text, option);
+			}, file.text)
 			.replaceAll(/^[ \t]*\/\/ model-create-(start|end): [a-z-]+\n/gm, ""),
 	}));

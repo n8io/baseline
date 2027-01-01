@@ -1011,16 +1011,47 @@ describe.runIf(template)(
 
 			expect(owned.domain).toContain('read: "invoice-line:read"');
 			expect(owned.domain).toContain("? null : actor.id;");
-			expect(owned.table).toContain("invoice_line_created_by_idx");
+			expect(owned.table).toContain(
+				"invoice_line_created_by_created_at_id_idx",
+			);
 			expect(shared.domain).toContain(
 				"invoiceLineReadOwner = (_actor: Actor): string | null => null;",
 			);
 			expect(shared.domain).not.toContain(":read");
-			expect(shared.table).not.toContain("created_by_idx");
+			expect(shared.table).not.toContain("invoice_line_created_by");
 			const test =
 				"src/contexts/billing/application/invoice-line-use-cases-owner.test.ts";
 			expect(owned.paths).toContain(test);
 			expect(shared.paths).not.toContain(test);
+		});
+
+		it("indexes the unarchived rows only for a Model with --schedule", () => {
+			const filesOf = (options: "schedule"[]) => {
+				using project = projectBuild({ models: [] }).folder;
+				return modelFilesCreate({
+					appDirectory: project.path,
+					context: "billing",
+					model: names,
+					options,
+					templateFull: filesRead(appRoot.pathname),
+				});
+			};
+			const outbound = "src/contexts/billing/adapters/outbound";
+			const tableOf = (options: "schedule"[]) =>
+				textOf(filesOf(options), `${outbound}/invoice-line-table.ts`);
+			const testOf = (options: "schedule"[]) =>
+				textOf(
+					filesOf(options),
+					`${outbound}/invoice-line-table.postgres.test.ts`,
+				);
+
+			expect(tableOf(["schedule"])).toContain(
+				"invoice_line_updated_at_unarchived_idx",
+			);
+			expect(tableOf([])).not.toContain("unarchived");
+			expect(tableOf([])).toContain("precision: 3");
+			expect(testOf(["schedule"])).toContain("unarchived_idx");
+			expect(testOf([])).not.toContain("unarchived_idx");
 		});
 
 		it("expects 403 of a stranger's write on a --shared Model, which the stranger may read", () => {

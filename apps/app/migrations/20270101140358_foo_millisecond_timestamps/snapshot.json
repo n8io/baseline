@@ -1,0 +1,142 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7db60789-6198-4f1a-8884-20b23c6312d0",
+  "prevIds": [
+    "fbd4f035-5a54-4eec-b0ad-b1a24f37bedf"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "foo",
+        "foo",
+        "foo_created_by_idx"
+      ],
+      "writes": [
+        "s|idx|foo.foo_created_by_idx",
+        "n|idx|foo.foo_created_by_idx",
+        "e|idx|foo.foo_created_by_idx",
+        "n|rel|foo.foo_created_by_idx"
+      ],
+      "reads": [
+        "e|tbl|foo.foo",
+        "n|sch|foo",
+        "e|col|foo.foo.created_by"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "foo",
+        "foo",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|foo.foo.created_at.type",
+        "s|colprop|foo.foo.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|foo.foo",
+        "n|sch|foo",
+        "n|col|foo.foo.created_at"
+      ],
+      "sqlHash": "bd2dcb3f9bd24e2c"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "foo",
+        "foo",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|foo.foo.updated_at.type",
+        "s|colprop|foo.foo.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|foo.foo",
+        "n|sch|foo",
+        "n|col|foo.foo.updated_at"
+      ],
+      "sqlHash": "4dea6557d9e9edc5"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "foo",
+        "foo",
+        "archived_at"
+      ],
+      "writes": [
+        "s|colprop|foo.foo.archived_at.type",
+        "s|colprop|foo.foo.archived_at.default"
+      ],
+      "reads": [
+        "n|tbl|foo.foo",
+        "n|sch|foo",
+        "n|col|foo.foo.archived_at"
+      ],
+      "sqlHash": "1adb5516401fa303"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "foo",
+        "bar",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|foo.bar.created_at.type",
+        "s|colprop|foo.bar.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|foo.bar",
+        "n|sch|foo",
+        "n|col|foo.bar.created_at"
+      ],
+      "sqlHash": "4d3fea8aec8d2cfd"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"foo\",\"foo_created_by_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"foo\",\"foo\",\"created_at\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"foo\",\"foo\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"foo\",\"foo\",\"archived_at\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"foo\",\"bar\",\"created_at\"]",
+      "set": {
+        "type": "timestamp(3) with time zone"
+      }
+    }
+  ]
+}

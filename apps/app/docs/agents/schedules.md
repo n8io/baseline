@@ -120,6 +120,8 @@ archiveStale: async ({ before, limit, now }) => {
 },
 ```
 
+The subquery reads a partial index on the table, which holds only the rows still due, so a run does not walk the rows already done: `index("baz_updated_at_unarchived_idx").on(t.updatedAt).where(isNull(t.archivedAt))`.
+
 When each changed row needs an Event, return the rows (`.returning()`) instead of the ids and publish one Event per row in the same transaction, keyed by its id.
 
 ## Tests
