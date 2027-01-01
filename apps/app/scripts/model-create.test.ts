@@ -1027,18 +1027,23 @@ describe.runIf(template)(
 
 		it("indexes the unarchived rows only for a Model with --schedule", () => {
 			const templateFull = filesRead(appRoot.pathname);
-			const filesOf = (options: "schedule"[]) => {
+			const filesOf = (
+				options: "schedule"[],
+				fields: { kind: "text"; name: string }[] = [],
+			) => {
 				using project = projectBuild({ models: [] }).folder;
 				return modelFilesCreate({
 					appDirectory: project.path,
 					context: "billing",
 					model: names,
+					fields,
 					options,
 					templateFull,
 				});
 			};
 			const scheduled = filesOf(["schedule"]);
 			const plain = filesOf([]);
+			const fielded = filesOf([], [{ kind: "text", name: "title" }]);
 			const outbound = "src/contexts/billing/adapters/outbound";
 			const table = `${outbound}/invoice-line-table.ts`;
 			const tableTest = `${outbound}/invoice-line-table.postgres.test.ts`;
@@ -1049,6 +1054,7 @@ describe.runIf(template)(
 			expect(textOf(plain, table)).not.toContain("unarchived");
 			expect(textOf(plain, table)).not.toContain("isNull");
 			expect(textOf(plain, table)).toContain("precision: 3");
+			expect(textOf(fielded, table)).not.toContain("isNull");
 			expect(textOf(scheduled, tableTest)).toContain("unarchived_idx");
 			expect(textOf(plain, tableTest)).not.toContain("unarchived_idx");
 		});
