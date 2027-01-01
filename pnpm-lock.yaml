@@ -225,7 +225,7 @@ importers:
         version: 0.7.0
       '@hono/zod-openapi':
         specifier: ^1.7.0
-        version: 1.7.0(hono@5.0.5)(zod@4.6.7)
+        version: 1.7.0(hono@5.0.7)(zod@4.6.7)
       '@launchdarkly/js-client-sdk':
         specifier: ^4.14.8
         version: 4.14.8
@@ -335,11 +335,11 @@ importers:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.5.0(typescript@7.1.2))(zod@4.6.7)
       hono:
-        specifier: ^5.0.5
-        version: 5.0.5
+        specifier: ^5.0.7
+        version: 5.0.7
       hono-rate-limiter:
         specifier: 0.5.5
-        version: 0.5.5(hono@5.0.5)(unstorage@1.17.6)
+        version: 0.5.5(hono@5.0.7)(unstorage@1.17.6)
       import-in-the-middle:
         specifier: ^3.7.2
         version: 3.7.2
@@ -360,7 +360,7 @@ importers:
         version: 8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-router-hono-server:
         specifier: 4.2.0
-        version: 4.2.0(@react-router/dev@8.5.5(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(@types/ws@8.18.2)(hono@5.0.5)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
+        version: 4.2.0(@react-router/dev@8.5.5(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(@types/ws@8.18.2)(hono@5.0.7)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
       swagger-ui-dist:
         specifier: ^5.36.0
         version: 5.36.0
@@ -559,8 +559,8 @@ importers:
         specifier: ^10.2.0
         version: 10.2.0(@stryker-mutator/core@10.2.0(@types/node@26.6.12))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
       hono:
-        specifier: ^5.0.5
-        version: 5.0.5
+        specifier: ^5.0.7
+        version: 5.0.7
       jose:
         specifier: ^6.3.1
         version: 6.3.1
@@ -785,7 +785,7 @@ importers:
     devDependencies:
       '@hono/zod-openapi':
         specifier: ^1.7.0
-        version: 1.7.0(hono@5.0.5)(zod@4.6.7)
+        version: 1.7.0(hono@5.0.7)(zod@4.6.7)
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
@@ -802,8 +802,8 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1
       hono:
-        specifier: ^5.0.5
-        version: 5.0.5
+        specifier: ^5.0.7
+        version: 5.0.7
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -842,8 +842,8 @@ importers:
         specifier: ^19.3.4
         version: 19.3.4
       hono:
-        specifier: ^5.0.5
-        version: 5.0.5
+        specifier: ^5.0.7
+        version: 5.0.7
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -895,8 +895,8 @@ importers:
         specifier: ^10.2.0
         version: 10.2.0(@stryker-mutator/core@10.2.0(@types/node@26.6.12))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
       hono:
-        specifier: ^5.0.5
-        version: 5.0.5
+        specifier: ^5.0.7
+        version: 5.0.7
 
   packages/postgres:
     dependencies:
@@ -6108,8 +6108,8 @@ packages:
       unstorage:
         optional: true
 
-  hono@5.0.5:
-    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
+  hono@5.0.7:
+    resolution: {integrity: sha512-YZ0M/t5liB3gN9ik2qzVucEixBVRT/Yv3RL4WrQH+LHD1Bkxk3GKaHJ+eAj+4LtLq+2rA1Ce2tsaO2pNW3e5nQ==}
     engines: {node: '>=22.12.0'}
 
   hookable@6.1.2:
@@ -9294,27 +9294,27 @@ snapshots:
       protobufjs: 7.6.6
       yargs: 17.7.3
 
-  '@hono/node-server@2.1.8(hono@5.0.5)':
+  '@hono/node-server@2.1.8(hono@5.0.7)':
     dependencies:
-      hono: 5.0.5
+      hono: 5.0.7
 
-  '@hono/vite-dev-server@0.26.1(hono@5.0.5)':
+  '@hono/vite-dev-server@0.26.1(hono@5.0.7)':
     dependencies:
-      '@hono/node-server': 2.1.8(hono@5.0.5)
-      hono: 5.0.5
+      '@hono/node-server': 2.1.8(hono@5.0.7)
+      hono: 5.0.7
       minimatch: 11.0.31
 
-  '@hono/zod-openapi@1.7.0(hono@5.0.5)(zod@4.6.7)':
+  '@hono/zod-openapi@1.7.0(hono@5.0.7)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.3(hono@5.0.5)(zod@4.6.7)
-      hono: 5.0.5
+      '@hono/zod-validator': 0.9.3(hono@5.0.7)(zod@4.6.7)
+      hono: 5.0.7
       openapi3-ts: 4.6.2
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.3(hono@5.0.5)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.3(hono@5.0.7)(zod@4.6.7)':
     dependencies:
-      hono: 5.0.5
+      hono: 5.0.7
       zod: 4.6.7
 
   '@img/colour@1.1.0':
@@ -12855,13 +12855,13 @@ snapshots:
 
   highlight.js@10.7.3: {}
 
-  hono-rate-limiter@0.5.5(hono@5.0.5)(unstorage@1.17.6):
+  hono-rate-limiter@0.5.5(hono@5.0.7)(unstorage@1.17.6):
     dependencies:
-      hono: 5.0.5
+      hono: 5.0.7
     optionalDependencies:
       unstorage: 1.17.6
 
-  hono@5.0.5: {}
+  hono@5.0.7: {}
 
   hookable@6.1.2: {}
 
@@ -14141,12 +14141,12 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
-  react-router-hono-server@4.2.0(@react-router/dev@8.5.5(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(@types/ws@8.18.2)(hono@5.0.5)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4):
+  react-router-hono-server@4.2.0(@react-router/dev@8.5.5(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@7.2.0)(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(@types/ws@8.18.2)(hono@5.0.7)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4):
     dependencies:
       '@drizzle-team/brocli': 0.12.1
-      '@hono/node-server': 2.1.8(hono@5.0.5)
-      '@hono/vite-dev-server': 0.26.1(hono@5.0.5)
-      hono: 5.0.5
+      '@hono/node-server': 2.1.8(hono@5.0.7)
+      '@hono/vite-dev-server': 0.26.1(hono@5.0.7)
+      hono: 5.0.7
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-router: 8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
