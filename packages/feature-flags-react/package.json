@@ -42,8 +42,8 @@
 		"@n8io/baseline-feature-flags": "workspace:^"
 	},
 	"devDependencies": {
-		"@stryker-mutator/core": "^10.1.1",
-		"@stryker-mutator/vitest-runner": "^10.1.1",
+		"@stryker-mutator/core": "^10.2.0",
+		"@stryker-mutator/vitest-runner": "^10.2.0",
 		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
 		"happy-dom": "^21.0.4",

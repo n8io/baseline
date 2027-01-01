@@ -38,7 +38,7 @@
 		"test:unit": "vitest run"
 	},
 	"devDependencies": {
-		"@stryker-mutator/core": "^10.1.1",
-		"@stryker-mutator/vitest-runner": "^10.1.1"
+		"@stryker-mutator/core": "^10.2.0",
+		"@stryker-mutator/vitest-runner": "^10.2.0"
 	}
 }

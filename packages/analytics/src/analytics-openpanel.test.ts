@@ -26,11 +26,23 @@ const requestsCatch = () => {
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const ok = () => new Response("{}");
 
+const openpanelRecorded = () => {
+	const requests = requestsCatch();
+	const warn = loggerTestRecord({ logger: logger(), method: "warn" });
+	const analytics = analyticsOpenpanelCreate({ clientId: "id" });
+
+	return {
+		analytics,
+		requests,
+		warn,
+		[Symbol.dispose]: () => warn[Symbol.dispose](),
+	};
+};
+
 // Tracks one event, answers its request with `answer`, closes, and returns what was warned.
 const warnsOfOneEvent = async (answer: Response | Error) => {
-	const requests = requestsCatch();
-	using warn = loggerTestRecord({ logger: logger(), method: "warn" });
-	const analytics = analyticsOpenpanelCreate({ clientId: "id" });
+	using recorded = openpanelRecorded();
+	const { analytics, requests, warn } = recorded;
 
 	analytics.track({ actorId: "u", name: "e" });
 	requests[0]?.answer(answer);
@@ -232,9 +244,8 @@ describe("analyticsOpenpanelCreate", () => {
 	});
 
 	it("keeps at most 4 requests open, and close waits for the ones still waiting", async () => {
-		const requests = requestsCatch();
-		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
-		const analytics = analyticsOpenpanelCreate({ clientId: "id" });
+		using recorded = openpanelRecorded();
+		const { analytics, requests, warn } = recorded;
 		for (let i = 0; i < 10; i += 1) {
 			analytics.track({ actorId: "u", name: `e${i}` });
 		}
@@ -282,9 +293,8 @@ describe("analyticsOpenpanelCreate", () => {
 	});
 
 	it("skips sends while OpenPanel keeps failing, without a request", async () => {
-		const requests = requestsCatch();
-		using warn = loggerTestRecord({ logger: logger(), method: "warn" });
-		const analytics = analyticsOpenpanelCreate({ clientId: "id" });
+		using recorded = openpanelRecorded();
+		const { analytics, requests, warn } = recorded;
 
 		for (let i = 0; i < 5; i += 1) {
 			analytics.track({ actorId: "u", name: "e" });
