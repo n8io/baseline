@@ -48,9 +48,9 @@
 		"@opentelemetry/sdk-trace": "3.2.0",
 		"@stryker-mutator/core": "^10.2.0",
 		"@stryker-mutator/vitest-runner": "^10.2.0",
-		"hono": "^5.0.5"
+		"hono": "^5.0.7"
 	},
 	"peerDependencies": {
-		"hono": "^5.0.5"
+		"hono": "^5.0.7"
 	}
 }
