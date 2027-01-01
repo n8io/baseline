@@ -30,6 +30,14 @@ describe("migrationLintCheck", () => {
 		]);
 	});
 
+	it("finds a primary key added to an existing table", () => {
+		expect(
+			migrationLintCheck('ALTER TABLE "foo"."f" ADD PRIMARY KEY ("id");').map(
+				(finding) => finding.rule,
+			),
+		).toEqual(["constraint-unique"]);
+	});
+
 	it("leaves a table the migration creates alone", () => {
 		expect(
 			rulesOf(

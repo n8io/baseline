@@ -6,7 +6,7 @@
 export type MigrationLintFinding = { fix: string; rule: string; sql: string };
 
 const identifier = String.raw`(?:"[^"]+"|[\w]+)(?:\.(?:"[^"]+"|[\w]+))?`;
-const alterTable = "^alter table (?:only )?(?:if exists )?";
+const alterTable = "^alter table (?:if exists )?(?:only )?";
 
 const tableNormalize = (name: string): string =>
 	name.replaceAll('"', "").replace(/^public\./, "");
@@ -85,7 +85,7 @@ const findingsOf = (
 		"i",
 	).exec(statement);
 	const unique = new RegExp(
-		`${alterTable}(${identifier}) add (?:constraint ${identifier} )?unique\\b(?! using index)`,
+		`${alterTable}(${identifier}) add (?:constraint ${identifier} )?(?:unique|primary key)\\b(?! using index)`,
 		"i",
 	).exec(statement);
 	const altered = new RegExp(`${alterTable}(${identifier}) `, "i").exec(
@@ -146,7 +146,7 @@ const findingsOf = (
 		...(unique?.[1] && !created.has(tableNormalize(unique[1]))
 			? [
 					{
-						fix: "ADD CONSTRAINT ... UNIQUE builds its index while the table is locked. Add it in the migration that creates the table, or, for a table that is small now, add `-- migration-lint-allow: constraint-unique <why the table is small>`.",
+						fix: "ADD CONSTRAINT ... UNIQUE or PRIMARY KEY builds its index while the table is locked. Add it in the migration that creates the table, or, for a table that is small now, add `-- migration-lint-allow: constraint-unique <why the table is small>`.",
 						rule: "constraint-unique",
 						sql: statement,
 					},

@@ -313,7 +313,8 @@ const memberText = (node: AstNode): string =>
 // its ports) and, inside it, any call on the outer ports other than the clock's `now` (a nested
 // transaction included), any `fetch`, and any `Promise.all` or `allSettled` that uses the callback's
 // parameter. Other calls on that parameter are the transaction's ports and never count. A ports
-// object that is aliased (`const p = ports`, `const { fooCache } = ports`) is not followed.
+// object that is aliased (`const p = ports`, `const { fooCache } = ports`) is not followed, nor is
+// an aliased transaction or an array of promises built before its `Promise.all`.
 type OutsideCall = { at: number; why: string };
 const callChainOf = (callee: unknown): string[] => {
 	const names: string[] = [];
