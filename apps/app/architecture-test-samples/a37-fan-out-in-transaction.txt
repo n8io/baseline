@@ -1,0 +1,7 @@
+// A37: a Use case runs a transaction's calls one at a time
+// expect: src/contexts/billing/application/invoice-create.ts:3: Promise.all() fans out over a transaction
+// @file src/contexts/billing/application/invoice-create.ts
+export const invoiceCreate = (ports) => async (actor, input) =>
+	ports.billingTransaction(async (transaction) => {
+		await Promise.all(input.lines.map((line) => transaction.invoiceRepository.insert(line)));
+	});

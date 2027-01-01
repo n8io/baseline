@@ -310,10 +310,11 @@ const memberText = (node: AstNode): string =>
 
 // A37: no outside call inside a transaction. A walk over the same syntax tree finds the callback of
 // a `ports.<name>Transaction(...)` call (or `<name>Transaction(...)` when the Use case destructures
-// its ports) and, inside it, any call on the outer ports other than the clock's `now`. Calls on the
-// callback's own parameter are the transaction's ports and never count. A ports object that is
-// aliased (`const p = ports`, `const { fooCache } = ports`) is not followed.
-type OutsideCall = { at: number; text: string };
+// its ports) and, inside it, any call on the outer ports other than the clock's `now` (a nested
+// transaction included), any `fetch`, and any `Promise.all` or `allSettled` that uses the callback's
+// parameter. Other calls on that parameter are the transaction's ports and never count. A ports
+// object that is aliased (`const p = ports`, `const { fooCache } = ports`) is not followed.
+type OutsideCall = { at: number; why: string };
 const callChainOf = (callee: unknown): string[] => {
 	const names: string[] = [];
 	let node: unknown = callee;
@@ -336,6 +337,22 @@ const callChainOf = (callee: unknown): string[] => {
 	}
 	return [];
 };
+// Whether the tree calls a transaction port, or hands one to a call: what a fan-out runs at once.
+const transactionUsed = (node: unknown, own: Set<string>): boolean => {
+	if (Array.isArray(node)) {
+		return node.some((child) => transactionUsed(child, own));
+	}
+	if (!astNodeIs(node)) return false;
+	if (
+		node.type === "CallExpression" &&
+		[node.callee, ...(node.arguments as unknown[])].some((part) =>
+			own.has(callChainOf(part)[0] ?? ""),
+		)
+	) {
+		return true;
+	}
+	return Object.values(node).some((value) => transactionUsed(value, own));
+};
 const outsideCallsFind = (
 	callback: AstNode,
 	ports: { names: string[]; object: boolean },
@@ -352,13 +369,27 @@ const outsideCallsFind = (
 			const chain = callChainOf(node.callee);
 			const [root = "", first = ""] = chain;
 			const port = ports.object ? first : root;
+			const depth = ports.object ? 3 : 2;
+			const text = chain.join(".");
 			if (
 				ports.names.includes(root) &&
 				!own.has(root) &&
-				chain.length >= (ports.object ? 3 : 2) &&
+				// A transaction is the port itself: `ports.barTransaction(...)`.
+				(chain.length >= depth ||
+					(chain.length === depth - 1 && port.endsWith("Transaction"))) &&
 				!(port.endsWith("Clock") && chain.at(-1) === "now")
 			) {
-				found.push({ at: node.start, text: chain.join(".") });
+				found.push({ at: node.start, why: `${text}() runs inside` });
+			} else if (
+				(text === "fetch" || text === "globalThis.fetch") &&
+				!own.has(root)
+			) {
+				found.push({ at: node.start, why: `${text}() runs inside` });
+			} else if (
+				(text === "Promise.all" || text === "Promise.allSettled") &&
+				transactionUsed(node.arguments, own)
+			) {
+				found.push({ at: node.start, why: `${text}() fans out over` });
 			}
 		}
 		for (const value of Object.values(node)) visit(value);
@@ -388,9 +419,7 @@ const transactionCallsFind = (root: unknown): OutsideCall[] => {
 					.toReversed()
 					.flatMap((fn) => fn.params as unknown[])
 					.find((param) => patternNames(param).includes(name));
-				const names = object
-					? [root]
-					: patternNames(declaring).filter((n) => n !== name);
+				const names = object ? [root] : patternNames(declaring);
 				for (const call of outsideCallsFind(callback, { names, object })) {
 					found.set(call.at, call);
 				}
@@ -1404,15 +1433,16 @@ export const architectureRules: Record<string, ArchitectureRule> = {
 	// and the 5 s cap is the only other guard. A Use case calls analytics, the cache, live updates, a
 	// read repository (another connection, blind to the transaction's writes) or an outside service
 	// after the transaction returns, or hands the work to an Event the transaction publishes. Only the
-	// clock's `now` is read on the outer ports. Calls on the callback's own parameter are fine.
+	// clock's `now` is read on the outer ports. Nor does it nest a transaction, `fetch`, or fan the
+	// callback's own ports out with `Promise.all`: they share one connection.
 	A37: (files) =>
 		files
 			.filter((f) => applicationUseCaseIs(f.path) && !f.path.includes("-test-"))
 			.flatMap((f) => {
 				const ast = parseAst(f.source, { lang: "ts" });
-				return transactionCallsFind(ast).map(({ at, text }) => {
+				return transactionCallsFind(ast).map(({ at, why }) => {
 					const line = f.source.slice(0, at).split("\n").length;
-					return `${f.path}:${line}: ${text}() runs inside a transaction; call it after the transaction returns, or use the transaction's own ports (a Model's repository, or publish an Event)`;
+					return `${f.path}:${line}: ${why} a transaction; call it after the transaction returns, or use the transaction's own ports (a Model's repository, or publish an Event)`;
 				});
 			}),
 

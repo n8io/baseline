@@ -1,0 +1,8 @@
+// A37: a Use case never opens a transaction inside a transaction
+// expect: src/contexts/billing/application/invoice-create.ts:3: ports.shippingTransaction() runs inside a transaction
+// @file src/contexts/billing/application/invoice-create.ts
+export const invoiceCreate = (ports) => async (actor, input) =>
+	ports.billingTransaction(async (transaction) => {
+		await ports.shippingTransaction(async (other) => other.parcelRepository.insert(input));
+		return transaction.invoiceRepository.insert(input);
+	});
