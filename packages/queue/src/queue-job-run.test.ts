@@ -49,6 +49,12 @@ beforeEach(() => {
 	increments.length = 0;
 });
 
+const boom = async (): Promise<never> => {
+	throw new Error("boom");
+};
+const boomRun = (job: { key?: string; retryCount: number }) =>
+	queueJobRun({ queueName: "billing.foo-created", job, work: boom });
+
 describe("queueJobRun", () => {
 	it("completes on ok", async () => {
 		await expect(
@@ -82,25 +88,9 @@ describe("queueJobRun", () => {
 			logger: queueLoggerDefault(),
 			method: "error",
 		});
-		const boom = async (): Promise<never> => {
-			throw new Error("boom");
-		};
-
-		await expect(
-			queueJobRun({
-				queueName: "billing.foo-created",
-				job: { retryCount: 3 },
-				work: boom,
-			}),
-		).rejects.toThrow("boom");
+		await expect(boomRun({ retryCount: 3 })).rejects.toThrow("boom");
 		expect(increments).toEqual([]);
-		await expect(
-			queueJobRun({
-				queueName: "billing.foo-created",
-				job: { retryCount: 4 },
-				work: boom,
-			}),
-		).rejects.toThrow("boom");
+		await expect(boomRun({ retryCount: 4 })).rejects.toThrow("boom");
 		expect(increments).toEqual([
 			{
 				attributes: { "messaging.destination.name": "billing.foo-created" },
@@ -128,28 +118,16 @@ describe("queueJobRun", () => {
 			logger: queueLoggerDefault(),
 			method: "error",
 		});
-		const boom = async (): Promise<never> => {
-			throw new Error("boom");
-		};
-
-		await expect(
-			queueJobRun({
-				queueName: "billing.foo-created",
-				job: { key: "foo_1", retryCount: 4 },
-				work: boom,
-			}),
-		).rejects.toThrow("boom");
+		await expect(boomRun({ key: "foo_1", retryCount: 4 })).rejects.toThrow(
+			"boom",
+		);
 		expect(error.calls.at(-1)).toEqual([
 			expect.objectContaining({ attempt: 5, key: "foo_1" }),
 			"Job failed; copied to dead letter, and its key is blocked until released",
 		]);
-		await expect(
-			queueJobRun({
-				queueName: "billing.foo-created",
-				job: { key: "foo_1", retryCount: 0 },
-				work: boom,
-			}),
-		).rejects.toThrow("boom");
+		await expect(boomRun({ key: "foo_1", retryCount: 0 })).rejects.toThrow(
+			"boom",
+		);
 		expect(error.calls.at(-1)).toEqual([
 			expect.not.objectContaining({ key: "foo_1" }),
 			"Job failed; will retry",
