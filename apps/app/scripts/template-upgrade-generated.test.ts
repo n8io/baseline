@@ -101,6 +101,27 @@ describe("overridesKeep", () => {
 		});
 	});
 
+	it("keeps the overrides in their block when the release adds one after it, and counts a key once however it is quoted", () => {
+		const own = "  '@babel/core@<7.29.6': ^7.29.6\n";
+		const renders = overridesKeep({
+			from: workspaceFiles(),
+			project: `${workspace()}${own}`,
+			to: [
+				{
+					path: "pnpm-workspace.yaml",
+					text: `${workspace('  "@babel/core@<7.29.6": ^7.29.6')}auditConfig:\n  ignoreGhsas: []\n`,
+				},
+			],
+		});
+
+		expect(renders.to).toEqual([
+			{
+				path: "pnpm-workspace.yaml",
+				text: `${workspace()}${own}auditConfig:\n  ignoreGhsas: []\n`,
+			},
+		]);
+	});
+
 	it("keeps an override a person wrote where the Template has it", () => {
 		const renders = overridesKeep({
 			from: workspaceFiles(),
