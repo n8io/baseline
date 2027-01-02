@@ -1,5 +1,11 @@
 # @n8io/baseline-queue
 
+## 12.1.2
+
+### Patch Changes
+
+- d4088c0: A worker whose claim on a job had lapsed can no longer complete or fail the newer attempt of that job.
+
 ## 12.1.1
 
 ### Patch Changes
