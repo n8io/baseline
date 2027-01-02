@@ -8,6 +8,8 @@ import {
 	errorTrackingSourceMapsOpenReleaseCreate,
 } from "./error-tracking-source-maps-open.ts";
 
+// Reads and runs no file of the app, only the plugin on a page script of its own.
+
 describe("errorTrackingSourceMapsOpen", () => {
 	it("adds the upload to a build that has a token", () => {
 		const plugins = errorTrackingSourceMapsOpen({

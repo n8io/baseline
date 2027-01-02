@@ -88,7 +88,8 @@ export default defineConfig({
 		},
 		ssr: {
 			build: {
-				// Set, so the error tracker's plugin leaves it: only the page's source maps are uploaded.
+				// Set, so the error tracker gets the page's source maps only. Its plugin warns that the server has
+				// none, which is expected.
 				sourcemap: false,
 				rollupOptions: {
 					external: (id) => id.startsWith("@n8io/"),
