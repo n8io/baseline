@@ -75,9 +75,12 @@ export const rangesKeep = ({
 // security-fix.yml's own overrides: keys shaped `name@<range>`, the pattern its `sed` line drops.
 const overrideAuto = /^ {2}[^ #:][^:]*@[<>=][^:]*: .*\n?/gm;
 
-// Both renders end with the Project's own, as the Project's file does. The target adds one the Template gained
-// since, so its new dependencies still pass `pnpm audit`; it goes right under `overrides:`, where a Project's
-// additions at the end of the file cannot conflict with it. The next security-fix run drops what is spare.
+// The `overrides:` key and the indented lines under it.
+const overridesBlock = /^overrides:(?:\n+ .*)*/m;
+
+// Both renders end their `overrides:` with the Project's own, as the Project's file does. The target adds one
+// the Template gained since, so its new dependencies still pass `pnpm audit`; it goes right under `overrides:`,
+// away from the Project's additions at the end of the block. The next security-fix run drops what is spare.
 export const overridesKeep = ({
 	from,
 	project,
@@ -86,7 +89,8 @@ export const overridesKeep = ({
 	const path = "pnpm-workspace.yaml";
 	const autoRead = (text: string): string[] =>
 		(text.match(overrideAuto) ?? []).map((line) => line.trimEnd());
-	const keyOf = (line: string): string => line.slice(0, line.lastIndexOf(": "));
+	const keyOf = (line: string): string =>
+		line.slice(0, line.lastIndexOf(": ")).replace(/["']/g, "");
 	const own = autoRead(project);
 	const known = new Set(
 		[...own, ...autoRead(textOf(from, path) ?? "")].map(keyOf),
@@ -97,14 +101,14 @@ export const overridesKeep = ({
 	const write = (files: TemplateFile[], added: string[]): TemplateFile[] => {
 		const text = textOf(files, path);
 		if (text === undefined) return files;
-		const rest = text
-			.replace(overrideAuto, "")
-			.replace(/^overrides:$/m, (key) => [key, ...added].join("\n"))
-			.trimEnd();
+		const kept = text.replace(overrideAuto, "");
 		return textReplace({
 			files,
 			path,
-			text: `${[rest, ...own].join("\n")}\n`,
+			text: kept.replace(overridesBlock, (block) => {
+				const [key, ...rest] = block.split("\n");
+				return [key, ...added, ...rest, ...own].join("\n");
+			}),
 		});
 	};
 	return { from: write(from, []), to: write(to, gained) };
