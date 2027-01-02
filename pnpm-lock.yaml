@@ -170,7 +170,6 @@ overrides:
   domutils@>=1.0.0 <=4.0.2: ^4.1.0
   glob@>=9.2.0 <15.0.14: ^15.0.14
   js-yaml@>=4.0.0 <4.3.3: ^4.3.3
-  semver@>=7.0.0 <7.8.6: ^7.8.6
 
 packageExtensionsChecksum: sha256-qfHJZ/cYyETwZQNn6h5Uimkqig4dIletHUDXjTj1yQ4=
 
@@ -6006,8 +6005,8 @@ packages:
     resolution: {integrity: sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==}
     engines: {node: '>= 6'}
 
-  glob@15.0.20:
-    resolution: {integrity: sha512-zbhDoU5polLwHCs+HMtGxj9JmcOtIu/hZu1nJ2l5HPpG/63m5/RN+hxbbrkQ482YYTgcOLiU0XL8tTuHACVrzQ==}
+  glob@15.0.21:
+    resolution: {integrity: sha512-UMX6Kc86y1UWPutrMn4XqfqDsCQMwvZN58FhO9SKYQ4F4Ygj/u6E66XkbGSc2Fgkk8ePiGGqcxHSUhA8GBJceQ==}
     engines: {node: 20 || >=22}
 
   globals@17.14.0:
@@ -11367,7 +11366,7 @@ snapshots:
   '@sentry/bundler-plugins@11.29.0':
     dependencies:
       '@sentry/core': 11.29.0
-      glob: 15.0.20
+      glob: 15.0.21
       magic-string: 1.4.5
       oxc-parser: 0.152.0
       sentry: 0.50.0
@@ -12684,7 +12683,7 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@15.0.20:
+  glob@15.0.21:
     dependencies:
       minimatch: 11.0.31
       path-scurry: 4.1.8
