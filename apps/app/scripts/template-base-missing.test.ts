@@ -65,7 +65,8 @@ const scriptRun = (directory: string, args: string[]) => {
 		);
 		return { output, passed: true };
 	} catch (error) {
-		return { output: String((error as Error).message), passed: false };
+		const { message, stdout } = error as Error & { stdout: string };
+		return { output: `${message}\n${stdout}`, passed: false };
 	}
 };
 
@@ -164,6 +165,8 @@ describe("glossary-check.ts on a Template upgrade", () => {
 
 	it.each(["30.0.0", "29.0.0"])("still fails on release %s", (release) => {
 		using folder = moveCreate();
-		expect(wordAdd(folder.path, release).passed).toBe(false);
+		const { output, passed } = wordAdd(folder.path, release);
+		expect(output).toContain('"purchase" is an alias of "Order"');
+		expect(passed).toBe(false);
 	});
 });
