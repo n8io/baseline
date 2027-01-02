@@ -43,6 +43,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
+      digest: ${{ steps.upgrade.outputs.digest }}
       result: ${{ steps.upgrade.outputs.result }}
       to: ${{ steps.release.outputs.to }}
     steps:
@@ -86,7 +87,11 @@ jobs:
           tail -n 60 "$log"
           git add -A
           git diff --cached --binary > "$RUNNER_TEMP/upgrade/upgrade.patch"
-          echo "result=$result" >> "$GITHUB_OUTPUT"
+          cd "$RUNNER_TEMP/upgrade"
+          {
+            echo "digest=$(sha256sum upgrade.log upgrade.patch | sha256sum)"
+            echo "result=$result"
+          } >> "$GITHUB_OUTPUT"
       - if: steps.release.outputs.new == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -155,6 +160,15 @@ jobs:
         with:
           name: template-upgrade-check
           path: ${{ runner.temp }}/check
+      # A package that runs in `check` could upload another artifact under the same name.
+      - env:
+          DIGEST: ${{ needs.upgrade.outputs.digest }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/upgrade"
+          if [ "$(sha256sum upgrade.log upgrade.patch | sha256sum)" != "$DIGEST" ]; then
+            echo "::error::The upgrade is not the one the first job made."; exit 1
+          fi
       # Each .github file the patch changes is the release's own, or the Project's with its baseline pins moved to
       # the release's major. A file the release does not have may only go.
       - env:
@@ -221,7 +235,7 @@ jobs:
           log="$RUNNER_TEMP/upgrade/upgrade.log"
           # The section template-upgrade prints when a release drops a test; tests-weakened asks for it.
           removed=$(sed -n '/^## Removed tests$/,/^[^#-]/{/^## \|^- /p}' "$log")
-          body=$(printf 'Made by .github/workflows/template-upgrade.yml, from Template %s. %s\n\n## Risk tier\nHigh: a Template release can change CI, agent config and app code.\n\n## Why this is safe\nUnder .github/ it has only what release %s has, or baseline pins moved to it. It merges only through the required checks.\n\n## Evidence\n```\n$ pnpm template-upgrade --merge-only\n%s\n$ pnpm check && pnpm test\npassed\n```\n\n%s\n' "$from" "$next" "$TO" "$(tail -n 5 "$log")" "$removed")
+          body=$(printf 'Made by .github/workflows/template-upgrade.yml, from Template %s. %s\n\n## Risk tier\nHigh: a Template release can change CI, agent config and app code.\n\n## Why this is safe\nUnder .github/ it has only what release %s has, or baseline pins moved to it. It merges only through the required checks.\n\n## Evidence\n```\n$ pnpm template-upgrade --merge-only\n%s\n```\n`pnpm check` and `pnpm test` passed in [this run](%s).\n\n%s\n' "$from" "$next" "$TO" "$(tail -n 5 "$log")" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$removed")
           older=$(gh pr list --state open --json headRefName,isCrossRepository,number --jq '.[] | select((.isCrossRepository | not) and (.headRefName | startswith("template-release/"))) | .number')
           gh pr create --base main --head "$branch" --title "$title" --body "$body"
           # Their branches stay: a person may have worked on one.
