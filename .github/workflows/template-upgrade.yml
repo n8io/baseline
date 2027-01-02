@@ -1,0 +1,194 @@
+name: template-upgrade
+
+# Moves a Project to the newest Template release without a person or an agent. Projects call it each day from
+# the Template's .github/workflows/template-upgrade.yml with their own App.
+#   1. `upgrade` runs `pnpm template-upgrade`, which merges the newest release and runs install, format, check
+#      and test. It runs the Project's code, so it has no token that writes; it hands on a patch.
+#   2. `pull-request`, on a runner of its own, opens `template-upgrade/<release>` from that patch and closes the
+#      ones it replaces. It turns on auto-merge when the release stays in the same major, so the upgrade lands
+#      once the main ruleset's checks pass. A new major waits: its changelog can list steps to do by hand.
+#   3. `needs-agent` keeps one open `template-upgrade` issue for what cannot finish this way: a conflict, a failed
+#      check, or an upgrade pull request still open a day later (a red check, or a major). It closes the issue
+#      once nothing is left.
+on:
+  workflow_call:
+    inputs:
+      app-client-id:
+        description: Client ID of a GitHub App with Contents, Pull requests and Workflows write on the calling repository.
+        required: true
+        type: string
+      auto-merge:
+        description: Turn on auto-merge for a release in the same major. Turn it off when a check of the Project's own must pass first; the pull request still gets the `upgrade-auto` label.
+        default: true
+        type: boolean
+    secrets:
+      app-private-key:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-upgrade
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      from: ${{ steps.upgrade.outputs.from }}
+      result: ${{ steps.upgrade.outputs.result }}
+      to: ${{ steps.upgrade.outputs.to }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - id: upgrade
+        run: |
+          set -uo pipefail
+          mkdir "$RUNNER_TEMP/upgrade"
+          log="$RUNNER_TEMP/upgrade/upgrade.log"
+          from=$(node -p 'require("./.template.json").release')
+          # template-upgrade commits the two renders it merges.
+          git config user.name "template-upgrade[bot]"
+          git config user.email "template-upgrade[bot]@users.noreply.github.com"
+          result=failed
+          if pnpm install --frozen-lockfile > "$log" 2>&1 && pnpm run template-upgrade > "$log" 2>&1; then result=upgraded; fi
+          to=$(node -p 'require("./.template.json").release')
+          if [ "$result" = upgraded ] && [ "$to" = "$from" ]; then result=current; fi
+          tail -n 60 "$log"
+          git add -A
+          git diff --cached --binary > "$RUNNER_TEMP/upgrade/upgrade.patch" || true
+          {
+            echo "from=$from"
+            echo "result=$result"
+            echo "to=$to"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: template-upgrade
+          path: ${{ runner.temp }}/upgrade
+          retention-days: 7
+
+  pull-request:
+    if: needs.upgrade.outputs.result == 'upgraded'
+    needs: upgrade
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: template-upgrade
+          path: ${{ runner.temp }}/upgrade
+      # The pull request is opened with an App token, because one made with GITHUB_TOKEN starts no checks, and
+      # only an App may push the `v<major>` pins an upgrade moves in .github/workflows.
+      - id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+          private-key: ${{ secrets.app-private-key }}
+      - env:
+          AUTO_MERGE: ${{ inputs.auto-merge }}
+          FROM: ${{ needs.upgrade.outputs.from }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TO: ${{ needs.upgrade.outputs.to }}
+        run: |
+          set -euo pipefail
+          branch="template-upgrade/$TO"
+          title="⬆️ Upgrade to Template $TO"
+          # One pull request per release: open, it is waiting; closed, a person turned it down.
+          if [ "$(gh pr list --head "$branch" --state all --json number --jq length)" != 0 ]; then
+            echo "$branch already had its pull request"; exit 0
+          fi
+          basic=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 --wrap=0)
+          echo "::add-mask::$basic"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          remote="https://github.com/${GITHUB_REPOSITORY}.git"
+          # A branch without a pull request is from a run that stopped between the two.
+          if [ -z "$(git ls-remote --heads "$remote" "$branch")" ]; then
+            git config user.name "template-upgrade[bot]"
+            git config user.email "template-upgrade[bot]@users.noreply.github.com"
+            git switch -c "$branch"
+            git apply --index "$RUNNER_TEMP/upgrade/upgrade.patch"
+            git commit -q -m "$title"
+            git push -q "$remote" "$branch"
+          fi
+          major=false
+          next="Same major as $FROM, so it merges when the checks pass."
+          if [ "${FROM%%.*}" != "${TO%%.*}" ]; then
+            major=true
+            title="$title (major)"
+            next="A new major: do the changelog's steps for a Project before this merges."
+          fi
+          log="$RUNNER_TEMP/upgrade/upgrade.log"
+          # template-upgrade prints one such line per test a release drops, and tests-weakened asks for them.
+          removed=$(grep -E '^- .+: Template release [0-9.]+ (deleted it|changed its expect)' "$log" || true)
+          if [ -n "$removed" ]; then removed=$(printf '## Removed tests\n%s' "$removed"); fi
+          body=$(printf 'Made by .github/workflows/template-upgrade.yml, from Template %s. %s\n\n## Risk tier\nHigh: a Template release can change CI, agent config and app code.\n\n## Evidence\n```\n$ pnpm template-upgrade\n%s\n```\n\n%s\n' "$FROM" "$next" "$(tail -n 5 "$log")" "$removed")
+          older=$(gh pr list --state open --json headRefName,number --jq '.[] | select(.headRefName | startswith("template-upgrade/")) | .number')
+          gh pr create --base main --head "$branch" --title "$title" --body "$body"
+          for number in $older; do gh pr close "$number" --delete-branch --comment "Replaced by $branch."; done
+          if [ "$major" = true ]; then exit 0; fi
+          gh label create upgrade-auto --color 1D76DB --force
+          gh pr edit "$branch" --add-label upgrade-auto
+          if [ "$AUTO_MERGE" = true ]; then gh pr merge --auto --squash "$branch"; fi
+
+  needs-agent:
+    if: ${{ !cancelled() && needs.upgrade.result == 'success' }}
+    needs: [upgrade, pull-request]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Opened with GITHUB_TOKEN, since an issue needs no checks.
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: template-upgrade
+          path: ${{ runner.temp }}/upgrade
+      - env:
+          FROM: ${{ needs.upgrade.outputs.from }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.upgrade.outputs.result }}
+        run: |
+          set -euo pipefail
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          why=""
+          if [ "$RESULT" = failed ]; then
+            why=$(printf '`pnpm template-upgrade` from %s could not finish by itself:\n\n```\n%s\n```' "$FROM" "$(tail -n 60 "$RUNNER_TEMP/upgrade/upgrade.log")")
+          else
+            # An hour leaves out the pull request this run opened.
+            since=$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)
+            waiting=$(gh pr list --state open --json createdAt,headRefName,title,url --jq '.[] | select((.headRefName | startswith("template-upgrade/")) and .createdAt < "'"$since"'") | "- \(.title): \(.url)"')
+            if [ -n "$waiting" ]; then why=$(printf 'These upgrades did not merge by themselves. A red check needs a fix; a major needs its changelog steps:\n\n%s' "$waiting"); fi
+          fi
+          existing=$(gh issue list --label template-upgrade --state open --json number --jq '.[0].number // empty')
+          if [ -z "$why" ]; then
+            if [ -n "$existing" ]; then gh issue close "$existing" --comment "Nothing left to upgrade by hand: $run"; fi
+            exit 0
+          fi
+          body=$(printf '%s\n\nFollow docs/agents/template-upgrade.md. The next run after the merge closes this issue.\n\nRun: %s\n' "$why" "$run")
+          if [ -n "$existing" ]; then gh issue edit "$existing" --body "$body"
+          else
+            gh label create template-upgrade --color 0E8A16 --force
+            gh issue create --label template-upgrade --title "Template upgrade needs an agent" --body "$body"
+          fi

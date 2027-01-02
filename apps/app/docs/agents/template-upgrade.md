@@ -2,6 +2,10 @@
 
 Read when running `pnpm template-upgrade`, resolving its conflicts, or when someone asks to be walked through one. To start one, run the `/template-upgrade` skill, which holds how to guide.
 
+## Most upgrades need nobody
+
+Each day `.github/workflows/template-upgrade.yml` runs `pnpm template-upgrade`. A release in the same major opens a pull request that merges itself once `ci / gate` passes. Three cases are left for these steps, and one open `template-upgrade` issue names them: a new major (its pull request waits for the changelog's steps), a conflict, and a failed check. The job needs the App in the workflow's header. A Project with a check of its own that must pass first sets `auto-merge: false` under `with:` and turns auto-merge on from that check, for pull requests labelled `upgrade-auto`.
+
 ## Steps
 
 1. **Start clean.** `git status` shows nothing to commit, then `git switch -c template-upgrade`. Read `.template.json`: its `release` is the Template release this Project came from.
