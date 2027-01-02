@@ -41,4 +41,8 @@ describe("vite.config", () => {
 			await server.close();
 		}
 	});
+
+	it("writes no source map for the server, so none is uploaded", () => {
+		expect(config.environments?.["ssr"]?.build?.sourcemap).toBe(false);
+	});
 });

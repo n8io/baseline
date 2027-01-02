@@ -88,6 +88,9 @@ export default defineConfig({
 		},
 		ssr: {
 			build: {
+				// Set, so no plugin turns it on: the server's source stays out of every upload. An upload warns
+				// that the server has no map, which is expected.
+				sourcemap: false,
 				rollupOptions: {
 					external: (id) => id.startsWith("@n8io/"),
 				},
