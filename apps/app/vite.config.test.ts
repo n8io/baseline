@@ -42,7 +42,7 @@ describe("vite.config", () => {
 		}
 	});
 
-	it("writes no source map for the server, so the error tracker is sent the page's only", () => {
+	it("writes no source map for the server, so none is uploaded", () => {
 		expect(config.environments?.["ssr"]?.build?.sourcemap).toBe(false);
 	});
 });
