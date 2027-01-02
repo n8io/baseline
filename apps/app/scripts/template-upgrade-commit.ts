@@ -55,7 +55,9 @@ const renderCommit = ({
 				env,
 			},
 		}).trim();
-	treeGitRun(["add", "--all", "--force", "."]);
+	// src/env.d.ts is generated, with names that differ on every change of .env.schema. Neither render
+	// carries it, so the merge leaves the Project's; `pnpm check` writes it again afterwards.
+	treeGitRun(["add", "--all", "--force", ".", ":(exclude)src/env.d.ts"]);
 	const treeId = treeGitRun(["write-tree"]);
 	return treeGitRun([
 		"commit-tree",

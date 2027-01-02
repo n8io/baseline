@@ -2,7 +2,7 @@
 // still imports.
 import type { TemplateFile } from "./template-render-types.ts";
 
-const dependencyFields = [
+export const dependencyFields = [
 	"dependencies",
 	"devDependencies",
 	"optionalDependencies",

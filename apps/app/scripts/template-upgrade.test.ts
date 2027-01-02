@@ -453,6 +453,74 @@ describe("templateUpgradeRun", () => {
 		expect(run.errors.join("\n")).not.toContain("pnpm format");
 	});
 
+	it("meets no conflict in what bots and generators wrote in the Project", async () => {
+		const releaseOf = ({
+			envTypes,
+			overrides,
+			zod,
+		}: {
+			envTypes: string;
+			overrides: string;
+			zod: string;
+		}): TemplateFile[] => [
+			{
+				path: "package.json",
+				text: `${JSON.stringify({ dependencies: { ...piecePackages, zod }, name: "invoicing" }, null, "\t")}\n`,
+			},
+			{ path: "pnpm-workspace.yaml", text: `overrides:\n${overrides}` },
+			{ path: "src/env.d.ts", text: envTypes },
+		];
+		const [from, to] = [
+			releaseOf({
+				envTypes: "type A_1 = 1;\n",
+				overrides: "  ws@<1.0.0: ^1.0.0\n",
+				zod: "^4.6.0",
+			}),
+			releaseOf({
+				envTypes: "type A_2 = 2;\n",
+				overrides: "  glob@<2.0.0: ^2.0.0\n",
+				zod: "^5.0.0",
+			}),
+		];
+		using project = repoCreate({
+			".template.json": '{ "release": "1.0.0", "description": "Invoices." }\n',
+			...Object.fromEntries(
+				releaseOf({
+					envTypes: "type A_3 = 3;\n",
+					// What security-fix.yml's issue asks a person to add.
+					overrides: "  ws@<1.1.0: ^1.1.0\nauditConfig:\n  ignoreGhsas: []\n",
+					zod: "^4.6.7",
+				}).map(({ path, text }) => [path, text]),
+			),
+			"src/contexts/.gitkeep": "",
+		});
+		const { errors, output, pnpm, tarballsWait } = runCapture();
+
+		const code = await templateUpgradeRun({
+			appDirectory: project.path,
+			output,
+			pnpm,
+			tarballsWait,
+			to: "1.1.0",
+			tools: {
+				fetch: (version) => (version === "1.0.0" ? from : to),
+				finish: () => {},
+			},
+		});
+
+		expect(errors).toEqual([]);
+		expect(code).toBe(0);
+		const read = (path: string) =>
+			readFileSync(join(project.path, path), "utf8");
+		expect(JSON.parse(read("package.json"))).toMatchObject({
+			dependencies: { zod: "^5.0.0" },
+		});
+		expect(read("pnpm-workspace.yaml")).toBe(
+			"overrides:\n  glob@<2.0.0: ^2.0.0\n  ws@<1.1.0: ^1.1.0\nauditConfig:\n  ignoreGhsas: []\n",
+		);
+		expect(read("src/env.d.ts")).toBe("type A_3 = 3;\n");
+	});
+
 	it("follows the renames the release lists in the Project's own code", async () => {
 		const release = (identifier: string, extra: TemplateFile[]) => [
 			{ path: "CONTEXT.md", text: "# Template.\n" },
