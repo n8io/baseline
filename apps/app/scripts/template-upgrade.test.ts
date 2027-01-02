@@ -487,7 +487,8 @@ describe("templateUpgradeRun", () => {
 			...Object.fromEntries(
 				releaseOf({
 					envTypes: "type A_3 = 3;\n",
-					overrides: "  ws@<1.1.0: ^1.1.0\n",
+					// What security-fix.yml's issue asks a person to add.
+					overrides: "  ws@<1.1.0: ^1.1.0\nauditConfig:\n  ignoreGhsas: []\n",
 					zod: "^4.6.7",
 				}).map(({ path, text }) => [path, text]),
 			),
@@ -515,7 +516,7 @@ describe("templateUpgradeRun", () => {
 			dependencies: { zod: "^5.0.0" },
 		});
 		expect(read("pnpm-workspace.yaml")).toBe(
-			"overrides:\n  ws@<1.1.0: ^1.1.0\n  glob@<2.0.0: ^2.0.0\n",
+			"overrides:\n  glob@<2.0.0: ^2.0.0\n  ws@<1.1.0: ^1.1.0\nauditConfig:\n  ignoreGhsas: []\n",
 		);
 		expect(read("src/env.d.ts")).toBe("type A_3 = 3;\n");
 	});

@@ -28,17 +28,21 @@ describe("rangesKeep", () => {
 		});
 	});
 
-	it("leaves a dependency only one side has to the merge, and takes the Template's alias", () => {
+	it("leaves a dependency only one side has to the merge, and a fork the Template moves", () => {
 		const renders = rangesKeep({
 			path,
 			from: manifestFiles({ gone: "^1.0.0", pg: "^8.0.0" }),
-			project: manifest({ gone: "^1.1.0", own: "^1.0.0", pg: "^9.0.0" }),
-			to: manifestFiles({ pg: "npm:pg-fork@^1.0.0" }),
+			project: manifest({
+				gone: "^1.1.0",
+				own: "^1.0.0",
+				pg: "npm:pg-fork@^8.0.0",
+			}),
+			to: manifestFiles({ pg: "^9.0.0" }),
 		});
 
 		expect(renders).toEqual({
-			from: manifestFiles({ gone: "^1.0.0", pg: "^9.0.0" }),
-			to: manifestFiles({ pg: "npm:pg-fork@^1.0.0" }),
+			from: manifestFiles({ gone: "^1.0.0", pg: "^8.0.0" }),
+			to: manifestFiles({ pg: "^9.0.0" }),
 		});
 	});
 
@@ -85,11 +89,15 @@ describe("overridesKeep", () => {
 				"  glob@<15.0.14: ^15.0.14",
 				"  ws@>=8.0.0 <8.21.3: ^8.21.3",
 			),
-			to: workspaceFiles(
-				"  glob@<15.0.14: ^15.0.14",
-				"  ws@>=8.0.0 <8.21.3: ^8.21.3",
-				"  css-what@<8.1.0: ^8.1.0",
-			),
+			to: [
+				{
+					path: "pnpm-workspace.yaml",
+					text: workspace(
+						"  glob@<15.0.14: ^15.0.14",
+						"  ws@>=8.0.0 <8.21.3: ^8.21.3",
+					).replace("overrides:\n", "overrides:\n  css-what@<8.1.0: ^8.1.0\n"),
+				},
+			],
 		});
 	});
 
