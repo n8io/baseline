@@ -65,7 +65,8 @@ const scriptRun = (directory: string, args: string[]) => {
 		);
 		return { output, passed: true };
 	} catch (error) {
-		return { output: String((error as Error).message), passed: false };
+		const { message, stdout } = error as Error & { stdout: string };
+		return { output: `${message}\n${stdout}`, passed: false };
 	}
 };
 
@@ -139,5 +140,33 @@ describe.each([
 		gitRun(path, ["checkout", "-q", "move", "--", "new.ts", "CONTEXT.md"]);
 		commit(path, "Rewrite");
 		expect(scriptRun(path, args).passed).toBe(false);
+	});
+});
+
+describe("glossary-check.ts on a Template upgrade", () => {
+	// Main as a Project on 30.0.0, then a branch that uses a word its glossary rules out.
+	const wordAdd = (directory: string, release: string) => {
+		mainMove(directory);
+		writeFileSync(
+			join(directory, ".template.json"),
+			JSON.stringify({ release }),
+		);
+		writeFileSync(join(directory, "added.ts"), "// A purchase\n");
+		commit(directory, "Add a word");
+		return scriptRun(directory, ["glossary-check.ts", "CONTEXT.md"]);
+	};
+
+	it("passes when the branch moves to a newer release, whose words are the Template's", () => {
+		using folder = moveCreate();
+		const { output, passed } = wordAdd(folder.path, "30.1.0");
+		expect(output).toContain("a Template upgrade");
+		expect(passed).toBe(true);
+	});
+
+	it.each(["30.0.0", "29.0.0"])("still fails on release %s", (release) => {
+		using folder = moveCreate();
+		const { output, passed } = wordAdd(folder.path, release);
+		expect(output).toContain('"purchase" is an alias of "Order"');
+		expect(passed).toBe(false);
 	});
 });
