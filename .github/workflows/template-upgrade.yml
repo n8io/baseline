@@ -95,6 +95,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    outputs:
+      replaced: ${{ steps.open.outputs.replaced }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,16 +112,22 @@ jobs:
           TO: ${{ needs.upgrade.outputs.to }}
         run: |
           set -euo pipefail
+          git fetch -q --depth 1 --no-recurse-submodules https://github.com/n8io/baseline.git "refs/tags/app@$TO"
           git apply --index "$RUNNER_TEMP/upgrade/upgrade.patch"
-          git fetch -q --depth 1 https://github.com/n8io/baseline.git "refs/tags/app@$TO"
-          show() { git show "$1" 2> /dev/null || true; }
+          tree=$(git write-tree)
+          # To a file, so a diff that fails stops this step instead of listing nothing.
+          git diff --cached --ignore-submodules=none --name-only --no-renames -z HEAD -- .github > "$RUNNER_TEMP/changed"
+          # A file's mode, type and content hash, or nothing when it is not there.
+          entry() { git ls-tree "$1" -- "$2" | cut -f 1; }
+          pins="s#(uses: n8io/baseline/[^@ ]+)@v[0-9]+#\1@v${TO%%.*}#"
           refused=0
           while IFS= read -r -d '' file; do
-            if cmp -s <(show ":$file") <(show "FETCH_HEAD:apps/app/$file"); then continue; fi
-            if cmp -s <(show ":$file") <(show "HEAD:$file" | sed -E "s#(uses: n8io/baseline/[^@ ]+)@v[0-9]+#\1@v${TO%%.*}#"); then continue; fi
+            made=$(entry "$tree" "$file")
+            if [ "$made" = "$(entry FETCH_HEAD "apps/app/$file")" ]; then continue; fi
+            if [ -n "$(entry HEAD "$file")" ] && [ "$made" = "100644 blob $(git cat-file blob "HEAD:$file" | sed -E "$pins" | git hash-object --stdin)" ]; then continue; fi
             echo "::error::$file is not what release $TO has. Run this upgrade by hand and check that file."
             refused=1
-          done < <(git diff --cached --name-only --no-renames -z -- .github)
+          done < "$RUNNER_TEMP/changed"
           exit "$refused"
       # The pull request is opened with an App token, because one made with GITHUB_TOKEN starts no checks, and
       # only an App may push what an upgrade changes in .github/workflows.
@@ -131,7 +139,8 @@ jobs:
           permission-pull-requests: write
           permission-workflows: write
           private-key: ${{ secrets.app-private-key }}
-      - env:
+      - id: open
+        env:
           AUTO_MERGE: ${{ inputs.auto-merge }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TO: ${{ needs.upgrade.outputs.to }}
@@ -161,11 +170,12 @@ jobs:
           log="$RUNNER_TEMP/upgrade/upgrade.log"
           # The section template-upgrade prints when a release drops a test; tests-weakened asks for it.
           removed=$(sed -n '/^## Removed tests$/,/^[^#-]/{/^## \|^- /p}' "$log")
-          body=$(printf 'Made by .github/workflows/template-upgrade.yml, from Template %s. %s\n\n## Risk tier\nHigh: a Template release can change CI, agent config and app code.\n\n## Why this is safe\nUnder .github/ it has only what release %s has, and it merges only through the required checks.\n\n## Evidence\n```\n$ pnpm template-upgrade\n%s\n```\n\n%s\n' "$from" "$next" "$TO" "$(tail -n 5 "$log")" "$removed")
+          body=$(printf 'Made by .github/workflows/template-upgrade.yml, from Template %s. %s\n\n## Risk tier\nHigh: a Template release can change CI, agent config and app code.\n\n## Why this is safe\nUnder .github/ it has only what release %s has, or baseline pins moved to it. It merges only through the required checks.\n\n## Evidence\n```\n$ pnpm template-upgrade\n%s\n```\n\n%s\n' "$from" "$next" "$TO" "$(tail -n 5 "$log")" "$removed")
           older=$(gh pr list --state open --json headRefName,isCrossRepository,number --jq '.[] | select((.isCrossRepository | not) and (.headRefName | startswith("template-release/"))) | .number')
           gh pr create --base main --head "$branch" --title "$title" --body "$body"
           # Their branches stay: a person may have worked on one.
           for number in $older; do gh pr close "$number" --comment "Replaced by $branch. This branch stays, in case it has work of yours."; done
+          echo "replaced=$(tr '\n' ' ' <<< "$older")" >> "$GITHUB_OUTPUT"
           if [ "$major" = true ]; then exit 0; fi
           gh label create upgrade-auto --color 1D76DB --force
           gh pr edit "$branch" --add-label upgrade-auto
@@ -197,6 +207,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           JOBS: ${{ needs.upgrade.result }} ${{ needs.pull-request.result }}
+          REPLACED: ${{ needs.pull-request.outputs.replaced }}
           RESULT: ${{ needs.upgrade.outputs.result }}
           TO: ${{ needs.upgrade.outputs.to }}
         run: |
@@ -212,8 +223,12 @@ jobs:
           elif [[ "$JOBS" != success\ success && "$JOBS" != success\ skipped ]]; then
             why=$(printf 'The upgrade to %s stopped in this workflow. The run below says where.\n\n' "$TO")
           fi
+          # Releases can come daily, so a red pull request may be replaced before a run finds it waiting.
+          for number in $REPLACED; do
+            why=$(printf '%s\n\n#%s had not merged when release %s replaced it. If a check was red there, it will be red again.' "$why" "$number" "$TO")
+          done
           if [ -n "$waiting" ]; then
-            why=$(printf '%s\n\nThese upgrades did not merge by themselves. A major needs its changelog steps; otherwise look for a red check, or for auto-merge turned off in the repository settings:\n\n%s' "$why" "$waiting")
+            why=$(printf '%s\n\nThese upgrades did not merge by themselves. A major needs its changelog steps; otherwise look for a red check, or for auto-merge that could not be turned on, and then merge it yourself:\n\n%s' "$why" "$waiting")
           fi
           existing=$(gh issue list --label template-upgrade --state open --json number --jq '.[0].number // empty')
           if [ -z "$why" ]; then
