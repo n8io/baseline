@@ -15,6 +15,7 @@
 // key" is no hit for an alias "Event"; an alias written capitalized ("DTO") matches only that case,
 // so "dto" passes; an `_Allowed until <when>_:` line lists aliases not checked yet. A hit fails
 // the run (exit 1), as does a crash or wrong arguments: CI treats the check as blocking.
+// A Template upgrade is skipped, as pr-size skips it.
 // The code lives in glossary-check-*.ts modules, one per concern; this file is the CLI.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -26,6 +27,7 @@ import {
 	glossaryLanguageRead,
 } from "./glossary-check-language.ts";
 import { contextMapRead } from "./glossary-check-map.ts";
+import { prSizeUpgradeHasNewRelease } from "./pr-size-upgrade.ts";
 import { processRun } from "./process-run.ts";
 import { templateBaseMissing } from "./template-base-missing.ts";
 
@@ -69,6 +71,13 @@ const main = () => {
 	const missing = templateBaseMissing({ base: "origin/main", directory: "." });
 	if (missing !== null) {
 		console.log(`glossary-check: skipped: ${missing}`);
+		return;
+	}
+	// The words an upgrade brings are the Template's, which cannot know what each Project's glossary rules out.
+	if (prSizeUpgradeHasNewRelease("origin/main")) {
+		console.log(
+			"glossary-check: skipped: a Template upgrade (`.template.json` moves to a newer release)",
+		);
 		return;
 	}
 	const [glossary = "CONTEXT-MAP.md", tree = "."] = parsed.positionals;

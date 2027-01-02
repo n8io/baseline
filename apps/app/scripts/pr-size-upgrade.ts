@@ -1,6 +1,7 @@
 // Template script: part of the agent workflow every Project starts with.
 // A Template upgrade brings a whole release into a Project, so its size is the Template's, not a change a
 // reviewer can split: the pull request has no limit when it moves `.template.json`'s `release` forward.
+// glossary-check skips the same pull request.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
