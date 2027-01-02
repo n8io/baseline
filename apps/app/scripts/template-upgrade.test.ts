@@ -753,6 +753,36 @@ describe("templateUpgradeRun", () => {
 		}
 	});
 
+	it("runs no package of the release with --merge-only", async () => {
+		const release = (text: string): TemplateFile[] => [
+			{ path: "package.json", text: manifest },
+			{ path: "src/a.ts", text },
+		];
+		using project = repoCreate({
+			".template.json": '{ "release": "1.0.0", "description": "Invoices." }\n',
+			"package.json": manifest,
+			"src/a.ts": "one\n",
+			"src/contexts/.gitkeep": "",
+		});
+		const run = runCapture();
+
+		const code = await templateUpgradeRun({
+			appDirectory: project.path,
+			mergeOnly: true,
+			to: "1.1.0",
+			tools: {
+				fetch: (version) => release(version === "1.0.0" ? "one\n" : "ONE\n"),
+				finish: () => {},
+			},
+			...run,
+		});
+
+		expect(run.errors).toEqual([]);
+		expect(code).toBe(0);
+		expect(readFileSync(join(project.path, "src/a.ts"), "utf8")).toBe("ONE\n");
+		expect(run.scripts).toEqual(["install --lockfile-only", "wait"]);
+	});
+
 	it("stops before installing when the wait runs out, and names the reason", async () => {
 		using folder = projectCreate("one\ntwo\nthree\nfour\nfive\n");
 		const run = runCapture();

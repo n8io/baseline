@@ -7,6 +7,7 @@ import { templateUpgradeWeakenedMessage } from "./template-upgrade-weakened-mess
 // The CLI's steps after parsing; returns the exit code.
 export const templateUpgradeRun = async ({
 	appDirectory,
+	mergeOnly,
 	output,
 	pnpm,
 	tarballsWait,
@@ -14,6 +15,8 @@ export const templateUpgradeRun = async ({
 	tools,
 }: {
 	appDirectory: string;
+	/** Stops once the lockfile is resolved, before any package the release brings runs. */
+	mergeOnly?: boolean | null;
 	/** Where the messages go; the console when left out. */
 	output?: {
 		error: (line: string) => void;
@@ -95,6 +98,12 @@ export const templateUpgradeRun = async ({
 			`template-upgrade: merged, but the install could not start: ${(error as Error).message}\nThe merge is done and .template.json has moved, so running template-upgrade again does nothing. Run pnpm install, pnpm format, pnpm check and pnpm test yourself.`,
 		);
 		return 1;
+	}
+	if (mergeOnly) {
+		log(
+			"template-upgrade: merged; run pnpm install, pnpm format, pnpm check and pnpm test",
+		);
+		return 0;
 	}
 	try {
 		for (const script of ["install", "format", "check", "test"]) pnpm([script]);
