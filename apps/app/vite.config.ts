@@ -88,6 +88,8 @@ export default defineConfig({
 		},
 		ssr: {
 			build: {
+				// Set, so the error tracker's plugin leaves it: only the page's source maps are uploaded.
+				sourcemap: false,
 				rollupOptions: {
 					external: (id) => id.startsWith("@n8io/"),
 				},

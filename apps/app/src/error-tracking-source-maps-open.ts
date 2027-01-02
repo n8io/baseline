@@ -17,7 +17,8 @@ export const errorTrackingSourceMapsOpenReleaseCreate = (
 
 // `buildEnv` is .env lines with SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT, and SENTRY_URL for a
 // self-hosted Sentry. Without a token it is null, and the build is as if this were not here. The build
-// output holds no map either way. A failed upload is logged and does not fail the build.
+// output holds no map either way: vite.config.ts writes none for the server, and the plugin deletes the
+// page's. Its `sourcemaps.ignore` breaks on glob 15. A failed upload is logged and does not fail the build.
 export const errorTrackingSourceMapsOpen = ({
 	buildEnv,
 	release,
@@ -35,7 +36,6 @@ export const errorTrackingSourceMapsOpen = ({
 		? sentryVitePlugin({
 				authToken,
 				release: errorTrackingSourceMapsOpenReleaseCreate(release),
-				sourcemaps: { ignore: "build/server/**" },
 				telemetry: false,
 				...(org && { org }),
 				...(project && { project }),
