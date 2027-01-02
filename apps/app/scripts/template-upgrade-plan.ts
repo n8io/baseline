@@ -14,6 +14,7 @@ import {
 import { filesRead } from "./template-render-tree.ts";
 import type { TemplateAnswers, TemplateFile } from "./template-render-types.ts";
 import { templateMerge, type UpgradeTools } from "./template-upgrade-commit.ts";
+import { overridesKeep, rangesKeep } from "./template-upgrade-generated.ts";
 import {
 	type DroppedImport,
 	droppedImportsFind,
@@ -36,6 +37,12 @@ import {
 	templateUpgradeWeakened,
 } from "./template-upgrade-weakened.ts";
 
+// The manifests Dependabot moves ranges in: the app's and the clients'.
+const manifestPaths = [
+	"package.json",
+	"clients/cli/package.json",
+	"clients/sdk/package.json",
+];
 const sdkGeneratedPaths = ["clients/sdk/openapi.json", "clients/sdk/sdk.ts"];
 
 export const templateUpgrade = async ({
@@ -89,15 +96,26 @@ export const templateUpgrade = async ({
 			project: glossary,
 		});
 	const contextMapPath = join(appDirectory, "CONTEXT-MAP.md");
-	const renders = contextMapKeep({
+	const manifestPath = join(appDirectory, "package.json");
+	const manifestBefore = readFileSync(manifestPath, "utf8");
+	const workspace = join(appDirectory, "pnpm-workspace.yaml");
+	let renders = contextMapKeep({
 		from: await kept(fromFiles),
 		to: await kept(toFiles),
 		project: existsSync(contextMapPath)
 			? readFileSync(contextMapPath, "utf8")
 			: "",
 	});
-	const manifestPath = join(appDirectory, "package.json");
-	const manifestBefore = readFileSync(manifestPath, "utf8");
+	for (const path of manifestPaths) {
+		const manifest = join(appDirectory, path);
+		if (!existsSync(manifest)) continue;
+		const project = readFileSync(manifest, "utf8");
+		renders = rangesKeep({ ...renders, path, project });
+	}
+	if (existsSync(workspace)) {
+		const project = readFileSync(workspace, "utf8");
+		renders = overridesKeep({ ...renders, project });
+	}
 	const removed = piecesRemovedWith(
 		piecesRemovedFind(appDirectory).filter(pieceInRelease(fromFiles)),
 	);
@@ -110,7 +128,6 @@ export const templateUpgrade = async ({
 		labels: { from: template.release, to },
 	});
 	piecesPathsRemove(appDirectory, removed);
-	const workspace = join(appDirectory, "pnpm-workspace.yaml");
 	if (conflicts.length === 0 && existsSync(workspace)) {
 		const text = readFileSync(workspace, "utf8");
 		writeFileSync(workspace, workspaceExcludesDedupe(text));
