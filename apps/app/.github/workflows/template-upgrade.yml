@@ -1,0 +1,27 @@
+name: template-upgrade
+
+# Each day, baseline's template-upgrade.yml runs `pnpm template-upgrade` and opens a pull request that merges
+# itself once CI passes. What cannot finish that way keeps one `template-upgrade` issue open: a conflict, a
+# failed check, or a new major, which waits for its changelog steps. It uses the App security-fix.yml uses, with
+# Workflows write too (an upgrade moves the `v<major>` pins here): the variable UPGRADE_APP_CLIENT_ID and the
+# secret UPGRADE_APP_PRIVATE_KEY. The job stays off until they are set.
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    if: vars.UPGRADE_APP_CLIENT_ID != ''
+    uses: n8io/baseline/.github/workflows/template-upgrade.yml@v32
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    with:
+      app-client-id: ${{ vars.UPGRADE_APP_CLIENT_ID }}
+    secrets:
+      app-private-key: ${{ secrets.UPGRADE_APP_PRIVATE_KEY }}
