@@ -1,7 +1,7 @@
 // template-upgrade's merge: renders the Project's Template release and the target, and merges the
 // difference into the working tree without committing.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { conflictOwnLines } from "./conflict-report.ts";
 import { contextMapKeep } from "./context-map-keep.ts";
 import { piecesPathsRemove } from "./pieces-files.ts";
@@ -37,12 +37,6 @@ import {
 	templateUpgradeWeakened,
 } from "./template-upgrade-weakened.ts";
 
-// The manifests Dependabot moves ranges in: the app's and the clients'.
-const manifestPaths = [
-	"package.json",
-	"clients/cli/package.json",
-	"clients/sdk/package.json",
-];
 const sdkGeneratedPaths = ["clients/sdk/openapi.json", "clients/sdk/sdk.ts"];
 
 export const templateUpgrade = async ({
@@ -106,6 +100,9 @@ export const templateUpgrade = async ({
 			? readFileSync(contextMapPath, "utf8")
 			: "",
 	});
+	const manifestPaths = fromFiles
+		.map(({ path }) => path)
+		.filter((path) => basename(path) === "package.json");
 	for (const path of manifestPaths) {
 		const manifest = join(appDirectory, path);
 		if (!existsSync(manifest)) continue;

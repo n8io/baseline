@@ -3,16 +3,10 @@
 // in them and can run without a person.
 import semver from "semver";
 import type { TemplateFile } from "./template-render-types.ts";
-
-const sections = [
-	"dependencies",
-	"devDependencies",
-	"optionalDependencies",
-	"peerDependencies",
-] as const;
+import { dependencyFields } from "./template-upgrade-imports.ts";
 
 type Manifest = Partial<
-	Record<(typeof sections)[number], Record<string, string>>
+	Record<(typeof dependencyFields)[number], Record<string, string>>
 >;
 
 // The higher of two ranges by the lowest version each allows; the Template's when one is no range
@@ -58,7 +52,7 @@ export const rangesKeep = ({
 	const own: Manifest = JSON.parse(project);
 	const before: Manifest = JSON.parse(fromText);
 	const after: Manifest = JSON.parse(toText);
-	for (const section of sections) {
+	for (const section of dependencyFields) {
 		const beforeRanges = before[section] ?? {};
 		const afterRanges = after[section] ?? {};
 		for (const [name, range] of Object.entries(own[section] ?? {})) {
